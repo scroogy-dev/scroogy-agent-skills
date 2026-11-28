@@ -1308,7 +1308,7 @@ assert_structure check_body_template "$sandbox/bt-rule-in-scope.md"     fail "�
 # --- --create 절 (issue #130) -----------------------------------------------------
 #
 # 이슈 등록은 외부 공개 행위라 승인 게이트·대상 저장소 명시·작업 파일 1개가 절 문장으로 지켜진다.
-# `## 옵션` 아래 절 1개, 동작 단계 6개의 이름·순서(그 외 단계 0건), 절이 가리키는 작업 파일 집합,
+# `## 옵션` 아래 절 1개, 동작 단계 7개의 이름·순서(그 외 단계 0건, #151에서 `되말하기와 질문` 추가), 절이 가리키는 작업 파일 집합,
 # 파일 전체의 `gh issue create --` 명령 행마다 `--repo '`·`--body-file`, 승인 전 미실행·active 무변경 문장을 판정한다.
 # 분할 권고와 AC 미대응 포함 항목 보고는 요약 제시 단계 범위(다음 번호 단계 전까지)로 판정해, 다른 단계로 옮긴 문장은 세지 않는다.
 
@@ -1321,7 +1321,7 @@ check_create_section() {
        END { if (!o || !c || c < o) print "--create 절이 옵션 섹션 밖" }' "$1"
   sec="$(awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1")"
   got="$(printf '%s\n' "$sec" | grep -oE '^  [0-9]+\. \*\*[^*]+\*\*' | sed -E 's/^  [0-9]+\. //' | tr '\n' '|')"
-  [ "$got" = '**초안 작성**|**요약 제시**|**승인**|**등록**|**번호 보고**|**시작 질의**|' ] || echo "동작 단계 구성·순서 [$got]"
+  [ "$got" = '**되말하기와 질문**|**초안 작성**|**요약 제시**|**승인**|**등록**|**번호 보고**|**시작 질의**|' ] || echo "동작 단계 구성·순서 [$got]"
   got="$(printf '%s\n' "$sec" | grep -oE "\.ai/99_workspace/[^\`' )]+" | sort -u | tr '\n' '|')"
   [ "$got" = '.ai/99_workspace/issue-create-body.md|' ] || echo "작업 파일 [$got]"
   [ "$(grep -c 'gh issue create --' "$1")" -ge 1 ] || echo "gh issue create 명령 행 없음"
@@ -1340,15 +1340,15 @@ check_create_section() {
 # 단계·명령 행 변형은 --create 절 범위(f)에서만 건다. 같은 모양의 행이 다른 절에 생겨도 사본이 어긋나지 않게 하기 위함이다.
 awk '!/^### `--create`$/' "$SKILL" > "$sandbox/cr-no-section.md"
 awk '/^### `--create`$/ { f = 1 } f && /^## / { f = 0 } f && /^### / && !/^### `--create`$/ { f = 0 }
-     f && /^  2\. \*\*요약 제시\*\*/ { sub(/\*\*요약 제시\*\*/, "**승인**"); print; next }
-     f && /^  3\. \*\*승인\*\*/ { sub(/\*\*승인\*\*/, "**요약 제시**"); print; next } { print }' \
+     f && /^  [0-9]+\. \*\*요약 제시\*\*/ { sub(/\*\*요약 제시\*\*/, "**승인**"); print; next }
+     f && /^  [0-9]+\. \*\*승인\*\*/ { sub(/\*\*승인\*\*/, "**요약 제시**"); print; next } { print }' \
   "$SKILL" > "$sandbox/cr-swap-steps.md"
-awk '{ print } /^  6\. \*\*시작 질의\*\*/ { print "  7. **정리**: 초안 파일을 지운다." }' "$SKILL" > "$sandbox/cr-extra-step.md"
+awk '{ print } /^  [0-9]+\. \*\*시작 질의\*\*/ { print "  8. **정리**: 초안 파일을 지운다." }' "$SKILL" > "$sandbox/cr-extra-step.md"
 drop_literal "$SKILL" '승인 전에는 `gh issue create`를 실행하지 않는다' > "$sandbox/cr-no-approval.md"
 drop_literal "$SKILL" 'active 작업 파일을 옮기거나 지우지 않는다' > "$sandbox/cr-no-active.md"
 awk -v r="--repo '[^']*' " '/gh issue create --/ { sub(r, "") } { print }' "$SKILL" > "$sandbox/cr-no-repo.md"
 awk -v r=" --body-file '[^']*'" '/gh issue create --/ { sub(r, "") } { print }' "$SKILL" > "$sandbox/cr-no-body-file.md"
-awk '{ print } /^  1\. \*\*초안 작성\*\*/ { print "     - 제목은 `.ai/99_workspace/issue-create-title.md`에 따로 쓴다." }' \
+awk '{ print } /^  [0-9]+\. \*\*초안 작성\*\*/ { print "     - 제목은 `.ai/99_workspace/issue-create-title.md`에 따로 쓴다." }' \
   "$SKILL" > "$sandbox/cr-second-file.md"
 drop_literal "$SKILL" '서로 독립으로 머지할 수 있는' > "$sandbox/cr-no-split-indep.md"
 drop_literal "$SKILL" '분할을 권고' > "$sandbox/cr-no-split-advise.md"
@@ -1358,11 +1358,21 @@ drop_literal "$SKILL" 'AC가 대응하지 않는 포함 항목' > "$sandbox/cr-n
 drop_literal "$SKILL" '완료의 정의의 묶음별 항목 수, 정한 것, 검토 필요' > "$sandbox/cr-no-decided.md"
 drop_literal "$SKILL" '포함과 같은 묶음 제목마다 AC 수' > "$sandbox/cr-no-ac-count.md"
 awk 'index($0, "AC가 대응하지 않는 포함 항목") { held = $0; next } { print }
-     /^  3\. \*\*승인\*\*/ && held { print held; held = "" }' "$SKILL" > "$sandbox/cr-ac-report-moved.md"
+     /^  [0-9]+\. \*\*승인\*\*/ && held { print held; held = "" }' "$SKILL" > "$sandbox/cr-ac-report-moved.md"
 awk '/^### `--create`$/ { f = 1 } f && /^### `--workflow-only`$/ { f = 0 }
      f { buf = buf $0 "\n"; next } { line[++n] = $0 }
      END { for (i = 1; i <= n; i++) { if (line[i] == "## 옵션") printf "%s", buf; print line[i] } }' \
   "$SKILL" > "$sandbox/cr-before-options.md"
+
+# variant_differs <원본> <사본> <설명> → 사본이 원본과 같으면 NOT OK.
+# 변형 패턴이 원본에 걸리지 않으면 사본이 원본과 같아져, 원본이 통과할 때 fail 기대가 깨지거나
+# 원본이 위반일 때 격추 케이스가 그대로 통과한다. 단계 번호가 밀려 패턴이 빗나가는 일을 여기서 잡는다(#151).
+variant_differs() {
+  if cmp -s "$1" "$2"; then ng "$3 (변형이 원본과 같음)"; else ok "$3 (변형이 원본과 다름)"; fi
+}
+for v in cr-swap-steps cr-extra-step cr-second-file cr-ac-report-moved; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "--create 절 사전 점검: $v"
+done
 
 assert_structure check_create_section "$SKILL"                          pass "--create 절: 실제 SKILL.md 통과"
 assert_structure check_create_section "$sandbox/cr-no-section.md"       fail "--create 절: 절 헤더 삭제 격추"
@@ -1902,7 +1912,8 @@ awk 'index($0, "spec의 묶음대로 나눠 보여 주고") { held = $0; next } 
      /^   - \*\*3-2\. 승인 후/ && held { print held; held = "" }' "$SKILL" > "$sandbox/gk-31-moved-32.md"
 awk '{ sub(/R 첫 줄 끝에/, "R 문장 끝에"); print }' "$SKILL" > "$sandbox/gk-31-sentence-end.md"
 awk 'index($0, "**목록 제시**") { held = $0; next } { print }
-     /^  3\. \*\*승인\*\*/ && held { print held; held = "" }' "$SKILL" > "$sandbox/gk-cr-moved-approval.md"
+     /^  [0-9]+\. \*\*승인\*\*/ && held { print held; held = "" }' "$SKILL" > "$sandbox/gk-cr-moved-approval.md"
+variant_differs "$SKILL" "$sandbox/gk-cr-moved-approval.md" "요구사항 묶음 사전 점검: gk-cr-moved-approval"
 
 assert_structure check_group_skill_31     "$sandbox/gk-31-moved-32.md"        fail "요구사항 묶음: SKILL.md 3-1 새 항목의 3-2 이동 격추"
 assert_structure check_group_skill_31     "$sandbox/gk-31-sentence-end.md"    fail "요구사항 묶음: SKILL.md 3-1 함께 해소 표기 위치 R 문장 끝 되돌리기 격추"
@@ -3973,6 +3984,56 @@ assert_structure check_q_tpl_spec "$sandbox/qt-spec-drop.md"  fail "질문 단�
 assert_structure check_q_tpl_spec "$sandbox/qt-spec-out.md"   fail "질문 단계 템플릿: spec 템플릿 행 형식을 주석 밖으로 이동 격추"
 assert_structure check_q_tpl_body "$sandbox/qt-body-drop.md"  fail "질문 단계 템플릿: 이슈 본문 템플릿 확인한 사실 항목 형식 삭제 격추"
 assert_structure check_q_tpl_body "$sandbox/qt-body-moved.md" fail "질문 단계 템플릿: 이슈 본문 템플릿 항목 형식을 접기 위 주석 밖으로 이동 격추"
+
+# ── 질문 단계 --create (#151) ───────────────────────────────────────────
+# `--create`의 첫 동작 단계가 `**되말하기와 질문**`이고, 초안 작성 단계보다 앞에 있다(AC1, D8).
+# 그 단계 범위(다음 번호 단계 전까지)에 되말하기·질문 문구(AC1, D2), 답의 기록 자리(AC5), 일부만 답했을 때의 처리(D11)가 있다.
+
+# 되말하기와 질문 단계가 적는 문구
+Q_CR_PHRASES=(
+  '초안 파일을 쓰기 전에'
+  '무엇을, 왜, 무엇은 하지 않는지'
+  '2~3문장'
+  '되말한 뒤 `## 질문 단계`대로'
+  '왜 하는지, 범위 경계, 완료를 무엇으로 판정할지'
+  '답을 처리한 뒤에 초안 작성으로 넘어간다'
+  '답한 것은 초안 `정한 것`에'
+  '답하지 않은 것은 `검토 필요`에 적는다'
+  '다시 묻지 않고 다음 순서의 질문을 이어 묻는다'
+  '마지막 묶음까지 물은 뒤 답이 없는 질문을 `검토 필요`에 적는다'
+  '그만 묻자고 하면 아직 묻지 않은 질문도 `검토 필요`에 적는다'
+)
+
+# check_q_create <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_create() {
+  local sec first st p
+  sec="$(awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1")"
+  if [ -z "$(printf '%s' "$sec" | tr -d '[:space:]')" ]; then echo '--create 절 범위 없음'; return; fi
+  first="$(printf '%s\n' "$sec" | grep -E '^  [0-9]+\. \*\*' | head -n 1 | sed -E 's/^  [0-9]+\. (\*\*[^*]+\*\*).*/\1/')"
+  [ "$first" = '**되말하기와 질문**' ] || echo "첫 동작 단계 [$first] (기대 **되말하기와 질문**)"
+  printf '%s\n' "$sec" | awk '/^  [0-9]+\. \*\*되말하기와 질문\*\*/ { q = NR } /^  [0-9]+\. \*\*초안 작성\*\*/ { d = NR }
+    END { if (!(q && d && q < d)) print "되말하기와 질문 단계가 초안 작성 단계 앞에 없음" }'
+  st="$(printf '%s\n' "$sec" | awk '/^  [0-9]+\. \*\*되말하기와 질문\*\*/ { s = 1; print; next } s && /^  [0-9]+\. / { exit } s')"
+  if [ -z "$st" ]; then echo '되말하기와 질문 단계 범위 없음'; return; fi
+  for p in "${Q_CR_PHRASES[@]}"; do q_has "$st" "$p" || echo "되말하기와 질문 단계에 [$p] 없음"; done
+}
+
+assert_structure check_q_create "$SKILL" pass "질문 단계 --create: 실제 SKILL.md 통과"
+QC_N=0
+for p in "${Q_CR_PHRASES[@]}"; do
+  QC_N=$((QC_N + 1))
+  drop_literal "$SKILL" "$p" > "$sandbox/qc-drop-$QC_N.md"
+  variant_differs "$SKILL" "$sandbox/qc-drop-$QC_N.md" "질문 단계 --create 사전 점검: [$p] 삭제"
+  assert_structure check_q_create "$sandbox/qc-drop-$QC_N.md" fail "질문 단계 --create: [$p] 삭제 격추"
+done
+# 되말하기와 질문 단계 블록(하위 항목 포함)을 초안 작성 단계 뒤, 요약 제시 단계 앞으로 옮긴다.
+awk '/^### `--create`$/ { f = 1 } f && /^  [0-9]+\. \*\*되말하기와 질문\*\*/ { h = 1 }
+     h && /^  [0-9]+\. / && !/\*\*되말하기와 질문\*\*/ { h = 0 }
+     h { buf = buf $0 "\n"; next }
+     f && /^  [0-9]+\. \*\*요약 제시\*\*/ && buf != "" { printf "%s", buf; buf = "" }
+     { print }' "$SKILL" > "$sandbox/qc-after-draft.md"
+variant_differs "$SKILL" "$sandbox/qc-after-draft.md" "질문 단계 --create 사전 점검: 초안 작성 뒤 이동"
+assert_structure check_q_create "$sandbox/qc-after-draft.md" fail "질문 단계 --create: 단계를 초안 작성 뒤로 이동 격추"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
