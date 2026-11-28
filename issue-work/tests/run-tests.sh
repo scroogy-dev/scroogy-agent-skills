@@ -4035,6 +4035,96 @@ awk '/^### `--create`$/ { f = 1 } f && /^  [0-9]+\. \*\*되말하기와 질문\*
 variant_differs "$SKILL" "$sandbox/qc-after-draft.md" "질문 단계 --create 사전 점검: 초안 작성 뒤 이동"
 assert_structure check_q_create "$sandbox/qc-after-draft.md" fail "질문 단계 --create: 단계를 초안 작성 뒤로 이동 격추"
 
+# ── 질문 단계 3-1·3-2 (#151) ────────────────────────────────────────────
+# 3-1 범위(`3-1. 승인 전` 행부터 `3-2. 승인 후` 행 앞까지)에 spec 전 질문 단계 문구가 있다(AC2, D2, D3, D10, D11, D12).
+# 3-2 `결정 사항` 항목에 3-1 답의 기록 기준이 있다(AC5, D12). spec 템플릿 `결정 사항` 주석은 그 기준을 가리키고
+# 옛 지시 문장을 남기지 않는다. 기준 문장은 SKILL.md 3-2 한 곳에만 둔다.
+
+Q_31_REF='spec 파일을 쓰기 전에 `## 질문 단계`를 거친다.'
+Q_31_PHRASES=(
+  "$Q_31_REF"
+  '이슈 본문 `검토 필요` 항목'
+  '본문이 정하지 않은 해석의 갈림길'
+  '`--create`가 같은 대화에서 받은 답'
+  '이미 답한 것으로 본다'
+  '답이 없는 질문은 다음 묶음에 먼저 넣고'
+  '추천안대로 하라는 답도 답으로 본다'
+  '답을 모두 받은 뒤 spec을 쓴다'
+  '이슈 본문에 없는 결과를 더하는 답은'
+  '이슈 본문에 근거가 없는 요구사항으로 따로 표시한다'
+)
+Q_32_PHRASES=(
+  '이슈 본문의 `정한 것`'
+  '사용자가 답한 `검토 필요`'
+  '3-1 질문 단계에서 받은 답'
+  '내용 단위로 나눠'
+  '이슈 본문 범위 안의 해석만'
+  '3-1 승인에서 확정된 R에만 반영'
+  '제외된 내용은 `결정 사항`에 적지 않는다'
+)
+Q_TPL_DEC_REF='3-2의 `결정 사항` 기준을 따른다'
+Q_TPL_DEC_OLD='사용자가 답한 `검토 필요`를 옮겨 적고'
+
+# check_q_31 <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_31() {
+  local sec p
+  sec="$(group_skill_31 "$1")"
+  if [ -z "$(printf '%s' "$sec" | tr -d '[:space:]')" ]; then echo '3-1 범위 없음'; return; fi
+  for p in "${Q_31_PHRASES[@]}"; do q_has "$sec" "$p" || echo "3-1에 [$p] 없음"; done
+}
+
+# check_q_32 <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_32() {
+  local blk p
+  blk="$(start_32 "$1" | item_block '     - **결정 사항**: ')"
+  if [ -z "$blk" ]; then echo '3-2 결정 사항 항목 없음'; return; fi
+  for p in "${Q_32_PHRASES[@]}"; do q_has "$blk" "$p" || echo "3-2 결정 사항 항목에 [$p] 없음"; done
+}
+
+# check_q_32_tpl <spec 템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_32_tpl() {
+  local c
+  c="$(q_tpl_comment "$1" '^## 결정 사항' '^## ')"
+  if [ -z "$c" ]; then echo 'spec 템플릿 결정 사항 주석 없음'; return; fi
+  q_has "$c" "$Q_TPL_DEC_REF" || echo "spec 템플릿 결정 사항 주석에 [$Q_TPL_DEC_REF] 없음"
+  q_has "$(cat "$1")" "$Q_TPL_DEC_OLD" && echo "spec 템플릿에 옛 문장 [$Q_TPL_DEC_OLD] 남음"
+  return 0
+}
+
+assert_structure check_q_31 "$SKILL" pass "질문 단계 3-1: 실제 SKILL.md 통과"
+Q31_N=0
+for p in "${Q_31_PHRASES[@]}"; do
+  Q31_N=$((Q31_N + 1))
+  drop_literal "$SKILL" "$p" > "$sandbox/q31-drop-$Q31_N.md"
+  variant_differs "$SKILL" "$sandbox/q31-drop-$Q31_N.md" "질문 단계 3-1 사전 점검: [$p] 삭제"
+  assert_structure check_q_31 "$sandbox/q31-drop-$Q31_N.md" fail "질문 단계 3-1: [$p] 삭제 격추"
+done
+# 참조 문장을 3-1 행에서 빼 3-2 행 끝에 붙인다.
+awk -v r="$Q_31_REF" 'index($0, "   - **3-1. 승인 전") == 1 && (i = index($0, r)) { $0 = substr($0, 1, i - 1) substr($0, i + length(r)) }
+     index($0, "   - **3-2. 승인 후") == 1 { $0 = $0 " " r } { print }' "$SKILL" > "$sandbox/q31-moved-32.md"
+variant_differs "$SKILL" "$sandbox/q31-moved-32.md" "질문 단계 3-1 사전 점검: 참조 문장 3-2 이동"
+assert_structure check_q_31 "$sandbox/q31-moved-32.md" fail "질문 단계 3-1: 참조 문장을 3-2로 이동 격추"
+
+assert_structure check_q_32 "$SKILL" pass "질문 단계 3-2: 실제 SKILL.md 통과"
+Q32_N=0
+for p in "${Q_32_PHRASES[@]}"; do
+  Q32_N=$((Q32_N + 1))
+  drop_literal "$SKILL" "$p" > "$sandbox/q32-drop-$Q32_N.md"
+  variant_differs "$SKILL" "$sandbox/q32-drop-$Q32_N.md" "질문 단계 3-2 사전 점검: [$p] 삭제"
+  assert_structure check_q_32 "$sandbox/q32-drop-$Q32_N.md" fail "질문 단계 3-2: [$p] 삭제 격추"
+done
+
+assert_structure check_q_32_tpl "$SPEC_TPL" pass "질문 단계 3-2 템플릿: 실제 spec 템플릿 통과"
+drop_literal "$SPEC_TPL" "$Q_TPL_DEC_REF" > "$sandbox/q32t-drop.md"
+# 옛 문장 복원: 결정 사항 주석 첫 줄을 #151 전의 문장으로 되돌린다.
+awk '/^## 결정 사항/ { f = 1 } f && index($0, "요구사항을 어떻게 풀지 정한 제품·도메인 결정을 적는 자리다.") == 1 {
+       $0 = "요구사항을 어떻게 풀지 정한 제품·도메인 결정을 적는 자리다. 이슈 본문의 `정한 것`과 사용자가 답한 `검토 필요`를 옮겨 적고, 계획을 쓰며 정한 것을 더한다."; f = 0 }
+     { print }' "$SPEC_TPL" > "$sandbox/q32t-old.md"
+variant_differs "$SPEC_TPL" "$sandbox/q32t-drop.md" "질문 단계 3-2 템플릿 사전 점검: 참조 구절 삭제"
+variant_differs "$SPEC_TPL" "$sandbox/q32t-old.md"  "질문 단계 3-2 템플릿 사전 점검: 옛 문장 복원"
+assert_structure check_q_32_tpl "$sandbox/q32t-drop.md" fail "질문 단계 3-2 템플릿: 참조 구절 삭제 격추"
+assert_structure check_q_32_tpl "$sandbox/q32t-old.md"  fail "질문 단계 3-2 템플릿: 옛 문장 복원 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
