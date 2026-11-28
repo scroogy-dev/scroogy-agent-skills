@@ -3862,6 +3862,118 @@ assert_structure check_workflow_pr "$sandbox/wp-no.md"     fail "PR 뒤 피드�
 assert_structure check_workflow_pr "$sandbox/wp-moved.md"  fail "PR 뒤 피드백 안내: 항목의 진행 루프 밖 이동 격추"
 assert_structure check_workflow_pr "$sandbox/wp-always.md" fail "PR 뒤 피드백 안내: 사용자 선택을 필수로 바꾸기 격추"
 
+# ── 질문 단계 정의 (#151) ───────────────────────────────────────────────
+# `--create`와 3-1이 함께 따르는 질문 단계의 규칙은 SKILL.md `## 질문 단계` 한 곳에 둔다(D1).
+# 정의 절은 `## 디렉토리 구조` 다음, `## 새 이슈 시작 시` 앞에 있고, 정의 문구는 그 절 밖에 0건이다.
+# Task 0은 질문 단계를 따르지 않는다(D6). 확인한 사실은 두 템플릿의 `연관 문서` 자리에 형식대로 적는다(D9).
+
+# 정의 절이 적는 규칙 문구. 절 밖 0건 검사도 이 목록을 쓴다.
+Q_DEF_PHRASES=(
+  '무엇을 묻는지는 각 단계가 적는다'
+  '사용자만 아는 것(의도, 우선순위, 포기해도 되는 것)만 묻는다'
+  '이슈 본문이나 같은 대화에서 이미 답한 것은 묻지 않는다'
+  '앞 단계가 남긴 `검토 필요`는 다음 단계 질문의 입력이 된다'
+  '코드·문서로 확인할 수 있는 사실은 묻지 않고 확인해서'
+  '`연관 문서`에 근거 위치와 함께 적는다'
+  'spec `결정 사항`과 초안 `정한 것`에는 적지 않는다'
+  '질문마다 AI의 추천안과 그 이유를 함께 낸다'
+  '질문 하나하나에 붙인다'
+  '한 번에 묻는 질문은 5개를 넘지 않는다'
+  '중요한 순서로 5개씩 나눠 묻는다'
+  '질문하지 않고 물을 것이 없다는 사실을 한 줄로 알린 뒤 다음 단계로 간다'
+)
+
+# q_has <내용> <문구> → 문구가 있으면 0. pipefail 아래 grep -q의 SIGPIPE 거짓 실패를 피해 끝까지 읽는다.
+q_has() { printf '%s\n' "$1" | grep -F -- "$2" > /dev/null; }
+
+# check_q_def <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_def() {
+  local sec p
+  sec="$(h2_section "$1" '질문 단계')"
+  if [ -z "$(printf '%s' "$sec" | tr -d '[:space:]-')" ]; then echo '질문 단계 정의 절 범위 없음'; return; fi
+  for p in "${Q_DEF_PHRASES[@]}"; do q_has "$sec" "$p" || echo "정의 절에 [$p] 없음"; done
+}
+
+# check_q_single <SKILL 파일> [plan 템플릿] → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_single() {
+  local tpl="${2:-$TEMPLATE}" n outside p t0
+  n="$(grep -c '^## 질문 단계$' "$1")"
+  [ "$n" -eq 1 ] || echo "정의 절 ${n}개 (기대 1개)"
+  awk '/^## 디렉토리 구조$/ { d = NR } /^## 질문 단계$/ { q = NR } /^## 새 이슈 시작 시$/ { s = NR }
+       END { if (!(d && q && s && d < q && q < s)) print "정의 절 위치가 디렉토리 구조와 새 이슈 시작 시 사이가 아님" }' "$1"
+  outside="$(awk '/^## / { f = ($0 == "## 질문 단계") } !f' "$1")"
+  for p in "${Q_DEF_PHRASES[@]}"; do q_has "$outside" "$p" && echo "정의 절 밖에 [$p] 있음"; done
+  t0="$(h2_section "$1" '작업 진행 중' | item_block '- 구현 착수 전 **Task 0(구현 시작 게이트)**')"
+  [ -n "$t0" ] || echo '작업 진행 중의 Task 0 항목 없음'
+  q_has "$t0" '질문 단계' && echo '작업 진행 중의 Task 0 항목에 질문 단계 있음'
+  t0="$(awk '/^### Task 0 / { f = 1; print; next } f && /^### / { exit } f' "$tpl")"
+  [ -n "$t0" ] || echo 'plan 템플릿 Task 0 블록 없음'
+  q_has "$t0" '질문 단계' && echo 'plan 템플릿 Task 0 블록에 질문 단계 있음'
+  return 0
+}
+
+# q_tpl_comment <파일> <구간 시작 정규식> <구간 끝 정규식> → 그 구간 안 HTML 주석의 줄
+q_tpl_comment() {
+  awk -v a="$2" -v b="$3" '$0 ~ a { f = 1; next } f && $0 ~ b { exit }
+    f && /<!--/ { c = 1 } f && c { print } f && /-->/ { c = 0 }' "$1"
+}
+
+# check_q_tpl <spec 템플릿> <이슈 본문 템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_tpl() {
+  local c
+  c="$(q_tpl_comment "$1" '^## 연관 문서$' '^## ')"
+  [ -n "$c" ] || echo 'spec 템플릿 연관 문서 주석 없음'
+  q_has "$c" '| <문서나 위치> | 확인한 사실: <사실> |' || echo 'spec 템플릿 연관 문서 주석에 확인한 사실 행 형식 없음'
+  # 이슈 본문 템플릿: `<summary>연관 문서</summary>` 앞의 마지막 주석(접기 3개 위 주석)
+  c="$(awk '/<!--/ { c = 1; buf = "" } c { buf = buf $0 "\n" } /-->/ { c = 0 }
+            /^<summary>연관 문서<\/summary>$/ { printf "%s", buf; exit }' "$2")"
+  [ -n "$c" ] || echo '이슈 본문 템플릿 접기 위 주석 없음'
+  q_has "$c" '- <경로나 위치>: 확인한 사실: <사실>' || echo '이슈 본문 템플릿 접기 위 주석에 확인한 사실 항목 형식 없음'
+  q_has "$c" '접기 3개' || echo '이슈 본문 템플릿 접기 위 주석이 접기 3개 주석이 아님'
+  q_has "$(cat "$2")" '- <경로나 링크>' || echo '이슈 본문 템플릿 연관 문서 접기의 기존 자리 없음'
+  return 0
+}
+
+assert_structure check_q_def    "$SKILL" pass "질문 단계 정의: 실제 SKILL.md 통과"
+QD_N=0
+for p in "${Q_DEF_PHRASES[@]}"; do
+  QD_N=$((QD_N + 1))
+  drop_literal "$SKILL" "$p" > "$sandbox/qd-drop-$QD_N.md"
+  assert_structure check_q_def "$sandbox/qd-drop-$QD_N.md" fail "질문 단계 정의: [$p] 삭제 격추"
+done
+awk '!/^## 질문 단계$/' "$SKILL" > "$sandbox/qd-no-head.md"
+assert_structure check_q_def "$sandbox/qd-no-head.md" fail "질문 단계 정의: 절 제목 삭제 격추"
+
+assert_structure check_q_single "$SKILL" pass "질문 단계 정의 한 곳: 실제 SKILL.md 통과"
+awk '{ print } /^### `--create`$/ { print ""; print "- **상한**: 한 번에 묻는 질문은 5개를 넘지 않는다." }' "$SKILL" > "$sandbox/qs-dup-create.md"
+awk '{ print } /^## 새 이슈 시작 시$/ { print ""; print "질문마다 AI의 추천안과 그 이유를 함께 낸다." }' "$SKILL" > "$sandbox/qs-dup-start.md"
+awk 'index($0, "- 구현 착수 전 **Task 0(구현 시작 게이트)**") == 1 { $0 = $0 " 질문은 `## 질문 단계`를 따른다." } { print }' "$SKILL" > "$sandbox/qs-t0-skill.md"
+awk '/^### Task 0 / { f = 1 } f && /^- \*\*목표\*\*:/ { $0 = $0 " 질의는 질문 단계를 따른다."; f = 0 } { print }' "$TEMPLATE" > "$sandbox/qs-t0-tpl.md"
+awk '/^## 질문 단계$/ { f = 1 } f && /^## / && $0 != "## 질문 단계" { f = 0 } f { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' "$SKILL" > "$sandbox/qs-moved-end.md"
+awk '{ print } /^## 질문 단계$/ && !d { d = 1; print ""; print "## 질문 단계"; print "" }' "$SKILL" > "$sandbox/qs-two-head.md"
+assert_structure check_q_single "$sandbox/qs-dup-create.md" fail "질문 단계 정의 한 곳: 정의 문구를 --create에 복제 격추"
+assert_structure check_q_single "$sandbox/qs-dup-start.md"  fail "질문 단계 정의 한 곳: 정의 문구를 새 이슈 시작 시에 복제 격추"
+assert_structure check_q_single "$sandbox/qs-t0-skill.md"   fail "질문 단계 정의 한 곳: 작업 진행 중 Task 0 항목에 참조 추가 격추"
+out="$(check_q_single "$SKILL" "$sandbox/qs-t0-tpl.md")"
+if [ -n "$out" ]; then ok "질문 단계 정의 한 곳: plan 템플릿 Task 0 블록에 참조 추가 격추 (위반 검출)"; else ng "질문 단계 정의 한 곳: plan 템플릿 Task 0 블록에 참조 추가 격추 (기대 >0건, 실제 0건)"; fi
+assert_structure check_q_single "$sandbox/qs-moved-end.md"  fail "질문 단계 정의 한 곳: 정의 절을 파일 끝으로 이동 격추"
+assert_structure check_q_single "$sandbox/qs-two-head.md"   fail "질문 단계 정의 한 곳: 정의 절 제목 중복 격추"
+
+# check_q_tpl_spec·check_q_tpl_body <파일> → 한쪽 템플릿만 사본으로 바꿔 검사한다 (assert_structure용 1인자 감싸기)
+check_q_tpl_spec() { check_q_tpl "$1" "$BODY_TPL"; }
+check_q_tpl_body() { check_q_tpl "$SPEC_TPL" "$1"; }
+assert_structure check_q_tpl_spec "$SPEC_TPL" pass "질문 단계 템플릿: 실제 spec·이슈 본문 템플릿 통과"
+drop_literal "$SPEC_TPL" '| <문서나 위치> | 확인한 사실: <사실> |' > "$sandbox/qt-spec-drop.md"
+awk '/^## 연관 문서$/ { f = 1 } f && /<!--/ { c = 1 } c && index($0, "확인한 사실: <사실>") { held = $0; next } f && /-->/ { c = 0 }
+     { print } END { if (held) print held }' "$SPEC_TPL" > "$sandbox/qt-spec-out.md"
+drop_literal "$BODY_TPL" '- <경로나 위치>: 확인한 사실: <사실>' > "$sandbox/qt-body-drop.md"
+awk 'index($0, "- <경로나 위치>: 확인한 사실: <사실>") { held = $0; next } { print }
+     END { if (held) { print ""; print held } }' "$BODY_TPL" > "$sandbox/qt-body-moved.md"
+assert_structure check_q_tpl_spec "$sandbox/qt-spec-drop.md"  fail "질문 단계 템플릿: spec 템플릿 확인한 사실 행 형식 삭제 격추"
+assert_structure check_q_tpl_spec "$sandbox/qt-spec-out.md"   fail "질문 단계 템플릿: spec 템플릿 행 형식을 주석 밖으로 이동 격추"
+assert_structure check_q_tpl_body "$sandbox/qt-body-drop.md"  fail "질문 단계 템플릿: 이슈 본문 템플릿 확인한 사실 항목 형식 삭제 격추"
+assert_structure check_q_tpl_body "$sandbox/qt-body-moved.md" fail "질문 단계 템플릿: 이슈 본문 템플릿 항목 형식을 접기 위 주석 밖으로 이동 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
