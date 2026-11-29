@@ -4296,9 +4296,41 @@ done
 #   - "새 이슈 시작 시" 6단계 `대상 저장소`의 "`--create` <n>단계의 대상 저장소 규칙" → `**승인**`
 #   - 같은 줄의 "`--create` <n>단계와 같은 조건으로 GitHub MCP" → `**등록**`
 
+# cr_step_num <--create 절 내용> <단계 이름> → `  <n>. **<단계 이름>**` 행의 번호 (없으면 빈 값)
+cr_step_num() {
+  printf '%s\n' "$1" | awk -v h="**$2**" 'match($0, /^  [0-9]+\. /) && index(substr($0, RLENGTH + 1), h) == 1 {
+    n = $0; sub(/^  /, "", n); sub(/\..*/, "", n); print n; exit }'
+}
+
+# cr_ref <내용> <정규식> <자리 이름> <단계 이름> <기대 번호> → 참조가 한 번 나오고 번호가 기대와 같지 않으면 위반 출력
+cr_ref() {
+  local got n
+  got="$(printf '%s\n' "$1" | grep -oE -- "$2" | sed -E 's/^`--create` //; s/단계.*//')"
+  n="$(printf '%s' "$got" | grep -c .)"
+  if [ "$n" -ne 1 ]; then echo "$3 참조 ${n}개 (기대 1개)"; return; fi
+  [ -z "$5" ] && return
+  [ "$got" = "$5" ] || echo "$3 참조가 ${got}단계 (**$4** 단계는 ${5}단계)"
+}
+
 # check_create_step_refs <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
 check_create_step_refs() {
-  return 0
+  local sec name n_sum n_app n_reg total inside
+  sec="$(awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1")"
+  if [ -z "$(printf '%s' "$sec" | tr -d '[:space:]')" ]; then echo '--create 절 범위 없음'; return; fi
+  n_sum="$(cr_step_num "$sec" '요약 제시')"
+  n_app="$(cr_step_num "$sec" '승인')"
+  n_reg="$(cr_step_num "$sec" '등록')"
+  for name in '요약 제시':"$n_sum" '승인':"$n_app" '등록':"$n_reg"; do
+    [ -n "${name#*:}" ] || echo "--create 절에 **${name%%:*}** 단계 없음"
+  done
+  cr_ref "$sec" '[0-9]+단계 요약 제시부터' '승인 단계의 요약 제시' '요약 제시' "$n_sum"
+  cr_ref "$(cat "$1")" '`--create` [0-9]+단계의 대상 저장소 규칙' '본문 갱신의 대상 저장소' '승인' "$n_app"
+  cr_ref "$(cat "$1")" '`--create` [0-9]+단계와 같은 조건으로 GitHub MCP' '본문 갱신의 MCP 폴백' '등록' "$n_reg"
+  total="$(grep -oE '`--create` [0-9]+단계' "$1" | grep -c .)"
+  [ "$total" -eq 2 ] || echo "SKILL.md의 \`--create\` 단계 번호 참조 ${total}개 (기대 2개)"
+  inside="$(printf '%s\n' "$sec" | awk '/^  [0-9]+\. \*\*시작 질의\*\*/ { s = 1; next } s && /^  [0-9]+\. / { s = 0 } !s' |
+            grep -oE '[0-9]+단계' | grep -c .)"
+  [ "$inside" -eq 1 ] || echo "--create 절 안의 단계 번호 참조 ${inside}개 (기대 1개, 시작 질의 단계 제외)"
 }
 
 assert_structure check_create_step_refs "$SKILL" pass "--create 단계 번호 참조: 실제 SKILL.md 통과"
