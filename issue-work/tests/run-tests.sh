@@ -4127,6 +4127,123 @@ variant_differs "$SPEC_TPL" "$sandbox/q32t-old.md"  "질문 단계 3-2 템플릿
 assert_structure check_q_32_tpl "$sandbox/q32t-drop.md" fail "질문 단계 3-2 템플릿: 참조 구절 삭제 격추"
 assert_structure check_q_32_tpl "$sandbox/q32t-old.md"  fail "질문 단계 3-2 템플릿: 옛 문장 복원 격추"
 
+# ── 질문 단계 문장 목록 (#151) ──────────────────────────────────────────
+# 질문 단계 조항 4곳은 문장 전체를 닫힌 목록으로 검사한다(최종 감사 2차 F-4, K-0058, 계획 감사 7차 F-12).
+# 범위: 정의 절 전체, `--create` 1단계(하위 항목 포함), 3-1 머리 행 한 줄, 3-2 `결정 사항` 항목. 이 4곳이 전부다.
+# 범위를 문장으로 나눈 목록이 기대 문장 목록과 순서까지 같아야 통과한다. 정렬하지 않는다: 절차 문서는 문장 순서가 곧 선후다.
+# 줄마다 `. `와 줄 끝에서 나누고, 목록 표지와 굵은 이름표는 그 줄의 첫 문장에 붙인다. 빈 줄과 `---` 줄은 세지 않는다(K-0060).
+# 이 범위의 문장을 고치면 아래 배열도 함께 고친다. 배열을 고치는 것은 커밋한 테스트의 기대값 변경이라 변경 통제를 따른다.
+
+Q_DEF_SENTENCES=(
+  '`--create`와 "새 이슈 시작 시" 3-1은 초안이나 spec을 쓰기 전에 이 단계를 거쳐 사용자와 이해를 맞춘다.'
+  '아래는 두 단계에 같은 규칙이며, 무엇을 묻는지는 각 단계가 적는다.'
+  '- **묻는 것**: 사용자만 아는 것(의도, 우선순위, 포기해도 되는 것)만 묻는다.'
+  '- **이미 답한 것**: 이슈 본문이나 같은 대화에서 이미 답한 것은 묻지 않는다.'
+  '앞 단계가 남긴 `검토 필요`는 다음 단계 질문의 입력이 된다.'
+  '- **확인할 수 있는 사실**: 코드·문서로 확인할 수 있는 사실은 묻지 않고 확인해서 `연관 문서`에 근거 위치와 함께 적는다.'
+  'spec은 `연관 문서` 표에, 이슈 본문 초안은 `연관 문서` 접기에 템플릿 주석의 형식으로 적는다.'
+  'spec `결정 사항`과 초안 `정한 것`에는 적지 않는다.'
+  '- **추천안**: 질문마다 AI의 추천안과 그 이유를 함께 낸다.'
+  '여러 질문을 한 번에 물을 때도 질문 하나하나에 붙인다.'
+  '- **상한**: 한 번에 묻는 질문은 5개를 넘지 않는다.'
+  '물을 것이 5개를 넘으면 중요한 순서로 5개씩 나눠 묻는다.'
+  '- **물을 것이 없을 때**: 질문하지 않고 물을 것이 없다는 사실을 한 줄로 알린 뒤 다음 단계로 간다.'
+)
+Q_CR_SENTENCES=(
+  '1. **되말하기와 질문**: 초안 파일을 쓰기 전에 대화에서 정한 작업을 무엇을, 왜, 무엇은 하지 않는지로 나눠 2~3문장으로 되말한다.'
+  '되말한 뒤 `## 질문 단계`대로 왜 하는지, 범위 경계, 완료를 무엇으로 판정할지 가운데 모호한 것을 묻고, 답을 처리한 뒤에 초안 작성으로 넘어간다.'
+  '- **답의 기록**: 답한 것은 초안 `정한 것`에, 답하지 않은 것은 `검토 필요`에 적는다.'
+  '- **답이 없는 질문**: 다시 묻지 않고 다음 순서의 질문을 이어 묻는다.'
+  '마지막 묶음까지 물은 뒤 답이 없는 질문을 `검토 필요`에 적는다.'
+  '사용자가 그만 묻자고 하면 아직 묻지 않은 질문도 `검토 필요`에 적는다.'
+)
+Q_31_SENTENCES=(
+  '- **3-1. 승인 전 (요구사항까지)**: spec 파일을 쓰기 전에 `## 질문 단계`를 거친다.'
+  '묻는 대상은 이슈 본문 `검토 필요` 항목과 본문이 정하지 않은 해석의 갈림길이다.'
+  '`--create`가 같은 대화에서 받은 답, 이슈 본문 `정한 것`, 이슈 본문의 다른 문단에서 이미 정한 범위는 이미 답한 것으로 본다.'
+  '답이 없는 질문은 다음 묶음에 먼저 넣고 남은 자리를 다음 순서의 질문으로 채워 5개까지 묻는다.'
+  '추천안대로 하라는 답도 답으로 본다.'
+  '모든 질문에 답이 나올 때까지 이를 되풀이하고, 답을 모두 받은 뒤 spec을 쓴다.'
+  '이슈 본문에 없는 결과를 더하는 답은 내용 단위로 나눠, 이슈 본문에 없는 결과만 요구사항으로 쓰되 이슈 본문에 근거가 없는 요구사항으로 따로 표시한다(아래 승인 요청의 따로 표시 규칙).'
+  '같은 답 가운데 이슈 본문 범위 안의 해석은 요구사항에 넣지 않고 3-2에서 `결정 사항`에 옮긴다.'
+  'spec 템플릿의 목표·요구사항(포함·제외)·연관 문서 후보까지 쓴다.'
+  '요구사항은 이슈 본문의 묶음 제목과 문장을 그대로 옮긴다.'
+  '연관 문서 후보는 `.ai/30_contract/index.md`, `.ai/40_domain/index.md`, `.ai/50_adr/index.md`를 훑어 제안한다.'
+  '쓴 뒤 사용자에게 **승인**을 요청한다.'
+)
+Q_32_SENTENCES=(
+  '- **결정 사항**: 이슈 본문의 `정한 것`은 `- D<n> <이름>: <내용>` 행으로 옮긴다.'
+  '사용자가 답한 `검토 필요`와 3-1 질문 단계에서 받은 답은 내용 단위로 나눠 이슈 본문 범위 안의 해석만 같은 형식으로 옮긴다.'
+  '이슈 본문에 없는 결과를 더하는 내용은 3-1 승인에서 확정된 R에만 반영하고, 제외된 내용은 `결정 사항`에 적지 않는다.'
+  '계획을 쓰며 정한 제품·도메인 결정을 더한다.'
+  '적을 결정이 없으면 섹션을 두지 않는다.'
+)
+
+# check_q_sentences <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_q_sentences() {
+  return 0
+}
+
+# q_sent_body <문장> → 목록 표지와 굵은 이름표를 뗀 문장 본문
+q_sent_body() { printf '%s\n' "$1" | sed -E 's/^(- |[0-9]+\. )//; s/^\*\*[^*]+\*\*: //'; }
+
+# sub_literal <파일> <찾을 문자열> <바꿀 문자열> → 정규식 해석 없이 모든 출현을 바꾼 사본을 표준 출력으로
+sub_literal() {
+  awk -v a="$2" -v b="$3" '{ o = ""; while ((i = index($0, a))) { o = o substr($0, 1, i - 1) b; $0 = substr($0, i + length(a)) } print o $0 }' "$1"
+}
+
+# swap_literal <파일> <문자열 A> <문자열 B> → A와 B를 맞바꾼 사본을 표준 출력으로
+swap_literal() {
+  sub_literal "$1" "$2" '@@Q_SWAP@@' | sub_literal /dev/stdin "$3" "$2" | sub_literal /dev/stdin '@@Q_SWAP@@' "$3"
+}
+
+# q_sent_cases <키> <범위 이름> <기대 문장…> → 문장 삭제·글자 추가·인접 문장 교환·목록 밖 문장 추가 변형의 격추 케이스
+q_sent_cases() {
+  local key="$1" label="$2" i n b nb v
+  shift 2
+  local s=("$@")
+  for ((i = 0; i < ${#s[@]}; i++)); do
+    n=$((i + 1))
+    b="$(q_sent_body "${s[$i]}")"
+    v="$sandbox/qsl-$key-drop-$n.md"
+    drop_literal "$SKILL" "$b" > "$v"
+    variant_differs "$SKILL" "$v" "질문 단계 문장 목록 사전 점검: $label ${n}번째 문장 삭제"
+    assert_structure check_q_sentences "$v" fail "질문 단계 문장 목록: $label ${n}번째 문장 삭제 격추"
+    v="$sandbox/qsl-$key-char-$n.md"
+    sub_literal "$SKILL" "$b" "${b%.}가." > "$v"
+    variant_differs "$SKILL" "$v" "질문 단계 문장 목록 사전 점검: $label ${n}번째 문장 글자 추가"
+    assert_structure check_q_sentences "$v" fail "질문 단계 문장 목록: $label ${n}번째 문장 글자 추가 격추"
+    if [ "$n" -lt "${#s[@]}" ]; then
+      nb="$(q_sent_body "${s[$n]}")"
+      v="$sandbox/qsl-$key-swap-$n.md"
+      swap_literal "$SKILL" "$b" "$nb" > "$v"
+      variant_differs "$SKILL" "$v" "질문 단계 문장 목록 사전 점검: $label ${n}·$((n + 1))번째 문장 교환"
+      assert_structure check_q_sentences "$v" fail "질문 단계 문장 목록: $label ${n}·$((n + 1))번째 문장 교환 격추"
+    fi
+  done
+  v="$sandbox/qsl-$key-extra.md"
+  sub_literal "$SKILL" "$b" "$b 목록 밖 문장을 더한다." > "$v"
+  variant_differs "$SKILL" "$v" "질문 단계 문장 목록 사전 점검: $label 끝에 목록 밖 문장 추가"
+  assert_structure check_q_sentences "$v" fail "질문 단계 문장 목록: $label 끝에 목록 밖 문장 추가 격추"
+}
+
+assert_structure check_q_sentences "$SKILL" pass "질문 단계 문장 목록: 실제 SKILL.md 통과"
+q_sent_cases def '정의 절'          "${Q_DEF_SENTENCES[@]}"
+q_sent_cases cr  '--create 1단계'   "${Q_CR_SENTENCES[@]}"
+q_sent_cases 31  '3-1 머리 행'      "${Q_31_SENTENCES[@]}"
+q_sent_cases 32  '3-2 결정 사항'    "${Q_32_SENTENCES[@]}"
+
+# 감사가 보인 재현 변형
+sub_literal "$SKILL" '가운데 모호한 것을 묻고' '가운데 모호한 것은 묻지 않고,' > "$sandbox/qsl-k0058.md"
+sub_literal "$SKILL" '5개까지 묻는다' '6개까지 묻는다' > "$sandbox/qsl-f4-six.md"
+drop_literal "$SKILL" '남은 자리를 다음 순서의 질문으로 채워 ' > "$sandbox/qsl-f4-fill.md"
+swap_literal "$SKILL" '모든 질문에 답이 나올 때까지 이를 되풀이하고, 답을 모두 받은 뒤 spec을 쓴다.' \
+  'spec 템플릿의 목표·요구사항(포함·제외)·연관 문서 후보까지 쓴다.' > "$sandbox/qsl-f12-swap.md"
+for v in k0058:'K-0058 모호점을 묻지 않음' f4-six:'F-4 상한 6개' f4-fill:'F-4 빈자리 채우기 삭제' f12-swap:'F-12 답 완료와 spec 작성 교환'; do
+  variant_differs "$SKILL" "$sandbox/qsl-${v%%:*}.md" "질문 단계 문장 목록 사전 점검: ${v#*:}"
+  assert_structure check_q_sentences "$sandbox/qsl-${v%%:*}.md" fail "질문 단계 문장 목록: ${v#*:} 격추"
+done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
