@@ -4179,9 +4179,53 @@ Q_32_SENTENCES=(
   '적을 결정이 없으면 섹션을 두지 않는다.'
 )
 
+# q_split_sentences → 표준 입력의 범위를 한 줄에 한 문장으로 나눠 출력
+q_split_sentences() {
+  awk '{
+    sub(/^[ \t]+/, ""); sub(/[ \t]+$/, "")
+    if ($0 == "" || $0 == "---") next
+    pre = ""
+    if (match($0, /^(- |[0-9]+\. )/)) { pre = substr($0, 1, RLENGTH); $0 = substr($0, RLENGTH + 1) }
+    if (match($0, /^\*\*[^*]+\*\*: /)) { pre = pre substr($0, 1, RLENGTH); $0 = substr($0, RLENGTH + 1) }
+    sub(/^[ \t]+/, "")
+    first = 1
+    while ((i = index($0, ". "))) {
+      s = substr($0, 1, i); if (first) { s = pre s; first = 0 }
+      print s; $0 = substr($0, i + 2); sub(/^[ \t]+/, "")
+    }
+    if ($0 != "" || first) { if (first) $0 = pre $0; print }
+  }'
+}
+
+# q_sent_range <범위 이름> <범위 내용> <기대 문장…> → 기대 목록과 다른 점을 한 줄씩 출력
+q_sent_range() {
+  local name="$1" body="$2"
+  shift 2
+  if [ -z "$(printf '%s' "$body" | tr -d '[:space:]-')" ]; then echo "$name 범위 없음"; return; fi
+  # 앞 입력은 기대 문장, `p=1` 뒤 입력은 실제 문장
+  awk -v n="$name" '
+    !p { e[++ne] = $0; ce[$0]++; next }
+    { a[++na] = $0; ca[$0]++ }
+    END {
+      bad = 0
+      for (k in ce) {
+        if (!(k in ca)) { print n "에 기대 문장 없음: [" k "]"; bad = 1 }
+        else if (ca[k] != ce[k]) { print n "에 기대 문장 " ca[k] "번 나옴 (기대 " ce[k] "번): [" k "]"; bad = 1 }
+      }
+      for (k in ca) if (!(k in ce)) { print n "에 목록 밖 문장: [" k "]"; bad = 1 }
+      if (!bad) for (i = 1; i <= ne; i++) if (e[i] != a[i]) { print n "의 문장 순서가 다름: " i "번째 [" a[i] "] (기대 [" e[i] "])"; break }
+    }' <(printf '%s\n' "$@") p=1 <(printf '%s\n' "$body" | q_split_sentences)
+}
+
 # check_q_sentences <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
 check_q_sentences() {
-  return 0
+  local cr
+  q_sent_range '정의 절' "$(h2_section "$1" '질문 단계')" "${Q_DEF_SENTENCES[@]}"
+  cr="$(awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1" |
+        awk '/^  [0-9]+\. \*\*되말하기와 질문\*\*/ { s = 1; print; next } s && /^  [0-9]+\. / { exit } s')"
+  q_sent_range '--create 1단계' "$cr" "${Q_CR_SENTENCES[@]}"
+  q_sent_range '3-1 머리 행' "$(awk 'index($0, "   - **3-1. 승인 전") == 1' "$1")" "${Q_31_SENTENCES[@]}"
+  q_sent_range '3-2 결정 사항' "$(start_32 "$1" | item_block '     - **결정 사항**: ')" "${Q_32_SENTENCES[@]}"
 }
 
 # q_sent_body <문장> → 목록 표지와 굵은 이름표를 뗀 문장 본문
