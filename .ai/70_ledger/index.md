@@ -75,6 +75,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0055](active/K-0055-issue-work-change-detection-shared-ledger-file.md) | issue-work의 바뀌었는지 판별이 일반 Task가 고친 원장 파일이면 다른 행의 변경까지 구현 변경으로 센다 | known issue | 낮음(LOW) | 수용 | 같은 원인으로 감사를 다시 받거나 예외 판단을 다시 하게 된 사례가 또 관측될 때, 또는 issue-work `### 구현 검증`의 `바뀌었는지의 판별` 조항을 고칠 때 |
 | [K-0056](active/K-0056-testing-principles-local-layer-table-empty.md) | 이 repo의 로컬 테스트 원칙 파일에 테스트 층 표와 실행 셸이 비어 있다 | 기술부채 | 낮음(LOW) | 수용 | 표가 비어 있어 plan의 테스트 층이나 실행 셸 선택이 갈린 사례가 나올 때, 또는 `.ai/10_rules/testing-principles-local.md`를 고칠 때 |
 | [K-0057](active/K-0057-create-move-variant-insert-unchecked.md) | issue-work 러너의 `--create` 승인 단계 이동 변형이 삽입 여부를 확인하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `--create`의 단계 이름이나 번호 형식을 바꿀 때, 또는 `cr-ac-report-moved.md`·`gk-cr-moved-approval.md` 변형이 줄만 빠진 채 통과한 사례가 관측될 때 |
+| [K-0058](active/K-0058-create-question-ask-phrase-unchecked.md) | issue-work 러너가 `--create` 되말하기와 질문 단계의 모호점 질문 지시를 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 1단계 `**되말하기와 질문**`의 문장이나 러너의 `Q_CR_PHRASES`를 고칠 때, 또는 모호점이 있는데 묻지 않고 초안을 쓴 사례가 관측될 때 |
+| [K-0059](active/K-0059-create-step-number-refs-unchecked.md) | issue-work 러너가 `--create` 단계 번호를 가리키는 참조 세 곳을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 절의 단계를 더하거나 빼거나 순서를 바꿀 때, 또는 단계 번호 참조가 어긋난 채 머지된 사례가 관측될 때 |
 
 ## 수명 주기
 
