@@ -4288,6 +4288,42 @@ for v in k0058:'K-0058 모호점을 묻지 않음' f4-six:'F-4 상한 6개' f4-f
   assert_structure check_q_sentences "$sandbox/qsl-${v%%:*}.md" fail "질문 단계 문장 목록: ${v#*:} 격추"
 done
 
+# ── --create 단계 번호 참조 (#151) ──────────────────────────────────────
+# 다른 자리가 `--create` 단계를 번호로 가리키면 그 번호는 단계 이름의 실제 번호와 맞아야 한다(K-0059).
+# 참조 자리는 아래 3곳이 전부다. SKILL.md 전체의 `` `--create` <n>단계 `` 출현은 뒤의 둘뿐이고,
+# `--create` 절 안의 `<n>단계` 출현은 승인 단계의 한 곳뿐이다(`**시작 질의**` 단계는 "새 이슈 시작 시"의 단계를 가리켜 세지 않는다).
+#   - `--create` 승인 단계의 "<n>단계 요약 제시부터" → `**요약 제시**`
+#   - "새 이슈 시작 시" 6단계 `대상 저장소`의 "`--create` <n>단계의 대상 저장소 규칙" → `**승인**`
+#   - 같은 줄의 "`--create` <n>단계와 같은 조건으로 GitHub MCP" → `**등록**`
+
+# check_create_step_refs <SKILL 파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_create_step_refs() {
+  return 0
+}
+
+assert_structure check_create_step_refs "$SKILL" pass "--create 단계 번호 참조: 실제 SKILL.md 통과"
+sub_literal "$SKILL" '3단계 요약 제시부터' '2단계 요약 제시부터' > "$sandbox/csr-old-summary.md"
+sub_literal "$SKILL" '`--create` 4단계의 대상 저장소 규칙' '`--create` 3단계의 대상 저장소 규칙' > "$sandbox/csr-old-approve.md"
+sub_literal "$SKILL" '`--create` 5단계와 같은 조건으로' '`--create` 4단계와 같은 조건으로' > "$sandbox/csr-old-register.md"
+awk '{ print } /^### `--resume`$/ { print ""; print "등록 절차는 `--create` 3단계를 따른다." }' "$SKILL" > "$sandbox/csr-extra-outside.md"
+sub_literal "$SKILL" '요약 제시부터 다시 한다. 회차마다 새 파일을 만들지 않는다.' '요약 제시부터 다시 한다. 회차마다 새 파일을 만들지 않는다. 제목을 바꾸면 2단계 초안 작성부터 다시 한다.' > "$sandbox/csr-extra-inside.md"
+# `**요약 제시**`와 `**승인**` 단계 블록(하위 항목 포함)의 순서와 번호를 함께 바꾸고 참조는 그대로 둔다.
+awk '
+  function flush() { sub(/^  [0-9]+\./, "  " na ".", b1); sub(/^  [0-9]+\./, "  " nb ".", a1); printf "%s%s%s%s", b1, b, a1, a; st = 0 }
+  /^### `--create`$/ { f = 1 }
+  f && st == 0 && /^  [0-9]+\. \*\*요약 제시\*\*/ { st = 1; na = $0; sub(/^  /, "", na); sub(/\..*/, "", na); a1 = $0 "\n"; a = ""; next }
+  st == 1 && /^  [0-9]+\. \*\*승인\*\*/ { st = 2; nb = $0; sub(/^  /, "", nb); sub(/\..*/, "", nb); b1 = $0 "\n"; b = ""; next }
+  st == 1 { a = a $0 "\n"; next }
+  st == 2 && /^  [0-9]+\. / { flush() }
+  st == 2 { b = b $0 "\n"; next }
+  { print }' "$SKILL" > "$sandbox/csr-swap-steps.md"
+for v in old-summary:'승인 단계의 요약 제시 참조를 #151 전 번호로 되돌림' old-approve:'대상 저장소 참조를 #151 전 번호로 되돌림' \
+         old-register:'MCP 폴백 참조를 #151 전 번호로 되돌림' extra-outside:'다른 절에 --create 단계 번호 참조 추가' \
+         extra-inside:'--create 절 안에 단계 번호 참조 추가' swap-steps:'요약 제시·승인의 순서와 번호를 바꾸고 참조 유지'; do
+  variant_differs "$SKILL" "$sandbox/csr-${v%%:*}.md" "--create 단계 번호 참조 사전 점검: ${v#*:}"
+  assert_structure check_create_step_refs "$sandbox/csr-${v%%:*}.md" fail "--create 단계 번호 참조: ${v#*:} 격추"
+done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
