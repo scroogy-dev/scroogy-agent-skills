@@ -77,6 +77,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0057](active/K-0057-create-move-variant-insert-unchecked.md) | issue-work 러너의 `--create` 승인 단계 이동 변형이 삽입 여부를 확인하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `--create`의 단계 이름이나 번호 형식을 바꿀 때, 또는 `cr-ac-report-moved.md`·`gk-cr-moved-approval.md` 변형이 줄만 빠진 채 통과한 사례가 관측될 때 |
 | [K-0058](active/K-0058-create-question-ask-phrase-unchecked.md) | issue-work 러너가 `--create` 되말하기와 질문 단계의 모호점 질문 지시를 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 1단계 `**되말하기와 질문**`의 문장이나 러너의 `Q_CR_PHRASES`를 고칠 때, 또는 모호점이 있는데 묻지 않고 초안을 쓴 사례가 관측될 때 |
 | [K-0059](active/K-0059-create-step-number-refs-unchecked.md) | issue-work 러너가 `--create` 단계 번호를 가리키는 참조 세 곳을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 절의 단계를 더하거나 빼거나 순서를 바꿀 때, 또는 단계 번호 참조가 어긋난 채 머지된 사례가 관측될 때 |
+| [K-0060](active/K-0060-question-sentence-check-drops-rule-line.md) | issue-work 러너의 질문 단계 문장 목록 검사가 범위 안의 `---` 줄을 세지 않는다 | 기술부채 | 낮음(LOW) | 수용 | 러너 `check_q_sentences`의 문장 나누기 규칙을 고칠 때, 또는 질문 단계 범위 안에 구분선이 들어가 하위 항목이 목록 밖으로 밀린 채 머지된 사례가 관측될 때 |
 
 ## 수명 주기
 
