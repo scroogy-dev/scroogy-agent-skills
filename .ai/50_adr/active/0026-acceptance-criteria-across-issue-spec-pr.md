@@ -13,7 +13,7 @@ last_harvested: 2026-11-01
 
 - **이슈 본문 템플릿**: issue-work `templates/issue-body-template.md`를 둔다. 본문은 목표·범위·완료의 정의·정한 것·검토 필요, 접기는 배경·현재 동작 → 기대 동작·연관 문서다. 완료의 정의는 `- [ ] AC<n>: <관찰할 수 있는 결과>` 행이며, 포함 항목마다 AC를 1개 이상 두고 포함과 같은 묶음 제목으로 나눈다 (#130, #145).
   - 범위의 표지는 spec과 같은 `### 포함`·`### 제외` 제목이다. 포함 항목은 하위 목록 없는 한 문장이고 등록 때 정한 세부는 `정한 것`에 둔다 (#145). 포함·제외는 따로 세어 5개 이상이면 spec과 같은 기준으로 묶는다. 포함은 내용(기능 영역)별 `#### <묶음 이름>` 묶음, 제외는 `#### 보류`, `#### 대체`, `#### 불필요` 순서의 사유별 묶음이고, 5개 미만이면 묶지 않는다 (#140).
-- **`--create`**: issue-work에 이슈 등록 옵션을 둔다. 단계는 초안 작성 → 요약 제시 → 승인 → 등록 → 번호 보고 → 시작 질의다.
+- **`--create`**: issue-work에 이슈 등록 옵션을 둔다. 단계는 되말하기와 질문 → 초안 작성 → 요약 제시 → 승인 → 등록 → 번호 보고 → 시작 질의다. 되말하기와 질문 단계는 [ADR 0032](./0032-issue-work-question-step.md)의 질문 단계를 따른다 (#151).
   - 초안은 `.ai/99_workspace/issue-create-body.md` 1개이고 전문을 대화에 출력하지 않는다(ADR 0013 방식). 제목은 파일에 넣지 않고 승인한 값을 `--title`로 넘긴다.
   - 요약 제시 단계는 포함·제외 목록을 초안의 묶음대로 나눠 한 문장 그대로 보여 주고(#140), 완료의 정의의 묶음별 항목 수와 `정한 것`·`검토 필요`를 함께 보인다 (#145).
   - 요약 제시 단계에서 서로 독립으로 머지할 수 있는 항목이 있으면 AI가 이슈 분할을 권고한다. 수치 기준은 두지 않고 결정은 사용자가 한다. 같은 단계에서 AC가 대응하지 않는 포함 항목을 보고한다.
@@ -82,6 +82,7 @@ last_harvested: 2026-11-01
   - AC를 레벨별 항목으로 정제한 완료의 정의가 검증 명령과 케이스 목록으로 72KB가 된 사례가 있었다. spec의 AC를 이슈 본문과 같은 문장으로 두고 판정 방법을 `테스트 계획`으로 옮겼다.
   - AC와 리포트 행이 하나씩 대응해 R 그룹·순서·출처 표기로 잇던 규칙이 필요 없어졌다.
   - 위 근거 가운데 spec 체크박스를 체크하는 단계가 없다는 서술은 이 변경 전의 상태다. 이제 마무리가 충족 AC를 체크하지만 PR 대조의 근거는 감사 리포트 하나로 둔다.
+- 2026-11-29 #151에서 일부 변경: `--create` 단계 맨 앞에 되말하기와 질문 단계를 더했다. AI가 해석해 쓴 초안을 승인하는 방식만으로는 해석이 사용자 의도와 어긋나도 승인을 통과할 수 있어, 초안을 쓰기 전에 이해를 맞춘다. 요약 제시와 합치지 않은 이유와 질문 단계의 규칙은 [ADR 0032](./0032-issue-work-question-step.md)에 적었다. 나머지 결정은 유효해 제자리에서 고쳤다.
 
 </details>
 
@@ -117,6 +118,6 @@ last_harvested: 2026-11-01
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh), [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh), [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh), [`code-map/tests/run-tests.sh`](../../../code-map/tests/run-tests.sh)
 - 정책: [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md)
 - 관련 결정: [ADR 0002 스킬 독립성과 의도적 중복](./0002-skill-independence-intentional-duplication.md), [ADR 0003 검증 레벨](./0003-verification-levels-and-determinization.md), [ADR 0004 교차모델 audit](./0004-cross-model-audit-and-response-gate.md), [ADR 0011 git-pr 승인 게이트](./0011-git-pr-submission-and-approval-gate.md), [ADR 0013 긴 산출물](./0013-long-output-single-file-generation.md), [ADR 0016 요구사항 층·계획 감사](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0025 git-pr 시퀀스 다이어그램](./0025-sequence-diagram-extended-to-git-pr-and-review-context.md), [원장 K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md), [원장 K-0010](../../70_ledger/active/K-0010-check-plan-line-based-markdown-boundary.md)
-- 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)
+- 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md), [Issue #151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [ADR 0032](./0032-issue-work-question-step.md)
 
 </details>
