@@ -848,6 +848,160 @@ for w in '리포트를 `.ai/99_workspace/issue-<번호>-audit-report.md`에 저�
   acn '리포트 위치 전제' "issue-audit의 [$w] 삭제 격추" "$SKILL" "$PR_TPL" "$AUDIT_TPL" "$P/acn-audit-skill.md"
 done
 
+# --- 머지 위험 줄 (issue #152) -------------------------------------------------------
+#
+# 첫 화면 `리스크·주의사항`의 첫 두 줄 `되돌리기`·`영향 범위`(템플릿)와 SKILL.md 리스크 항목의 문장(닫힌 목록)·
+# 되돌리기 값 집합·신호 목록이 계약이다. 판정은 issue-0152 plan `테스트 계획` AC1~AC3 줄을 옮긴 것이다.
+# 닫힌 목록은 SKILL.md 가 아래 배열과 같은지만 본다. 값 집합과 신호 목록은 배열에 기대지 않는 앵커라,
+# 배열을 문서와 같이 잘못 고친 경우도 잡는다. 문장이 spec 결정과 같은 뜻인지는 교차 감사의 [QD] 몫이다.
+
+MR="$TMP/merge-risk"
+mkdir -p "$MR"
+
+# 리스크 항목 블록의 기대 행. SKILL.md 행을 그대로 적고, 그 범위를 고치면 이 배열도 함께 고친다.
+RISK_WANT=$(cat <<'EOF'
+- **리스크·주의사항**: 배포·운영에서 주의할 위험과 완화 방법을 적습니다. 테크 `참고사항`의 보안·성능 특이사항이 실제 리스크·주의사항에 해당하면 접기 안에 두지 않고 이 항목으로 올립니다 (접기 금지 유형).
+  - 목록의 첫 두 줄은 `되돌리기`와 `영향 범위`이며, 이슈마다 이 순서로 항상 둡니다. 다른 위험과 완화 방법은 셋째 줄부터 적습니다.
+  - `되돌리기`: 머지 뒤에 revert로 변경 전 상태로 돌아갈 수 있는지 적습니다. 실행 중의 되돌림(롤백·재시도·보상 처리)은 테크 관점 `실패 경로`가 맡습니다.
+    - 원복이 어려운 변경은 revert 커밋을 머지해도 변경 전 상태로 돌아가지 않는 것이 남는 변경입니다. 아래 신호로 판단합니다.
+      1. 저장된 데이터의 구조·내용을 바꾸는 변경 (스키마 마이그레이션, 데이터 변환·삭제)
+      2. 실행하면 저장소 밖에 결과가 남는 동작을 더하거나 바꾸는 변경 (발송, 게시, 외부 API 쓰기 호출)
+      3. 다른 쪽이 이미 의존하는 공개 계약의 변경 (API 응답 형식, 이벤트·파일 형식, 명령 인자)
+      4. 머지 뒤 저장소 밖에 사본이 남는 변경 (설치·배포된 산출물)
+    - 이 신호 목록이 원본이고 git-review `SKILL.md`의 `PR 본문 대조`에 사본이 있습니다. 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+    - 값: 신호가 없으면 `revert로 원복`입니다. 신호가 있고 revert에 더할 조치를 적을 수 있으면 `추가 조치 필요`, 되돌릴 조치가 없으면 `원복 불가`입니다. 신호가 여럿이면 해당하는 신호를 모두 적고, 조치를 적을 수 없는 신호가 하나라도 있으면 `원복 불가`, 모든 신호에 조치를 적을 수 있으면 `추가 조치 필요`입니다.
+    - 형식: `되돌리기: revert로 원복`, `되돌리기: 추가 조치 필요 (신호: <신호>, 조치: <조치>)`, `되돌리기: 원복 불가 (신호: <신호>, 조치 없음: <이유>)`
+  - `영향 범위`: 바뀐 것과 그것을 읽거나 호출하는 쪽을 한 단계까지 적습니다.
+    - 형식: `영향 범위: <바뀐 것> (읽는 쪽: <읽거나 호출하는 쪽>)`. 읽는 쪽이 없으면 `읽는 쪽: 없음`을 적습니다.
+EOF
+)
+
+# risk_blk <SKILL.md> → 이슈 섹션 설명의 `리스크·주의사항` 항목 행과 그 하위 행
+risk_blk() { issue_sec "$1" | item_of '- **리스크·주의사항**: '; }
+
+# first_issue <템플릿> → 첫 이슈 섹션 전체 (접기 안 포함)
+first_issue() { awk '/^### Issue: / { n++ } n == 1' "$1"; }
+
+# risk_list <템플릿> → 첫 이슈 섹션 첫 화면의 `**리스크·주의사항**` 라벨 아래 목록 행
+risk_list() {
+  awk '/^### Issue: / { n++ } n == 1 && /^<details>/ { d++ } n == 1 && /^<\/details>/ { d-- }
+       n == 1 && d == 0 && $0 == "**리스크·주의사항**" { s = 1; next } s && /^- / { print; next } s { exit }' "$1"
+}
+
+# check_merge_lines <템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_merge_lines() {
+  local lst first second p n
+  lst=$(risk_list "$1")
+  first=$(printf '%s\n' "$lst" | sed -n 1p)
+  second=$(printf '%s\n' "$lst" | sed -n 2p)
+  case "$first" in ('- 되돌리기: '*) ;; (*) echo "머지 위험 줄: 첫 줄이 되돌리기가 아님 [$first]" ;; esac
+  case "$second" in ('- 영향 범위: '*) ;; (*) echo "머지 위험 줄: 둘째 줄이 영향 범위가 아님 [$second]" ;; esac
+  for p in '- 되돌리기: ' '- 영향 범위: '; do
+    n=$(first_issue "$1" | P="$p" awk 'index($0, ENVIRON["P"]) == 1 { c++ } END { print c + 0 }')
+    [ "$n" -eq 1 ] || echo "머지 위험 줄: [$p] 행 ${n}개 (기대 1개)"
+  done
+  printf '%s\n' "$first" | grep -E -- '^- 되돌리기: (revert로 원복|추가 조치 필요 \(신호: .+, 조치: .+\)|원복 불가 \(신호: .+, 조치 없음: .+\))$' > /dev/null \
+    || echo "머지 위험 줄: 되돌리기 값 형식 [$first]"
+  printf '%s\n' "$second" | grep -E -- '^- 영향 범위: .+ \(읽는 쪽: .+\)$' > /dev/null \
+    || echo "머지 위험 줄: 영향 범위 형식 [$second]"
+}
+
+# check_risk_item <SKILL.md> → 리스크 항목 블록이 기대 행 목록과 순서까지 같지 않으면 위반
+check_risk_item() {
+  local got d
+  got=$(risk_blk "$1")
+  d=$(diff <(printf '%s\n' "$RISK_WANT") <(printf '%s\n' "$got") | grep -E '^[<>]' | tr '\n' ' ')
+  [ -z "$d" ] || echo "리스크 항목 문장: 기대 목록과 다름 [$d]"
+}
+
+# check_revert_values <SKILL.md> → 형식 행의 `되돌리기: ` 값 집합이 세 값이고 뒤 두 값에 신호·조치 자리가 있다
+check_revert_values() {
+  local segs got want s p
+  segs=$(risk_blk "$1" | grep -oE '`되돌리기: [^`]*`')
+  got=$(printf '%s\n' "$segs" | sed -E 's/^`되돌리기: //; s/`$//; s/ \(.*$//' | LC_ALL=C sort -u | tr '\n' '|')
+  want=$(printf '%s\n' 'revert로 원복' '추가 조치 필요' '원복 불가' | LC_ALL=C sort -u | tr '\n' '|')
+  [ "$got" = "$want" ] || echo "되돌리기 값 집합: [$got] (기대 [$want])"
+  s=$(printf '%s\n' "$segs" | grep -F '`되돌리기: 추가 조치 필요 ')
+  for p in '신호: ' '조치: '; do
+    printf '%s\n' "$s" | grep -F -- "$p" > /dev/null || echo "되돌리기 값 집합: 추가 조치 필요에 [$p] 없음"
+  done
+  s=$(printf '%s\n' "$segs" | grep -F '`되돌리기: 원복 불가 ')
+  for p in '신호: ' '조치 없음: '; do
+    printf '%s\n' "$s" | grep -F -- "$p" > /dev/null || echo "되돌리기 값 집합: 원복 불가에 [$p] 없음"
+  done
+}
+
+# check_signals <SKILL.md> → 신호 번호 행 4개, 정의 행 1개, 신호가 없을 때의 값 행 1개
+check_signals() {
+  local blk n
+  blk=$(risk_blk "$1")
+  n=$(printf '%s\n' "$blk" | grep -cE '^      [0-9]+\. ')
+  [ "$n" -eq 4 ] || echo "신호 목록: 신호 번호 행 ${n}개 (기대 4개)"
+  n=$(printf '%s\n' "$blk" | grep -cF 'revert 커밋을 머지해도 변경 전 상태로 돌아가지 않는 것이 남는 변경')
+  [ "$n" -eq 1 ] || echo "신호 목록: 정의 행 ${n}개 (기대 1개)"
+  n=$(printf '%s\n' "$blk" | grep -cF '신호가 없으면 `revert로 원복`')
+  [ "$n" -eq 1 ] || echo "신호 목록: 신호 없음 값 행 ${n}개 (기대 1개)"
+}
+
+# mr <검사 함수> <기대> <설명> <원본> <사본> — 사본이 원본과 같으면 변형이 실패한 것이라 NOT OK 로 센다.
+mr() {
+  if cmp -s "$4" "$5"; then ng "머지 위험: $3 (사본이 원본과 같음)"; return; fi
+  assert_rule "$1" "$2" "머지 위험: $3" "$5"
+}
+
+assert_rule check_merge_lines   pass '머지 위험: 실제 템플릿 통과'          "$PR_TPL"
+assert_rule check_risk_item     pass '머지 위험: 실제 SKILL.md 리스크 항목 통과' "$SKILL"
+assert_rule check_revert_values pass '머지 위험: 실제 SKILL.md 되돌리기 값 통과' "$SKILL"
+assert_rule check_signals       pass '머지 위험: 실제 SKILL.md 신호 목록 통과'   "$SKILL"
+
+# 템플릿: 두 줄의 자리와 개수 (AC1)
+awk '!/^- 되돌리기: /' "$PR_TPL" > "$MR/t-del-revert.md"
+awk '!/^- 영향 범위: /' "$PR_TPL" > "$MR/t-del-impact.md"
+awk '/^- 되돌리기: / { held = $0; next } { print } /^- 영향 범위: / && held != "" { print held; held = "" }' "$PR_TPL" > "$MR/t-swap.md"
+awk '/^- 되돌리기: / && !done { print "- 배포 직후 캐시 적중률을 확인한다"; done = 1 } { print }' "$PR_TPL" > "$MR/t-push.md"
+awk '/^- 되돌리기: / && !h { held = $0; h = 1; next } { print } /^<summary>/ && held != "" { print ""; print held; held = "" }' "$PR_TPL" > "$MR/t-fold.md"
+awk '{ print } /^- 되돌리기: / && !done { print; done = 1 }' "$PR_TPL" > "$MR/t-dup.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 되돌리기 줄 삭제 격추'               "$PR_TPL" "$MR/t-del-revert.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 영향 범위 줄 삭제 격추'              "$PR_TPL" "$MR/t-del-impact.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 두 줄 순서 교환 격추'                "$PR_TPL" "$MR/t-swap.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 앞에 다른 줄을 넣어 셋째 줄로 밀기 격추' "$PR_TPL" "$MR/t-push.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 되돌리기 줄을 접기 안으로 옮김 격추'   "$PR_TPL" "$MR/t-fold.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 되돌리기 줄 중복 격추'               "$PR_TPL" "$MR/t-dup.md"
+
+# 템플릿: 값 형식 (AC2)
+sed -E 's/^- 되돌리기: revert로 원복$/- 되돌리기: revert 가능/' "$PR_TPL" > "$MR/t-bad-value.md"
+sed -E 's/^(- 영향 범위: .*) \(읽는 쪽: [^)]*\)$/\1/' "$PR_TPL" > "$MR/t-no-reader.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 되돌리기 값을 목록 밖 값으로 바꿈 격추' "$PR_TPL" "$MR/t-bad-value.md"
+mr check_merge_lines '머지 위험 줄' '템플릿 영향 범위의 읽는 쪽 삭제 격추'        "$PR_TPL" "$MR/t-no-reader.md"
+
+# SKILL.md: 리스크 항목 닫힌 목록 (AC1). 행 삭제, 글자 추가, 인접 행 교환, 목록 밖 행 추가.
+awk '!/^    - 이 신호 목록이 원본이고 /' "$SKILL" > "$MR/s-del-row.md"
+awk '/^    - 형식: `영향 범위: / { $0 = $0 " 예외는 없습니다." } { print }' "$SKILL" > "$MR/s-add-chars.md"
+awk '/^    - 값: / && !done { held = $0; done = 1; next } { print } /^    - 형식: `되돌리기: / && held != "" { print held; held = "" }' "$SKILL" > "$MR/s-swap.md"
+awk '{ print } /^    - 값: / && !done { print "    - 판단이 어려우면 리뷰어 확인 요청으로 올립니다."; done = 1 }' "$SKILL" > "$MR/s-extra.md"
+mr check_risk_item '리스크 항목 문장' 'SKILL.md 원본 표기 행 삭제 격추'      "$SKILL" "$MR/s-del-row.md"
+mr check_risk_item '리스크 항목 문장' 'SKILL.md 영향 범위 형식 행 글자 추가 격추' "$SKILL" "$MR/s-add-chars.md"
+mr check_risk_item '리스크 항목 문장' 'SKILL.md 값 행과 형식 행 교환 격추'   "$SKILL" "$MR/s-swap.md"
+mr check_risk_item '리스크 항목 문장' 'SKILL.md 목록 밖 행 추가 격추'        "$SKILL" "$MR/s-extra.md"
+
+# SKILL.md: 되돌리기 값 집합 (AC2)
+drop_literal "$SKILL" ', `되돌리기: 원복 불가 (신호: <신호>, 조치 없음: <이유>)`' '^    - 형식: `되돌리기: ' > "$MR/s-val-drop.md"
+awk '/^    - 형식: `되돌리기: / { $0 = $0 ", `되돌리기: 확인 필요`" } { print }' "$SKILL" > "$MR/s-val-add.md"
+drop_literal "$SKILL" '신호: <신호>, ' '^    - 형식: `되돌리기: ' > "$MR/s-val-nosig.md"
+mr check_revert_values '되돌리기 값 집합' 'SKILL.md 형식 행의 원복 불가 값 삭제 격추' "$SKILL" "$MR/s-val-drop.md"
+mr check_revert_values '되돌리기 값 집합' 'SKILL.md 형식 행에 넷째 값 추가 격추'      "$SKILL" "$MR/s-val-add.md"
+mr check_revert_values '되돌리기 값 집합' 'SKILL.md 형식 행의 신호 자리 삭제 격추'    "$SKILL" "$MR/s-val-nosig.md"
+
+# SKILL.md: 신호 목록 (AC3)
+awk '!/^      4\. /' "$SKILL" > "$MR/s-sig-del.md"
+awk '{ print } /^      4\. / { print "      5. 운영 설정 값을 바꾸는 변경 (환경 변수, 기능 플래그)" }' "$SKILL" > "$MR/s-sig-add.md"
+awk '!/^    - 원복이 어려운 변경은 /' "$SKILL" > "$MR/s-def-del.md"
+awk '!/^    - 값: 신호가 없으면 /' "$SKILL" > "$MR/s-none-del.md"
+mr check_signals '신호 목록' 'SKILL.md 신호 하나 삭제 격추'         "$SKILL" "$MR/s-sig-del.md"
+mr check_signals '신호 목록' 'SKILL.md 다섯째 신호 추가 격추'       "$SKILL" "$MR/s-sig-add.md"
+mr check_signals '신호 목록' 'SKILL.md 원복이 어려운 변경 정의 행 삭제 격추' "$SKILL" "$MR/s-def-del.md"
+mr check_signals '신호 목록' 'SKILL.md 신호가 없을 때의 값 행 삭제 격추' "$SKILL" "$MR/s-none-del.md"
+
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
 # bash 의 case 대괄호 범위 `[!0-9a-fA-F]` 는 en_US.UTF-8 에서 `é` 를 `a`~`f` 범위에 넣어 SHA 형식 검사를 통과시킨다.
