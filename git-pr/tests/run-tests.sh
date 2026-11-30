@@ -1002,6 +1002,24 @@ mr check_signals '신호 목록' 'SKILL.md 다섯째 신호 추가 격추'      
 mr check_signals '신호 목록' 'SKILL.md 원복이 어려운 변경 정의 행 삭제 격추' "$SKILL" "$MR/s-def-del.md"
 mr check_signals '신호 목록' 'SKILL.md 신호가 없을 때의 값 행 삭제 격추' "$SKILL" "$MR/s-none-del.md"
 
+# 3단계 승인 요약 (AC4). 기존 check_approval 은 고치지 않고 두 줄만 따로 본다.
+# check_approval_merge <SKILL.md> → `최종 PR 본문 — ` 항목 정확히 1개에 `되돌리기`와 `영향 범위`가 있다
+check_approval_merge() {
+  local l n p
+  l=$(awk '/^### 3\. 최종 제시 및 승인/ { f = 1; next } f && /^### / { exit } f && /^  - 최종 PR 본문 — / { print }' "$1")
+  n=$(printf '%s\n' "$l" | grep -c .)
+  [ "$n" -eq 1 ] || echo "승인 요약 머지 위험: 최종 PR 본문 항목 ${n}개 (기대 1개)"
+  for p in '되돌리기' '영향 범위'; do
+    printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "승인 요약 머지 위험: [$p] 없음"
+  done
+}
+
+assert_rule check_approval_merge pass '머지 위험: 실제 SKILL.md 승인 요약 통과' "$SKILL"
+drop_literal "$SKILL" '되돌리기' '^  - 최종 PR 본문 — ' > "$MR/ap-no-revert.md"
+drop_literal "$SKILL" '영향 범위' '^  - 최종 PR 본문 — ' > "$MR/ap-no-impact.md"
+mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 되돌리기 삭제 격추'  "$SKILL" "$MR/ap-no-revert.md"
+mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 영향 범위 삭제 격추' "$SKILL" "$MR/ap-no-impact.md"
+
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
 # bash 의 case 대괄호 범위 `[!0-9a-fA-F]` 는 en_US.UTF-8 에서 `é` 를 `a`~`f` 범위에 넣어 SHA 형식 검사를 통과시킨다.
