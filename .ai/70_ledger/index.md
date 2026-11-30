@@ -79,6 +79,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0059](active/K-0059-create-step-number-refs-unchecked.md) | issue-work 러너가 `--create` 단계 번호를 가리키는 참조 세 곳을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 절의 단계를 더하거나 빼거나 순서를 바꿀 때, 또는 단계 번호 참조가 어긋난 채 머지된 사례가 관측될 때 |
 | [K-0060](active/K-0060-question-sentence-check-drops-rule-line.md) | issue-work 러너의 질문 단계 문장 목록 검사가 범위 안의 `---` 줄을 세지 않는다 | 기술부채 | 낮음(LOW) | 수용 | 러너 `check_q_sentences`의 문장 나누기 규칙을 고칠 때, 또는 질문 단계 범위 안에 구분선이 들어가 하위 항목이 목록 밖으로 밀린 채 머지된 사례가 관측될 때 |
 | [K-0061](active/K-0061-create-step-ref-location-unchecked.md) | issue-work 러너의 `--create` 단계 번호 참조 검사가 참조의 위치를 확인하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | 러너 `check_create_step_refs`의 참조 탐색 범위나 시작 질의 제외 규칙을 고칠 때, 또는 `--create` 단계 참조 문장이 다른 단계로 옮겨지거나 시작 질의에 등록 단계 참조가 더해진 채 머지된 사례가 관측될 때 |
+| [K-0062](active/K-0062-question-step-effect-unmeasured.md) | issue-work 질문 단계의 효과를 측정하지 않는다 | 기술부채 | 정보(INFO) | 수용 | 질문 단계를 거친 이슈가 몇 건 쌓인 뒤 감사나 PR 리뷰에서 요구 해석이 사용자 의도와 어긋난 발견이 다시 나올 때, 또는 summary `종류별 발견`의 종류 규칙을 고칠 때 |
 
 ## 수명 주기
 
