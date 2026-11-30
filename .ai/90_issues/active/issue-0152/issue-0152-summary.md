@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 5 (도메인 명세와 ADR) 작성
+> ▶️ 다음 작업: 1회차 구현 검증 (사용자가 구현 모델과 다른 벤더 모델로 `issue-audit` 실행)
 
 ## 모델 기록
 
@@ -106,16 +106,16 @@
 
 ### Task 5: 도메인 명세와 ADR
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: claude-opus-5-5
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**: -
+- **테스트**: - (문서만 고치는 Task)
 - **대응 발견**: -
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: `.ai/50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md`를 신설해 두 줄의 자리·신호·값·형식, 신호 목록 원본·사본, git-review 대조 기준·해당 없음·산출 제외, AC 없는 PR의 실행 증거와 버린 대안·보류를 적고 0002·0011·0014·0026을 관련 ADR로 가리켰다. `.ai/50_adr/index.md`에 행을 더하고, `.ai/40_domain/specs/git-pr-submission.md`(머지 위험 두 줄, 3단계 요약, 실행 증거)와 `.ai/40_domain/specs/git-review-output.md`(되돌리기·영향 범위 대조)를 고쳤다. 커밋 663df04, `bash git-pr/tests/run-tests.sh` → `passed: 217, failed: 0`, `bash git-review/tests/run-tests.sh` → `passed: 250, failed: 0`.
+- **특이 사항**: 세 문서의 상대 링크가 모두 실제 파일을 가리키는 것을 확인했다. ADR 0011·0026은 결정 문장이 바뀌지 않아 고치지 않았다. 커밋 663df04에 Task 3·4의 plan·summary 기록을 함께 넣었다.
 
 ---
 
