@@ -1020,6 +1020,87 @@ drop_literal "$SKILL" '영향 범위' '^  - 최종 PR 본문 — ' > "$MR/ap-no-
 mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 되돌리기 삭제 격추'  "$SKILL" "$MR/ap-no-revert.md"
 mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 영향 범위 삭제 격추' "$SKILL" "$MR/ap-no-impact.md"
 
+# --- AC 없는 PR의 실행 증거 (issue #152) -----------------------------------------------
+#
+# SKILL.md `완료의 정의 대조` 항목 블록 전체(기존 행 포함, 닫힌 목록)와 템플릿 대조 표 자리의 AC 없는 PR 형식 주석이
+# 계약이다. 판정은 issue-0152 plan `테스트 계획` AC8 줄을 옮긴 것이다. 블록 행을 키워드로 고르지 않아,
+# 낱말과 관계없이 목록 밖 행은 모두 위반이다. 문장이 spec D9·D11·D17 과 같은 뜻인지는 교차 감사의 [QD] 몫이다.
+
+# `완료의 정의 대조` 항목 블록의 기대 행. SKILL.md 행을 그대로 적고, 그 범위를 고치면 이 배열도 함께 고친다.
+DOD_WANT=$(cat <<'EOF'
+- **완료의 정의 대조**: 이슈 완료의 정의(AC)를 몇 개 충족했는지 요약합니다. 형식은 `충족 <n>/<m>`(m은 대조 목록의 AC 개수)이고, 충족이 아닌 AC가 있으면 그 번호와 상태를 괄호로 붙입니다 (예: `충족 2/3 (AC3 미검증)`). AC별 상세는 접기 안 `완료의 정의 대조 표`에 머리 행 `| AC | 상태 | 근거 |` 표로 둡니다.
+  - 대조 목록은 spec 완료의 정의의 AC 행(`- [ ] AC<n>: `, 체크된 행 포함)입니다. 이슈 본문의 AC 유무와 관계없이 같고, 본문에 AC가 없거나 일부만 있어 본문 갱신을 거절한 이슈도 같은 목록을 씁니다. spec이 없으면 이슈 본문의 AC 행을 쓰고, 본문에도 AC가 없으면 `없음`을 적습니다. 행 끝의 `(R<n>)`은 표에 옮기지 않습니다.
+  - 대조 근거는 최종 감사 리포트 `issue-<번호>-audit-report.md`의 `### 완료의 정의(DoD) 대조` 표입니다. 리포트는 `.ai/99_workspace/`에서 먼저 찾고, 없으면 `.ai/90_issues/archive/issue-<번호>/`에서 찾습니다. issue-audit이 새 리포트를 `.ai/99_workspace/`에 쓰고 issue-work `--clear`가 그것을 archive로 옮기므로, 두 곳에 다 있으면 `.ai/99_workspace/`의 것이 최신입니다. 회차 번호가 붙은 파일(`issue-<번호>-audit-report-<회차>.md`)은 지난 회차라 근거로 쓰지 않고, 두 곳에 기본 이름 파일이 없으면 리포트가 없는 것으로 봅니다. spec 체크박스만으로 충족으로 세지 않습니다. 근거는 감사 리포트 하나로 둡니다.
+  - 대조 목록의 AC와 리포트 표의 행은 표 첫 열의 AC 번호로 잇습니다. 번호가 같은 행이 하나가 아니면 판정이 없는 것으로 봅니다.
+  - AC 상태는 `충족`·`부분 충족`·`미충족`·`미검증`·`이관` 5종이며, 아래 순서로 먼저 맞는 값을 씁니다.
+    1. `이관`: 원장 등재나 새 이슈로 넘긴 AC
+    2. `미검증`: 최종 감사 리포트가 없거나(최종 감사 전 드래프트 PR 포함), 리포트에 판정이 없거나, 리포트 행의 AC 문장이 대조 목록의 AC 문장과 다르거나, 판정이 판정 불가(N/A)인 AC
+    3. 그 밖의 AC는 리포트 판정을 그대로 옮깁니다. 충족(PASS)은 `충족`, 부분 충족(PARTIAL)은 `부분 충족`, 미충족(FAIL)은 `미충족`입니다.
+  - 상태를 가르는 기록: `이관`은 plan `테스트 계획`에서 그 AC 줄의 `확인` 칸에 `이관`으로 시작하는 값이 적힌 AC입니다(issue-work 완료 확인이 적습니다). 리포트 행의 AC 문장은 `완료의 정의 항목` 칸이고, 대조 목록의 AC 문장은 spec AC 행에서 `AC<n>: ` 뒤부터 행 끝 `(R<n>)` 앞까지입니다. 두 문장은 앞뒤 공백을 빼고 글자 그대로 견주며, 표 칸의 `\|`는 `|`로 읽습니다. 체크 표시나 `확인` 칸만 바뀐 AC는 문장이 같아 리포트 판정을 그대로 씁니다.
+  - 근거 열에는 plan `테스트 계획`이 그 AC에 적은 테스트와 최종 감사 리포트 판정을 적습니다. `테스트로 못 보는 항목`에 있는 줄은 누가 보는지를 적고, 사용자가 확인한 줄은 확인 날짜도 적습니다. `이관` AC는 표지의 원장 항목이나 이슈 번호를 적고, 표지 뒤에 남긴 날짜도 확인 날짜로 옮깁니다.
+  - 실행 증거: 대조 목록이 비어 `없음`을 적은 PR은 첫 화면 요약 줄을 `없음` 그대로 두고, 접기 안 `완료의 정의 대조 표` 자리에 실행한 테스트 명령과 결과를 적습니다.
+    - 대화와 작업 기록(issue-work summary 등)에 이미 있는 실행 결과만 옮깁니다. git-pr은 테스트를 실행하지 않습니다.
+    - 형식은 머리 행 `| 명령 | 결과 | 실행 커밋 |` 표입니다. 실행 커밋 칸은 짧은 SHA이고, 2단계에서 고정한 기준 SHA와 다르면 버리지 않고 SHA 뒤에 `(기준 SHA와 다름)`을 붙입니다.
+    - 실행 커밋을 확인할 수 없는 기록(커밋 전 작업 트리에서 실행했거나 출력에 SHA가 없는 기록)도 옮기고 실행 커밋 칸에 `미확인`을 적습니다. SHA를 추정해 적지 않습니다.
+    - 옮길 실행 기록이 없으면 표 대신 `실행 기록 없음` 한 줄을 적습니다.
+EOF
+)
+
+# check_run_evidence <SKILL.md> → `완료의 정의 대조` 항목 블록이 기대 행 목록과 순서까지 같지 않으면 위반
+check_run_evidence() {
+  local d
+  d=$(diff <(printf '%s\n' "$DOD_WANT") <(dod_blk "$1") | grep -E '^[<>]' | tr '\n' ' ')
+  [ -z "$d" ] || echo "실행 증거 문장: 기대 목록과 다름 [$d]"
+}
+
+# ev_note <템플릿> → 첫 이슈 섹션 `#### 완료의 정의 대조 표` 아래(다음 `#### ` 앞) `<!--`로 시작하는 행
+ev_note() {
+  awk '/^### Issue: / { n++ } n == 1 && /^#### / { s = ($0 ~ /^#### 완료의 정의 대조 표$/); next }
+       n == 1 && s && /^<!--/' "$1"
+}
+
+# check_run_evidence_tpl <템플릿> → 대조 표 자리의 AC 없는 PR 형식 주석이 정확히 1개이고 표 머리와 `실행 기록 없음`이 있다
+check_run_evidence_tpl() {
+  local l n p
+  l=$(ev_note "$1")
+  n=$(printf '%s' "$l" | grep -c .)
+  [ "$n" -eq 1 ] || echo "실행 증거 템플릿: 주석 행 ${n}개 (기대 1개)"
+  for p in '| 명령 | 결과 | 실행 커밋 |' '실행 기록 없음'; do
+    printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "실행 증거 템플릿: [$p] 없음"
+  done
+}
+
+EV="$TMP/run-evidence"
+mkdir -p "$EV"
+
+# ev <검사 함수> <기대> <설명> <원본> <사본> — 사본이 원본과 같으면 변형이 실패한 것이라 NOT OK 로 센다.
+ev() {
+  if cmp -s "$4" "$5"; then ng "실행 증거: $3 (사본이 원본과 같음)"; return; fi
+  assert_rule "$1" "$2" "실행 증거: $3" "$5"
+}
+
+assert_rule check_run_evidence     pass '실행 증거: 실제 SKILL.md 완료의 정의 대조 항목 통과' "$SKILL"
+assert_rule check_run_evidence_tpl pass '실행 증거: 실제 템플릿 대조 표 자리 주석 통과'       "$PR_TPL"
+
+# SKILL.md: 닫힌 목록. 행 삭제, 글자 추가, 인접 행 교환, 목록 밖 행 추가(`실행 기록`·`실행 커밋` 낱말 없음).
+awk '!/^    - 대화와 작업 기록\(issue-work summary 등\)에 /' "$SKILL" > "$EV/s-del-row.md"
+awk '/^    - 옮길 실행 기록이 없으면 / { $0 = $0 " 예외는 없습니다." } { print }' "$SKILL" > "$EV/s-add-chars.md"
+awk '/^    - 형식은 머리 행 `\| 명령 / { held = $0; next } { print }
+     /^    - 실행 커밋을 확인할 수 없는 / && held != "" { print held; held = "" }' "$SKILL" > "$EV/s-swap.md"
+awk '{ print } /^    - 옮길 실행 기록이 없으면 / { print "    - 표가 길면 접기 안에 다시 접어 둡니다." }' "$SKILL" > "$EV/s-extra.md"
+ev check_run_evidence '실행 증거 문장' 'SKILL.md 출처 행 삭제 격추'                     "$SKILL" "$EV/s-del-row.md"
+ev check_run_evidence '실행 증거 문장' 'SKILL.md 실행 기록 없음 행 글자 추가 격추'        "$SKILL" "$EV/s-add-chars.md"
+ev check_run_evidence '실행 증거 문장' 'SKILL.md 형식 행과 미확인 행 교환 격추'           "$SKILL" "$EV/s-swap.md"
+ev check_run_evidence '실행 증거 문장' 'SKILL.md 목록 밖 행 추가 격추'                   "$SKILL" "$EV/s-extra.md"
+
+# 템플릿: 주석 삭제, 표 머리 문구 삭제, 중복.
+awk '!(/^<!--/ && index($0, "| 명령 | 결과 | 실행 커밋 |"))' "$PR_TPL" > "$EV/t-del.md"
+awk '/^<!--/ && index($0, "| 명령 | 결과 | 실행 커밋 |") { sub(/\| 명령 \| 결과 \| 실행 커밋 \|/, "") } { print }' "$PR_TPL" > "$EV/t-no-head.md"
+awk '{ print } /^<!--/ && index($0, "| 명령 | 결과 | 실행 커밋 |") { print }' "$PR_TPL" > "$EV/t-dup.md"
+ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 주석 삭제 격추'        "$PR_TPL" "$EV/t-del.md"
+ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 표 머리 문구 삭제 격추' "$PR_TPL" "$EV/t-no-head.md"
+ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 주석 중복 격추'        "$PR_TPL" "$EV/t-dup.md"
+
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
 # bash 의 case 대괄호 범위 `[!0-9a-fA-F]` 는 en_US.UTF-8 에서 `é` 를 `a`~`f` 범위에 넣어 SHA 형식 검사를 통과시킨다.
