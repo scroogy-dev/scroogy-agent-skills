@@ -80,6 +80,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0060](active/K-0060-question-sentence-check-drops-rule-line.md) | issue-work 러너의 질문 단계 문장 목록 검사가 범위 안의 `---` 줄을 세지 않는다 | 기술부채 | 낮음(LOW) | 수용 | 러너 `check_q_sentences`의 문장 나누기 규칙을 고칠 때, 또는 질문 단계 범위 안에 구분선이 들어가 하위 항목이 목록 밖으로 밀린 채 머지된 사례가 관측될 때 |
 | [K-0061](active/K-0061-create-step-ref-location-unchecked.md) | issue-work 러너의 `--create` 단계 번호 참조 검사가 참조의 위치를 확인하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | 러너 `check_create_step_refs`의 참조 탐색 범위나 시작 질의 제외 규칙을 고칠 때, 또는 `--create` 단계 참조 문장이 다른 단계로 옮겨지거나 시작 질의에 등록 단계 참조가 더해진 채 머지된 사례가 관측될 때 |
 | [K-0062](active/K-0062-question-step-effect-unmeasured.md) | issue-work 질문 단계의 효과를 측정하지 않는다 | 기술부채 | 정보(INFO) | 수용 | 질문 단계를 거친 이슈가 몇 건 쌓인 뒤 감사나 PR 리뷰에서 요구 해석이 사용자 의도와 어긋난 발견이 다시 나올 때, 또는 summary `종류별 발견`의 종류 규칙을 고칠 때 |
+| [K-0063](active/K-0063-review-merge-risk-multi-issue-format-absent.md) | git-review PR 본문 대조에 다중 이슈 PR의 되돌리기·영향 범위 기록 형식이 없다 | known issue | 낮음(LOW) | 수용 | 통합 배포 PR을 git-review로 리뷰하며 `PR 본문 대조`의 기록 형식이 리뷰마다 달라진 사례가 나올 때, 또는 이슈 #152 뒤에 git-review `## 결과 기록 형식`의 `PR 본문 대조` 항목이나 결과 템플릿의 `## PR 본문 대조`를 고칠 때 |
+| [K-0064](active/K-0064-review-mismatch-na-precedence-absent.md) | git-review 되돌리기·영향 범위 대조에서 불일치와 확인 불가가 겹칠 때의 우선순위가 없다 | known issue | 낮음(LOW) | 수용 | 같은 PR의 되돌리기·영향 범위 대조에서 리뷰마다 `불일치(MISMATCH)`와 `확인 불가(N/A)`로 판정이 갈린 사례가 나올 때, 또는 이슈 #152 뒤에 git-review `PR 본문 대조`의 되돌리기·영향 범위 대조 기준 행을 고칠 때 |
 
 ## 수명 주기
 
