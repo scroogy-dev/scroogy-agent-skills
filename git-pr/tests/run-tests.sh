@@ -1019,6 +1019,9 @@ drop_literal "$SKILL" '되돌리기' '^  - 최종 PR 본문 — ' > "$MR/ap-no-r
 drop_literal "$SKILL" '영향 범위' '^  - 최종 PR 본문 — ' > "$MR/ap-no-impact.md"
 mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 되돌리기 삭제 격추'  "$SKILL" "$MR/ap-no-revert.md"
 mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 영향 범위 삭제 격추' "$SKILL" "$MR/ap-no-impact.md"
+# 두 이름은 남기고 이슈마다 그대로 보여 준다는 문장만 지운 변형 (최종 감사 1차 F-1)
+drop_literal "$SKILL" '되돌리기와 영향 범위는 이슈마다 첫 화면의 두 줄을 그대로 보여 줍니다. ' '^  - 최종 PR 본문 — ' > "$MR/ap-no-sentence.md"
+mr check_approval_merge '승인 요약 머지 위험' 'SKILL.md 승인 요약의 이슈마다 그대로 보여 준다는 문장 삭제 격추' "$SKILL" "$MR/ap-no-sentence.md"
 
 # --- AC 없는 PR의 실행 증거 (issue #152) -----------------------------------------------
 #
@@ -1100,6 +1103,9 @@ awk '{ print } /^<!--/ && index($0, "| 명령 | 결과 | 실행 커밋 |") { pri
 ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 주석 삭제 격추'        "$PR_TPL" "$EV/t-del.md"
 ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 표 머리 문구 삭제 격추' "$PR_TPL" "$EV/t-no-head.md"
 ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 주석 중복 격추'        "$PR_TPL" "$EV/t-dup.md"
+# 주석의 닫는 `-->`만 지운 변형 (최종 감사 1차 F-2)
+awk '/^<!--/ && index($0, "| 명령 | 결과 | 실행 커밋 |") { sub(/-->$/, "") } { print }' "$PR_TPL" > "$EV/t-no-close.md"
+ev check_run_evidence_tpl '실행 증거 템플릿' '템플릿 주석 닫힘 삭제 격추'    "$PR_TPL" "$EV/t-no-close.md"
 
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
