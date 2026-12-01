@@ -834,6 +834,171 @@ assert_template "$M/scenario-out.md"     fail '결과 템플릿: 실패 시나�
 assert_template "$M/biz-nodoc.md"        fail '결과 템플릿: 비즈니스 리뷰의 참조 문서 없음 행 삭제 격추'          '비즈니스 리뷰에 [참조 문서 없음: ] 없음'
 assert_template "$M/unverified.md"       fail '결과 템플릿: (확인 필요) 표기 삭제 격추'                           '템플릿에 [(확인 필요)] 없음'
 
+# --- 되돌리기·영향 범위 대조 (issue #152) ------------------------------------------
+# `## 결과 기록 형식`의 `PR 본문 대조` 항목 블록(기존 행 포함, 닫힌 목록), 4단계 추출 행, git-pr 신호 목록과의 사본 일치,
+# 결과 템플릿 `## PR 본문 대조`의 부분 구성이 계약이다. 판정은 issue-0152 plan `테스트 계획` AC5~AC7 줄을 옮긴 것이다.
+# 닫힌 목록은 SKILL.md 가 아래 배열과 같은지만 본다. 사본 일치와 템플릿 구성은 배열에 기대지 않는 앵커다.
+# 문장이 spec 결정과 같은 뜻인지는 교차 감사의 [QD] 몫이다.
+
+PR_SKILL="$HERE/../../git-pr/SKILL.md"
+
+# `PR 본문 대조` 항목 블록의 기대 행. SKILL.md 행을 그대로 적고, 그 범위를 고치면 이 배열도 함께 고친다.
+CMP_WANT=$(cat <<'EOF'
+- **PR 본문 대조**: 대상 수집 4단계에서 뽑아 둔 항목을 비즈니스·테크 리뷰를 마친 뒤 대조합니다.
+  - 부분은 `리뷰어 확인 요청`, `되돌리기`, `영향 범위`, `완료의 정의 대조` 순서로 둡니다.
+  - 리뷰어 확인 요청은 항목마다 리뷰에서 확인한 답을 1~2문장으로 적습니다.
+  - 되돌리기와 영향 범위는 줄마다 `PR 본문 값: `, `대조 결과: `, `근거: ` 세 줄을 적습니다. 대조 결과는 `일치(MATCH)`·`불일치(MISMATCH)`·`확인 불가(N/A)` 가운데 하나입니다.
+  - 되돌리기는 diff에서 아래 신호를 찾아 PR 본문 값과 견줍니다. 신호는 revert 커밋을 머지해도 변경 전 상태로 돌아가지 않는 것이 남는 변경을 가립니다.
+      1. 저장된 데이터의 구조·내용을 바꾸는 변경 (스키마 마이그레이션, 데이터 변환·삭제)
+      2. 실행하면 저장소 밖에 결과가 남는 동작을 더하거나 바꾸는 변경 (발송, 게시, 외부 API 쓰기 호출)
+      3. 다른 쪽이 이미 의존하는 공개 계약의 변경 (API 응답 형식, 이벤트·파일 형식, 명령 인자)
+      4. 머지 뒤 저장소 밖에 사본이 남는 변경 (설치·배포된 산출물)
+    - 이 신호 목록은 git-pr `SKILL.md`의 `리스크·주의사항` 항목에 있는 원본의 사본입니다. 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+    - 신호가 있는데 `revert로 원복`이거나, 신호가 없는데 다른 값이거나, PR 본문이 적은 신호와 diff에서 찾은 신호가 다르면 불일치입니다. 신호를 판단할 파일을 읽지 못했으면 확인 불가입니다. 그 밖은 일치입니다.
+    - `추가 조치 필요`와 `원복 불가` 가운데 무엇을 골랐는지는 대조하지 않습니다. 작성자가 조치를 적을 수 있는지의 판단이기 때문입니다.
+  - 영향 범위는 diff의 바뀐 것과 그것을 읽거나 호출하는 쪽을 PR 본문 값과 견줍니다.
+    - 변경 파일 밖의 읽는 쪽·호출하는 쪽은 한 단계까지만 확인합니다.
+    - 바뀐 것과 읽는 쪽 가운데 PR 본문에 빠진 것이 있으면 불일치이고, 근거에 빠진 것을 적습니다. 빠진 것이 없으면 일치입니다. 읽는 쪽을 확인하지 못했으면 확인 불가입니다.
+    - PR 본문이 더 넓게 적은 것은 불일치로 보지 않습니다.
+  - 완료의 정의 대조는 대조 표의 AC 행마다 PR 본문이 적은 상태와 리뷰에서 확인한 결과를 견줘 `일치(MATCH)`·`불일치(MISMATCH)`·`확인 불가(N/A)` 가운데 하나를 적습니다.
+  - 대조 표 없이 요약 줄만 있으면 요약 줄을 한 행으로 적습니다(AC 칸은 `요약`, PR 본문 상태 칸은 요약 줄 그대로). 연결 이슈 본문의 AC로 요약의 충족 수를 확인할 수 있으면 견준 결과를 적고, AC를 확보하지 못했으면 `확인 불가(N/A)`와 사유를 적습니다.
+  - 네 부분 가운데 PR 본문에 그 항목이나 줄이 없는 부분은 그 자리에 `해당 없음` 한 줄을 적습니다. 네 부분이 모두 없거나 `브랜치 모드`면 섹션에 `해당 없음` 한 줄만 둡니다.
+  - 불일치 자체는 리뷰 포인트로 올리지 않습니다. 불일치는 대조 표에만 적고 건수·상태·판정 산출에 넣지 않습니다.
+  - PR 본문이 충족으로 적었는데 성립하지 않는 항목은 그 원인을 비즈니스·테크 리뷰의 기존 기준으로 리뷰 포인트 하나로 올리고, 대조 표의 근거 칸에 그 리뷰 포인트의 제목을 적습니다. 이미 올린 리뷰 포인트가 원인이면 새로 만들지 않습니다.
+  - PR 본문이 미충족·미검증으로 적었는데 리뷰에서 충족으로 확인한 항목은 표에만 적습니다.
+  - 되돌리기·영향 범위의 불일치에는 위 원인 리뷰 포인트 규칙을 적용하지 않습니다. diff의 결함 자체(되돌릴 수 없는 마이그레이션의 버그 등)는 비즈니스·테크 리뷰의 기존 기준으로 다룹니다.
+EOF
+)
+
+# blk_of <행 머리> → 표준 입력에서 그 머리로 시작하는 행과 더 깊이 들여쓴 이어지는 행 (git-pr 러너의 item_of 와 같은 규칙)
+blk_of() {
+  awk -v l="$1" 'BEGIN { match(l, /^ */); d = RLENGTH }
+    index($0, l) == 1 { s = 1; print; next }
+    s { match($0, /^ */); if ($0 != "" && RLENGTH > d) print; else s = 0 }'
+}
+# cmp_blk <git-review SKILL.md> → `## 결과 기록 형식`의 `PR 본문 대조` 항목 블록
+cmp_blk() { sec "$1" '결과 기록 형식' '' | blk_of '- **PR 본문 대조**: '; }
+# pr_risk_blk <git-pr SKILL.md> → 이슈 섹션 설명의 `리스크·주의사항` 항목 블록
+pr_risk_blk() {
+  awk '/^### Issue: #\[이슈번호\]/ { f = 1; next } f && /^#### 1\. 비즈니스 관점$/ { exit } f' "$1" | blk_of '- **리스크·주의사항**: '
+}
+# signals_of → 표준 입력의 6칸 들여쓰기 번호 행을 들여쓰기를 빼고
+signals_of() { grep -E '^      [0-9]+\. ' | sed -E 's/^ +//'; }
+
+# check_cmp_item <SKILL.md> → 항목 블록이 기대 행 목록과 순서까지 같지 않으면 위반
+check_cmp_item() {
+  local d
+  d=$(diff <(printf '%s\n' "$CMP_WANT") <(cmp_blk "$1") | grep -E '^[<>]' | tr '\n' ' ')
+  [ -z "$d" ] || echo "대조 항목 문장: 기대 목록과 다름 [$d]"
+}
+
+# check_step4 <SKILL.md> → 4단계에 `되돌리기`가 든 행이 정확히 1개이고 그 행에 세 문구가 있다
+check_step4() {
+  local rows n p
+  rows=$(sec "$1" '대상 수집' '4단계: PR 본문 확인 항목 수집' | grep -F '되돌리기')
+  n=$(printf '%s' "$rows" | grep -c .)
+  [ "$n" -eq 1 ] || echo "4단계 추출: 되돌리기 행 ${n}개 (기대 1개)"
+  for p in '리스크·주의사항' '`되돌리기:`' '`영향 범위:`'; do
+    printf '%s\n' "$rows" | grep -F -- "$p" > /dev/null || echo "4단계 추출: [$p] 없음"
+  done
+}
+
+# check_signal_copy <git-review SKILL.md> <git-pr SKILL.md> → 두 신호 목록이 들여쓰기를 뺀 글자로 같고 4개다
+check_signal_copy() {
+  local mine theirs n d
+  mine=$(cmp_blk "$1" | signals_of)
+  theirs=$(pr_risk_blk "$2" | signals_of)
+  n=$(printf '%s' "$mine" | grep -c .)
+  [ "$n" -eq 4 ] || echo "신호 사본: git-review 신호 행 ${n}개 (기대 4개)"
+  [ -n "$theirs" ] || echo '신호 사본: git-pr 신호 행 없음'
+  d=$(diff <(printf '%s\n' "$theirs") <(printf '%s\n' "$mine") | grep -E '^[<>]' | tr '\n' ' ')
+  [ -z "$d" ] || echo "신호 사본: 원본과 다름 [$d]"
+}
+
+# check_tpl_parts <템플릿> → `## PR 본문 대조`의 부분 이름·순서, 새 두 부분의 세 줄, 해당 없음 주석
+check_tpl_parts() {
+  local body got part lines
+  body=$(sec "$1" 'PR 본문 대조' '')
+  got=$(printf '%s\n' "$body" | grep -E '^\*\*[^*]+\*\*$' | tr '\n' '|')
+  [ "$got" = '**리뷰어 확인 요청**|**되돌리기**|**영향 범위**|**완료의 정의 대조**|' ] \
+    || echo "결과 템플릿 대조 부분: 부분 이름·순서 [$got]"
+  for part in '**되돌리기**' '**영향 범위**'; do
+    lines=$(printf '%s\n' "$body" | P="$part" awk '$0 == ENVIRON["P"] { s = 1; next } s && /^\*\*[^*]+\*\*$/ { exit } s && /^- /')
+    got=$(printf '%s\n' "$lines" | sed -E 's/^(- [^:]+: ).*/\1/' | tr '\n' '|')
+    [ "$got" = '- PR 본문 값: |- 대조 결과: |- 근거: |' ] || echo "결과 템플릿 대조 부분: $part 세 줄 [$got]"
+    printf '%s\n' "$lines" | grep -E '^- 대조 결과: ' | grep -F '일치(MATCH)' | grep -F '불일치(MISMATCH)' | grep -F '확인 불가(N/A)' > /dev/null \
+      || echo "결과 템플릿 대조 부분: $part 대조 결과 줄에 세 값 없음"
+  done
+  printf '%s\n' "$body" | awk '/<!--/ { c = 1 } c { print } /-->/ { c = 0 }' | grep -F '되돌리기·영향 범위' | grep -F '해당 없음' > /dev/null \
+    || echo '결과 템플릿 대조 부분: 주석에 되돌리기·영향 범위의 해당 없음 규칙 없음'
+}
+
+R152="$tmpdir/revert-impact"
+mkdir -p "$R152"
+
+# ri <검사 함수> <기대: pass|fail> <설명> <기대 위반 문구> <원본> <검사 인자…> — 사본이 원본과 같으면 NOT OK 로 센다.
+ri() {
+  local fn="$1" want="$2" desc="$3" pat="$4" orig="$5" out; shift 5
+  if [ "$want" = fail ] && cmp -s "$orig" "$1"; then ng "$desc (사본이 원본과 같음)"; return; fi
+  out="$("$fn" "$@")"
+  case "$want" in
+    pass) if [ -z "$out" ]; then ok "$desc"; else ng "$desc (위반 [$(printf '%s' "$out" | tr '\n' '|')])"; fi ;;
+    fail) if printf '%s\n' "$out" | grep -qF -- "$pat"; then ok "$desc"
+          else ng "$desc (기대 위반 [$pat], 실제 [$(printf '%s' "$out" | tr '\n' '|')])"; fi ;;
+  esac
+}
+
+ri check_cmp_item    pass '되돌리기·영향 범위: 실제 SKILL.md PR 본문 대조 항목 통과' '' "$SKILL" "$SKILL"
+ri check_step4       pass '되돌리기·영향 범위: 실제 SKILL.md 4단계 추출 행 통과'     '' "$SKILL" "$SKILL"
+ri check_signal_copy pass '되돌리기·영향 범위: 실제 두 SKILL.md 신호 목록 일치 통과' '' "$SKILL" "$SKILL" "$PR_SKILL"
+ri check_tpl_parts   pass '되돌리기·영향 범위: 실제 결과 템플릿 대조 부분 통과'     '' "$TEMPLATE" "$TEMPLATE"
+
+# 대조 항목 닫힌 목록 (AC5·AC6·AC7). 행 삭제, 글자 추가, 인접 행 교환, 목록 밖 행 추가.
+awk '!/^    - PR 본문이 더 넓게 적은 것은 /' "$SKILL" > "$R152/s-del-row.md"
+awk '!/^  - 네 부분 가운데 PR 본문에 /' "$SKILL" > "$R152/s-del-none.md"
+awk '!/^  - 되돌리기·영향 범위의 불일치에는 /' "$SKILL" > "$R152/s-del-d16.md"
+awk '/^    - 변경 파일 밖의 읽는 쪽·호출하는 쪽은 / { $0 = $0 " 예외는 없습니다." } { print }' "$SKILL" > "$R152/s-add-chars.md"
+awk '/^    - 신호가 있는데 `revert로 원복`이거나/ { held = $0; next } { print }
+     /^    - `추가 조치 필요`와 `원복 불가` 가운데 / && held != "" { print held; held = "" }' "$SKILL" > "$R152/s-swap.md"
+awk '{ print } /^    - PR 본문이 더 넓게 적은 것은 / { print "    - 판단이 어려우면 최종 의견에 적습니다." }' "$SKILL" > "$R152/s-extra.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 넓게 적은 것 행 삭제 격추'   '대조 항목 문장:' "$SKILL" "$R152/s-del-row.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 해당 없음 행 삭제 격추'      '대조 항목 문장:' "$SKILL" "$R152/s-del-none.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 원인 리뷰 포인트 제외 행 삭제 격추' '대조 항목 문장:' "$SKILL" "$R152/s-del-d16.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 한 단계 행 글자 추가 격추'   '대조 항목 문장:' "$SKILL" "$R152/s-add-chars.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 판정 기준 행과 고른 값 행 교환 격추' '대조 항목 문장:' "$SKILL" "$R152/s-swap.md"
+ri check_cmp_item fail '되돌리기·영향 범위: SKILL.md 목록 밖 행 추가 격추'        '대조 항목 문장:' "$SKILL" "$R152/s-extra.md"
+
+# 4단계 추출 (AC5). 행 삭제, `영향 범위:` 삭제, 3단계로 옮김.
+s4row=$(sec "$SKILL" '대상 수집' '4단계: PR 본문 확인 항목 수집' | grep -F '되돌리기')
+edit_in "$SKILL" '대상 수집' '4단계: PR 본문 확인 항목 수집' drop-row '되돌리기' > "$R152/s4-del.md"
+edit_in "$SKILL" '대상 수집' '4단계: PR 본문 확인 항목 수집' drop-str '`영향 범위:`' > "$R152/s4-no-impact.md"
+edit_in "$SKILL" '대상 수집' '4단계: PR 본문 확인 항목 수집' drop-row '되돌리기' \
+  | ROW="$s4row" awk '{ print } $0 == "### 3단계: 읽기 기준 확정" { print ""; print ENVIRON["ROW"] }' > "$R152/s4-moved.md"
+ri check_step4 fail '되돌리기·영향 범위: 4단계 추출 행 삭제 격추'           '4단계 추출: 되돌리기 행 0개' "$SKILL" "$R152/s4-del.md"
+ri check_step4 fail '되돌리기·영향 범위: 4단계 추출 행의 영향 범위: 삭제 격추' '4단계 추출: [`영향 범위:`] 없음' "$SKILL" "$R152/s4-no-impact.md"
+ri check_step4 fail '되돌리기·영향 범위: 4단계 추출 행을 3단계로 옮김 격추'   '4단계 추출: 되돌리기 행 0개' "$SKILL" "$R152/s4-moved.md"
+
+# 신호 사본 (AC5). git-review 쪽 한 글자, git-pr 쪽 한 글자, git-review 쪽 신호 하나 삭제.
+sed -E 's/^(      1\. 저장된 데이터의 구조·내용을 바꾸는 변경) /\1들 /' "$SKILL" > "$R152/sig-mine.md"
+sed -E 's/^(      3\. 다른 쪽이 이미 의존하는 공개 계약의 변경) /\1들 /' "$PR_SKILL" > "$R152/sig-theirs.md"
+awk '!/^      4\. /' "$SKILL" > "$R152/sig-del.md"
+ri check_signal_copy fail '되돌리기·영향 범위: git-review 신호 한 글자 바꿈 격추' '신호 사본: 원본과 다름' "$SKILL" "$R152/sig-mine.md" "$PR_SKILL"
+# git-pr 쪽 사본은 둘째 인자라 ri 의 원본 비교(첫 인자)를 쓰지 않고 여기서 따로 본다.
+if cmp -s "$PR_SKILL" "$R152/sig-theirs.md"; then ng '되돌리기·영향 범위: git-pr 신호 한 글자 바꿈 격추 (사본이 원본과 같음)'
+elif check_signal_copy "$SKILL" "$R152/sig-theirs.md" | grep -F '신호 사본: 원본과 다름' > /dev/null; then ok '되돌리기·영향 범위: git-pr 신호 한 글자 바꿈 격추'
+else ng "되돌리기·영향 범위: git-pr 신호 한 글자 바꿈 격추 (기대 위반 [신호 사본: 원본과 다름], 실제 [$(check_signal_copy "$SKILL" "$R152/sig-theirs.md" | tr '\n' '|')])"; fi
+ri check_signal_copy fail '되돌리기·영향 범위: git-review 신호 하나 삭제 격추'   '신호 사본: git-review 신호 행 3개' "$SKILL" "$R152/sig-del.md" "$PR_SKILL"
+
+# 결과 템플릿 대조 부분 (AC5·AC6). 부분 삭제, 부분 순서 교환, 세 줄 중 하나 삭제, 해당 없음 주석 삭제.
+awk '$0 != "**영향 범위**"' "$TEMPLATE" > "$R152/t-del-part.md"
+awk '$0 == "**되돌리기**" { print "**영향 범위**"; next } $0 == "**영향 범위**" { print "**되돌리기**"; next } { print }' "$TEMPLATE" > "$R152/t-swap.md"
+awk '/^\*\*되돌리기\*\*$/ { s = 1 } /^\*\*영향 범위\*\*$/ { s = 0 } s && /^- 근거: / { next } { print }' "$TEMPLATE" > "$R152/t-no-basis.md"
+awk '/되돌리기·영향 범위/ && /해당 없음/ { gsub(/되돌리기·영향 범위/, "") } { print }' "$TEMPLATE" > "$R152/t-no-note.md"
+ri check_tpl_parts fail '되돌리기·영향 범위: 템플릿 영향 범위 부분 삭제 격추'        '결과 템플릿 대조 부분: 부분 이름·순서' "$TEMPLATE" "$R152/t-del-part.md"
+ri check_tpl_parts fail '되돌리기·영향 범위: 템플릿 두 부분 순서 교환 격추'          '결과 템플릿 대조 부분: 부분 이름·순서' "$TEMPLATE" "$R152/t-swap.md"
+ri check_tpl_parts fail '되돌리기·영향 범위: 템플릿 되돌리기 근거 줄 삭제 격추'      '결과 템플릿 대조 부분: **되돌리기** 세 줄' "$TEMPLATE" "$R152/t-no-basis.md"
+ri check_tpl_parts fail '되돌리기·영향 범위: 템플릿 주석의 해당 없음 규칙 삭제 격추' '결과 템플릿 대조 부분: 주석에' "$TEMPLATE" "$R152/t-no-note.md"
+
 # --- 모의 실행 fixture (issue #142) ---------------------------------------------
 # fixtures/code-level/ 의 입력·기대 쌍으로 [QD] 모의 실행한다(방법은 그 디렉토리의 README.md).
 # 여기서는 context-harvest 러너와 같이 쌍이 빠짐없이 있는지만 본다. 케이스 여섯은 이슈 #142 plan Task 6이 정한 목록이다.
