@@ -82,6 +82,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0062](active/K-0062-question-step-effect-unmeasured.md) | issue-work 질문 단계의 효과를 측정하지 않는다 | 기술부채 | 정보(INFO) | 수용 | 질문 단계를 거친 이슈가 몇 건 쌓인 뒤 감사나 PR 리뷰에서 요구 해석이 사용자 의도와 어긋난 발견이 다시 나올 때, 또는 summary `종류별 발견`의 종류 규칙을 고칠 때 |
 | [K-0063](active/K-0063-review-merge-risk-multi-issue-format-absent.md) | git-review PR 본문 대조에 다중 이슈 PR의 되돌리기·영향 범위 기록 형식이 없다 | known issue | 낮음(LOW) | 수용 | 통합 배포 PR을 git-review로 리뷰하며 `PR 본문 대조`의 기록 형식이 리뷰마다 달라진 사례가 나올 때, 또는 이슈 #152 뒤에 git-review `## 결과 기록 형식`의 `PR 본문 대조` 항목이나 결과 템플릿의 `## PR 본문 대조`를 고칠 때 |
 | [K-0064](active/K-0064-review-mismatch-na-precedence-absent.md) | git-review 되돌리기·영향 범위 대조에서 불일치와 확인 불가가 겹칠 때의 우선순위가 없다 | known issue | 낮음(LOW) | 수용 | 같은 PR의 되돌리기·영향 범위 대조에서 리뷰마다 `불일치(MISMATCH)`와 `확인 불가(N/A)`로 판정이 갈린 사례가 나올 때, 또는 이슈 #152 뒤에 git-review `PR 본문 대조`의 되돌리기·영향 범위 대조 기준 행을 고칠 때 |
+| [K-0065](active/K-0065-review-revert-nonstandard-value-match.md) | git-review 되돌리기 대조가 허용 값 밖의 값을 신호만 맞으면 일치로 판정한다 | known issue | 낮음(LOW) | 수용 | 허용 값 밖의 `되돌리기` 값이 `일치(MATCH)`로 기록된 리뷰 사례가 나올 때, 또는 git-review `PR 본문 대조`의 되돌리기 대조 기준 행을 고칠 때 |
+| [K-0066](active/K-0066-plan-table-code-span-pipe-unescaped.md) | issue-work plan 표 셀 안 코드 스팬의 파이프를 이스케이프하는 규칙·검사가 없다 | 기술부채 | 낮음(LOW) | 수용 | plan 표의 열이 밀려 `확인` 칸이나 다른 칸을 잘못 읽은 판정 사례가 나올 때, 또는 issue-work plan 템플릿의 `테스트 계획` 표 형식이나 그 표를 열 단위로 읽는 규칙을 고칠 때 |
 
 ## 수명 주기
 
