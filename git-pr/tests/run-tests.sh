@@ -1003,13 +1003,14 @@ mr check_signals '신호 목록' 'SKILL.md 원복이 어려운 변경 정의 행
 mr check_signals '신호 목록' 'SKILL.md 신호가 없을 때의 값 행 삭제 격추' "$SKILL" "$MR/s-none-del.md"
 
 # 3단계 승인 요약 (AC4). 기존 check_approval 은 고치지 않고 두 줄만 따로 본다.
-# check_approval_merge <SKILL.md> → `최종 PR 본문 — ` 항목 정확히 1개에 `되돌리기`와 `영향 범위`가 있다
+# check_approval_merge <SKILL.md> → `최종 PR 본문 — ` 항목 정확히 1개에 `되돌리기`와 `영향 범위`가 있고,
+# 두 줄을 이슈마다 그대로 보여 준다는 문장이 있다
 check_approval_merge() {
   local l n p
   l=$(awk '/^### 3\. 최종 제시 및 승인/ { f = 1; next } f && /^### / { exit } f && /^  - 최종 PR 본문 — / { print }' "$1")
   n=$(printf '%s\n' "$l" | grep -c .)
   [ "$n" -eq 1 ] || echo "승인 요약 머지 위험: 최종 PR 본문 항목 ${n}개 (기대 1개)"
-  for p in '되돌리기' '영향 범위'; do
+  for p in '되돌리기' '영향 범위' '되돌리기와 영향 범위는 이슈마다 첫 화면의 두 줄을 그대로 보여 줍니다.'; do
     printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "승인 요약 머지 위험: [$p] 없음"
   done
 }
@@ -1062,7 +1063,8 @@ ev_note() {
        n == 1 && s && /^<!--/' "$1"
 }
 
-# check_run_evidence_tpl <템플릿> → 대조 표 자리의 AC 없는 PR 형식 주석이 정확히 1개이고 표 머리와 `실행 기록 없음`이 있다
+# check_run_evidence_tpl <템플릿> → 대조 표 자리의 AC 없는 PR 형식 주석이 정확히 1개이고 표 머리와 `실행 기록 없음`이 있으며
+# 그 행이 `-->`로 끝난다
 check_run_evidence_tpl() {
   local l n p
   l=$(ev_note "$1")
@@ -1071,6 +1073,8 @@ check_run_evidence_tpl() {
   for p in '| 명령 | 결과 | 실행 커밋 |' '실행 기록 없음'; do
     printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "실행 증거 템플릿: [$p] 없음"
   done
+  n=$(printf '%s\n' "$l" | grep -c -- '-->$')
+  [ "$n" -eq "$(printf '%s' "$l" | grep -c .)" ] || echo "실행 증거 템플릿: [-->]로 끝나지 않는 주석 행 있음"
 }
 
 EV="$TMP/run-evidence"
