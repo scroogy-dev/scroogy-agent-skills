@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-28
-source_hash: 2054c7b
+last_synced: 2026-12-01
+source_hash: 218fbfc
 status: current
 ---
 
@@ -21,7 +21,11 @@ git-pr/SKILL.md `## PR 제출`
 │   ├── scripts/validate-title.sh --title '<제목>' | <제목 파일>   # exit 0/1/2
 │   ├── templates/pr-body-template.md   # 이슈 목록 → 이슈별 첫 화면 5항목(접기 밖, 없으면 `없음`) + 접기 안 헤더 5개(없으면 `없음`)
 │   │   ├── 첫 화면                     # 목적·범위 → 리뷰어 확인 요청(질문) → 리스크·주의사항 → 완료의 정의 대조(`충족 n/m (충족 아닌 AC와 상태)`) → 이번 PR에서 하지 않는 것
+│   │   ├── 리스크·주의사항             # 목록 첫 두 줄은 이슈마다 `되돌리기`·`영향 범위`(이 순서, 항상), 다른 위험은 셋째 줄부터
+│   │   │   ├── 되돌리기                # 머지 뒤 revert 원복 여부. 신호 네 가지(데이터 변경·저장소 밖 결과·공개 계약·밖에 남는 사본, git-review에 사본) 없으면 `revert로 원복`, 조치를 적을 수 있으면 `추가 조치 필요 (신호·조치)`, 하나라도 없으면 `원복 불가 (신호·조치 없음)`
+│   │   │   └── 영향 범위               # 바뀐 것과 읽거나 호출하는 쪽 한 단계 `(읽는 쪽: …)`, 없으면 `읽는 쪽: 없음`
 │   │   ├── 완료의 정의 대조            # 대조 목록은 spec 완료의 정의 AC 행(본문 AC 유무와 무관, spec이 없으면 이슈 본문 AC 행, 둘 다 없으면 `없음`, 행 끝 `(R<n>)` 제외). 최종 감사 리포트 `### 완료의 정의(DoD) 대조` 표(99_workspace를 먼저 찾고 없으면 90_issues/archive/issue-<번호>/, 회차 번호가 붙은 파일은 안 씀)의 첫 열 AC 번호로 이음(번호가 같은 행이 하나가 아니면 판정 없음). 이관(plan `테스트 계획`의 `확인` 칸이 `이관`) → 미검증(리포트 행의 AC 문장이 spec AC 문장과 다르면 포함) 순으로 보고 그 밖은 리포트 판정 그대로, spec 체크박스는 근거로 안 씀
+│   │   │   └── 실행 증거               # 대조 목록이 비어 요약 줄이 `없음`인 PR만. 접기 안 대조 표 자리에 대화·작업 기록에 있는 실행 결과만 옮김(실행하지 않음) `| 명령 | 결과 | 실행 커밋 |`, 기준 SHA와 다르면 `(기준 SHA와 다름)`, 확인 불가는 `미확인`, 기록 없으면 `실행 기록 없음`
 │   │   ├── 접기 안                     # 완료의 정의 대조 표(`| AC | 상태 | 근거 |`, 근거는 plan `테스트 계획`의 테스트와 감사 판정, 못 보는 항목은 누가 보는지·확인 날짜, 이관 AC는 넘긴 원장 항목·이슈 번호와 표지 뒤 확인 날짜) → 전후 예시(동작 차이 없으면 `없음`) → 배경 → 1. 비즈니스 관점 → 2. 테크 관점
 │   │   └── 테크 관점                   # 구현 요약 → 호출 흐름 → 실패 경로(없으면 `없음`) → 참고사항
 │   │       └── 호출 흐름               # 색인 대신 SSoT 직접 확인(AI-CONTEXT 선언, 선언이 없으면 소스 코드로 보고 AI-CONTEXT가 있을 때만 1줄 알림), 기능별 트리 → 작성 대상 기준 3행 해당 시 바로 다음 mermaid (소제목 없음, `## 시퀀스 다이어그램 작성 규칙`)
@@ -29,7 +33,7 @@ git-pr/SKILL.md `## PR 제출`
 │   │   └── 원장 대조                   # .ai/70_ledger/index.md active/ 항목의 재검토 조건·원인 vs diff → 재검토 이력·종결 권고, 승인분만 반영, 해소는 4단계로
 │   │       └── 승격 이관               # 이슈 생성 별도 승인 → 승격(이슈 #N) → archive/ → index 항목 목록 → 4단계 원장 해소 기재의 들어오는 링크 갱신
 │   └── 산출: .ai/99_workspace/pr-<이슈>-title.md·pr-<이슈>-body.md   # 1회만 쓰고 이후 파일 참조
-├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격
+├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·이슈별 되돌리기·영향 범위 두 줄 그대로·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격
 └── 4. PR 생성
     ├── verify-submit.sh --normalize "$(git remote get-url <원격>)"   # 승인 저장소와 동일할 때만
     ├── verify-submit.sh --branch <소스> --expect <SHA>              # 로컬 head 재확인
@@ -68,11 +72,15 @@ sequenceDiagram
     SK->>VT: --title 제목 또는 제목 파일
     VT-->>SK: exit 0 통과 / 1 위반 사유 / 2 사용오류
     Note over SK: 본문은 템플릿 구조, 이슈마다 첫 화면 5항목과 접기 안 헤더 5개
+    Note over SK: 리스크·주의사항 첫 두 줄은 되돌리기(신호로 값 결정)와 영향 범위(읽는 쪽 한 단계)
     Note over SK: 완료의 정의 대조는 spec AC 행을 리포트 표의 AC 번호로 이어 판정을 그대로 옮김, 리포트나 판정이 없거나 AC 문장이 다르면 미검증
+    opt 대조 목록이 비어 요약 줄이 없음
+        Note over SK: 대조 표 자리에 대화·작업 기록의 실행 결과를 명령·결과·실행 커밋 표로 옮김, 없으면 실행 기록 없음
+    end
     Note over SK: 호출 흐름은 트리 다음 mermaid (작성 대상 기준 해당 시), 실패 경로는 그 다음
     Note over SK: 문서 동기화 점검·원장 대조는 권고, 승인분만 반영
     Note over SK: 제목·본문 파일을 1회만 쓰기
-    Note over SK: 3단계 최종 제시 및 승인 (생략 불가, 요약에 리뷰어 확인 요청·미충족 완료 항목)
+    Note over SK: 3단계 최종 제시 및 승인 (생략 불가, 요약에 리뷰어 확인 요청·이슈별 되돌리기와 영향 범위·미충족 완료 항목)
     alt 거절
         Note over SK: 제출 없이 종료, 제목·본문 파일 경로 안내
     else 승인 (대상 저장소·SHA 불변 보관)
@@ -114,6 +122,7 @@ sequenceDiagram
 - 제목이 Conventional Commits를 따르는 이유는 `## PR 제목`(Squash Merge 시 커밋 메시지가 됨).
 - 원장 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md): 승인한 제목·본문 파일의 내용 동일성은 제출 직전에 검증하지 않는다(수용).
 - 첫 화면 5항목과 접기 안 구성, 완료의 정의 대조를 최종 감사 리포트 판정으로 정하고 spec 체크박스를 쓰지 않는 이유, 승인 요약에 미충족 완료 항목을 더한 결정은 [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md). 대조 목록을 spec AC 행으로 두고 리포트 표의 AC 번호로 잇는 규칙은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). PR 이해를 돕는 수단 가운데 보류한 것은 원장 [K-0020](../../70_ledger/active/K-0020-quiz-link-to-pr-and-task-deferred.md)(퀴즈 연결)·[K-0021](../../70_ledger/active/K-0021-microworld-generation-deferred.md)(마이크로월드)·[K-0022](../../70_ledger/active/K-0022-doc-profile-flow-substitute-format-deferred.md)(doc 저장소의 호출 흐름 대체 형식).
+- 리스크·주의사항 첫 두 줄(`되돌리기`·`영향 범위`)의 자리·신호·값·형식, 신호 목록 원본을 이 스킬에 두고 git-review에 사본을 두는 결정, 승인 요약에 두 줄을 보이는 결정, AC 없는 PR의 실행 증거(실행하지 않고 옮기기만 함)는 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md).
 - 정책: [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md)(git-pr·git-pr-feedback·git-review-quiz·issue-work --clear 공통). 제출까지 확장한 결정과 유형 확인·승인 게이트 필수화는 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md).
 - 계약: [GitHub 연동 수단](../../30_contract/github-integration.md)(gh 기본·MCP 폴백 github.com 한정, `refs/heads/` 완전 ref, 동적 인자 인용). 명세: [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)(절차, 문서 동기화 점검 표).
 - 원장 대조와 PR 생성 후 해소 기재(PR 번호를 알 때만 확정)는 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md). 원장 항목을 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md).

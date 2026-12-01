@@ -84,6 +84,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0064](active/K-0064-review-mismatch-na-precedence-absent.md) | git-review 되돌리기·영향 범위 대조에서 불일치와 확인 불가가 겹칠 때의 우선순위가 없다 | known issue | 낮음(LOW) | 수용 | 같은 PR의 되돌리기·영향 범위 대조에서 리뷰마다 `불일치(MISMATCH)`와 `확인 불가(N/A)`로 판정이 갈린 사례가 나올 때, 또는 이슈 #152 뒤에 git-review `PR 본문 대조`의 되돌리기·영향 범위 대조 기준 행을 고칠 때 |
 | [K-0065](active/K-0065-review-revert-nonstandard-value-match.md) | git-review 되돌리기 대조가 허용 값 밖의 값을 신호만 맞으면 일치로 판정한다 | known issue | 낮음(LOW) | 수용 | 허용 값 밖의 `되돌리기` 값이 `일치(MATCH)`로 기록된 리뷰 사례가 나올 때, 또는 git-review `PR 본문 대조`의 되돌리기 대조 기준 행을 고칠 때 |
 | [K-0066](active/K-0066-plan-table-code-span-pipe-unescaped.md) | issue-work plan 표 셀 안 코드 스팬의 파이프를 이스케이프하는 규칙·검사가 없다 | 기술부채 | 낮음(LOW) | 수용 | plan 표의 열이 밀려 `확인` 칸이나 다른 칸을 잘못 읽은 판정 사례가 나올 때, 또는 issue-work plan 템플릿의 `테스트 계획` 표 형식이나 그 표를 열 단위로 읽는 규칙을 고칠 때 |
+| [K-0067](active/K-0067-qa-revert-irreversible-check-deferred.md) | git-qa가 PR 본문 `되돌리기`의 `원복 불가`를 배포 전 확인 항목으로 받지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `되돌리기: 원복 불가`를 적은 PR이 git-qa 배포 대상 목록에 들어올 때, 또는 git-qa 체크리스트 항목 구성을 고칠 때 |
+| [K-0068](active/K-0068-merge-risk-grade-helper-deferred.md) | 되돌리기와 영향 범위를 조합한 머지 위험 등급 헬퍼가 없다 | 기술부채 | 정보(INFO) | 수용 | 두 줄만으로는 PR의 머지 위험을 가르기 어려웠던 사례가 나올 때, 또는 git-pr `리스크·주의사항`의 두 줄 형식을 고칠 때 |
 
 ## 수명 주기
 

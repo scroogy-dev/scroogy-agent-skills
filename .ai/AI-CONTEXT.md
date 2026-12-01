@@ -83,7 +83,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── git-pr/                     # PR 제목/메시지 작성·제출 스킬
 │   ├── scripts/                # 제목 규격·제출 가드·원장 링크 검사 헬퍼 (validate-title.sh, verify-submit.sh, check-ledger-links.sh)
 │   ├── templates/              # PR 본문 템플릿
-│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성·승인 요약·완료의 정의 대조 근거·원장 링크 갱신 조항 구조 검사 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성(되돌리기·영향 범위 줄·신호 목록)·승인 요약·완료의 정의 대조 근거·실행 증거·원장 링크 갱신 조항 구조 검사 (배포 제외)
 ├── git-pr-feedback/            # PR 리뷰 코멘트 검토·대응 스킬
 │   ├── scripts/                # push 직전 가드·원장 링크 검사 헬퍼 (verify-push.sh, check-ledger-links.sh)
 │   └── tests/                  # 가드 헬퍼 테스트 (배포 제외)
@@ -93,7 +93,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── git-review/                 # 리뷰 수행 스킬
 │   ├── scripts/                # 위험도·상태·판정 산출, 저장소 대조, 브랜치 변경 수집 헬퍼 (classify-risk.sh, resolve-target.sh, collect-branch-changes.sh)
 │   ├── templates/              # 리뷰 결과 템플릿
-│   └── tests/                  # 헬퍼 테스트(산출·저장소 대조·브랜치 수집) + 대상 수집·코드 레벨·발견 처리 조항과 결과 템플릿 구조 검사 + 코드 레벨 검증 모의 실행 fixture (배포 제외)
+│   └── tests/                  # 헬퍼 테스트(산출·저장소 대조·브랜치 수집) + 대상 수집·코드 레벨·발견 처리·PR 본문 대조(되돌리기·영향 범위) 조항과 결과 템플릿 구조 검사 + git-pr 신호 목록 사본 대조 + 코드 레벨 검증 모의 실행 fixture (배포 제외)
 ├── git-review-context/         # 리뷰 전 사전 분석 스킬
 │   └── templates/              # 리뷰 컨텍스트 템플릿
 ├── git-review-quiz/            # 리뷰 퀴즈 생성·진행 스킬
@@ -131,7 +131,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 | `context-harvest` | 소스코드 바깥의 What+Why를 수집·증류하여 `30_contract/`, `40_domain/`, `50_adr/` 문서 생성 |
 | `context-save` | 대화 맥락을 `.ai/99_workspace/notes/`에 임시 저장 (세션 간 맥락 전달용) |
 | `git-commit` | Conventional Commits 규칙에 따른 커밋 메시지 작성 |
-| `git-pr` | PR 제목/메시지 작성 (첫 화면의 리뷰어 확인 요청·완료의 정의(AC) 대조, 비즈니스+테크 관점) 후 승인 게이트를 거쳐 정식/드래프트 PR 생성 |
+| `git-pr` | PR 제목/메시지 작성 (첫 화면의 리뷰어 확인 요청·되돌리기·영향 범위·완료의 정의(AC) 대조, 비즈니스+테크 관점) 후 승인 게이트를 거쳐 정식/드래프트 PR 생성 |
 | `git-pr-feedback` | PR 리뷰 코멘트를 수집·분류하고 항목별 의견 제시 후 사용자 선택에 따라 답글 게시·코드 변경·원장 등재로 대응 |
 | `git-qa` | 배포 대상 PR에서 repo별 QA 체크리스트 생성 |
 | `git-review` | 비즈니스/테크 리뷰 수행 |

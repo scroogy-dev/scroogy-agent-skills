@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-28
-source_hash: c39e5e7
+last_synced: 2026-12-01
+source_hash: 218fbfc
 status: current
 ---
 
@@ -40,7 +40,7 @@ git-review/SKILL.md
 │   │       ├── git show "${mb}:${file}"                                          # patch에 나오지 않은 줄
 │   │       ├── scripts/collect-branch-changes.sh --marked                        # 변경을 보지 않도록 표시한 경로 "<표지> <경로>"
 │   │       └── git show ":0:${file}"                                             # 표시한 경로는 인덱스의 내용으로 읽음
-│   └── 4단계: PR 본문 확인 항목 수집    # "리뷰어 확인 요청"·"완료의 정의 대조"를 뽑아 둠. 없으면 해당 없음, 브랜치 모드는 해당 없음
+│   └── 4단계: PR 본문 확인 항목 수집    # "리뷰어 확인 요청"·"완료의 정의 대조"와 "리스크·주의사항"의 `되돌리기:`·`영향 범위:` 줄을 이름으로 뽑아 둠. 없으면 해당 없음, 브랜치 모드는 해당 없음
 ├── 비즈니스 리뷰
 │   ├── 1단계: 참조 문서 확보          # .ai/30_contract·40_domain index → 관련 문서만 읽기
 │   │   └── 문서 부재 시 처리          # 브랜치 모드: temp_domain.md·temp_contract.md 추정 작성 → 사용자 확정 → 30_contract·40_domain 이동
@@ -59,7 +59,10 @@ git-review/SKILL.md
 │   │   └── scripts/classify-risk.sh --status [<위험도>…]              # 단계 상태(변경 전부터 있던 결함 제외), 무인자면 통과(PASS)
 │   └── 4단계: 결과 기록               # 발견 처리를 거쳐 기록
 │       ├── scripts/classify-risk.sh --verdict <상태> <상태>            # 두 단계 상태의 최고값으로 판정 한 줄
-│       └── templates/review-result-template.md                        # 판정 → 최종 의견 → 요약(코드 레벨 검증 줄·변경 전부터 있던 결함 건수) → PR 본문 대조 → 비즈니스 리뷰 → 테크 리뷰 → 변경 전부터 있던 결함
+│       ├── templates/review-result-template.md                        # 판정 → 최종 의견 → 요약(코드 레벨 검증 줄·변경 전부터 있던 결함 건수) → PR 본문 대조 → 비즈니스 리뷰 → 테크 리뷰 → 변경 전부터 있던 결함
+│       └── PR 본문 대조                                               # 부분은 리뷰어 확인 요청 → 되돌리기 → 영향 범위 → 완료의 정의 대조, 없는 부분은 해당 없음(모두 없거나 브랜치 모드면 섹션에 한 줄). 불일치는 표에만, 산출 제외
+│           ├── 되돌리기                                               # diff의 신호(git-pr 원본의 사본 네 가지)와 PR 본문 값 대조. 신호 있는데 revert로 원복·신호 없는데 다른 값·신호 다름이면 불일치, 판단할 파일을 못 읽으면 확인 불가. 추가 조치 필요와 원복 불가의 선택은 대조 안 함
+│           └── 영향 범위                                              # 바뀐 것과 읽는 쪽 한 단계(변경 파일 밖도 한 단계까지) 가운데 빠진 것이 있으면 불일치, 넓게 적은 것은 일치. 두 줄 모두 PR 본문 값·대조 결과·근거 세 줄, 원인 리뷰 포인트 규칙 미적용
 └── 발견 처리                          # 두 리뷰의 결과 기록 전에 적용
     ├── 인용 위치 재확인               # 읽기 기준으로 다시 읽어 성립 확인, 확인하지 못하면 제목 끝 "(확인 필요)". 브랜치 모드는 patch와 merge-base 커밋으로 확인
     ├── 실패 시나리오                  # 버그·보안·성능 리뷰 포인트의 근거 접기에 "실패 시나리오:" 한 줄
@@ -153,6 +156,7 @@ sequenceDiagram
     SK->>CR: --verdict 비즈니스 리뷰 상태 테크 리뷰 상태
     CR-->>SK: 판정 한 줄
     Note over SK: review-result-template.md 형식으로 판정 한 줄과 요약을 맨 위에 두고 PR 본문 대조, 두 리뷰, 변경 전부터 있던 결함 순으로 작성
+    Note over SK: PR 본문 대조 - 되돌리기는 diff 신호와, 영향 범위는 바뀐 것과 읽는 쪽 한 단계와 견줌, 불일치는 산출에 넣지 않음
 ```
 
 생략한 호출은 위 트리에서 확인한다.
@@ -163,6 +167,7 @@ sequenceDiagram
 - 대상 식별의 저장소 확정·`--repo`·`--hostname` 규칙은 git-pr-feedback "대상 PR 식별"의 사본이고 git-review-quiz와 같은 규칙이다. `resolve-target.sh`의 원격 URL 정규화는 `git-pr/scripts/verify-submit.sh`의 사본이다. gh CLI 기본·MCP 폴백과 저장소 명시 규약은 [GitHub 연동 계약](../../30_contract/github-integration.md), 입력 속 지시문 조항의 선례는 [ADR 0027](../../50_adr/active/0027-git-review-quiz-explanation-sections-and-html-output.md)이다.
 - `classify-risk.sh`는 issue-audit에도 있으나 내용이 다르다(issue-audit 쪽이 `--treatment`·`--compliance` 추가). 스킬 독립성 원칙으로 공유하지 않는다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). 매트릭스 원본은 issue-audit이고 카테고리 7종과 doc 카테고리 7종의 원본은 이 스킬이다.
 - 명세: [리뷰 결과 산출 요건](../../40_domain/specs/git-review-output.md). 등급을 축·매트릭스로 산출하고 이 스킬에서는 우선순위 표시로만 쓰는 결정은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 역피라미드·상태·판정 산출·신호등 이모지와 doc 카테고리 세트, 변경 전부터 있던 결함을 상태·판정 산출에서 빼는 예외(#142)는 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). doc 프로파일의 SSoT를 원본 문서로 둔 결정과 선언을 찾지 못했을 때의 알림(#122 일부 변경)은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
+- PR 본문의 `되돌리기`·`영향 범위` 줄을 뽑아 대조하는 기준, 신호 목록 사본(원본 git-pr), 불일치를 산출과 원인 리뷰 포인트 규칙에서 빼는 결정은 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md). 정하지 않고 남긴 경우는 원장 [K-0063](../../70_ledger/active/K-0063-review-merge-risk-multi-issue-format-absent.md)(여러 이슈 PR의 기록 형식)·[K-0064](../../70_ledger/active/K-0064-review-mismatch-na-precedence-absent.md)(불일치와 확인 불가가 겹칠 때)·[K-0065](../../70_ledger/active/K-0065-review-revert-nonstandard-value-match.md)(허용 값 밖의 되돌리기 값)(모두 수용).
 - 원장 [K-0002](../../70_ledger/active/K-0002-audit-axis-tiebreak-absent.md): 영향·발생확률 축의 경계 판정 우선 규칙이 없다. issue-audit 항목이지만 같은 매트릭스를 쓰는 이 스킬에도 해당한다.
 - 원장 [K-0031](../../70_ledger/active/K-0031-review-branch-mode-index-exception-paths.md): 브랜치 모드 수집은 Git이 스테이징하는 내용을 따라, 변경을 보지 않도록 표시한 경로·무시 규칙에 걸린 파일·하위 모듈 같은 경로에서 작업 트리와 다를 수 있다.
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).
