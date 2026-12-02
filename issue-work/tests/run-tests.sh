@@ -1249,7 +1249,7 @@ assert_structure check_testing_plan  "$sandbox/tr-plan-moved.md"   fail "테스�
 # --- 이슈 본문 템플릿 (issue #130) ------------------------------------------------
 #
 # `--create` 초안, 3-1 근거 판정, issue-audit `--plan` 1단계가 같은 이슈 본문 구조를 읽는다.
-# 본문 헤더 5개(issue #145에서 `## 정한 것`을 더함)와 접기 제목 3개를 열거해 그 외 0건까지 판정하고(HTML 주석 안 안내문은 빼고 센다),
+# 본문 헤더 6개(issue #145에서 `## 정한 것`을, issue #156에서 `## 배포 후 확인`을 더함)와 접기 제목 3개를 열거해 그 외 0건까지 판정하고(HTML 주석 안 안내문은 빼고 센다),
 # 접기 안 헤더와 `## 검토 필요` 앞 접기를 위반으로 센다.
 # 완료의 정의 섹션의 AC 행과 포함 항목 AC 규칙 문장은 섹션 범위로 판정한다.
 # 규칙 문장은 주석 안 안내라 주석 행도 세며, 다른 섹션으로 옮긴 문장은 세지 않는다.
@@ -1272,7 +1272,7 @@ check_body_template() {
     /^### 제외$/ { if (sec == "범위") { be++; be_at = NR } else bout++ }
     /^\*\*(포함|제외)\*\*/ { bold++ }
     END {
-      if (h != "## 목표|## 범위|## 완료의 정의|## 정한 것|## 검토 필요|") print "본문 헤더 구성 [" h "]"
+      if (h != "## 목표|## 범위|## 완료의 정의|## 배포 후 확인|## 정한 것|## 검토 필요|") print "본문 헤더 구성 [" h "]"
       if (bi != 1 || be != 1) print "범위 표지 제목 포함 " bi + 0 "개·제외 " be + 0 "개 (기대 각 1개)"
       else if (bi_at > be_at) print "범위 포함·제외 표지 순서 역전"
       if (bout) print "포함·제외 표지 제목이 범위 섹션 밖: " bout "개"
@@ -4355,6 +4355,69 @@ for v in old-summary:'승인 단계의 요약 제시 참조를 #151 전 번호�
   variant_differs "$SKILL" "$sandbox/csr-${v%%:*}.md" "--create 단계 번호 참조 사전 점검: ${v#*:}"
   assert_structure check_create_step_refs "$sandbox/csr-${v%%:*}.md" fail "--create 단계 번호 참조: ${v#*:} 격추"
 done
+
+# --- 판정 시점과 배포 후 확인 (issue #156) ----------------------------------------
+#
+# 이슈 본문 템플릿의 `## 완료의 정의` 안내는 AC를 머지 전에 판정할 수 있는 결과로 한정하고(AC1),
+# 운영 배포 뒤에만 볼 수 있는 결과는 바로 다음 섹션 `## 배포 후 확인`에 번호 없는 체크 행으로 쓴다(AC2).
+# 구절은 섹션 범위(안내 주석 포함)로 판정하므로 다른 섹션으로 옮긴 구절은 세지 않는다.
+
+# body_sec <파일> <섹션 이름> → 그 `## ` 섹션 범위(안내 주석 포함, 다음 `## ` 헤더 전까지)
+body_sec() { awk -v h="## $2" '$0 == h { f = 1; next } f && /^## / { exit } f' "$1"; }
+
+DT_PHRASES=('머지 전에 판정할 수 있는 결과만 AC로 쓴다' '운영 배포 뒤에만 볼 수 있는 결과는 `## 배포 후 확인`에 쓴다')
+
+# check_dod_timing <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_dod_timing() {
+  need_all "$(body_sec "$1" '완료의 정의')" '완료의 정의 섹션' "${DT_PHRASES[@]}"
+}
+
+# check_deploy_section <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+# 헤더·순서·행은 주석 밖에서 세고, `없음` 안내는 섹션의 안내 주석에서 찾는다.
+check_deploy_section() {
+  awk '
+    /<!--/ { c = 1 }
+    c { if (/-->/) c = 0; next }
+    /^## / { if (prev == "## 완료의 정의") after = $0; prev = $0; sec = substr($0, 4); if ($0 == "## 배포 후 확인") n++ }
+    sec == "배포 후 확인" && /^- \[ \] / { row++ }
+    sec == "배포 후 확인" && /^- \[[ xX]\] AC[0-9]+:/ { acrow++ }
+    END {
+      if (n != 1) print "배포 후 확인 헤더 " n + 0 "개 (기대 1개)"
+      else if (after != "## 배포 후 확인") print "완료의 정의 다음 섹션이 [" after "] (기대 ## 배포 후 확인)"
+      if (row < 1) print "배포 후 확인에 - [ ] 행 없음"
+      if (acrow) print "배포 후 확인에 AC 번호 행 " acrow "개"
+    }' "$1"
+  need_all "$(body_sec "$1" '배포 후 확인')" '배포 후 확인 섹션' '항목이 없으면 섹션을 지우지 않고 `없음`을 적는다'
+}
+
+drop_literal "$BODY_TPL" "${DT_PHRASES[0]}" > "$sandbox/dt-no-merge.md"
+drop_literal "$BODY_TPL" "${DT_PHRASES[1]}" > "$sandbox/dt-no-deploy.md"
+# 판정 시점 기준 행을 `## 범위` 섹션 끝(`## 완료의 정의` 앞)으로 옮긴다.
+DT_LINE="$(grep -F -- "${DT_PHRASES[0]}" "$BODY_TPL")" \
+  awk '$0 == ENVIRON["DT_LINE"] { next }
+       /^## 완료의 정의$/ { print ENVIRON["DT_LINE"]; print "" } { print }' \
+  "$BODY_TPL" > "$sandbox/dt-in-scope.md"
+
+awk '/^## / { skip = ($0 == "## 배포 후 확인") } !skip' "$BODY_TPL" > "$sandbox/ds-no-section.md"
+# 배포 후 확인 섹션을 `## 정한 것` 뒤(`## 검토 필요` 앞)로 옮긴다.
+awk '/^## / { hold = ($0 == "## 배포 후 확인") } hold { buf = buf $0 "\n"; next }
+     /^## 검토 필요$/ { printf "%s", buf } { print }' "$BODY_TPL" > "$sandbox/ds-after-decided.md"
+sub_literal "$BODY_TPL" '- [ ] <확인할 결과 한 문장>' '- [ ] AC4: <확인할 결과 한 문장>' > "$sandbox/ds-ac-row.md"
+drop_literal "$BODY_TPL" '항목이 없으면 섹션을 지우지 않고 `없음`을 적는다' > "$sandbox/ds-no-none.md"
+
+for v in dt-no-merge dt-no-deploy dt-in-scope ds-no-section ds-after-decided ds-ac-row ds-no-none; do
+  variant_differs "$BODY_TPL" "$sandbox/$v.md" "판정 시점·배포 후 확인 사전 점검: $v"
+done
+
+assert_structure check_dod_timing "$BODY_TPL"                         pass "판정 시점 기준: 실제 이슈 본문 템플릿 통과"
+assert_structure check_dod_timing "$sandbox/dt-no-merge.md"           fail "판정 시점 기준: 머지 전 판정 구절 삭제 격추"
+assert_structure check_dod_timing "$sandbox/dt-no-deploy.md"          fail "판정 시점 기준: 배포 후 확인으로 보내는 구절 삭제 격추"
+assert_structure check_dod_timing "$sandbox/dt-in-scope.md"           fail "판정 시점 기준: 기준 행의 범위 섹션 이동 격추"
+assert_structure check_deploy_section "$BODY_TPL"                     pass "배포 후 확인 섹션: 실제 이슈 본문 템플릿 통과"
+assert_structure check_deploy_section "$sandbox/ds-no-section.md"     fail "배포 후 확인 섹션: 섹션 삭제 격추"
+assert_structure check_deploy_section "$sandbox/ds-after-decided.md"  fail "배포 후 확인 섹션: 정한 것 뒤로 옮김 격추"
+assert_structure check_deploy_section "$sandbox/ds-ac-row.md"         fail "배포 후 확인 섹션: 예시 행의 AC 번호 격추"
+assert_structure check_deploy_section "$sandbox/ds-no-none.md"        fail "배포 후 확인 섹션: 없음 안내 삭제 격추"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
