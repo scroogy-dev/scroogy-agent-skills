@@ -1822,6 +1822,58 @@ assert_doc_branch "$SKILL"                       pass 'doc 카테고리 분기 �
 assert_doc_branch "$sandbox/doc-branch-drop.md"  fail 'doc 카테고리 분기 문장: 행 삭제 격추'
 assert_doc_branch "$sandbox/doc-branch-swap.md"  fail 'doc 카테고리 분기 문장: 두 조건 맞바꿈 격추'
 
+# --- 판정 시점 관점 (issue #156) ---------------------------------------------------
+# 계획 감사 관점 2 `테스트 계획`이 운영 배포 뒤에만 판정되는 AC와 줄을 발견으로 적는다(AC5).
+# `--plan` 절 안에서 관점 2 범위(관점 2 행부터 다음 번호 행 앞까지)를 자르고, 그 범위의 `판정 시점` 항목 행이
+# 정확히 1개이며 앵커 문구를 모두 담는지 본다. 관점 3이나 최종 감사 관점으로 옮긴 항목은 세지 않는다.
+# 기준의 충분성은 판정하지 않는다 (이슈 spec 의 [QD] 몫).
+
+TV_PHRASES=('운영 배포 뒤에만 판정되는 AC와 줄을 발견으로 적는다'
+            '운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있다')
+
+# timing_view <파일> → `--plan` 관점 2 범위
+timing_view() {
+  awk '/^### `--plan`$/ { f = 1; next } f && /^### / { f = 0 }
+       f && /^[0-9]+\. / { p = ($0 ~ /^2\. \*\*테스트 계획\*\*/) }
+       f && p' "$1"
+}
+
+# check_timing_view <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_timing_view() {
+  local v n w
+  v="$(timing_view "$1")"
+  n="$(printf '%s\n' "$v" | grep -c '^   - \*\*판정 시점\*\*: ')"
+  [ "$n" -eq 1 ] || echo "관점 2의 판정 시점 항목 ${n}개 (기대 1개)"
+  for w in "${TV_PHRASES[@]}"; do
+    printf '%s\n' "$v" | grep '^   - \*\*판정 시점\*\*: ' | grep -F -- "$w" > /dev/null || echo "관점 2 판정 시점 항목에 [$w] 없음"
+  done
+}
+
+# tv_move <앵커 정규식> → 판정 시점 항목 행을 앵커 행 앞으로 옮긴 사본을 표준 출력으로
+# 앵커가 항목보다 앞에 있을 수 있어(최종 감사 관점) 항목 행을 먼저 읽어 둔다.
+tv_move() {
+  H="$(grep '^   - \*\*판정 시점\*\*: ' "$SKILL")" \
+    awk -v a="$1" 'BEGIN { h = ENVIRON["H"] } /^   - \*\*판정 시점\*\*: / { next } h != "" && !d && $0 ~ a { print h; d = 1 } { print }' "$SKILL"
+}
+
+awk '!/^   - \*\*판정 시점\*\*: /' "$SKILL" > "$sandbox/tv-no-item.md"
+changed "$SKILL" "$sandbox/tv-no-item.md" '판정 시점 항목 삭제'
+drop_literal "$SKILL" "${TV_PHRASES[0]}" > "$sandbox/tv-drop-1.md"
+changed "$SKILL" "$sandbox/tv-drop-1.md" '판정 시점 발견 문구 삭제'
+drop_literal "$SKILL" "${TV_PHRASES[1]}" > "$sandbox/tv-drop-2.md"
+changed "$SKILL" "$sandbox/tv-drop-2.md" '판정 시점 운영 의존 정의 삭제'
+tv_move '^4\. \*\*모호성\*\*' > "$sandbox/tv-to-v3.md"
+changed "$SKILL" "$sandbox/tv-to-v3.md" '판정 시점 항목의 관점 3 이동'
+tv_move '^5\. \*\*누락된 검증\*\*' > "$sandbox/tv-to-final.md"
+changed "$SKILL" "$sandbox/tv-to-final.md" '판정 시점 항목의 최종 감사 관점 이동'
+
+assert_clause check_timing_view "$SKILL"                    pass '판정 시점 관점: 실제 SKILL.md 통과'
+assert_clause check_timing_view "$sandbox/tv-no-item.md"    fail '판정 시점 관점: 항목 삭제 격추'
+assert_clause check_timing_view "$sandbox/tv-drop-1.md"     fail '판정 시점 관점: 발견 문구 삭제 격추'
+assert_clause check_timing_view "$sandbox/tv-drop-2.md"     fail '판정 시점 관점: 운영 의존 정의 삭제 격추'
+assert_clause check_timing_view "$sandbox/tv-to-v3.md"      fail '판정 시점 관점: 관점 3 범위 이동 격추'
+assert_clause check_timing_view "$sandbox/tv-to-final.md"   fail '판정 시점 관점: 최종 감사 관점 이동 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
