@@ -4419,6 +4419,55 @@ assert_structure check_deploy_section "$sandbox/ds-after-decided.md"  fail "배�
 assert_structure check_deploy_section "$sandbox/ds-ac-row.md"         fail "배포 후 확인 섹션: 예시 행의 AC 번호 격추"
 assert_structure check_deploy_section "$sandbox/ds-no-none.md"        fail "배포 후 확인 섹션: 없음 안내 삭제 격추"
 
+# `--create` 3단계 요약 제시(AC3)와 3-2 AC 옮기기(AC4)가 운영 의존 AC를 보고한다.
+# 두 자리 모두 운영 의존 AC의 정의를 직접 적는다(3-2는 이슈 본문 템플릿을 읽지 않는다).
+# 항목은 그 단계·항목 범위에서 정확히 1개여야 하고, 다른 단계·항목으로 옮긴 항목은 세지 않는다.
+
+OPS_DEF='운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있는 결과'
+OPS_CREATE=('운영 배포 뒤에만 판정되는 AC를 보고한다' "$OPS_DEF" '`## 배포 후 확인`으로 옮길지는 사용자가 정한다')
+OPS_MOVE=('운영 배포 뒤에만 판정되는 AC를 보고한다' "$OPS_DEF" '`## 배포 후 확인`으로 옮길지 묻고' '변경 통제의 완화'
+          '`## 완료의 정의` 바로 다음에 만들고' '`없음`을 지우고 행으로 바꾼다' '`AC<n>: `와 `(R<n>)`을 떼고'
+          '머지 전에 판정할 수 있는 AC를 대신 쓰자고 먼저 제안한다')
+
+# create_summary_step <파일> → `--create` 3단계 요약 제시 범위(다음 번호 단계 전까지)
+create_summary_step() {
+  awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1" \
+    | awk '/^  [0-9]+\. \*\*요약 제시\*\*/ { s = 1; print; next } s && /^  [0-9]+\. / { exit } s'
+}
+
+# check_ops_ac_create <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_ops_ac_create() {
+  local st
+  st="$(create_summary_step "$1")"
+  need_one "$st" '--create 요약 제시' '     - **운영 의존 AC 점검**: '
+  need_all "$(printf '%s\n' "$st" | item_block '     - **운영 의존 AC 점검**: ')" '운영 의존 AC 점검 항목' "${OPS_CREATE[@]}"
+}
+
+# check_ops_ac_move <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_ops_ac_move() {
+  local b
+  b="$(start_32 "$1" | item_block '     - **AC 옮기기**: ')"
+  need_one "$b" '3-2 AC 옮기기' '       - **운영 의존 AC**: '
+  need_all "$(printf '%s\n' "$b" | item_block '       - **운영 의존 AC**: ')" '3-2 운영 의존 AC 항목' "${OPS_MOVE[@]}"
+}
+
+move_item '     - **운영 의존 AC 점검**: ' '@@없는 행@@' > "$sandbox/oc-no-item.md"
+move_item '     - **운영 의존 AC 점검**: ' '  5. **등록**' > "$sandbox/oc-step4.md"
+move_item '       - **운영 의존 AC**: ' '@@없는 행@@' > "$sandbox/om-no-item.md"
+move_item '       - **운영 의존 AC**: ' '     - **테스트 계획**: ' > "$sandbox/om-decision.md"
+for v in oc-no-item oc-step4 om-no-item om-decision; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "운영 의존 AC 사전 점검: $v"
+done
+
+assert_structure check_ops_ac_create "$SKILL"                    pass "운영 의존 AC 점검: 실제 SKILL.md 통과"
+assert_structure check_ops_ac_create "$sandbox/oc-no-item.md"    fail "운영 의존 AC 점검: 항목 삭제 격추"
+assert_structure check_ops_ac_create "$sandbox/oc-step4.md"      fail "운영 의존 AC 점검: 항목의 4단계 승인 이동 격추"
+drop_cases check_ops_ac_create '운영 의존 AC 점검' "${OPS_CREATE[@]}"
+assert_structure check_ops_ac_move "$SKILL"                      pass "운영 의존 AC 옮기기: 실제 SKILL.md 통과"
+assert_structure check_ops_ac_move "$sandbox/om-no-item.md"      fail "운영 의존 AC 옮기기: 항목 삭제 격추"
+assert_structure check_ops_ac_move "$sandbox/om-decision.md"     fail "운영 의존 AC 옮기기: 항목의 결정 사항 이동 격추"
+drop_cases check_ops_ac_move '운영 의존 AC 옮기기' "${OPS_MOVE[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
