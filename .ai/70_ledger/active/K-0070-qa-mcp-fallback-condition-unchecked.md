@@ -14,7 +14,7 @@ git-qa 러너는 `MCP 폴백` 구절 가운데 `GitHub MCP`, `` `github.com`일 
 
 ## 재검토 이력
 
-없음
+- 2026-12-03 이슈 #156 최종 감사 2차 F-8로 재제기(재검토 조건 충족: Task 10·11이 `check_deploy_skill`·`DEPLOY_PHRASES`를 고침). 반영으로 결정해 이슈 #156 3회차 Task 13에서 규칙 블록을 닫힌 목록으로 검사한다. PR 번호가 정해지면 git-pr 4단계 원장 해소 기재로 `해소(PR #N)` 종결.
 
 <details>
 <summary>근거·배경 펼치기</summary>
