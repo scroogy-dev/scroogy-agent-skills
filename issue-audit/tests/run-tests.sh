@@ -1846,7 +1846,7 @@ check_timing_view() {
   v="$(timing_view "$1")"
   n="$(printf '%s\n' "$v" | grep -c '^   - \*\*판정 시점\*\*: ')"
   [ "$n" -eq 1 ] || echo "관점 2의 판정 시점 항목 ${n}개 (기대 1개)"
-  for w in "${TV_PHRASES[@]}"; do
+  for w in "${TV_PHRASES[@]}" "${TV_PHRASES_COND[@]}"; do
     printf '%s\n' "$v" | grep '^   - \*\*판정 시점\*\*: ' | grep -F -- "$w" > /dev/null || echo "관점 2 판정 시점 항목에 [$w] 없음"
   done
 }

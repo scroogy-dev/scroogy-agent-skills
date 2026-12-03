@@ -4374,7 +4374,7 @@ DEPLOY_SEC_COND=('이슈 진행 중에는 판정하지 않는다')
 
 # check_dod_timing <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
 check_dod_timing() {
-  need_all "$(body_sec "$1" '완료의 정의')" '완료의 정의 섹션' "${DT_PHRASES[@]}"
+  need_all "$(body_sec "$1" '완료의 정의')" '완료의 정의 섹션' "${DT_PHRASES[@]}" "${DT_PHRASES_COND[@]}"
 }
 
 # check_deploy_section <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
@@ -4392,7 +4392,7 @@ check_deploy_section() {
       if (row < 1) print "배포 후 확인에 체크 행 없음"
       if (acrow) print "배포 후 확인에 AC 번호 행 " acrow "개"
     }' "$1"
-  need_all "$(body_sec "$1" '배포 후 확인')" '배포 후 확인 섹션' '항목이 없으면 섹션을 지우지 않고 `없음`을 적는다'
+  need_all "$(body_sec "$1" '배포 후 확인')" '배포 후 확인 섹션' '항목이 없으면 섹션을 지우지 않고 `없음`을 적는다' "${DEPLOY_SEC_COND[@]}"
 }
 
 drop_literal "$BODY_TPL" "${DT_PHRASES[0]}" > "$sandbox/dt-no-merge.md"
@@ -4479,7 +4479,7 @@ check_ops_ac_create() {
   local st
   st="$(create_summary_step "$1")"
   need_one "$st" '--create 요약 제시' '     - **운영 의존 AC 점검**: '
-  need_all "$(printf '%s\n' "$st" | item_block '     - **운영 의존 AC 점검**: ')" '운영 의존 AC 점검 항목' "${OPS_CREATE[@]}"
+  need_all "$(printf '%s\n' "$st" | item_block '     - **운영 의존 AC 점검**: ')" '운영 의존 AC 점검 항목' "${OPS_CREATE[@]}" "${OPS_CREATE_COND[@]}"
 }
 
 # check_ops_ac_move <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
@@ -4487,7 +4487,7 @@ check_ops_ac_move() {
   local b
   b="$(start_32 "$1" | item_block '     - **AC 옮기기**: ')"
   need_one "$b" '3-2 AC 옮기기' '       - **운영 의존 AC**: '
-  need_all "$(printf '%s\n' "$b" | item_block '       - **운영 의존 AC**: ')" '3-2 운영 의존 AC 항목' "${OPS_MOVE[@]}"
+  need_all "$(printf '%s\n' "$b" | item_block '       - **운영 의존 AC**: ')" '3-2 운영 의존 AC 항목' "${OPS_MOVE[@]}" "${OPS_MOVE_COND[@]}"
 }
 
 move_item '     - **운영 의존 AC 점검**: ' '@@없는 행@@' > "$sandbox/oc-no-item.md"
@@ -4539,7 +4539,7 @@ check_ops_impl() {
   local b
   b="$(loop_part "$1" '구현')"
   need_one "$b" '구현' '- **운영 확인**: '
-  need_all "$(printf '%s\n' "$b" | item_block '- **운영 확인**: ')" '운영 확인 항목' "${OPS_IMPL[@]}"
+  need_all "$(printf '%s\n' "$b" | item_block '- **운영 확인**: ')" '운영 확인 항목' "${OPS_IMPL[@]}" "${OPS_IMPL_COND[@]}"
 }
 
 # check_cand_ask <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
@@ -4548,12 +4548,12 @@ check_cand_ask() {
   local b got
   b="$(loop_part "$1" '완료 확인')"
   need_one "$b" '완료 확인' '- **배포 후 확인 후보**: '
-  need_all "$(printf '%s\n' "$b" | item_block '- **배포 후 확인 후보**: ')" '배포 후 확인 후보 질의' "${CAND_ASK[@]}"
+  need_all "$(printf '%s\n' "$b" | item_block '- **배포 후 확인 후보**: ')" '배포 후 확인 후보 질의' "${CAND_ASK[@]}" "${CAND_ASK_COND[@]}"
   got="$(printf '%s\n' "$b" | awk '/^- \*\*/ { l = $0; sub(/^- \*\*/, "", l); sub(/\*\*: .*/, "", l); p = q; q = l } END { print p "|" q }')"
   [ "$got" = '기준에 못 미친 마무리|배포 후 확인 후보' ] || echo "완료 확인의 마지막 두 항목 [$got] (기대 [기준에 못 미친 마무리|배포 후 확인 후보])"
 }
 
-# check_cand_line <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+# check_cand_line <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과). 조건 구절은 `## 모델 기록` 범위(안내 주석 포함)에서 찾는다.
 check_cand_line() {
   CV="$(printf '%s\n' "${CAND_VALUES[@]}")" awk '
     /^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit }
@@ -4564,6 +4564,7 @@ check_cand_line() {
       if (b) print "배포 후 확인 후보 줄이 이슈 본문 갱신 줄 앞"
       if (n == 1) { k = split(ENVIRON["CV"], v, "\n"); for (i = 1; i <= k; i++) if (!index(l, v[i])) print "배포 후 확인 후보 줄에 값 [" v[i] "] 안내 없음" }
     }' "$1"
+  need_all "$(body_sec "$1" '모델 기록')" '모델 기록 섹션' "${CAND_NOTE_COND[@]}"
 }
 
 # check_wf_ops <파일>·check_wf_ask <파일> → workflow 템플릿 3단계·5단계 (0건이면 통과)
@@ -4571,7 +4572,7 @@ check_wf_ops() { need_all "$(wf_step "$1" 3)" '3단계' "${WF_OPS[@]}"; }
 check_wf_ask() { need_all "$(wf_step "$1" 5)" '5단계' "${WF_ASK[@]}"; }
 
 # check_judge_env <파일> → plan 템플릿 `## 테스트 계획` 범위(안내 주석 포함) (0건이면 통과)
-check_judge_env() { need_all "$(h2_section "$1" '테스트 계획')" '테스트 계획 섹션' "${JUDGE_ENV[@]}"; }
+check_judge_env() { need_all "$(h2_section "$1" '테스트 계획')" '테스트 계획 섹션' "${JUDGE_ENV[@]}" "${JUDGE_ENV_COND[@]}"; }
 
 # 이름 붙은 문장을 한 단계 줄에서 빼서 다른 단계 줄 끝에 붙인 workflow 템플릿 사본: wf_move_sentence <문장> <뺄 단계> <붙일 단계>
 wf_move_sentence() {
