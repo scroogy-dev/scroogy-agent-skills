@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 14 (이슈 #156 조항 검사의 조건 구절 보강)
+> ▶️ 다음 작업: 3회차 구현 검증. Task 12~14로 구현이 바뀌었으므로, 사용자가 구현 모델과 다른 벤더 모델로 `issue-audit`(최종 감사 3차)을 직접 실행
 
 ## 모델 기록
 
@@ -256,16 +256,16 @@
 
 ### Task 14: 이슈 #156 조항 검사의 조건 구절 보강
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**:
+- **테스트**: 1d99519 · 실패 28건 (조건 구절 삭제 격추, issue-work 26건·issue-audit 2건)
 - **대응 발견**: F-7, F-8 (같은 종류의 근본 수정)
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: plan에 적은 조건 구절 28개를 `_COND` 배열 9개(issue-work `DT_PHRASES_COND`·`DEPLOY_SEC_COND`·`OPS_CREATE_COND`·`OPS_MOVE_COND`·`OPS_IMPL_COND`·`CAND_ASK_COND`·`CAND_NOTE_COND`·`JUDGE_ENV_COND`, issue-audit `TV_PHRASES_COND`)로 원래 목록 옆에 두고, 구절마다 그 구절만 지운 변형의 격추 케이스와 `variant_differs`·`changed` 사전 점검을 더했다. 검사 함수 9개가 짝이 되는 `_COND` 배열도 읽게 했고, `check_cand_line`은 `## 모델 기록` 범위에서 조건 구절을 찾는다. 기존 목록과 판정, SKILL.md·템플릿은 그대로다. 구현 커밋 775f10b, `bash issue-work/tests/run-tests.sh` → `passed: 1369, failed: 0`, `bash issue-audit/tests/run-tests.sh` → `passed: 437, failed: 0`.
+- **특이 사항**: issue-work SKILL.md에 여러 번 나오는 구절 3개("이슈 본문에 `## 배포 후 확인`이 없으면"·"값이 `없음`이면" 2회, "사용자가 승인할 때만" 3회)는 새 헬퍼 `drop_in_item`으로 검사하는 항목 블록 안에서만 지웠다. 나머지 구절은 대상 파일에 한 번씩만 있어 파일에서 지웠다.
 
 ---
 
