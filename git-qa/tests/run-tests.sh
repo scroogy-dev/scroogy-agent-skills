@@ -121,7 +121,10 @@ DEPLOY_PHRASES='이슈 본문의 `## 배포 후 확인`
 gh issue view
 --repo
 임시 파일
-종료 코드가 0이 아니면 조회 실패'
+종료 코드가 0이 아니면 조회 실패
+GitHub MCP
+`github.com`일 때만
+MCP로도 읽지 못하면 조회 실패'
 
 # deploy_scan <SKILL.md> → 규칙 블록 행에 표지 `B<TAB>` 를, 4단계 안의 블록 머리 행에 `H4<TAB>`, 파일 전체의 블록 머리 행에 `H<TAB>`,
 # 3단계의 항목 행에 `S3<TAB>` 를, 규칙 블록 안 코드 블록의 행(펜스 제외)에 `C<TAB>` 를 붙여 출력한다.
