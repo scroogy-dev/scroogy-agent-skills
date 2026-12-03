@@ -26,7 +26,7 @@ last_harvested: 2026-09-09
 - 출력 요약(대화)은 판정 한 줄로 시작하고 판정 집계는 4종 전부 적는다. 대화 출력에는 접기를 쓰지 않는다.
 - `--plan` 모드: 대상은 active spec·plan, 대조 기준은 이슈 본문과 30/40/50/70 문서다. 리포트는 `issue-<번호>-plan-audit-report.md`이고 `F-` 번호 축은 최종 감사와 분리한다.
   - 1단계: 요구사항 대조(행은 이슈 본문의 포함·제외 항목과 `검토 필요` 항목. 제외 항목을 승인 근거 없이 포함 R로 옮겼으면 미충족, `검토 필요` 항목은 판정 불가)와 DoD 대조(행은 spec의 AC, 판정은 행 끝의 `(R<n>)` 기준) 두 표다. `AC 없는 R`은 AC 칸이 `-`인 미충족 행으로 더하고 결정 사항 대조 표는 두지 않는다 (#145).
-  - 2단계 관점: 추적성(`check-plan.sh`의 `--trace`·`--ac`), 테스트 계획(층 선택과 못 보는 항목의 이유), 범위(AC 대비 `결정 사항`·`테스트 계획`의 완화·확장), 모호성, 과잉 설계다. 구현 전이라 테스트를 실행하지 않는다 (#145).
+  - 2단계 관점: 추적성(`check-plan.sh`의 `--trace`·`--ac`), 테스트 계획(층 선택과 못 보는 항목의 이유), 범위(AC 대비 `결정 사항`·`테스트 계획`의 완화·확장), 모호성, 과잉 설계다. 구현 전이라 테스트를 실행하지 않는다 (#145). 테스트 계획 관점에서는 운영 배포 뒤에만 판정되는 AC와 `테스트 계획` 줄(운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있는 결과)을 발견으로 적고, 이슈 본문 `## 배포 후 확인`으로 옮길 대상으로 본다. 같은 결함을 범위 관점의 완화로 두 번 세지 않는다 (#156).
   - 추적성 `--trace`: spec 포함 R, spec AC 행의 `(R<n>)`, plan 일반 Task의 `대상 요구사항`, plan `테스트 계획`의 AC 줄 사이에서 대응이 끊긴 자리를 9종으로 낸다 (#145).
   - 추적성 `--ac`: 이슈 본문과 spec의 AC가 번호·문장·묶음 제목까지 같은지 견줘 5종(`spec에 없는 AC`, `이슈 본문에 없는 AC`, `문장 다른 AC`, `묶음 다른 AC`, `대조 불가: 이슈 본문에 AC 없음`)으로 낸다. 이슈 본문은 임시 파일로 받아 조회가 성공했을 때만 넘기고, 조회가 실패하면 판정 불가(N/A)다 (#130, #145).
   - `이슈 본문에 없는 AC`와 `대조 불가`의 판정: summary `이슈 본문 갱신` 줄로 정한다. 비어 있으면 보강 대기로 적고 위반으로 세지 않으며, `거절 · <AC 번호>`면 그 번호와 그 이슈의 `대조 불가`를 세지 않고, `갱신 · <AC 번호>`나 `대상 아님`이면 위반이다. 세지 않은 행도 검증 실행 기록에 남긴다 (#145).
@@ -36,7 +36,7 @@ last_harvested: 2026-09-09
 
 ## 관련 결정
 
-- [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md), [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md)
+- [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md), [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md)
 - 절차 상세는 `issue-audit/SKILL.md`와 `issue-audit/templates/issue-audit-report-template.md`가 SSoT다.
 
 ## 원본 출처
@@ -44,7 +44,7 @@ last_harvested: 2026-09-09
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145)
+- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156)
 - [PR #44 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/44), [PR #49 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/49), [PR #65 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/65)
 
 </details>
