@@ -86,6 +86,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0066](active/K-0066-plan-table-code-span-pipe-unescaped.md) | issue-work plan 표 셀 안 코드 스팬의 파이프를 이스케이프하는 규칙·검사가 없다 | 기술부채 | 낮음(LOW) | 수용 | plan 표의 열이 밀려 `확인` 칸이나 다른 칸을 잘못 읽은 판정 사례가 나올 때, 또는 issue-work plan 템플릿의 `테스트 계획` 표 형식이나 그 표를 열 단위로 읽는 규칙을 고칠 때 |
 | [K-0067](active/K-0067-qa-revert-irreversible-check-deferred.md) | git-qa가 PR 본문 `되돌리기`의 `원복 불가`를 배포 전 확인 항목으로 받지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `되돌리기: 원복 불가`를 적은 PR이 git-qa 배포 대상 목록에 들어올 때, 또는 git-qa 체크리스트 항목 구성을 고칠 때 |
 | [K-0068](active/K-0068-merge-risk-grade-helper-deferred.md) | 되돌리기와 영향 범위를 조합한 머지 위험 등급 헬퍼가 없다 | 기술부채 | 정보(INFO) | 수용 | 두 줄만으로는 PR의 머지 위험을 가르기 어려웠던 사례가 나올 때, 또는 git-pr `리스크·주의사항`의 두 줄 형식을 고칠 때 |
+| [K-0069](active/K-0069-pr-issue-list-cross-repo-reference.md) | PR 이슈 목록이 다른 저장소 이슈를 `#n`으로만 남겨 git-qa가 PR 저장소의 같은 번호 이슈를 읽을 수 있다 | known issue | 중간(MEDIUM) | 수용 | PR 저장소와 다른 저장소의 이슈를 연결한 PR이 git-pr로 만들어지거나 git-qa 배포 대상에 들어올 때, 또는 git-pr `[PR 헤더] 이슈 목록`·이슈 헤더 형식이나 git-qa 1단계 이슈 참조 추출 규칙을 고칠 때 |
 
 ## 수명 주기
 
