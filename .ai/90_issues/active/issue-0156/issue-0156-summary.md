@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: 2회차 구현. Task 11(배포 후 확인 본문 조회의 GitHub MCP 폴백) 진행
+> ▶️ 다음 작업: 2회차 구현 검증. 사용자가 구현 모델과 다른 벤더 모델로 `issue-audit`(최종 감사 2차)을 직접 실행
 
 ## 모델 기록
 
@@ -208,16 +208,16 @@
 
 ### Task 11: 배포 후 확인 본문 조회의 GitHub MCP 폴백
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**:
+- **테스트**: f65cb41 · 실패 5건 (git-pr 실제 SKILL.md 리스크 항목 통과 1건, git-qa 실제 SKILL.md 통과 1건, 새 구절 삭제 변형 3건)
 - **대응 발견**: F-5
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: `git-pr/SKILL.md` 리스크 항목의 `이슈 본문 조회` 아래 `인자` 다음과 `git-qa/SKILL.md` `**배포 후 확인 묶음**`의 `읽기` 아래 `인자` 다음에 같은 문장의 `MCP 폴백` 하위 행을 더했다. `gh`가 없거나 인증되지 않았을 때만 `github.com` 대상에서 GitHub MCP로 읽고, 다른 호스트이거나 MCP로도 못 읽으면 조회 실패, 인증된 `gh`가 실패하면 폴백하지 않는다. 러너는 git-pr `RISK_WANT`에 같은 행을 더하고(2026-12-03 승인한 완화), git-qa `DEPLOY_PHRASES`에 구절 3개를 더했다. 구현 커밋 4f95208, `bash git-pr/tests/run-tests.sh` → `passed: 236, failed: 0`, `bash git-qa/tests/run-tests.sh` → `passed: 27, failed: 0`, `bash git-review/tests/run-tests.sh` → `passed: 250, failed: 0`, `bash code-map/tests/run-tests.sh` → `passed: 185, failed: 0`.
+- **특이 사항**: plan `실패 확인`이 `리스크 항목 문장: 실제 SKILL.md 통과`로 적은 git-pr 케이스의 실제 이름은 `머지 위험: 실제 SKILL.md 리스크 항목 통과`다(같은 `check_risk_item` 판정). git-qa 조건 구절(발동·금지 조건)의 검사는 원장 K-0070으로 넘겼다.
 
 ---
 
