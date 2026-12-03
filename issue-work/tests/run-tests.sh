@@ -4404,8 +4404,11 @@ awk '/^## / { hold = ($0 == "## 배포 후 확인") } hold { buf = buf $0 "\n"; 
      /^## 검토 필요$/ { printf "%s", buf } { print }' "$BODY_TPL" > "$sandbox/ds-after-decided.md"
 sub_literal "$BODY_TPL" '- [ ] <확인할 결과 한 문장>' '- [ ] AC4: <확인할 결과 한 문장>' > "$sandbox/ds-ac-row.md"
 drop_literal "$BODY_TPL" '항목이 없으면 섹션을 지우지 않고 `없음`을 적는다' > "$sandbox/ds-no-none.md"
+# 예시 행만 바꾼다(안내 주석 안의 같은 문자열은 그대로 둔다). 내용을 비운 행과 번호를 붙인 행.
+awk '$0 == "- [ ] <확인할 결과 한 문장>" { $0 = "- [ ] " } { print }' "$BODY_TPL" > "$sandbox/ds-empty-row.md"
+awk '$0 == "- [ ] <확인할 결과 한 문장>" { $0 = "- [ ] 1. <확인할 결과 한 문장>" } { print }' "$BODY_TPL" > "$sandbox/ds-numbered-row.md"
 
-for v in dt-no-merge dt-no-deploy dt-in-scope ds-no-section ds-after-decided ds-ac-row ds-no-none; do
+for v in dt-no-merge dt-no-deploy dt-in-scope ds-no-section ds-after-decided ds-ac-row ds-no-none ds-empty-row ds-numbered-row; do
   variant_differs "$BODY_TPL" "$sandbox/$v.md" "판정 시점·배포 후 확인 사전 점검: $v"
 done
 
@@ -4418,6 +4421,8 @@ assert_structure check_deploy_section "$sandbox/ds-no-section.md"     fail "배�
 assert_structure check_deploy_section "$sandbox/ds-after-decided.md"  fail "배포 후 확인 섹션: 정한 것 뒤로 옮김 격추"
 assert_structure check_deploy_section "$sandbox/ds-ac-row.md"         fail "배포 후 확인 섹션: 예시 행의 AC 번호 격추"
 assert_structure check_deploy_section "$sandbox/ds-no-none.md"        fail "배포 후 확인 섹션: 없음 안내 삭제 격추"
+assert_structure check_deploy_section "$sandbox/ds-empty-row.md"      fail "배포 후 확인 섹션: 예시 행 내용 비움 격추"
+assert_structure check_deploy_section "$sandbox/ds-numbered-row.md"   fail "배포 후 확인 섹션: 예시 행 번호 붙임 격추"
 
 # `--create` 3단계 요약 제시(AC3)와 3-2 AC 옮기기(AC4)가 운영 의존 AC를 보고한다.
 # 두 자리 모두 운영 의존 AC의 정의를 직접 적는다(3-2는 이슈 본문 템플릿을 읽지 않는다).
