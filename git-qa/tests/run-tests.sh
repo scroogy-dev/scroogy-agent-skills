@@ -124,7 +124,8 @@ gh issue view
 종료 코드가 0이 아니면 조회 실패'
 
 # deploy_scan <SKILL.md> → 규칙 블록 행에 표지 `B<TAB>` 를, 4단계 안의 블록 머리 행에 `H4<TAB>`, 파일 전체의 블록 머리 행에 `H<TAB>`,
-# 3단계의 항목 행에 `S3<TAB>` 를 붙여 출력한다. 블록은 `**배포 후 확인 묶음**` 행부터 다음 굵은 머리 문단·`---`·제목 전까지다.
+# 3단계의 항목 행에 `S3<TAB>` 를, 규칙 블록 안 코드 블록의 행(펜스 제외)에 `C<TAB>` 를 붙여 출력한다.
+# 블록은 `**배포 후 확인 묶음**` 행부터 다음 굵은 머리 문단·`---`·제목 전까지다.
 deploy_scan() {
   awk '
     /^[[:space:]]*```/ { code = !code }
@@ -132,6 +133,7 @@ deploy_scan() {
     !code && (/^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
     !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1; print "H\t" $0; if (st == 4) print "H4\t" $0 }
     st == 3 && /^- \*\*배포 후 확인\*\*: / { print "S3\t" $0 }
+    b && code && !/^[[:space:]]*```/ { print "C\t" $0 }
     b { print "B\t" $0 }' "$1"
 }
 
@@ -151,6 +153,14 @@ $DEPLOY_PHRASES
 EOF
   n=$(printf '%s\n' "$sc" | grep -c '^S3	')
   [ "$n" -eq 1 ] || echo "3단계 배포 후 확인 항목 행 ${n}개 (기대 1개)"
+  # 조회 명령 줄: 규칙 블록 코드 블록 안 `gh issue view` 줄이 정확히 1개이고 그 줄에 `--repo '<저장소>'`가 있다.
+  n=$(printf '%s\n' "$sc" | grep -c '^C	.*gh issue view')
+  if [ "$n" -ne 1 ]; then
+    echo "규칙 코드 블록의 gh issue view 줄 ${n}개 (기대 1개)"
+  else
+    printf '%s\n' "$sc" | grep '^C	.*gh issue view' | grep -F -- "--repo '<저장소>'" > /dev/null \
+      || echo "조회 명령 줄에 --repo '<저장소>' 없음"
+  fi
 }
 
 # check_deploy_template <템플릿> → 첫 이슈 블록에 `#### 배포 후 확인` 묶음이 1개, `#### 테스트 체크리스트` 뒤에 있고 체크박스 행이 있다
