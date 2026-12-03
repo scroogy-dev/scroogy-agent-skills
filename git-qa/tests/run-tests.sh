@@ -228,6 +228,20 @@ EOF
 # 조회 명령 줄에서 `--repo` 인자만 지운다. 규칙 문단의 "`--repo`에는" 구절은 남아 구절 검사만으로는 잡지 못한다.
 drop_in_deploy "$SKILL" " --repo '<저장소>'" > "$sandbox/dq-cmd-norepo.md"
 dq check_deploy_skill "$SKILL" "$sandbox/dq-cmd-norepo.md" "배포 후 확인 묶음: 조회 명령 줄의 --repo 인자 삭제 격추"
+# 닫힌 목록 판정의 반례: 구절은 남지만 명령의 형태나 폴백 조건이 바뀐 변형 (최종 감사 2차 F-7·F-8)
+awk '
+  /^[[:space:]]*```/ { code = !code }
+  !code && (/^(## |### )/ || /^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
+  !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1 }
+  b && code && /gh issue view/ { sub(/gh issue view/, "# gh issue view") }
+  { print }' "$SKILL" > "$sandbox/dq-cmd-comment.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-cmd-comment.md" "배포 후 확인 묶음: 조회 명령 줄 주석 처리 격추"
+drop_in_deploy "$SKILL" " --json body -q .body" > "$sandbox/dq-cmd-nojson.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-cmd-nojson.md" "배포 후 확인 묶음: 조회 명령 줄의 --json body -q .body 삭제 격추"
+drop_in_deploy "$SKILL" '`gh`가 없거나 인증되지 않았으면' > "$sandbox/dq-mcp-trigger.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-mcp-trigger.md" "배포 후 확인 묶음: MCP 폴백 발동 조건 삭제 격추"
+drop_in_deploy "$SKILL" '`gh`가 있고 인증된 상태에서 명령이 실패하면(이슈 없음 등) 폴백하지 않고 조회 실패입니다.' > "$sandbox/dq-mcp-nofb.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-mcp-nofb.md" "배포 후 확인 묶음: MCP 폴백 금지 조건 삭제 격추"
 
 # 템플릿: 묶음 삭제, 묶음을 체크리스트 앞으로 옮김
 awk '/^#### 배포 후 확인$/ { d = 1; next } d && /^- \[ \] / { next } { d = 0; print }' "$TEMPLATE" > "$sandbox/dq-tpl-del.md"
