@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 13 (git-qa 배포 후 확인 묶음 규칙을 닫힌 목록으로 검사)
+> ▶️ 다음 작업: Task 14 (이슈 #156 조항 검사의 조건 구절 보강)
 
 ## 모델 기록
 
@@ -241,16 +241,16 @@
 
 ### Task 13: git-qa 배포 후 확인 묶음 규칙을 닫힌 목록으로 검사
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**:
+- **테스트**: 5bd0232 · 실패 4건 (조회 명령 줄 주석 처리, `--json body -q .body` 삭제, MCP 폴백 발동 조건 삭제, 금지 조건 삭제 격추)
 - **대응 발견**: F-7, F-8
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: `git-qa/tests/run-tests.sh` `check_deploy_skill`의 `DEPLOY_PHRASES` 구절 판정을 닫힌 목록 판정으로 바꿨다. 기대 행 목록 `DEPLOY_WANT`는 지금 `git-qa/SKILL.md` `**배포 후 확인 묶음**` 블록(`deploy_scan`의 `B` 행) 그대로이고, 블록의 행이 개수·순서·글자 모두 같아야 한다. 헤더 개수, 3단계 항목 행, 코드 블록의 `gh issue view` 줄 검사는 그대로 두었고 `DEPLOY_PHRASES`는 삭제 변형을 만드는 데 계속 쓴다. SKILL.md는 고치지 않았다. 구현 커밋 da9e56a, `bash git-qa/tests/run-tests.sh` → `passed: 31, failed: 0`, `bash git-review/tests/run-tests.sh` → `passed: 250, failed: 0`.
+- **특이 사항**: 블록 끝 빈 줄은 명령 치환이 양쪽 모두에서 떼므로 대조에 들지 않는다. `git-review` 러너는 주석에서만 git-qa를 언급하며 git-qa 파일을 읽지 않는다(확인용으로 실행).
 
 ---
 
