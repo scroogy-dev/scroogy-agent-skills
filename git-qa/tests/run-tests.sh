@@ -212,6 +212,9 @@ while IFS= read -r w; do
 done <<EOF
 $DEPLOY_PHRASES
 EOF
+# 조회 명령 줄에서 `--repo` 인자만 지운다. 규칙 문단의 "`--repo`에는" 구절은 남아 구절 검사만으로는 잡지 못한다.
+drop_in_deploy "$SKILL" " --repo '<저장소>'" > "$sandbox/dq-cmd-norepo.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-cmd-norepo.md" "배포 후 확인 묶음: 조회 명령 줄의 --repo 인자 삭제 격추"
 
 # 템플릿: 묶음 삭제, 묶음을 체크리스트 앞으로 옮김
 awk '/^#### 배포 후 확인$/ { d = 1; next } d && /^- \[ \] / { next } { d = 0; print }' "$TEMPLATE" > "$sandbox/dq-tpl-del.md"
