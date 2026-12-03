@@ -109,6 +109,123 @@ assert_clause check_skill_clause    "$sandbox/tc-cov-del.md"  fail "테스트 �
 assert_clause check_skill_clause    "$sandbox/tc-moved.md"    fail "테스트 원칙 조항: 자동 테스트 표시 블록의 4단계 밖 이동 격추"
 assert_clause check_template_clause "$sandbox/tc-tpl-del.md"  fail "테스트 원칙 조항: 템플릿 표시 예시 삭제 격추"
 
+# --- 배포 후 확인 묶음 (issue #156) -----------------------------------------------------
+#
+# 4단계 `**배포 후 확인 묶음**` 규칙(이슈 본문 `## 배포 후 확인` 읽기, 없음·섹션 없음, 조회 실패 행, 조회 명령과 종료 코드 처리),
+# 3단계의 배포 후 확인 항목 행, 템플릿 첫 이슈 블록의 `#### 배포 후 확인` 묶음과 그 자리가 계약이다.
+# 판정은 issue-0156 plan `테스트 계획` AC11 줄을 옮긴 것이다. 규칙이 spec D3·D7 과 같은 뜻인지는 교차 감사의 [QD] 몫이다.
+
+DEPLOY_PHRASES='이슈 본문의 `## 배포 후 확인`
+섹션이 없거나 값이 `없음`이면 그 이슈에는 묶음을 두지 않습니다
+`- [ ] 이슈 본문 조회 실패: 이슈 본문의 배포 후 확인을 직접 확인`
+gh issue view
+--repo
+임시 파일
+종료 코드가 0이 아니면 조회 실패'
+
+# deploy_scan <SKILL.md> → 규칙 블록 행에 표지 `B<TAB>` 를, 4단계 안의 블록 머리 행에 `H4<TAB>`, 파일 전체의 블록 머리 행에 `H<TAB>`,
+# 3단계의 항목 행에 `S3<TAB>` 를 붙여 출력한다. 블록은 `**배포 후 확인 묶음**` 행부터 다음 굵은 머리 문단·`---`·제목 전까지다.
+deploy_scan() {
+  awk '
+    /^[[:space:]]*```/ { code = !code }
+    !code && /^(## |### )/ { st = ($0 ~ /^### 4단계/) ? 4 : (($0 ~ /^### 3단계/) ? 3 : 0); b = 0 }
+    !code && (/^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
+    !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1; print "H\t" $0; if (st == 4) print "H4\t" $0 }
+    st == 3 && /^- \*\*배포 후 확인\*\*: / { print "S3\t" $0 }
+    b { print "B\t" $0 }' "$1"
+}
+
+# check_deploy_skill <SKILL.md> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_deploy_skill() {
+  local sc blk n p
+  sc=$(deploy_scan "$1")
+  n=$(printf '%s\n' "$sc" | grep -c '^H	')
+  [ "$n" -eq 1 ] || echo "배포 후 확인 묶음 규칙 ${n}개 (기대 1개)"
+  n=$(printf '%s\n' "$sc" | grep -c '^H4	')
+  [ "$n" -eq 1 ] || echo "4단계 안의 배포 후 확인 묶음 규칙 ${n}개 (기대 1개)"
+  blk=$(printf '%s\n' "$sc" | sed -n 's/^B	//p')
+  while IFS= read -r p; do
+    printf '%s\n' "$blk" | grep -F -- "$p" > /dev/null || echo "배포 후 확인 묶음 규칙에 [$p] 없음"
+  done <<EOF
+$DEPLOY_PHRASES
+EOF
+  n=$(printf '%s\n' "$sc" | grep -c '^S3	')
+  [ "$n" -eq 1 ] || echo "3단계 배포 후 확인 항목 행 ${n}개 (기대 1개)"
+}
+
+# check_deploy_template <템플릿> → 첫 이슈 블록에 `#### 배포 후 확인` 묶음이 1개, `#### 테스트 체크리스트` 뒤에 있고 체크박스 행이 있다
+check_deploy_template() {
+  awk '
+    /^### Issue / { n++ }
+    n == 1 && /^#### / { sec = $0; if ($0 == "#### 테스트 체크리스트") tl = NR; if ($0 == "#### 배포 후 확인") { d++; dl = NR } }
+    n == 1 && sec == "#### 배포 후 확인" && /^- \[ \] / { rows++ }
+    END {
+      if (d != 1) print "첫 이슈 블록의 #### 배포 후 확인 묶음 " d + 0 "개 (기대 1개)"
+      else {
+        if (!tl || dl < tl) print "#### 배포 후 확인 묶음이 #### 테스트 체크리스트 뒤에 있지 않음"
+        if (!rows) print "#### 배포 후 확인 묶음에 체크박스 행 없음"
+      }
+    }' "$1"
+}
+
+# drop_in_deploy <파일> <문자열> → 규칙 블록 안에서만 문자열을 지운 사본을 표준 출력으로
+drop_in_deploy() {
+  awk -v s="$2" '
+    /^[[:space:]]*```/ { code = !code }
+    !code && (/^(## |### )/ || /^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
+    !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1 }
+    b { while ((i = index($0, s))) $0 = substr($0, 1, i - 1) substr($0, i + length(s)) }
+    { print }' "$1"
+}
+
+# dq <검사 함수> <원본> <사본> <설명> — 사본이 원본과 같으면 변형이 실패한 것이라 NOT OK 로 센다.
+dq() {
+  if cmp -s "$2" "$3"; then ng "$4 (사본이 원본과 같음)"; return; fi
+  assert_clause "$1" "$3" fail "$4"
+}
+
+assert_clause check_deploy_skill    "$SKILL"    pass "배포 후 확인 묶음: 실제 SKILL.md 통과"
+assert_clause check_deploy_template "$TEMPLATE" pass "배포 후 확인 묶음: 실제 템플릿 통과"
+
+# SKILL.md: 규칙 블록 삭제, 블록의 `## 결과 출력` 이동, 구절 삭제, 3단계 항목 행 삭제
+awk '
+  /^[[:space:]]*```/ { code = !code }
+  !code && (/^(## |### )/ || /^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
+  !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1 }
+  !b { print }' "$SKILL" > "$sandbox/dq-del.md"
+awk '
+  /^[[:space:]]*```/ { code = !code }
+  !code && (/^(## |### )/ || /^---$/ || (/^\*\*/ && !/^\*\*배포 후 확인 묶음\*\*/)) { b = 0 }
+  !code && /^\*\*배포 후 확인 묶음\*\*/ { b = 1 }
+  b { held = held $0 "\n"; next }
+  { print }
+  /^## 결과 출력/ && held != "" { printf "\n%s", held; held = "" }' "$SKILL" > "$sandbox/dq-moved.md"
+awk '!/^- \*\*배포 후 확인\*\*: /' "$SKILL" > "$sandbox/dq-s3-del.md"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-del.md"    "배포 후 확인 묶음: 규칙 블록 삭제 격추"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-moved.md"  "배포 후 확인 묶음: 규칙을 결과 출력으로 옮김 격추"
+dq check_deploy_skill "$SKILL" "$sandbox/dq-s3-del.md" "배포 후 확인 묶음: 3단계 항목 행 삭제 격추"
+i=0
+while IFS= read -r w; do
+  i=$((i + 1))
+  drop_in_deploy "$SKILL" "$w" > "$sandbox/dq-drop-$i.md"
+  dq check_deploy_skill "$SKILL" "$sandbox/dq-drop-$i.md" "배포 후 확인 묶음: 규칙의 [$w] 삭제 격추"
+done <<EOF
+$DEPLOY_PHRASES
+EOF
+
+# 템플릿: 묶음 삭제, 묶음을 체크리스트 앞으로 옮김
+awk '/^#### 배포 후 확인$/ { d = 1; next } d && /^- \[ \] / { next } { d = 0; print }' "$TEMPLATE" > "$sandbox/dq-tpl-del.md"
+awk '
+  /^### Issue / { n++ }
+  n == 1 && /^#### 배포 후 확인$/ { m = 1 }
+  m && (/^$/ || /^### /) { m = 0 }
+  m { next }
+  { print }' "$TEMPLATE" > "$sandbox/dq-tpl-rest.md"
+H="$(awk '/^### Issue / { n++ } n == 1 && /^#### 배포 후 확인$/ { m = 1 } m && (/^$/ || /^### /) { exit } m' "$TEMPLATE")" \
+  awk '{ if ($0 == "#### 테스트 체크리스트" && !done) { print ENVIRON["H"]; print ""; done = 1 } print }' "$sandbox/dq-tpl-rest.md" > "$sandbox/dq-tpl-before.md"
+dq check_deploy_template "$TEMPLATE" "$sandbox/dq-tpl-del.md"    "배포 후 확인 묶음: 템플릿 묶음 삭제 격추"
+dq check_deploy_template "$TEMPLATE" "$sandbox/dq-tpl-before.md" "배포 후 확인 묶음: 템플릿 묶음을 체크리스트 앞으로 옮김 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
