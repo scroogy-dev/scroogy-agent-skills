@@ -1830,6 +1830,8 @@ assert_doc_branch "$sandbox/doc-branch-swap.md"  fail 'doc 카테고리 분기 �
 
 TV_PHRASES=('운영 배포 뒤에만 판정되는 AC와 줄을 발견으로 적는다'
             '운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있다')
+# 조건 구절: 옮길 대상과 두 번 세지 않는 범위 (issue-0156 plan `설계 결정` `구절 목록의 기준`)
+TV_PHRASES_COND=('그런 AC와 줄은 이슈 본문의 `## 배포 후 확인`으로 옮길 대상이다' '같은 결함을 관점 3의 완화로 두 번 세지 않는다')
 
 # timing_view <파일> → `--plan` 관점 2 범위
 timing_view() {
@@ -1873,6 +1875,13 @@ assert_clause check_timing_view "$sandbox/tv-drop-1.md"     fail '판정 시점 
 assert_clause check_timing_view "$sandbox/tv-drop-2.md"     fail '판정 시점 관점: 운영 의존 정의 삭제 격추'
 assert_clause check_timing_view "$sandbox/tv-to-v3.md"      fail '판정 시점 관점: 관점 3 범위 이동 격추'
 assert_clause check_timing_view "$sandbox/tv-to-final.md"   fail '판정 시점 관점: 최종 감사 관점 이동 격추'
+i=0
+for w in "${TV_PHRASES_COND[@]}"; do
+  i=$((i + 1))
+  drop_literal "$SKILL" "$w" > "$sandbox/tv-cond-$i.md"
+  changed "$SKILL" "$sandbox/tv-cond-$i.md" "판정 시점 조건 [$w] 삭제"
+  assert_clause check_timing_view "$sandbox/tv-cond-$i.md" fail "판정 시점 관점: 조건 [$w] 삭제 격추"
+done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

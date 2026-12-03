@@ -4366,6 +4366,11 @@ done
 body_sec() { awk -v h="## $2" '$0 == h { f = 1; next } f && /^## / { exit } f' "$1"; }
 
 DT_PHRASES=('머지 전에 판정할 수 있는 결과만 AC로 쓴다' '운영 배포 뒤에만 볼 수 있는 결과는 `## 배포 후 확인`에 쓴다')
+# _COND 배열: 조항의 조건(언제 하는지, 언제 하지 않는지, 무엇보다 먼저인지) 구절. 구절 목록이 조건을 빠뜨리면
+# 조건을 지운 문장이 통과한다(issue-0156 plan `설계 결정` `구절 목록의 기준`, 최종 감사 1차 F-3·F-4, 2차 F-7·F-8).
+DT_PHRASES_COND=('머지 전은 로컬·테스트 환경에서 판정할 수 있다는 뜻' '스테이징은 사용자가 요청한 이슈에서만 판정 환경에 넣는다'
+                 '운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있는 결과' '운영 설정·ACL은 머지 전에 판정할 수 있는 산출물')
+DEPLOY_SEC_COND=('이슈 진행 중에는 판정하지 않는다')
 
 # check_dod_timing <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
 check_dod_timing() {
@@ -4424,17 +4429,44 @@ assert_structure check_deploy_section "$sandbox/ds-no-none.md"        fail "배�
 assert_structure check_deploy_section "$sandbox/ds-empty-row.md"      fail "배포 후 확인 섹션: 예시 행 내용 비움 격추"
 assert_structure check_deploy_section "$sandbox/ds-numbered-row.md"   fail "배포 후 확인 섹션: 예시 행 번호 붙임 격추"
 
+# drop_in_item <파일> <행 머리> <문자열> → 그 머리의 항목 블록(머리 행과 더 깊이 들여쓴 이어지는 줄) 안에서만 문자열을 지운 사본.
+# 같은 구절이 다른 항목에도 있을 때 검사하는 범위 밖의 구절은 남긴다.
+drop_in_item() {
+  awk -v l="$2" -v s="$3" 'BEGIN { match(l, /^ */); d = RLENGTH }
+    { if (index($0, l) == 1) b = 1; else if (b) { match($0, /^ */); if ($0 == "" || RLENGTH <= d) b = 0 }
+      if (b) while ((i = index($0, s))) $0 = substr($0, 1, i - 1) substr($0, i + length(s))
+      print }' "$1"
+}
+
+# cond_cases <검사 함수> <설명> <파일> <행 머리|-> <구절…> → 구절마다 검사 범위 안의 그 구절만 지운 사본이 격추되는지 본다.
+# 행 머리를 주면 그 항목 블록 안에서만 지우고, `-`면 파일에서 지운다(파일에 한 번만 있는 구절).
+cond_cases() {
+  local fn="$1" l="$2" f="$3" h="$4" p
+  shift 4
+  for p in "$@"; do
+    if [ "$h" = - ]; then drop_literal "$f" "$p"; else drop_in_item "$f" "$h" "$p"; fi > "$sandbox/cc.md"
+    variant_differs "$f" "$sandbox/cc.md" "${l} 사전 점검: 조건 [${p}] 삭제"
+    assert_structure "$fn" "$sandbox/cc.md" fail "${l}: 조건 [${p}] 삭제 격추"
+  done
+}
+
+cond_cases check_dod_timing '판정 시점 기준' "$BODY_TPL" - "${DT_PHRASES_COND[@]}"
+cond_cases check_deploy_section '배포 후 확인 섹션' "$BODY_TPL" - "${DEPLOY_SEC_COND[@]}"
+
 # `--create` 3단계 요약 제시(AC3)와 3-2 AC 옮기기(AC4)가 운영 의존 AC를 보고한다.
 # 두 자리 모두 운영 의존 AC의 정의를 직접 적는다(3-2는 이슈 본문 템플릿을 읽지 않는다).
 # 항목은 그 단계·항목 범위에서 정확히 1개여야 하고, 다른 단계·항목으로 옮긴 항목은 세지 않는다.
 
 OPS_DEF='운영 환경에 배포되어야 볼 수 있거나 운영 데이터·운영 트래픽이 있어야 판정할 수 있는 결과'
 OPS_CREATE=('운영 배포 뒤에만 판정되는 AC를 보고한다' "$OPS_DEF" '`## 배포 후 확인`으로 옮길지는 사용자가 정한다')
+OPS_CREATE_COND=('보고할 AC가 없으면 `없음`을 적는다')
 OPS_MOVE=('운영 배포 뒤에만 판정되는 AC를 보고한다' "$OPS_DEF" '`## 배포 후 확인`으로 옮길지 묻고' '변경 통제의 완화'
           '`## 완료의 정의` 바로 다음에 만들고' '`없음`을 지우고 행으로 바꾼다' '`AC<n>: `와 `(R<n>)`을 떼고'
           '머지 전에 판정할 수 있는 AC를 대신 쓰자고 먼저 제안한다' '`## 완료의 정의`도 없으면 본문 끝에 만든다'
           '옮기면 머지 전에 판정할 AC가 하나도 남지 않는 R이 있으면' '이슈 본문을 고치기 전에'
           '함께 옮기는 AC가 여럿이어도 옮긴 뒤에 남는 AC로 판정한다')
+OPS_MOVE_COND=('옮기기로 하면 완화와 같은 규칙으로 이슈 본문의 AC와 `## 배포 후 확인`을 함께 고친다' '이슈 본문에 `## 배포 후 확인`이 없으면'
+               '값이 `없음`이면' '대신 쓸 AC가 없으면 그 R을 제외로 옮기는 완화로 질의하고 3-1 승인 게이트를 다시 거친다')
 
 # create_summary_step <파일> → `--create` 3단계 요약 제시 범위(다음 번호 단계 전까지)
 create_summary_step() {
@@ -4474,6 +4506,8 @@ assert_structure check_ops_ac_move "$SKILL"                      pass "운영 �
 assert_structure check_ops_ac_move "$sandbox/om-no-item.md"      fail "운영 의존 AC 옮기기: 항목 삭제 격추"
 assert_structure check_ops_ac_move "$sandbox/om-decision.md"     fail "운영 의존 AC 옮기기: 항목의 결정 사항 이동 격추"
 drop_cases check_ops_ac_move '운영 의존 AC 옮기기' "${OPS_MOVE[@]}"
+cond_cases check_ops_ac_create '운영 의존 AC 점검' "$SKILL" '     - **운영 의존 AC 점검**: ' "${OPS_CREATE_COND[@]}"
+cond_cases check_ops_ac_move '운영 의존 AC 옮기기' "$SKILL" '       - **운영 의존 AC**: ' "${OPS_MOVE_COND[@]}"
 
 # --- 진행 중 운영 확인과 배포 후 확인 후보 (issue #156) ----------------------------
 #
@@ -4483,15 +4517,22 @@ drop_cases check_ops_ac_move '운영 의존 AC 옮기기' "${OPS_MOVE[@]}"
 # 항목은 정해진 절·소제목·단계 범위에서 판정하므로 다른 자리로 옮긴 항목은 세지 않는다.
 
 OPS_IMPL=('사용자에게 운영 확인을 요청하지 않는다' 'summary `배포 후 확인 후보` 줄 아래에 한 문장씩 적는다')
+OPS_IMPL_COND=('구현 중에 운영 환경에서 확인해야 할 결과가 보여도' '이슈 본문에 더할지는 `### 완료 확인`의 `배포 후 확인 후보`에서 묻는다')
 CAND_ASK=('후보를 이슈 본문 `## 배포 후 확인`에 더할지 한 번 묻는다' '`결정`이 `마무리`일 때만' '`다음 회차`로 정한 회차에는 묻지 않고'
           '표지가 없는 후보 행이 0건이면 묻지 않' '줄이 비어 있으면 `없음`을 적고 이미 값이 있으면 그대로 둔다'
           '"새 이슈 시작 시" 6단계와 같은 파일·명령·승인 규칙' '`## 완료의 정의` 바로 다음에 만들고' '`## 완료의 정의`도 없으면 본문 끝에 만든다' '`없음`을 지우고 행으로 바꾼다'
           '거절하면 이슈 본문을 바꾸지 않고 후보 행은 그대로 둔다' '` · 갱신`이나 ` · 거절` 표지를 붙이고'
           'summary `배포 후 확인 후보` 줄에 `갱신 · <n>건`이나 `거절 · <n>건`을 적는다')
+CAND_ASK_COND=('기준에 못 미친 마무리의 결정을 받은 뒤에 묻는다' '사용자가 승인할 때만' '기준 본문 재조회, 실행 직전 `cmp -s` 비교, 편집 성공 시에만 기록'
+               '후보 문장은 `- [ ] <문장>` 행으로 더한다' '이슈 본문에 `## 배포 후 확인`이 없으면' '값이 `없음`이면'
+               '`<n>`은 이번에 물은 후보 행 수다' '표지가 없는 행만 묻고' '줄 값은 마지막 질의의 결과로 바꾼다')
+CAND_NOTE_COND=('질의 전에는 비워 둔다' '사용자에게 묻지 않고 이 줄 바로 아래에 하위 행으로 한 문장씩 적는다'
+                '다시 물을 때는 표지가 없는 행만 묻는다' '거절해도 후보 행은 지우지 않는다')
 CAND_VALUES=('`갱신 · <n>건`' '`거절 · <n>건`' '`없음`')
 WF_OPS=('구현 중에는 운영 확인을 사용자에게 요청하지 않고' 'summary `배포 후 확인 후보`에 적는다')
 WF_ASK=('`마무리`로 정하면 summary `배포 후 확인 후보`를' '이슈 본문 `## 배포 후 확인`에 더할지 한 번 묻는다')
 JUDGE_ENV=('운영 환경에서 확인하는 줄은 두지 않' '스테이징에서 확인하는 줄은 사용자가 요청한 이슈에서만 둔다')
+JUDGE_ENV_COND=('운영 배포 뒤에만 볼 수 있는 결과는 이슈 본문 `## 배포 후 확인`으로 보낸다')
 
 # check_ops_impl <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
 check_ops_impl() {
@@ -4615,6 +4656,10 @@ awk '/^- 판정 환경: / { next } /^- 적지 않을 것: / { while ((getline l 
 variant_differs "$TEMPLATE" "$sandbox/je-design.md" "판정 환경 행 사전 점검: 설계 결정으로 옮김"
 assert_structure check_judge_env "$TEMPLATE"                   pass "판정 환경 행: 실제 plan 템플릿 통과"
 assert_structure check_judge_env "$sandbox/je-design.md"       fail "판정 환경 행: 설계 결정 섹션 이동 격추"
+cond_cases check_ops_impl '운영 확인 항목' "$SKILL" '- **운영 확인**: ' "${OPS_IMPL_COND[@]}"
+cond_cases check_cand_ask '완료 확인 후보 질의' "$SKILL" '- **배포 후 확인 후보**: ' "${CAND_ASK_COND[@]}"
+cond_cases check_cand_line '배포 후 확인 후보 줄' "$SUMMARY_TPL" - "${CAND_NOTE_COND[@]}"
+cond_cases check_judge_env '판정 환경 행' "$TEMPLATE" - "${JUDGE_ENV_COND[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
