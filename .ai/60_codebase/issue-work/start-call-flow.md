@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-30
-source_hash: dbee270
+last_synced: 2026-12-03
+source_hash: 03c313a
 status: current
 ---
 
@@ -23,7 +23,8 @@ issue-work/SKILL.md `## 새 이슈 시작 시`
 │   └── 요구사항 승인 게이트            # spec 경로 + 목표 한 줄·포함·제외 목록만 제시(목록은 spec의 묶음대로 나눠 R 한 문장 그대로), 이슈 본문 근거 없는 항목은 표시·질의. 승인 전에는 완료의 정의·결정 사항·plan·summary를 쓰지 않음
 ├── 3-2. 승인 후                        # 완료의 정의·결정 사항, templates/issue-plan-template.md·issue-summary-template.md, summary `계획 모델` 행
 │   ├── AC 옮기기                       # 이슈 본문 AC(`- [ ] AC<n>: `·`- [x] AC<n>: `)를 같은 묶음·문장·번호로, 행 끝에 `(R<n>[, R<m>])`. 포함 R마다 AC 1개 이상, 같은 번호의 행은 하나, 레벨 태그·검증 명령·케이스 목록 없음
-│   │   └── AC 없는 R                   # 이슈 본문 AC가 대응하지 않는 R은 spec이 다음 번호로 직접 씀, 본문에 올릴지는 6단계. 번호는 뒤에만 추가
+│   │   ├── AC 없는 R                   # 이슈 본문 AC가 대응하지 않는 R은 spec이 다음 번호로 직접 씀, 본문에 올릴지는 6단계. 번호는 뒤에만 추가
+│   │   └── 운영 의존 AC                # 운영 배포 뒤에만 판정되는 AC(운영 배포·운영 데이터·운영 트래픽이 있어야 판정) 보고, `## 배포 후 확인`으로 옮길지 변경 통제의 완화로 질의. 옮기면 이슈 본문의 AC와 섹션을 함께 고침(섹션이 없으면 `## 완료의 정의` 바로 다음, 그것도 없으면 본문 끝, `없음`은 행으로 교체, `AC<n>: `·`(R<n>)` 뗌). 옮긴 뒤 머지 전 AC가 0건인 R은 편집 전에 대체 AC 제안, 없으면 R 제외를 완화로 질의하고 3-1 재승인
 │   ├── 결정 사항                       # 이슈 본문 `정한 것`은 `- D<n> <이름>: <내용>` 행으로. 답한 `검토 필요`와 3-1 질문의 답은 내용 단위로 나눠 이슈 본문 범위 안의 해석만 같은 형식으로, 이슈 본문에 없는 결과는 3-1 승인에서 확정된 R에만 반영하고 제외분은 적지 않음. 없으면 섹션을 두지 않음
 │   ├── 테스트 계획                     # plan에 AC마다 층·테스트 한 줄 이상, 단위 먼저, 위 층은 이유, 명령으로 판정하지 못하면 `테스트로 못 보는 항목`
 │   ├── 설계 결정                       # 필요할 때만, 기준은 plan 템플릿
@@ -63,6 +64,9 @@ sequenceDiagram
     Note over SK: 3-2. 이슈 본문 AC를 같은 묶음·문장·번호로 옮기고 R 표기
     opt 이슈 본문 AC가 대응하지 않는 R 있음 (AC 없는 이슈는 모든 R)
         Note over SK: spec이 AC를 다음 번호로 직접 작성
+    end
+    opt 운영 배포 뒤에만 판정되는 AC 있음
+        Note over SK: 보고하고 배포 후 확인으로 옮길지 완화로 질의 (옮긴 뒤 머지 전 AC가 없는 R은 대체 AC 먼저 제안)
     end
     Note over SK: 3-2. 결정 사항, plan 테스트 계획(필요하면 설계 결정), summary 작성 (테스트 층 표가 있으면 따름)
     Note over SK: 4. 계획 종료 게이트 (문서에 없던 것을 결정 사항이나 설계 결정에 기록)
@@ -107,5 +111,6 @@ sequenceDiagram
 - 검증 레벨 `[D]`·`[QD]`·`[ND]`의 정의와 강등 사유는 [ADR 0003](../../50_adr/active/0003-verification-levels-and-determinization.md)이며 레벨은 plan `테스트 계획`의 `레벨` 칸에 적는다. 계획·구현 테스트 관점 구분은 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 테스트를 어느 층·러너·셸로 실행할지는 repo의 테스트 층 표가 정한다([ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md)).
 - 계획 종료·구현 시작 게이트와 `모델 기록` 표는 [ADR 0005](../../50_adr/active/0005-model-separation-gates.md). 계획 감사를 사용자가 타벤더 모델로 직접 수행하는 원칙은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md). 요구사항 승인 게이트와 계획 감사 질의는 [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md). 함께 해소 후보와 해소 기재 시점은 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md).
 - 이슈 본문·spec·PR이 같은 AC 번호를 쓰는 결정, 6단계 이슈 본문 갱신 질의(계획 감사 뒤·Task 0 전), 변경 통제 분류는 [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md). 이슈 본문 갱신은 외부 공개 행위라 [승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)을 따르고, `gh` 인용·MCP 폴백 규칙은 [GitHub 연동 계약](../../30_contract/github-integration.md)을 따른다. 초안 파일을 승인 뒤 다시 대조하지 않는 구조는 원장 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md)과 같다.
+- AC에는 머지 전에 판정할 수 있는 결과만 쓰고 운영 배포 뒤의 확인은 이슈 본문 `## 배포 후 확인`으로 넘기는 결정, 운영 의존 AC의 정의, 3-2에서 완화로 질의하는 이유는 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md). 이슈 본문 편집 직후 기록 전에 중단되면 재개할 때 같은 행을 다시 더할 수 있는 한계는 원장 [K-0072](../../70_ledger/active/K-0072-issue-body-edit-interrupted-before-record.md)(수용).
 - 실제 spec의 요구사항 묶음 여부를 헬퍼로 판정하지 않는 것은 원장 [K-0030](../../70_ledger/active/K-0030-spec-requirements-ungrouped-check-absent.md)으로 수용했다.
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md)(질문 단계, 이슈 시작 절차, AC 옮기기·이슈 본문 갱신 질의·변경 통제, spec·plan·summary 구성, 게이트 12종 요약).

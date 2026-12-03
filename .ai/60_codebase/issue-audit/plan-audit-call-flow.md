@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-26
-source_hash: 402deda
+last_synced: 2026-12-03
+source_hash: 03c313a
 status: current
 ---
 
@@ -23,6 +23,7 @@ issue-audit/SKILL.md `### --plan`
 │   │   ├── AC 대조               # --trace와 블록 분리. gh issue view --repo --json body > mktemp 파일, 조회 성공 시만 check-plan.sh --ac <본문> <spec> (프로세스 치환 금지), --ac 종료 코드는 rm -f 뒤 블록 종료 코드로 반환. 조회 실패는 `조회 실패` 행만 내고 판정 불가(N/A)·발견 아님
 │   │   └── 본문에 없는 AC 판정   # `이슈 본문에 없는 AC`·`대조 불가`는 summary `이슈 본문 갱신` 줄로: 비어 있음 = 보강 대기(위반 아님) / `거절 · <AC 번호>` = 그 번호와 `대조 불가`는 위반 아님 / `갱신`·`대상 아님` = 위반. 보강 대기는 본문 AC가 대응하지 않는 R에 붙은 AC만, 나머지는 관점 3의 확장
 │   ├── 테스트 계획 [QD]          # 층 선택(단위 먼저, 위 층의 이유, local 층 표), 못 보는 항목의 이유, 테스트가 AC의 결과를 보는지. 테스트를 실행하지 않음
+│   │   └── 판정 시점             # 운영 배포 뒤에만 판정되는 AC와 줄을 발견으로(배포 후 확인으로 옮길 대상), 관점 3의 완화로 두 번 세지 않음
 │   ├── 범위 [QD]                 # spec `결정 사항`·plan `테스트 계획`이 이슈 AC를 완화(오류 상황 제외·조건 약화·AC 삭제·제외 이동)하거나 확장(AC에 없는 결과, 본문 AC가 이미 대응하는 R에 더한 AC)하는지. `--ac` 출력과 두 번 세지 않음, `대조 불가`면 AC 대조 건너뜀
 │   └── 모호성·과잉 설계 [QD]     # 모호성은 `결정 사항`·`설계 결정`에 빠진 결정(이슈 본문 `정한 것` 포함)도 봄
 ├── 공통 규칙                     # classify-risk.sh 등급·처리·상태·판정, 원장 대조, next-finding-number.sh 는 최종 감사와 동일
@@ -93,7 +94,7 @@ sequenceDiagram
         end
     end
     Note over SK: 이슈 본문에 없는 AC와 대조 불가는 summary 이슈 본문 갱신 줄의 값으로 위반 여부 판정
-    SK->>SK: 테스트 계획 [QD] 층 선택·못 보는 항목의 이유 검토(실행하지 않음)
+    SK->>SK: 테스트 계획 [QD] 층 선택·못 보는 항목의 이유·판정 시점 검토(실행하지 않음)
     SK->>SK: 범위 [QD] 결정 사항·테스트 계획의 완화·확장 점검, 모호성·과잉 설계 [QD] 검토, 원장 기등재 대조
     SK->>CR: --compliance 항목 판정 전부
     CR-->>SK: 1단계 상태(최고값)
@@ -120,5 +121,6 @@ sequenceDiagram
 - AC 대조(`--ac`)와 관점 3의 완화·확장 점검은 이슈 본문·spec·PR이 같은 AC 번호를 쓰는 결정의 일부다([ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md)). 문장·묶음까지 견주는 대조, `테스트 계획` 대응, 이슈 본문에 없는 AC를 `이슈 본문 갱신` 줄로 판정하는 이유, 1단계에 요구사항 대조를 남긴 이유는 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md).
 - 계획 감사 리포트의 보정은 issue-work `--response`가 spec·plan에 반영하고 건수를 summary `계획 감사` 줄에 적는다([--response 흐름](../issue-work/response-call-flow.md)).
 - 명세: [이슈 감사 요건](../../40_domain/specs/issue-audit.md) `--plan` 항목. 요구사항 층·계획 감사 모드·수행 여부 사용자 선택은 [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md). 검증 레벨의 정의는 [ADR 0003](../../50_adr/active/0003-verification-levels-and-determinization.md)이며, 가짜 `[D]` 사전 판별은 테스트 먼저 Task의 실패 확인이 대신한다(ADR 0031).
+- 관점 2 `판정 시점`(운영 배포 뒤에만 판정되는 AC를 발견으로 보고)은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
 - 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 관점 2의 층 표 기준은 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).
