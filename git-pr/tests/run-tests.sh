@@ -1191,7 +1191,7 @@ check_ops_example() {
 
 # dp <검사 함수> <기대> <설명> <원본> <사본...> — 사본이 원본과 같으면 변형이 실패한 것이라 NOT OK 로 센다.
 dp() {
-  local fn="$1" want="$2" desc="$3" orig="$4" copy="$5"; shift 4
+  local fn="$1" want="$2" desc="$3" orig="$4" copy="$5"; shift 5
   if cmp -s "$orig" "$copy"; then ng "배포 후 확인: $desc (사본이 원본과 같음)"; return; fi
   assert_rule "$fn" "$want" "배포 후 확인: $desc" "$@"
 }
