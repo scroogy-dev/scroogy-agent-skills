@@ -861,7 +861,7 @@ mkdir -p "$MR"
 # 리스크 항목 블록의 기대 행. SKILL.md 행을 그대로 적고, 그 범위를 고치면 이 배열도 함께 고친다.
 RISK_WANT=$(cat <<'EOF'
 - **리스크·주의사항**: 배포·운영에서 주의할 위험과 완화 방법을 적습니다. 테크 `참고사항`의 보안·성능 특이사항이 실제 리스크·주의사항에 해당하면 접기 안에 두지 않고 이 항목으로 올립니다 (접기 금지 유형).
-  - 목록의 첫 두 줄은 `되돌리기`와 `영향 범위`이며, 이슈마다 이 순서로 항상 둡니다. 다른 위험과 완화 방법은 셋째 줄부터 적습니다.
+  - 목록의 첫 세 줄은 `되돌리기`, `영향 범위`, `배포 후 확인`이며, 이슈마다 이 순서로 항상 둡니다. 다른 위험과 완화 방법은 넷째 줄부터 적습니다.
   - `되돌리기`: 머지 뒤에 revert로 변경 전 상태로 돌아갈 수 있는지 적습니다. 실행 중의 되돌림(롤백·재시도·보상 처리)은 테크 관점 `실패 경로`가 맡습니다.
     - 원복이 어려운 변경은 revert 커밋을 머지해도 변경 전 상태로 돌아가지 않는 것이 남는 변경입니다. 아래 신호로 판단합니다.
       1. 저장된 데이터의 구조·내용을 바꾸는 변경 (스키마 마이그레이션, 데이터 변환·삭제)
@@ -873,6 +873,13 @@ RISK_WANT=$(cat <<'EOF'
     - 형식: `되돌리기: revert로 원복`, `되돌리기: 추가 조치 필요 (신호: <신호>, 조치: <조치>)`, `되돌리기: 원복 불가 (신호: <신호>, 조치 없음: <이유>)`
   - `영향 범위`: 바뀐 것과 그것을 읽거나 호출하는 쪽을 한 단계까지 적습니다.
     - 형식: `영향 범위: <바뀐 것> (읽는 쪽: <읽거나 호출하는 쪽>)`. 읽는 쪽이 없으면 `읽는 쪽: 없음`을 적습니다.
+  - `배포 후 확인`: 이슈 본문 `## 배포 후 확인`의 항목을 옮깁니다. 운영 배포 뒤에만 볼 수 있어 AC로 판정하지 않은 결과입니다.
+    - 형식: `배포 후 확인: <확인할 결과 한 문장>`. 항목이 여럿이면 `; `로 이어 한 줄에 적습니다. 항목이 없거나, 값이 `없음`이거나, 섹션이 없으면 `배포 후 확인: 없음`을 적습니다. 이슈 본문을 읽지 못하면 `없음`을 적지 않고 `배포 후 확인: 조회 실패 (이슈 본문을 직접 확인)`을 적습니다.
+    - 이슈 본문 조회: 이슈마다 `gh issue view '<이슈 번호>' --repo '<저장소>' --json body -q .body`로 본문을 임시 파일에 받아 `## 배포 후 확인`을 읽습니다. 명령의 종료 코드가 0이 아니면 조회 실패입니다. 프로세스 치환으로 넘기면 조회 실패가 빈 본문으로 바뀌어 섹션이 없는 이슈와 가리지 못합니다.
+      - 저장소: 이슈 참조가 `소유자/저장소#n`이나 이슈 URL이면 그 저장소입니다. `#n`만 있으면 1단계에서 기본 브랜치를 감지한 베이스 저장소입니다. upstream이 없는 새 브랜치도 대상 저장소 정규화를 기다리지 않고 베이스 저장소를 씁니다.
+      - 호스트: 이슈 URL이면 그 URL의 호스트를 씁니다. 호스트가 없는 참조(`#n`, `소유자/저장소#n`)는 베이스 저장소 값에서 읽습니다.
+      - 인자: 이슈 번호는 앞자리 0을 제거한 값입니다. 저장소와 이슈 번호는 작은따옴표로 감싸고, 값 속 작은따옴표는 그 자리만 `'\''`로 바꿉니다.
+      - MCP 폴백: `gh`가 없거나 인증되지 않았으면 대상 저장소가 `github.com`일 때만 GitHub MCP의 이슈 조회 도구에 `owner`·`repo`·이슈 번호를 넘겨 본문을 읽습니다. 다른 호스트이거나 MCP로도 읽지 못하면 조회 실패입니다. `gh`가 있고 인증된 상태에서 명령이 실패하면(이슈 없음 등) 폴백하지 않고 조회 실패입니다. MCP 도구가 호스트를 받지 않아 다른 호스트의 같은 `소유자/저장소`를 읽을 수 있기 때문입니다.
 EOF
 )
 
@@ -1145,6 +1152,91 @@ assert_locale_same() {
 # 작업 디렉토리는 위 "제출 가드" 절의 임시 저장소($TMP/work)다.
 assert_locale_same '로케일: --expect 가 ébcdef0' --branch main --expect 'ébcdef0'
 assert_locale_same '로케일: 로컬 head 일치' --branch main --expect "$main_sha"
+
+# --- 배포 후 확인 줄 (issue #156) ---------------------------------------------------
+#
+# 첫 화면 `리스크·주의사항` 목록의 셋째 줄 `배포 후 확인:`(템플릿)과 SKILL.md 리스크 항목의 `배포 후 확인` 하위 행,
+# 템플릿 대조 표에 운영 의존 예시가 없다는 것이 계약이다. 판정은 issue-0156 plan `테스트 계획` AC9·AC10 줄을 옮긴 것이다.
+# 하위 행의 문장 전체와 이슈 본문 조회 행은 위 절의 닫힌 목록(RISK_WANT)이 본다. 이 절은 자리·개수·구절을 따로 본다.
+# 문장이 spec D6·D10 과 같은 뜻인지는 교차 감사의 [QD] 몫이다.
+
+DP="$TMP/deploy-check"
+mkdir -p "$DP"
+
+DEPLOY_HEAD='  - `배포 후 확인`: '
+
+# check_deploy_line <SKILL.md> <템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_deploy_line() {
+  local third n blk item p
+  third=$(risk_list "$2" | sed -n 3p)
+  case "$third" in ('- 배포 후 확인: '*) ;; (*) echo "배포 후 확인 줄: 셋째 줄이 배포 후 확인이 아님 [$third]" ;; esac
+  n=$(first_issue "$2" | awk 'index($0, "- 배포 후 확인: ") == 1 { c++ } END { print c + 0 }')
+  [ "$n" -eq 1 ] || echo "배포 후 확인 줄: 템플릿 행 ${n}개 (기대 1개)"
+  blk=$(risk_blk "$1")
+  n=$(printf '%s\n' "$blk" | H="$DEPLOY_HEAD" awk 'index($0, ENVIRON["H"]) == 1 { c++ } END { print c + 0 }')
+  [ "$n" -eq 1 ] || echo "배포 후 확인 줄: SKILL.md 하위 행 ${n}개 (기대 1개)"
+  item=$(printf '%s\n' "$blk" | item_of "$DEPLOY_HEAD")
+  for p in '이슈 본문 `## 배포 후 확인`의 항목을 옮깁니다' '`; `로 이어' '`배포 후 확인: 없음`' \
+           '`배포 후 확인: 조회 실패 (이슈 본문을 직접 확인)`'; do
+    printf '%s\n' "$item" | grep -F -- "$p" > /dev/null || echo "배포 후 확인 줄: SKILL.md [$p] 없음"
+  done
+}
+
+# check_ops_example <템플릿> → 첫 이슈 섹션 대조 표 데이터 행에 `운영`이 든 행과 `미검증` 행이 없다
+check_ops_example() {
+  dod_tbl "$1" | tail -n +3 | awk -F'|' '{ v = $3; gsub(/^ +| +$/, "", v); a = $2; gsub(/^ +| +$/, "", a)
+      if ($0 ~ /운영/) print "운영 의존 예시: 운영이 든 행 [" a "]"
+      if (v == "미검증") print "운영 의존 예시: 미검증 행 [" a "]" }'
+}
+
+# dp <검사 함수> <기대> <설명> <원본> <사본...> — 사본이 원본과 같으면 변형이 실패한 것이라 NOT OK 로 센다.
+dp() {
+  local fn="$1" want="$2" desc="$3" orig="$4" copy="$5"; shift 5
+  if cmp -s "$orig" "$copy"; then ng "배포 후 확인: $desc (사본이 원본과 같음)"; return; fi
+  assert_rule "$fn" "$want" "배포 후 확인: $desc" "$@"
+}
+
+assert_rule check_deploy_line pass '배포 후 확인: 실제 SKILL.md·템플릿 통과' "$SKILL" "$PR_TPL"
+assert_rule check_ops_example pass '배포 후 확인: 실제 템플릿 대조 표 통과'  "$PR_TPL"
+
+# 템플릿: 셋째 줄의 자리와 개수 (AC9)
+awk '!/^- 배포 후 확인: /' "$PR_TPL" > "$DP/t-del.md"
+awk '/^- 되돌리기: / && !d { r = $0; d = 1; next } /^- 영향 범위: / && r != "" { m = $0; next }
+     /^- 배포 후 확인: / && r != "" { print; print r; print m; r = ""; next } { print }' "$PR_TPL" > "$DP/t-before-revert.md"
+awk '/^- 배포 후 확인: / && !done { print "- 배포 직후 캐시 적중률을 확인한다"; done = 1 } { print }' "$PR_TPL" > "$DP/t-fourth.md"
+awk '{ print } /^- 배포 후 확인: / && !done { print; done = 1 }' "$PR_TPL" > "$DP/t-dup.md"
+dp check_deploy_line '배포 후 확인 줄' '템플릿 줄 삭제 격추'             "$PR_TPL" "$DP/t-del.md"           "$SKILL" "$DP/t-del.md"
+dp check_deploy_line '배포 후 확인 줄' '템플릿 줄을 되돌리기 앞으로 옮김 격추' "$PR_TPL" "$DP/t-before-revert.md" "$SKILL" "$DP/t-before-revert.md"
+dp check_deploy_line '배포 후 확인 줄' '템플릿 줄을 넷째 줄로 밀기 격추'  "$PR_TPL" "$DP/t-fourth.md"        "$SKILL" "$DP/t-fourth.md"
+dp check_deploy_line '배포 후 확인 줄' '템플릿 줄 중복 격추'             "$PR_TPL" "$DP/t-dup.md"           "$SKILL" "$DP/t-dup.md"
+
+# SKILL.md: 하위 행과 구절 (AC9)
+awk -v h="$DEPLOY_HEAD" 'index($0, h) != 1' "$SKILL" > "$DP/s-del.md"
+dp check_deploy_line '배포 후 확인 줄' 'SKILL.md 하위 행 삭제 격추' "$SKILL" "$DP/s-del.md" "$DP/s-del.md" "$PR_TPL"
+awk -v h="$DEPLOY_HEAD" '{ print } index($0, h) == 1 && !done { print; done = 1 }' "$SKILL" > "$DP/s-dup.md"
+dp check_deploy_line '배포 후 확인 줄' 'SKILL.md 하위 행 중복 격추' "$SKILL" "$DP/s-dup.md" "$DP/s-dup.md" "$PR_TPL"
+i=0
+for w in '이슈 본문 `## 배포 후 확인`의 항목을 옮깁니다' '`; `로 이어' '`배포 후 확인: 없음`' \
+         '`배포 후 확인: 조회 실패 (이슈 본문을 직접 확인)`'; do
+  i=$((i + 1))
+  drop_literal "$SKILL" "$w" > "$DP/s-drop-$i.md"
+  dp check_deploy_line '배포 후 확인 줄' "SKILL.md [$w] 삭제 격추" "$SKILL" "$DP/s-drop-$i.md" "$DP/s-drop-$i.md" "$PR_TPL"
+done
+
+# 닫힌 목록(RISK_WANT)이 이슈 본문 조회 행과 그 하위 행을 덮는지 (AC9, 계획 감사 4차 F-9)
+awk '!/^    - 이슈 본문 조회: /' "$SKILL" > "$DP/s-no-fetch.md"
+drop_literal "$SKILL" " --repo '<저장소>'" '^    - 이슈 본문 조회: ' > "$DP/s-no-repo.md"
+drop_literal "$SKILL" '명령의 종료 코드가 0이 아니면 조회 실패입니다. ' '^    - 이슈 본문 조회: ' > "$DP/s-no-rc.md"
+awk '!/^      - 호스트: /' "$SKILL" > "$DP/s-no-host.md"
+dp check_risk_item '리스크 항목 문장' 'SKILL.md 이슈 본문 조회 행 삭제 격추'      "$SKILL" "$DP/s-no-fetch.md" "$DP/s-no-fetch.md"
+dp check_risk_item '리스크 항목 문장' 'SKILL.md 조회 명령의 --repo 삭제 격추'     "$SKILL" "$DP/s-no-repo.md"  "$DP/s-no-repo.md"
+dp check_risk_item '리스크 항목 문장' 'SKILL.md 조회 실패 종료 코드 문장 삭제 격추' "$SKILL" "$DP/s-no-rc.md"    "$DP/s-no-rc.md"
+dp check_risk_item '리스크 항목 문장' 'SKILL.md 조회 호스트 행 삭제 격추'         "$SKILL" "$DP/s-no-host.md"  "$DP/s-no-host.md"
+
+# 템플릿 대조 표: 운영 의존 예시 (AC10). 예전 AC3 행으로 되돌린 변형.
+OLD_AC3='| AC3: 캐시 불일치로 인한 초과 판매 0건 | 미검증 | 못 보는 항목(사용자 확인 전), 최종 감사 판정 불가(N/A): 운영 데이터가 필요 |'
+R="$OLD_AC3" awk '/^\| AC3: / { $0 = ENVIRON["R"] } { print }' "$PR_TPL" > "$DP/t-old-ac3.md"
+dp check_ops_example '운영 의존 예시' '예전 AC3 행 되돌리기 격추' "$PR_TPL" "$DP/t-old-ac3.md" "$DP/t-old-ac3.md"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
