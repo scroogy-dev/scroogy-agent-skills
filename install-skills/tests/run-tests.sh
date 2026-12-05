@@ -6,6 +6,8 @@
 #    기대값과 비교한다.
 # 2) SKILL.md 스니펫 스모크: 본문 bash 블록(가드·스캔·헬퍼 탐색)을 추출해
 #    픽스처에서 실행한다 — 문서의 실행 지침이 깨지면 여기서 감지된다.
+# 3) 삭제 명령 검사: SKILL.md 의 `rm -rf`·`find … -delete` 가 경로 변수를 `${이름:?}` 로 쓰고,
+#    변수가 비면 아무것도 지우지 않고 멈추는지 본다.
 # 모두 통과하면 exit 0, 하나라도 실패하면 exit 1.
 #
 # 심링크 픽스처는 git 에 커밋하면 취약하므로 런타임에 생성한다.
@@ -196,6 +198,149 @@ assert_exit 0 "헬퍼 탐색: 홈 설치본 우선 선택" \
 assert_exit 0 "헬퍼 탐색: 홈 부재 시 cwd 폴백" \
   env T_HOME="$home_without" T_CWD="$lookup_cwd" T_TARGET="$clean" SNIP="$snip_dir/lookup.sh" EXPECT=cwd \
   bash "$lookup_wrapper"
+
+# ============ 삭제 명령 형태·빈 변수 실행 검사 ============
+# SKILL.md 코드 펜스 안의 `rm -rf`·`find … -delete` 구간이 경로 변수를 모두 `${이름:?}`로 쓰는지,
+# 변수가 비면 아무것도 지우지 않고 멈추는지 본다. rm·find 는 호출만 기록하는 함수로 바꿔 실행한다.
+
+# record <판정 코드> <설명> <실패 사유> — 0 이면 통과로 센다.
+record() {
+  if [ "$1" -eq 0 ]; then
+    echo "ok     - $2"
+    pass=$((pass + 1))
+  else
+    echo "NOT OK - $2 ($3)"
+    fail=$((fail + 1))
+  fi
+}
+
+# delete_segments <파일> — 코드 펜스 안의 삭제 명령 구간을 "<종류>\t<줄>\t<판정>\t<구간>" 으로 출력한다.
+# 종류는 rm(rm -rf)·find(find … -delete), 판정은 ok·bad.
+# 명령 경계는 줄 시작·`#` 뒤·`&&`·`;`·`|` 뒤이고, 구간은 다음 `&&`·`;`·`|` 직전이나 줄 끝까지다.
+# 판정은 허용 목록이다: 모든 `$` 토큰이 `${이름:?}` 이고 그런 토큰이 1개 이상이면 ok.
+delete_segments() {
+  awk '
+    function verdict(s,   i, t, good) {
+      good = 0
+      for (i = 1; i <= length(s); i++) {
+        if (substr(s, i, 1) != "$") continue
+        t = substr(s, i)
+        if (match(t, /^[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]/)) { good++; i += RLENGTH - 1 }
+        else return "bad"
+      }
+      return good ? "ok" : "bad"
+    }
+    /^[[:space:]]*```/ { fence = !fence; next }
+    !fence { next }
+    {
+      n = split($0, part, /&&|;|[|]/)
+      for (k = 1; k <= n; k++) {
+        m = 1; cand[1] = part[k]; rest = part[k]
+        while ((h = index(rest, "#")) > 0) { rest = substr(rest, h + 1); cand[++m] = rest }
+        for (c = 1; c <= m; c++) {
+          s = cand[c]; sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s)
+          if (s ~ /^rm -rf([[:space:]]|$)/) kind = "rm"
+          else if (s ~ /^find[[:space:]]/ && index(s, "-delete") > 0) kind = "find"
+          else continue
+          print kind "\t" NR "\t" verdict(s) "\t" s
+        }
+      }
+    }
+  ' "$1"
+}
+
+# del_run <작업 디렉토리> <호출 기록 파일> <구간> [이름=값 ...] — 구간을 eval 하고 종료 코드를 돌려준다.
+del_run() {
+  run_dir="$1"; run_log="$2"; run_seg="$3"; shift 3
+  : > "$run_log"
+  (cd "$run_dir" && env "$@" bash -c '
+    __log=$1; __seg=$2
+    rm() { echo rm >> "$__log"; }
+    find() { echo find >> "$__log"; }
+    eval "$__seg"' _ "$run_log" "$run_seg") </dev/null >/dev/null 2>&1
+}
+
+seg_file="$sandbox/delete-segments.tsv"
+delete_segments "$SKILL_MD" > "$seg_file"
+
+for kind in rm find; do
+  if [ "$kind" = rm ]; then label='rm -rf'; min=3; else label='find'; min=1; fi
+  total=$(awk -F'\t' -v k="$kind" '$1 == k' "$seg_file" | wc -l | tr -d ' ')
+  bad=$(awk -F'\t' -v k="$kind" '$1 == k && $3 == "bad"' "$seg_file" | wc -l | tr -d ' ')
+  [ "$total" -ge "$min" ] && [ "$bad" -eq 0 ]
+  record $? "삭제 명령 형태($label): SKILL.md 구간 ${min}개 이상, 위반 0건" "구간 ${total}개, 위반 ${bad}건"
+  awk -F'\t' -v k="$kind" '$1 == k && $3 == "bad" { print "  # 위반 SKILL.md:" $2 ": " $4 }' "$seg_file"
+done
+
+# --- fixture: 같은 추출·판정을 거쳐 위반으로 잡히는지 본다 (목록 들여쓰기 코드 펜스 포함) ---
+fixture_dir="$sandbox/delete-fixtures"
+mkdir -p "$fixture_dir"
+fixture_no=0
+# fixture_verdict <명령 한 줄> — 그 명령만 담은 코드 펜스를 만들고 "<종류> <판정>" 을 출력한다.
+fixture_verdict() {
+  fixture_no=$((fixture_no + 1))
+  f="$fixture_dir/f$fixture_no.md"
+  printf '1. 예시\n   ```bash\n   %s\n   ```\n' "$1" > "$f"
+  delete_segments "$f" | awk -F'\t' '{ print $1, $3 }'
+}
+
+for cmd in \
+  'rm -rf <target-skills-dir>/*' \
+  "find \"\$target/\$s\" -name '*.test.*' -delete"; do
+  got=$(fixture_verdict "$cmd")
+  case "$cmd" in (find*) want='find bad' ;; (*) want='rm bad' ;; esac
+  [ "$got" = "$want" ]
+  record $? "형태 검사: 빈 값으로 실행할 수 없는 형태 fixture → 위반 검출 ($cmd)" "기대 [$want], 실제 [$got]"
+done
+
+for cmd in \
+  'rm -rf "$target/$s"' \
+  'rm -rf "$target/$s/tests"' \
+  'rm -rf "${target}/x"' \
+  'rm -rf "${target:?}/$s"' \
+  'rm -rf "${target?}"/*'; do
+  got=$(fixture_verdict "$cmd")
+  [ "$got" = 'rm bad' ]
+  record $? "형태 검사: 옛 형태 fixture → 위반 검출 ($cmd)" "기대 [rm bad], 실제 [$got]"
+done
+
+# --- 빈 변수 실행: 형태를 통과한 구간만 실행한다. 형태 위반 구간과 추출 0건은 실패로 센다 ---
+run_dir="$sandbox/delete-run"
+mkdir -p "$run_dir"
+run_log="$sandbox/delete-run.log"
+
+if [ ! -s "$seg_file" ]; then
+  record 1 "빈 변수 실행: SKILL.md 삭제 구간 추출" "구간 0건"
+fi
+
+while IFS="$(printf '\t')" read -r kind line verdict seg; do
+  if [ "$kind" = rm ]; then where="SKILL.md:${line} rm -rf"; else where="SKILL.md:${line} find -delete"; fi
+  if [ "$verdict" != ok ]; then
+    record 1 "빈 변수 실행: $where" "형태 위반이라 실행하지 않음: $seg"
+    continue
+  fi
+  vars=$(printf '%s\n' "$seg" | grep -oE '[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]' \
+    | sed 's/^[$][{]//; s/:[?][}]$//' | sort -u)
+  for v in $vars; do
+    assigns=""
+    for w in $vars; do
+      if [ "$w" = "$v" ]; then assigns="$assigns $w="; else assigns="$assigns $w=x"; fi
+    done
+    # shellcheck disable=SC2086 # 이름=값 목록을 단어로 나눠 env 인자로 넘긴다
+    del_run "$run_dir" "$run_log" "$seg" $assigns
+    rc=$?
+    calls=$(wc -l < "$run_log" | tr -d ' ')
+    [ "$rc" -ne 0 ] && [ "$calls" -eq 0 ]
+    record $? "빈 변수 실행: $where $v 빈 값 → 중단, 삭제 호출 0회" "종료 코드 $rc, 호출 ${calls}회"
+  done
+  assigns=""
+  for w in $vars; do assigns="$assigns $w=x"; done
+  # shellcheck disable=SC2086
+  del_run "$run_dir" "$run_log" "$seg" $assigns
+  calls=$(wc -l < "$run_log" | tr -d ' ')
+  [ "$calls" -eq 1 ]
+  record $? "빈 변수 실행: $where 변수 모두 채움 → 삭제 호출 1회" "호출 ${calls}회"
+done < "$seg_file"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
