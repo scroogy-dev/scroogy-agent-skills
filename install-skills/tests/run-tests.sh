@@ -204,6 +204,7 @@ assert_exit 0 "헬퍼 탐색: 홈 부재 시 cwd 폴백" \
 # 변수가 비면 아무것도 지우지 않고 멈추는지 본다. rm·find 는 호출만 기록하는 함수로 바꿔 실행한다.
 
 # record <판정 코드> <설명> <실패 사유> — 0 이면 통과로 센다.
+# record_fail_log 에 파일 경로가 있으면 실패한 검사 이름을 그 파일에 1행씩 더한다.
 record() {
   if [ "$1" -eq 0 ]; then
     echo "ok     - $2"
@@ -211,6 +212,7 @@ record() {
   else
     echo "NOT OK - $2 ($3)"
     fail=$((fail + 1))
+    if [ -n "${record_fail_log:-}" ]; then printf '%s\n' "$2" >> "$record_fail_log"; fi
   fi
 }
 
@@ -271,17 +273,25 @@ shape_count() {
   awk -F'\t' -v k="$2" '$1 == k { t++; if ($3 != "ok") b++ } END { print t + 0, b + 0 }' "$1"
 }
 
-seg_file="$sandbox/delete-segments.tsv"
-delete_segments "$SKILL_MD" > "$seg_file"
+# copy_lines <원본> <사본> <방식> <줄 번호...> — 지정한 줄만 방식대로 바꾼 사본을 만든다.
+# 방식: ws2(rm 과 -rf 사이를 공백 두 칸으로), tab(탭 한 칸으로), redirect(줄 끝에 리디렉션), fix-s(${s:?} 를 alpha 로).
+copy_lines() {
+  cl_src="$1"; cl_dst="$2"; cl_mode="$3"; shift 3
+  awk -v mode="$cl_mode" -v lines="$*" '
+    BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 }
+    (FNR in want) {
+      if (mode == "ws2") sub(/rm[[:blank:]]+-rf/, "rm  -rf")
+      else if (mode == "tab") sub(/rm[[:blank:]]+-rf/, "rm\t-rf")
+      else if (mode == "redirect") $0 = $0 " > should-not-create"
+      else if (mode == "fix-s") sub(/[$][{]s:[?][}]/, "alpha")
+    }
+    { print }' "$cl_src" > "$cl_dst"
+}
 
-for kind in rm find; do
-  if [ "$kind" = rm ]; then label='rm -rf'; min=3; else label='find'; min=1; fi
-  counts=$(shape_count "$seg_file" "$kind")
-  total=${counts% *}; bad=${counts#* }
-  [ "$total" -ge "$min" ] && [ "$bad" -eq 0 ]
-  record $? "삭제 명령 형태($label): SKILL.md 구간 ${min}개 이상, 위반 0건" "구간 ${total}개, 위반 ${bad}건"
-  awk -F'\t' -v k="$kind" '$1 == k && $3 != "ok" { print "  # 위반(" $3 ") SKILL.md:" $2 ": " $4 }' "$seg_file"
-done
+# changed_lines <원본> <사본> — 같은 줄 번호끼리 비교해 내용이 다른 줄 수를 출력한다(줄 수를 바꾸지 않는 사본 전용).
+changed_lines() {
+  awk 'NR == FNR { a[FNR] = $0; next } a[FNR] != $0 { c++ } END { print c + 0 }' "$1" "$2"
+}
 
 # --- fixture: 같은 추출·판정을 거쳐 위반으로 잡히는지 본다 (목록 들여쓰기 코드 펜스 포함) ---
 fixture_dir="$sandbox/delete-fixtures"
@@ -374,36 +384,6 @@ empty_var_run() {
   done < "$evr_segs"
 }
 
-run_dir="$sandbox/delete-run"
-mkdir -p "$run_dir"
-run_result="$sandbox/delete-run-result.tsv"
-empty_var_run "$seg_file" "$run_dir" "$sandbox/delete-run.log" > "$run_result"
-while IFS="$(printf '\t')" read -r code desc why; do
-  record "$code" "$desc" "$why"
-done < "$run_result"
-
-# --- 구문 위반 사본: 2단계 rm -rf 끝에 리디렉션을 붙인 SKILL.md 사본에 같은 집계·실행 함수를 돌린다 ---
-# 사본의 구간별 결과는 개별 테스트로 세지 않고 아래 두 검사로만 판정한다.
-syntax_md="$sandbox/skill-syntax.md"
-awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
-       if (t == "rm -rf \"${target:?}\"/*") $0 = $0 " > should-not-create"
-       print }' "$SKILL_MD" > "$syntax_md"
-syntax_segs="$sandbox/syntax-segments.tsv"
-delete_segments "$syntax_md" > "$syntax_segs"
-
-s_counts=$(shape_count "$syntax_segs" rm)
-s_bad=${s_counts#* }
-[ "$s_bad" -eq 1 ]
-record $? "형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건" "위반 ${s_bad}건"
-
-syntax_dir="$sandbox/delete-run-syntax"
-mkdir -p "$syntax_dir"
-s_fail=$(empty_var_run "$syntax_segs" "$syntax_dir" "$sandbox/delete-run-syntax.log" \
-  | awk -F'\t' '$1 != 0' | wc -l | tr -d ' ')
-s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
-[ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
-record $? "빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개" "실패 ${s_fail}건, should-not-create ${s_made}개"
-
 # --- 구간별 경로 변수: 삭제 예시의 경로 변수가 빠지면(고정 문자열로 바뀌는 등) 실패한다 (spec D8) ---
 # 삭제 예시를 더하거나 빼면 기대값도 함께 고친다.
 del_vars_want='rm:target
@@ -423,18 +403,91 @@ seg_vars_match() {
   [ "$svm_got" = "$del_vars_want" ]
 }
 
-v_got=$(seg_vars_match "$seg_file")
-record $? "삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+# delete_checks <SKILL.md> — SKILL.md 를 입력으로 받는 삭제 명령 검사(형태 검사 집계, 빈 변수 실행,
+# 구문 위반 사본, 경로 변수 기대값, s 고정 사본)를 돌려 검사마다 record 한다. 사본은 모두 입력 SKILL.md 로 만든다.
+delete_checks() {
+  dc_md="$1"
+  dc_dir=$(mktemp -d "$sandbox/checks.XXXXXX")
+  seg_file="$dc_dir/delete-segments.tsv"
+  delete_segments "$dc_md" > "$seg_file"
 
-fixed_md="$sandbox/skill-fixed-s.md"
-awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
-       if (t == "rm -rf \"${target:?}/${s:?}\"") sub(/[$][{]s:[?][}]/, "alpha")
-       print }' "$SKILL_MD" > "$fixed_md"
-fixed_segs="$sandbox/fixed-s-segments.tsv"
-delete_segments "$fixed_md" > "$fixed_segs"
-v_got=$(seg_vars_match "$fixed_segs")
-[ $? -ne 0 ]
-record $? "삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+  for kind in rm find; do
+    if [ "$kind" = rm ]; then label='rm -rf'; min=3; else label='find'; min=1; fi
+    counts=$(shape_count "$seg_file" "$kind")
+    total=${counts% *}; bad=${counts#* }
+    [ "$total" -ge "$min" ] && [ "$bad" -eq 0 ]
+    record $? "삭제 명령 형태($label): SKILL.md 구간 ${min}개 이상, 위반 0건" "구간 ${total}개, 위반 ${bad}건"
+    awk -F'\t' -v k="$kind" '$1 == k && $3 != "ok" { print "  # 위반(" $3 ") SKILL.md:" $2 ": " $4 }' "$seg_file"
+  done
+
+  run_dir="$dc_dir/delete-run"
+  mkdir -p "$run_dir"
+  run_result="$dc_dir/delete-run-result.tsv"
+  empty_var_run "$seg_file" "$run_dir" "$dc_dir/delete-run.log" > "$run_result"
+  while IFS="$(printf '\t')" read -r code desc why; do
+    record "$code" "$desc" "$why"
+  done < "$run_result"
+
+  # --- 구문 위반 사본: 2단계 rm -rf 끝에 리디렉션을 붙인 사본에 같은 집계·실행 함수를 돌린다 ---
+  # 사본의 구간별 결과는 개별 테스트로 세지 않고 아래 두 검사로만 판정한다.
+  syntax_md="$dc_dir/skill-syntax.md"
+  awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
+         if (t == "rm -rf \"${target:?}\"/*") $0 = $0 " > should-not-create"
+         print }' "$dc_md" > "$syntax_md"
+  syntax_segs="$dc_dir/syntax-segments.tsv"
+  delete_segments "$syntax_md" > "$syntax_segs"
+
+  s_counts=$(shape_count "$syntax_segs" rm)
+  s_bad=${s_counts#* }
+  [ "$s_bad" -eq 1 ]
+  record $? "형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건" "위반 ${s_bad}건"
+
+  syntax_dir="$dc_dir/delete-run-syntax"
+  mkdir -p "$syntax_dir"
+  s_fail=$(empty_var_run "$syntax_segs" "$syntax_dir" "$dc_dir/delete-run-syntax.log" \
+    | awk -F'\t' '$1 != 0' | wc -l | tr -d ' ')
+  s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
+  [ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
+  record $? "빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개" "실패 ${s_fail}건, should-not-create ${s_made}개"
+
+  v_got=$(seg_vars_match "$seg_file")
+  record $? "삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+
+  fixed_md="$dc_dir/skill-fixed-s.md"
+  awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
+         if (t == "rm -rf \"${target:?}/${s:?}\"") sub(/[$][{]s:[?][}]/, "alpha")
+         print }' "$dc_md" > "$fixed_md"
+  fixed_segs="$dc_dir/fixed-s-segments.tsv"
+  delete_segments "$fixed_md" > "$fixed_segs"
+  v_got=$(seg_vars_match "$fixed_segs")
+  [ $? -ne 0 ]
+  record $? "삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+}
+
+delete_checks "$SKILL_MD"
+
+# --- 공백 변형 사본: rm 과 -rf 사이의 공백만 바꾼 SKILL.md 사본도 삭제 명령 검사를 전체 통과해야 한다 (spec D7) ---
+# 사본은 원본 SKILL.md 구간 목록의 rm 구간 줄 번호로 만들고, 함수는 서브셸에서 돌려 사본마다 검사 1건으로만 센다.
+orig_segs="$sandbox/orig-segments.tsv"
+delete_segments "$SKILL_MD" > "$orig_segs"
+rm_lines=$(awk -F'\t' '$1 == "rm" { print $2 }' "$orig_segs" | sort -un | tr '\n' ' ')
+for ws in ws2 tab; do
+  if [ "$ws" = ws2 ]; then ws_label='두 칸'; else ws_label='탭'; fi
+  ws_name="공백 변형 사본($ws_label): 삭제 명령 검사 전체 통과"
+  ws_md="$sandbox/skill-$ws.md"
+  # shellcheck disable=SC2086 # 줄 번호 목록을 단어로 나눠 넘긴다
+  copy_lines "$SKILL_MD" "$ws_md" "$ws" $rm_lines
+  ws_changed=$(changed_lines "$SKILL_MD" "$ws_md")
+  if [ "$ws_changed" -ne 3 ]; then
+    record 1 "$ws_name" "사본 변형 ${ws_changed}줄"
+    continue
+  fi
+  ws_fails="$sandbox/skill-$ws-fails.txt"
+  : > "$ws_fails"
+  (record_fail_log="$ws_fails"; delete_checks "$ws_md") > /dev/null
+  [ ! -s "$ws_fails" ]
+  record $? "$ws_name" "실패: $(tr '\n' ',' < "$ws_fails" | sed 's/,$//')"
+done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
