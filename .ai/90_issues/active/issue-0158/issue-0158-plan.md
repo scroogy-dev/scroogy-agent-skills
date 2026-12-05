@@ -80,22 +80,22 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(rm -rf): SKILL.md 구간 3개 이상, 위반 0건` | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(find): SKILL.md 구간 1개 이상, 위반 0건` (빈 변수 실행의 전제, spec D6) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 빈 값으로 실행할 수 없는 형태 fixture → 위반 검출` (`rm -rf <target-skills-dir>/*`, `find "$target/$s" … -delete` 각 1건) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> <변수> 빈 값 → 중단, 삭제 호출 0회` (구간·변수 조합마다 1건) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> 변수 모두 채움 → 삭제 호출 1회` (구간마다 1건) | - | 최종 3차 |
-| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 옛 형태 fixture → 위반 검출` (`rm -rf` 구간 `"$target/$s"`, `"$target/$s/tests"`, `"${target}/x"`, 혼용 `"${target:?}/$s"`, 콜론 누락 `"${target?}"/*` 각 1건) | - |  |
-| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 공백 변형 fixture → 위반 검출` (`rm  -rf "$target/$s"` 공백 두 칸, `rm<탭>-rf "$target/$s"` 각 1건, spec D7) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 허용하지 않는 구문 fixture → 구문 위반 검출` (리디렉션 `rm -rf "${target:?}" > out`, 백틱 `` rm -rf "${target:?}/`echo x`" `` 각 1건, 빈 변수 실행의 전제) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건` (`ok`가 아닌 판정 전체를 위반으로 세는지, 빈 변수 실행의 전제) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개` (구문 위반 구간을 실행하지 않는지) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값` (spec D8) | - | 최종 3차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출` (spec D8) | - | 최종 3차 |
-| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력 확인: 표기가 다른 사본 → 불일치 검출` (두 칸 사본을 탭 표기로 확인, spec D7) | - |  |
-| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력 확인: rm 구간이 빠진 사본 → 불일치 검출` (첫 번째 `rm` 구간 줄의 `rm  -rf`를 `echo`로 바꾼 두 칸 사본, spec D7) | - |  |
-| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력(<표기>): 러너 전체 통과` (한 칸·두 칸·탭·혼합 각 1건, `rm` 구간 줄의 공백을 그 표기로 맞춘 SKILL.md 사본을 입력으로 러너 전체 재실행, spec D7) | - |  |
-| AC3 | [D] | 단위 | `bash install-skills/tests/run-tests.sh` 종료 코드 0, `failed: 0` | - |  |
+| AC1 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(rm -rf): SKILL.md 구간 3개 이상, 위반 0건` | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(find): SKILL.md 구간 1개 이상, 위반 0건` (빈 변수 실행의 전제, spec D6) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 빈 값으로 실행할 수 없는 형태 fixture → 위반 검출` (`rm -rf <target-skills-dir>/*`, `find "$target/$s" … -delete` 각 1건) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> <변수> 빈 값 → 중단, 삭제 호출 0회` (구간·변수 조합마다 1건) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> 변수 모두 채움 → 삭제 호출 1회` (구간마다 1건) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 옛 형태 fixture → 위반 검출` (`rm -rf` 구간 `"$target/$s"`, `"$target/$s/tests"`, `"${target}/x"`, 혼용 `"${target:?}/$s"`, 콜론 누락 `"${target?}"/*` 각 1건) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 공백 변형 fixture → 위반 검출` (`rm  -rf "$target/$s"` 공백 두 칸, `rm<탭>-rf "$target/$s"` 각 1건, spec D7) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 허용하지 않는 구문 fixture → 구문 위반 검출` (리디렉션 `rm -rf "${target:?}" > out`, 백틱 `` rm -rf "${target:?}/`echo x`" `` 각 1건, 빈 변수 실행의 전제) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건` (`ok`가 아닌 판정 전체를 위반으로 세는지, 빈 변수 실행의 전제) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개` (구문 위반 구간을 실행하지 않는지) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값` (spec D8) | - | 최종 4차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출` (spec D8) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력 확인: 표기가 다른 사본 → 불일치 검출` (두 칸 사본을 탭 표기로 확인, spec D7) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력 확인: rm 구간이 빠진 사본 → 불일치 검출` (첫 번째 `rm` 구간 줄의 `rm  -rf`를 `echo`로 바꾼 두 칸 사본, spec D7) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `변형 입력(<표기>): 러너 전체 통과` (한 칸·두 칸·탭·혼합 각 1건, `rm` 구간 줄의 공백을 그 표기로 맞춘 SKILL.md 사본을 입력으로 러너 전체 재실행, spec D7) | - | 최종 4차 |
+| AC3 | [D] | 단위 | `bash install-skills/tests/run-tests.sh` 종료 코드 0, `failed: 0` | - | 최종 4차 |
 
 ---
 
