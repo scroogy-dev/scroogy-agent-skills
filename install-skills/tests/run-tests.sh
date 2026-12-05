@@ -412,8 +412,15 @@ rm:s target
 find:s target'
 
 # seg_vars_match <구간 목록 파일> — 구간마다 "<종류>:<변수 이름(정렬, 공백 구분)>" 을 출력하고 기대값과 같으면 0.
+# 변수 이름은 형태와 관계없이 `$이름`·`${이름…}` 을 모두 센다.
 seg_vars_match() {
-  return 0
+  svm_got=$(while IFS="$(printf '\t')" read -r kind line verdict seg; do
+    names=$(printf '%s\n' "$seg" | grep -oE '[$][{]?[A-Za-z_][A-Za-z0-9_]*' \
+      | sed 's/^[$][{]*//' | sort -u | tr '\n' ' ' | sed 's/ $//')
+    printf '%s:%s\n' "$kind" "$names"
+  done < "$1")
+  printf '%s\n' "$svm_got"
+  [ "$svm_got" = "$del_vars_want" ]
 }
 
 v_got=$(seg_vars_match "$seg_file")
