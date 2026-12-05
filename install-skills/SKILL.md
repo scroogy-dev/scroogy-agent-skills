@@ -78,7 +78,8 @@ done
 1. 인자에서 `--claude`, `--agents`, `--antigravity`, `--codex`, `--junie`, `--all`, `--clear`, `--self` 옵션을 파싱합니다. 옵션이 없으면 기본값 `~/.claude/skills/`를 사용합니다.
 2. `--clear`가 지정된 경우, 대상 skills 디렉토리 내부의 모든 하위 항목을 삭제합니다.
    ```bash
-   rm -rf <target-skills-dir>/*
+   # target: 대상 skills 디렉토리 (예: "$HOME/.claude/skills")
+   rm -rf "${target:?}"/*
    ```
 3. 위 스캔으로 구성한 목록에서 번호 또는 skill명으로 설치할 skill을 선택받습니다.
 4. 대상 디렉토리가 없으면 생성합니다.
@@ -90,10 +91,10 @@ done
    skills=(git-commit git-pr issue-work)
    target="$HOME/.claude/skills"
    for s in "${skills[@]}"; do
-     rm -rf "$target/$s"
+     rm -rf "${target:?}/${s:?}"
      rsync -a --exclude 'tests/' --exclude '*.test.*' "$s/" "$target/$s/"
      # rsync 미가용 환경 fallback (tests/ 디렉토리 + *.test.* 파일 모두 제외):
-     #   cp -r "$s" "$target/" && rm -rf "$target/$s/tests" && find "$target/$s" -name '*.test.*' -delete
+     #   cp -r "$s" "$target/" && rm -rf "${target:?}/${s:?}/tests" && find "${target:?}/${s:?}" -name '*.test.*' -delete
    done
    ```
 6. **설치 검증 (결정적 확인 우선 + AI 크로스체크)**: 복사 후 `verify-install.sh` 헬퍼로 설치 결과를 **결정적으로** 먼저 확인합니다(합/불은 exit code). 헬퍼는 **홈 설치본 우선, 없으면 cwd 폴백** 순으로 탐색합니다. 홈 설치본(`~/.claude/skills/install-skills/scripts/verify-install.sh`)이 있으면 그것을 사용하고, 없으면 cwd(스킬 repo) 상대 경로 `install-skills/scripts/verify-install.sh`로 폴백합니다. 다른 스킬 repo에는 헬퍼 복제본이 없으므로 홈 설치본 탐색이 먼저입니다. AI는 그 PASS/FAIL 출력을 읽어 누락·경로 불일치를 **준결정적으로 크로스체크**합니다. 결정적 결과가 우선이고 AI 판단은 보완입니다.
