@@ -32,6 +32,8 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
   - 빈 변수 실행 검사: 형태 검사를 통과한 구간만 실행한다. 구간이 참조하는 변수마다 그 변수만 빈 값, 나머지는 `x`로 두고 `bash -c`로 `eval`한다. 기대는 종료 코드 0이 아님과 `rm`·`find` 호출 0회다. 모든 변수를 `x`로 둔 실행에서는 호출이 1회 일어나 구간이 실제로 실행되는지도 본다.
   - 경로 변수 기대값: 추출한 구간을 SKILL.md 순서대로 `<종류>:<변수 이름(정렬, 공백 구분)>` 목록으로 만들어 기대값 `rm:target`, `rm:s target`, `rm:s target`, `find:s target`(spec D8)과 통째로 비교한다. 다르면 실패한다. 검사 이름은 `삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값`이다. 비교는 구간 목록 파일을 받는 함수로 두고, 5단계 `rm -rf`의 `${s:?}`를 고정 문자열로 바꾼 SKILL.md 사본(`$sandbox` 아래)에도 같은 함수를 돌려 불일치를 검출하는지 본다. 삭제 예시를 더하거나 빼면 기대값도 함께 고친다.
   - 빈 변수 실행의 실패 집계: 형태 위반 구간은 실행하지 않고 구간마다 `빈 변수 실행` 실패 1건으로 센다. 추출한 구간이 0건이어도 `빈 변수 실행` 실패 1건으로 센다. 그래서 옛 형태 SKILL.md에서는 `삭제 명령 형태`와 `빈 변수 실행`이 함께 실패한다(Task 1 실패 확인).
+  - 삭제 명령 행 인식의 단일 출처(spec D7, 최종 2차 F-4): 삭제 명령 행을 알아보는 곳은 `delete_segments` 하나뿐이다. SKILL.md 사본을 만드는 코드는 줄 내용을 문자열로 비교해 대상 행을 찾지 않고, 원본 SKILL.md의 구간 목록 파일에서 대상 구간의 줄 번호(2열)를 골라 그 줄만 바꾼다. 대상 구간은 구간 목록의 순서로 고른다. 첫 번째 `rm` 구간이 2단계, 두 번째 `rm` 구간이 5단계다. 이 순서는 경로 변수 기대값 검사가 `rm:target`, `rm:s target`, `rm:s target`, `find:s target`으로 고정한다. 사본을 만든 뒤에는 원본과 다른 줄 수가 의도한 수(구문 위반 사본과 `s` 고정 사본은 1줄)와 같은지 확인한다. 다르면 그 사본을 쓰는 검사를 실패로 기록하고 이유에 `사본 변형 <n>줄`을 적는다. 대상 행을 찾지 못해 사본이 원본과 같아진 경우를 다른 실패 원인과 구별하기 위해서다.
+  - 공백 변형 사본 검사(spec D7, 최종 2차 F-4): SKILL.md를 입력으로 받는 삭제 명령 검사(형태 검사 집계, 빈 변수 실행, 구문 위반 사본, 경로 변수 기대값, `s` 고정 사본)를 SKILL.md 경로 하나를 받는 함수로 묶는다. fixture 검사는 SKILL.md와 관계없어 함수 밖에 둔다. 원본 SKILL.md에는 이 함수를 지금처럼 돌려 검사마다 기록하고, 검사 이름은 바꾸지 않는다. 원본 SKILL.md의 `rm` 구간 줄(3줄)마다 `rm`과 `-rf` 사이를 공백 두 칸으로 바꾼 사본과 탭 한 칸으로 바꾼 사본을 만든다. 이 사본도 위의 줄 번호 방식으로 만들고 다른 줄 수가 3인지 확인한다. 두 사본에는 같은 함수를 서브셸에서 돌려 사본마다 검사 1건으로만 기록한다. 함수 안의 실패가 0건이면 통과다. 검사 이름은 `공백 변형 사본(두 칸): 삭제 명령 검사 전체 통과`와 `공백 변형 사본(탭): 삭제 명령 검사 전체 통과`이고, 실패하면 이유에 함수 안에서 실패한 검사 이름을 적는다. 사본 결과를 개별 테스트로 세지 않으므로 통과 확인의 `빈 변수 실행:` 빈 값 줄 수(7건)는 바뀌지 않는다.
   - 구문 위반 사본 검사: 형태 검사 집계와 빈 변수 실행을 구간 목록 파일을 받는 함수로 둔다. 테스트 커밋에서 기존 집계·실행 코드를 동작을 바꾸지 않고 이 함수로 옮긴다. SKILL.md 2단계 `rm -rf "${target:?}"/*` 줄 끝에 리디렉션 ` > should-not-create`를 붙인 SKILL.md 사본(`$sandbox` 아래)의 구간 목록에 같은 함수를 돌려, `rm -rf` 형태 검사 집계가 위반 1건인지, 빈 변수 실행이 그 구간을 실행하지 않고 실패 1건으로 세며 작업 디렉토리에 `should-not-create`가 생기지 않는지 본다. 사본의 구간별 결과는 개별 테스트로 세지 않고 아래 두 검사 이름으로만 판정한다. 그래서 Task 4 통과 확인의 `빈 변수 실행:` 빈 값 줄 수(7건)는 바뀌지 않는다. 검사 이름은 `형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건`과 `빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개`다.
 - **안전 장치**: 빈 변수 실행 검사는 `rm`·`find`를 셸 함수로 바꿔 호출 인자만 기록하고 실제로 지우지 않는다. 형태 위반 구간(`bad`·`syntax`)은 실행하지 않는다. 그래서 `eval`하는 구간에는 `${이름:?}` 확장, 따옴표, 경로 글자, `*` 글로브만 남고, 리디렉션이나 명령 치환처럼 `rm`·`find` 함수 밖에서 부작용을 내는 구문은 실행 전에 걸러진다. 옛 형태(`rm -rf "$target/$s"`, `rm -rf <target-skills-dir>/*`)를 빈 값으로 실행하면 `/` 아래를 지우거나 `/*`로 리디렉션할 수 있기 때문이다.
 - **영향 모듈, 순서의 근거, 관례**: 바뀌는 파일은 `install-skills/SKILL.md`(2단계·5단계 코드 블록)와 `install-skills/tests/run-tests.sh`다. 러너는 bash 3.2(macOS 기본)에서도 돌아야 하므로 `$( … )` 안 `case`를 쓰지 않고 awk로 처리하며, 변수 이름으로 `path`를 쓰지 않는다. 기존 러너의 `assert_exit`·`assert_out`·`extract_snippet` 방식을 따른다.
@@ -54,18 +56,20 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(rm -rf): SKILL.md 구간 3개 이상, 위반 0건` | - | 최종 1차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(find): SKILL.md 구간 1개 이상, 위반 0건` (빈 변수 실행의 전제, spec D6) | - | 최종 1차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 빈 값으로 실행할 수 없는 형태 fixture → 위반 검출` (`rm -rf <target-skills-dir>/*`, `find "$target/$s" … -delete` 각 1건) | - | 최종 1차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> <변수> 빈 값 → 중단, 삭제 호출 0회` (구간·변수 조합마다 1건) | - | 최종 1차 |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> 변수 모두 채움 → 삭제 호출 1회` (구간마다 1건) | - | 최종 1차 |
+| AC1 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(rm -rf): SKILL.md 구간 3개 이상, 위반 0건` | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 형태(find): SKILL.md 구간 1개 이상, 위반 0건` (빈 변수 실행의 전제, spec D6) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 빈 값으로 실행할 수 없는 형태 fixture → 위반 검출` (`rm -rf <target-skills-dir>/*`, `find "$target/$s" … -delete` 각 1건) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> <변수> 빈 값 → 중단, 삭제 호출 0회` (구간·변수 조합마다 1건) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: <구간> 변수 모두 채움 → 삭제 호출 1회` (구간마다 1건) | - | 최종 2차 |
 | AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 옛 형태 fixture → 위반 검출` (`rm -rf` 구간 `"$target/$s"`, `"$target/$s/tests"`, `"${target}/x"`, 혼용 `"${target:?}/$s"`, 콜론 누락 `"${target?}"/*` 각 1건) | - |  |
 | AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 공백 변형 fixture → 위반 검출` (`rm  -rf "$target/$s"` 공백 두 칸, `rm<탭>-rf "$target/$s"` 각 1건, spec D7) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 허용하지 않는 구문 fixture → 구문 위반 검출` (리디렉션 `rm -rf "${target:?}" > out`, 백틱 `` rm -rf "${target:?}/`echo x`" `` 각 1건, 빈 변수 실행의 전제) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건` (`ok`가 아닌 판정 전체를 위반으로 세는지, 빈 변수 실행의 전제) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개` (구문 위반 구간을 실행하지 않는지) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값` (spec D8) | - |  |
-| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출` (spec D8) | - |  |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사: 허용하지 않는 구문 fixture → 구문 위반 검출` (리디렉션 `rm -rf "${target:?}" > out`, 백틱 `` rm -rf "${target:?}/`echo x`" `` 각 1건, 빈 변수 실행의 전제) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건` (`ok`가 아닌 판정 전체를 위반으로 세는지, 빈 변수 실행의 전제) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개` (구문 위반 구간을 실행하지 않는지) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값` (spec D8) | - | 최종 2차 |
+| AC2 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출` (spec D8) | - | 최종 2차 |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `공백 변형 사본(두 칸): 삭제 명령 검사 전체 통과` (`rm` 구간 3줄의 `rm`과 `-rf` 사이를 공백 두 칸으로 바꾼 SKILL.md 사본, spec D7) | - |  |
+| AC3 | [D] | 단위 | `install-skills/tests/run-tests.sh`: `공백 변형 사본(탭): 삭제 명령 검사 전체 통과` (`rm` 구간 3줄의 `rm`과 `-rf` 사이를 탭 한 칸으로 바꾼 SKILL.md 사본, spec D7) | - |  |
 | AC3 | [D] | 단위 | `bash install-skills/tests/run-tests.sh` 종료 코드 0, `failed: 0` | - |  |
 
 ---
@@ -173,6 +177,21 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
   - **실패 확인**: 비교 함수를 구간 목록 파일을 받되 항상 일치로 답하는 빈 구현으로 두고, `bash install-skills/tests/run-tests.sh`에서 `5단계 s 고정 문자열 사본 → 불일치 검출`이 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. 구간 목록 파일을 `<종류>:<변수 이름>` 목록으로 바꿔 기대값과 비교하는 함수를 구현한다.
+  - **통과 확인**: `bash install-skills/tests/run-tests.sh` 종료 코드 0, `failed: 0`이고 `빈 변수 실행:` 빈 값 줄이 7건인 것을 보고 구현 커밋을 만든다.
+
+---
+
+### Task 5: 사본 대상 행을 구간 줄 번호로 고르기 (최종 2차 F-4)
+
+- [ ] 완료
+- **목표**: `rm`과 `-rf` 사이의 공백만 다른 올바른 SKILL.md에서도 삭제 명령 검사가 전체 통과하게 한다.
+- **대상 요구사항**: R3
+- **테스트 먼저**:
+  - `install-skills/tests/run-tests.sh`: `## 테스트 계획`의 `공백 변형 사본` 두 줄 (설계는 `## 설계 결정`의 삭제 명령 행 인식의 단일 출처·공백 변형 사본 검사, spec D7)
+  - **실패 확인**: SKILL.md를 입력으로 받는 삭제 명령 검사를 SKILL.md 경로를 받는 함수로 동작 그대로 옮기고(구문 위반 사본·`s` 고정 사본은 아직 문자열 비교로 대상 행을 찾는다), 공백 변형 사본 두 개를 줄 번호 방식으로 만들어 함수를 돌리는 검사 2건을 더한다. `bash install-skills/tests/run-tests.sh`에서 `공백 변형 사본` 2건이 실패하고(사본 안에서 `구문 위반 사본` 두 검사와 `5단계 s 고정 문자열 사본` 검사가 실패) 기존 48건은 통과하는 것을 보고 테스트 커밋을 만든다.
+- **구현**:
+  1. 구문 위반 사본과 `s` 고정 사본의 대상 행을 구간 목록 파일의 줄 번호로 고르게 바꾼다.
+  2. 두 사본의 다른 줄 수가 1이 아니면 그 사본을 쓰는 검사를 실패로 기록하고 이유에 `사본 변형 <n>줄`을 적는다.
   - **통과 확인**: `bash install-skills/tests/run-tests.sh` 종료 코드 0, `failed: 0`이고 `빈 변수 실행:` 빈 값 줄이 7건인 것을 보고 구현 커밋을 만든다.
 
 ---
