@@ -215,12 +215,14 @@ record() {
 }
 
 # delete_segments <파일> — 코드 펜스 안의 삭제 명령 구간을 "<종류>\t<줄>\t<판정>\t<구간>" 으로 출력한다.
-# 종류는 rm(rm -rf, rm 과 -rf 사이는 공백·탭 한 칸 이상)·find(find … -delete), 판정은 ok·bad.
+# 종류는 rm(rm -rf, rm 과 -rf 사이는 공백·탭 한 칸 이상)·find(find … -delete), 판정은 ok·bad·syntax.
 # 명령 경계는 줄 시작·`#` 뒤·`&&`·`;`·`|` 뒤이고, 구간은 다음 `&&`·`;`·`|` 직전이나 줄 끝까지다.
-# 판정은 허용 목록이다: 모든 `$` 토큰이 `${이름:?}` 이고 그런 토큰이 1개 이상이면 ok.
+# 판정은 허용 목록이다: 모든 `$` 토큰이 `${이름:?}` 이고 그런 토큰이 1개 이상이면 변수 형태 통과, 아니면 bad.
+# 변수 형태를 통과하면 `${이름:?}` 를 뺀 나머지 글자가 영문자·숫자·`_`·`.`·`/`·`*`·`-`·따옴표·공백·탭만일 때 ok,
+# 그 밖의 글자(리디렉션·백틱·`\`·괄호 등)가 있으면 syntax 다. 빈 변수 실행은 ok 구간만 eval 한다.
 delete_segments() {
   awk '
-    function verdict(s,   i, t, good) {
+    function verdict(s,   i, t, good, r) {
       good = 0
       for (i = 1; i <= length(s); i++) {
         if (substr(s, i, 1) != "$") continue
@@ -228,7 +230,11 @@ delete_segments() {
         if (match(t, /^[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]/)) { good++; i += RLENGTH - 1 }
         else return "bad"
       }
-      return good ? "ok" : "bad"
+      if (!good) return "bad"
+      r = s
+      gsub(/[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]/, "", r)
+      if (r ~ /[^A-Za-z0-9_.\/*'\''"[:blank:]-]/) return "syntax"
+      return "ok"
     }
     /^[[:space:]]*```/ { fence = !fence; next }
     !fence { next }
@@ -262,7 +268,7 @@ del_run() {
 
 # shape_count <구간 목록 파일> <종류> — 그 종류의 "<구간 수> <위반 수>" 를 출력한다.
 shape_count() {
-  awk -F'\t' -v k="$2" '$1 == k { t++; if ($3 == "bad") b++ } END { print t + 0, b + 0 }' "$1"
+  awk -F'\t' -v k="$2" '$1 == k { t++; if ($3 != "ok") b++ } END { print t + 0, b + 0 }' "$1"
 }
 
 seg_file="$sandbox/delete-segments.tsv"
@@ -274,7 +280,7 @@ for kind in rm find; do
   total=${counts% *}; bad=${counts#* }
   [ "$total" -ge "$min" ] && [ "$bad" -eq 0 ]
   record $? "삭제 명령 형태($label): SKILL.md 구간 ${min}개 이상, 위반 0건" "구간 ${total}개, 위반 ${bad}건"
-  awk -F'\t' -v k="$kind" '$1 == k && $3 == "bad" { print "  # 위반 SKILL.md:" $2 ": " $4 }' "$seg_file"
+  awk -F'\t' -v k="$kind" '$1 == k && $3 != "ok" { print "  # 위반(" $3 ") SKILL.md:" $2 ": " $4 }' "$seg_file"
 done
 
 # --- fixture: 같은 추출·판정을 거쳐 위반으로 잡히는지 본다 (목록 들여쓰기 코드 펜스 포함) ---
@@ -341,7 +347,7 @@ empty_var_run() {
   while IFS="$(printf '\t')" read -r kind line verdict seg; do
     if [ "$kind" = rm ]; then where="SKILL.md:${line} rm -rf"; else where="SKILL.md:${line} find -delete"; fi
     if [ "$verdict" != ok ]; then
-      printf '1\t%s\t%s\n' "빈 변수 실행: $where" "형태 위반이라 실행하지 않음: $seg"
+      printf '1\t%s\t%s\n' "빈 변수 실행: $where" "형태 위반($verdict)이라 실행하지 않음: $seg"
       continue
     fi
     vars=$(printf '%s\n' "$seg" | grep -oE '[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]' \
