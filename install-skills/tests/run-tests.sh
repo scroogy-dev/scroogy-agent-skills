@@ -105,7 +105,9 @@ assert_exit 0 "레거시 빈 실제 디렉토리 → PASS" \
 
 # ============ SKILL.md 스니펫 스모크 테스트 ============
 
-SKILL_MD="$HERE/../SKILL.md"
+# 입력 SKILL.md: 러너가 검사하는 SKILL.md. INSTALL_SKILLS_TEST_SKILL_MD 에 경로가 있으면 그 파일을 쓴다.
+SKILL_MD="${INSTALL_SKILLS_TEST_SKILL_MD:-$HERE/../SKILL.md}"
+echo "# 입력 SKILL.md: $SKILL_MD"
 
 # assert_out <기대출력> <설명> <명령...> — exit code 무시, stdout 만 비교
 assert_out() {
@@ -505,6 +507,90 @@ for ws in ws2 tab; do
   [ ! -s "$ws_fails" ]
   record $? "$ws_name" "실패: $(tr '\n' ',' < "$ws_fails" | sed 's/,$//')"
 done
+
+# ============ 변형 입력: rm 과 -rf 사이 공백만 다른 SKILL.md 를 입력으로 러너 전체 재실행 (spec D7) ============
+# 입력 SKILL.md 의 rm 구간 줄을 네 가지 공백 표기로 맞춘 사본을 만들고, 사본마다 러너 전체를 다시 실행한다.
+# 재실행(INSTALL_SKILLS_TEST_NESTED 에 값이 있음)은 이 구역만 건너뛴다. 재실행이 다시 재실행하지 않게 하기 위해서다.
+
+# variant_sep(표기, rm 구간 줄 순서) — rm 과 -rf 사이에 둘 공백을 돌려주는 awk 함수.
+# 표기: one(한 칸), two(두 칸), tab(탭 한 칸), mixed(rm 구간 줄 순서대로 두 칸, 탭, 한 칸을 되풀이).
+variant_sep_awk='
+  function variant_sep(mode, i) {
+    if (mode == "one") return " "
+    if (mode == "two") return "  "
+    if (mode == "tab") return "\t"
+    i = i % 3
+    if (i == 1) return "  "
+    if (i == 2) return "\t"
+    return " "
+  }'
+
+# rm_seg_lines <SKILL.md> — 구간 목록의 rm 구간 줄 번호를 오름차순으로 한 줄에 출력한다.
+rm_seg_lines() {
+  delete_segments "$1" | awk -F'\t' '$1 == "rm" { print $2 }' | sort -un | tr '\n' ' '
+}
+
+# variant_copy <입력> <사본> <표기> — 입력 구간 목록의 rm 구간 줄마다 rm 과 -rf 사이 공백을 모두 지정 표기로 맞춘다.
+# 바꾸지 않고 맞추므로 입력이 어떤 표기를 쓰든 사본의 내용이 같다. 공백 범위는 delete_segments 와 같다.
+variant_copy() {
+  awk -v mode="$3" -v lines="$(rm_seg_lines "$1")" "$variant_sep_awk"'
+    BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) order[a[i]] = i }
+    (FNR in order) { gsub(/rm[[:space:]]+-rf/, "rm" variant_sep(mode, order[FNR]) "-rf") }
+    { print }' "$1" > "$2"
+}
+
+# variant_check <입력> <사본> <표기> — 사본이 입력과 공백 표기만 다르고 지정 표기를 쓰는지 본다.
+# 어긴 이유를 1행씩 출력하고, 지키면 아무것도 출력하지 않는다.
+variant_check() {
+  :
+}
+
+if [ -z "${INSTALL_SKILLS_TEST_NESTED:-}" ]; then
+  vi_dir="$sandbox/variant-input"
+  mkdir -p "$vi_dir"
+  for vi_mode in one two tab mixed; do
+    variant_copy "$SKILL_MD" "$vi_dir/skill-$vi_mode.md" "$vi_mode"
+  done
+
+  # --- 확인 함수의 반례: 표기가 다른 사본과 rm 구간이 빠진 사본에서 이유가 나와야 한다 ---
+  vi_why=$(variant_check "$SKILL_MD" "$vi_dir/skill-two.md" tab)
+  [ -n "$vi_why" ]
+  record $? "변형 입력 확인: 표기가 다른 사본 → 불일치 검출" "이유 없음"
+
+  vi_rm1=$(rm_seg_lines "$vi_dir/skill-two.md" | awk '{ print $1 }')
+  awk -v n="$vi_rm1" 'FNR == n { sub(/rm  -rf/, "echo") } { print }' \
+    "$vi_dir/skill-two.md" > "$vi_dir/skill-two-no-rm.md"
+  vi_why=$(variant_check "$SKILL_MD" "$vi_dir/skill-two-no-rm.md" two)
+  [ -n "$vi_why" ]
+  record $? "변형 입력 확인: rm 구간이 빠진 사본 → 불일치 검출" "이유 없음"
+
+  # --- 재실행: 사본 확인을 통과한 사본을 입력으로 러너 전체를 다시 실행한다 ---
+  for vi_mode in one two tab mixed; do
+    case "$vi_mode" in
+      (one) vi_label='한 칸' ;;
+      (two) vi_label='두 칸' ;;
+      (tab) vi_label='탭' ;;
+      (*)   vi_label='혼합' ;;
+    esac
+    vi_name="변형 입력($vi_label): 러너 전체 통과"
+    vi_copy="$vi_dir/skill-$vi_mode.md"
+    vi_why=$(variant_check "$SKILL_MD" "$vi_copy" "$vi_mode" | tr '\n' ',' | sed 's/,$//')
+    if [ -n "$vi_why" ]; then
+      record 1 "$vi_name" "사본 확인 실패: $vi_why"
+      continue
+    fi
+    vi_out="$vi_dir/rerun-$vi_mode.out"
+    INSTALL_SKILLS_TEST_SKILL_MD="$vi_copy" INSTALL_SKILLS_TEST_NESTED=1 \
+      bash "${BASH_SOURCE[0]}" > "$vi_out" 2>&1
+    vi_rc=$?
+    vi_input=$(grep -cFx "# 입력 SKILL.md: $vi_copy" "$vi_out")
+    vi_last=$(tail -n 1 "$vi_out")
+    vi_last_ok=1
+    if printf '%s\n' "$vi_last" | grep -E '^passed: [1-9][0-9]*, failed: 0$' > /dev/null; then vi_last_ok=0; fi
+    [ "$vi_rc" -eq 0 ] && [ "$vi_input" -ge 1 ] && [ "$vi_last_ok" -eq 0 ]
+    record $? "$vi_name" "종료 코드 $vi_rc, 입력 줄 ${vi_input}건, 마지막 줄 [$vi_last], $(grep '^NOT OK' "$vi_out" | tr '\n' ',' | sed 's/,$//')"
+  done
+fi
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
