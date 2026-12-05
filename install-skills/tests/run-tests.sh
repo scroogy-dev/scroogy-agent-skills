@@ -8,7 +8,13 @@
 #    픽스처에서 실행한다 — 문서의 실행 지침이 깨지면 여기서 감지된다.
 # 3) 삭제 명령 검사: SKILL.md 의 `rm -rf`·`find … -delete` 가 경로 변수를 `${이름:?}` 로 쓰고,
 #    변수가 비면 아무것도 지우지 않고 멈추는지 본다.
+# 4) 변형 입력 재실행: rm 과 -rf 사이 공백만 다르게 쓴 SKILL.md 사본(한 칸·두 칸·탭·혼합)을 입력으로
+#    이 러너 전체를 다시 실행해, 공백 표기가 달라도 전체 통과하는지 본다.
 # 모두 통과하면 exit 0, 하나라도 실패하면 exit 1.
+#
+# 환경변수:
+#   INSTALL_SKILLS_TEST_SKILL_MD  검사할 SKILL.md 경로(입력 SKILL.md). 없으면 러너 옆의 ../SKILL.md 를 쓴다.
+#   INSTALL_SKILLS_TEST_NESTED    값이 있으면 변형 입력 구역만 건너뛴다. 재실행이 스스로 준다.
 #
 # 심링크 픽스처는 git 에 커밋하면 취약하므로 런타임에 생성한다.
 
@@ -206,7 +212,6 @@ assert_exit 0 "헬퍼 탐색: 홈 부재 시 cwd 폴백" \
 # 변수가 비면 아무것도 지우지 않고 멈추는지 본다. rm·find 는 호출만 기록하는 함수로 바꿔 실행한다.
 
 # record <판정 코드> <설명> <실패 사유> — 0 이면 통과로 센다.
-# record_fail_log 에 파일 경로가 있으면 실패한 검사 이름을 그 파일에 1행씩 더한다.
 record() {
   if [ "$1" -eq 0 ]; then
     echo "ok     - $2"
@@ -214,7 +219,6 @@ record() {
   else
     echo "NOT OK - $2 ($3)"
     fail=$((fail + 1))
-    if [ -n "${record_fail_log:-}" ]; then printf '%s\n' "$2" >> "$record_fail_log"; fi
   fi
 }
 
@@ -276,15 +280,13 @@ shape_count() {
 }
 
 # copy_lines <원본> <사본> <방식> <줄 번호...> — 지정한 줄만 방식대로 바꾼 사본을 만든다.
-# 방식: ws2(rm 과 -rf 사이를 공백 두 칸으로), tab(탭 한 칸으로), redirect(줄 끝에 리디렉션), fix-s(${s:?} 를 alpha 로).
+# 방식: redirect(줄 끝에 리디렉션), fix-s(${s:?} 를 alpha 로).
 copy_lines() {
   cl_src="$1"; cl_dst="$2"; cl_mode="$3"; shift 3
   awk -v mode="$cl_mode" -v lines="$*" '
     BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 }
     (FNR in want) {
-      if (mode == "ws2") sub(/rm[[:blank:]]+-rf/, "rm  -rf")
-      else if (mode == "tab") sub(/rm[[:blank:]]+-rf/, "rm\t-rf")
-      else if (mode == "redirect") $0 = $0 " > should-not-create"
+      if (mode == "redirect") $0 = $0 " > should-not-create"
       else if (mode == "fix-s") sub(/[$][{]s:[?][}]/, "alpha")
     }
     { print }' "$cl_src" > "$cl_dst"
@@ -485,29 +487,6 @@ delete_checks() {
 
 delete_checks "$SKILL_MD"
 
-# --- 공백 변형 사본: rm 과 -rf 사이의 공백만 바꾼 SKILL.md 사본도 삭제 명령 검사를 전체 통과해야 한다 (spec D7) ---
-# 사본은 원본 SKILL.md 구간 목록의 rm 구간 줄 번호로 만들고, 함수는 서브셸에서 돌려 사본마다 검사 1건으로만 센다.
-orig_segs="$sandbox/orig-segments.tsv"
-delete_segments "$SKILL_MD" > "$orig_segs"
-rm_lines=$(awk -F'\t' '$1 == "rm" { print $2 }' "$orig_segs" | sort -un | tr '\n' ' ')
-for ws in ws2 tab; do
-  if [ "$ws" = ws2 ]; then ws_label='두 칸'; else ws_label='탭'; fi
-  ws_name="공백 변형 사본($ws_label): 삭제 명령 검사 전체 통과"
-  ws_md="$sandbox/skill-$ws.md"
-  # shellcheck disable=SC2086 # 줄 번호 목록을 단어로 나눠 넘긴다
-  copy_lines "$SKILL_MD" "$ws_md" "$ws" $rm_lines
-  ws_changed=$(changed_lines "$SKILL_MD" "$ws_md")
-  if [ "$ws_changed" -ne 3 ]; then
-    record 1 "$ws_name" "사본 변형 ${ws_changed}줄"
-    continue
-  fi
-  ws_fails="$sandbox/skill-$ws-fails.txt"
-  : > "$ws_fails"
-  (record_fail_log="$ws_fails"; delete_checks "$ws_md") > /dev/null
-  [ ! -s "$ws_fails" ]
-  record $? "$ws_name" "실패: $(tr '\n' ',' < "$ws_fails" | sed 's/,$//')"
-done
-
 # ============ 변형 입력: rm 과 -rf 사이 공백만 다른 SKILL.md 를 입력으로 러너 전체 재실행 (spec D7) ============
 # 입력 SKILL.md 의 rm 구간 줄을 네 가지 공백 표기로 맞춘 사본을 만들고, 사본마다 러너 전체를 다시 실행한다.
 # 재실행(INSTALL_SKILLS_TEST_NESTED 에 값이 있음)은 이 구역만 건너뛴다. 재실행이 다시 재실행하지 않게 하기 위해서다.
@@ -540,9 +519,41 @@ variant_copy() {
 }
 
 # variant_check <입력> <사본> <표기> — 사본이 입력과 공백 표기만 다르고 지정 표기를 쓰는지 본다.
-# 어긴 이유를 1행씩 출력하고, 지키면 아무것도 출력하지 않는다.
+# 어긴 이유를 1행씩 출력하고, 지키면 아무것도 출력하지 않는다. 입력과 다른 줄 수는 세지 않고 사본의 최종 상태로 본다.
+#   1. rm 과 -rf 사이 공백을 한 칸으로 줄이면 입력과 사본이 같다.
+#   2. 사본의 구간 목록이 입력의 구간 목록과 종류·줄 번호가 같고 rm 구간이 1개 이상이다.
+#   3. 사본의 rm 구간이 모두 rm, 그 줄에 지정한 표기, -rf 순서로 시작한다.
 variant_check() {
-  :
+  vk_dir=$(mktemp -d "$sandbox/variant-check.XXXXXX")
+  awk '{ gsub(/rm[[:space:]]+-rf/, "rm -rf"); print }' "$1" > "$vk_dir/in.norm"
+  awk '{ gsub(/rm[[:space:]]+-rf/, "rm -rf"); print }' "$2" > "$vk_dir/copy.norm"
+  cmp -s "$vk_dir/in.norm" "$vk_dir/copy.norm" || echo "공백 표기 밖의 차이 있음"
+
+  delete_segments "$1" > "$vk_dir/in.segs"
+  delete_segments "$2" > "$vk_dir/copy.segs"
+  [ "$(cut -f1,2 "$vk_dir/in.segs")" = "$(cut -f1,2 "$vk_dir/copy.segs")" ] \
+    || echo "구간 목록의 종류·줄 번호가 입력과 다름"
+  vk_rm=$(awk -F'\t' '$1 == "rm" { n++ } END { print n + 0 }' "$vk_dir/copy.segs")
+  [ "$vk_rm" -ge 1 ] || echo "rm 구간 0개"
+
+  # 구간 글자에 탭이 들 수 있어 세 번째 탭 뒤를 끝까지 읽는다(-F"\t" 의 $4 는 탭 표기 구간을 rm 에서 자른다).
+  awk -v mode="$3" -v lines="$(rm_seg_lines "$1")" "$variant_sep_awk"'
+    BEGIN { n = split(lines, a, " "); for (i = 1; i <= n; i++) order[a[i]] = i }
+    {
+      seg = $0
+      for (t = 1; t <= 3; t++) {
+        p = index(seg, "\t")
+        if (t == 1) kind = substr(seg, 1, p - 1)
+        if (t == 2) line = substr(seg, 1, p - 1)
+        seg = substr(seg, p + 1)
+      }
+      if (kind != "rm") next
+      if (!(line in order)) { print "SKILL.md:" line " 입력에 없는 rm 구간"; next }
+      want = "rm" variant_sep(mode, order[line]) "-rf"
+      tail = substr(seg, length(want) + 1, 1)
+      if (substr(seg, 1, length(want)) != want || (tail != "" && tail !~ /[[:space:]]/))
+        print "SKILL.md:" line " rm 구간이 지정 표기로 시작하지 않음"
+    }' "$vk_dir/copy.segs"
 }
 
 if [ -z "${INSTALL_SKILLS_TEST_NESTED:-}" ]; then
