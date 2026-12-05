@@ -428,40 +428,57 @@ delete_checks() {
     record "$code" "$desc" "$why"
   done < "$run_result"
 
+  # 사본의 대상 행은 문자열로 찾지 않고 구간 목록의 rm 구간 순서로 고른다(첫 번째가 2단계, 두 번째가 5단계).
+  # 이 순서는 경로 변수 기대값 검사가 고정한다. 입력과 다른 줄 수가 1이 아니면 그 사본을 쓰는 검사를 실패로 센다.
+  dc_rm1=$(awk -F'\t' '$1 == "rm" { n++; if (n == 1) print $2 }' "$seg_file")
+  dc_rm2=$(awk -F'\t' '$1 == "rm" { n++; if (n == 2) print $2 }' "$seg_file")
+
   # --- 구문 위반 사본: 2단계 rm -rf 끝에 리디렉션을 붙인 사본에 같은 집계·실행 함수를 돌린다 ---
   # 사본의 구간별 결과는 개별 테스트로 세지 않고 아래 두 검사로만 판정한다.
+  syntax_name1="형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건"
+  syntax_name2="빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개"
   syntax_md="$dc_dir/skill-syntax.md"
-  awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
-         if (t == "rm -rf \"${target:?}\"/*") $0 = $0 " > should-not-create"
-         print }' "$dc_md" > "$syntax_md"
-  syntax_segs="$dc_dir/syntax-segments.tsv"
-  delete_segments "$syntax_md" > "$syntax_segs"
+  # shellcheck disable=SC2086 # 빈 줄 번호는 인자 없이 넘겨 사본이 입력과 같아지게 한다
+  copy_lines "$dc_md" "$syntax_md" redirect $dc_rm1
+  syntax_changed=$(changed_lines "$dc_md" "$syntax_md")
+  if [ "$syntax_changed" -ne 1 ]; then
+    record 1 "$syntax_name1" "사본 변형 ${syntax_changed}줄"
+    record 1 "$syntax_name2" "사본 변형 ${syntax_changed}줄"
+  else
+    syntax_segs="$dc_dir/syntax-segments.tsv"
+    delete_segments "$syntax_md" > "$syntax_segs"
 
-  s_counts=$(shape_count "$syntax_segs" rm)
-  s_bad=${s_counts#* }
-  [ "$s_bad" -eq 1 ]
-  record $? "형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건" "위반 ${s_bad}건"
+    s_counts=$(shape_count "$syntax_segs" rm)
+    s_bad=${s_counts#* }
+    [ "$s_bad" -eq 1 ]
+    record $? "$syntax_name1" "위반 ${s_bad}건"
 
-  syntax_dir="$dc_dir/delete-run-syntax"
-  mkdir -p "$syntax_dir"
-  s_fail=$(empty_var_run "$syntax_segs" "$syntax_dir" "$dc_dir/delete-run-syntax.log" \
-    | awk -F'\t' '$1 != 0' | wc -l | tr -d ' ')
-  s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
-  [ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
-  record $? "빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개" "실패 ${s_fail}건, should-not-create ${s_made}개"
+    syntax_dir="$dc_dir/delete-run-syntax"
+    mkdir -p "$syntax_dir"
+    s_fail=$(empty_var_run "$syntax_segs" "$syntax_dir" "$dc_dir/delete-run-syntax.log" \
+      | awk -F'\t' '$1 != 0' | wc -l | tr -d ' ')
+    s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
+    [ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
+    record $? "$syntax_name2" "실패 ${s_fail}건, should-not-create ${s_made}개"
+  fi
 
   v_got=$(seg_vars_match "$seg_file")
   record $? "삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
 
+  fixed_name="삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출"
   fixed_md="$dc_dir/skill-fixed-s.md"
-  awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
-         if (t == "rm -rf \"${target:?}/${s:?}\"") sub(/[$][{]s:[?][}]/, "alpha")
-         print }' "$dc_md" > "$fixed_md"
-  fixed_segs="$dc_dir/fixed-s-segments.tsv"
-  delete_segments "$fixed_md" > "$fixed_segs"
-  v_got=$(seg_vars_match "$fixed_segs")
-  [ $? -ne 0 ]
-  record $? "삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+  # shellcheck disable=SC2086
+  copy_lines "$dc_md" "$fixed_md" fix-s $dc_rm2
+  fixed_changed=$(changed_lines "$dc_md" "$fixed_md")
+  if [ "$fixed_changed" -ne 1 ]; then
+    record 1 "$fixed_name" "사본 변형 ${fixed_changed}줄"
+  else
+    fixed_segs="$dc_dir/fixed-s-segments.tsv"
+    delete_segments "$fixed_md" > "$fixed_segs"
+    v_got=$(seg_vars_match "$fixed_segs")
+    [ $? -ne 0 ]
+    record $? "$fixed_name" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+  fi
 }
 
 delete_checks "$SKILL_MD"
