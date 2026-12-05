@@ -215,7 +215,7 @@ record() {
 }
 
 # delete_segments <파일> — 코드 펜스 안의 삭제 명령 구간을 "<종류>\t<줄>\t<판정>\t<구간>" 으로 출력한다.
-# 종류는 rm(rm -rf)·find(find … -delete), 판정은 ok·bad.
+# 종류는 rm(rm -rf, rm 과 -rf 사이는 공백·탭 한 칸 이상)·find(find … -delete), 판정은 ok·bad.
 # 명령 경계는 줄 시작·`#` 뒤·`&&`·`;`·`|` 뒤이고, 구간은 다음 `&&`·`;`·`|` 직전이나 줄 끝까지다.
 # 판정은 허용 목록이다: 모든 `$` 토큰이 `${이름:?}` 이고 그런 토큰이 1개 이상이면 ok.
 delete_segments() {
@@ -239,7 +239,7 @@ delete_segments() {
         while ((h = index(rest, "#")) > 0) { rest = substr(rest, h + 1); cand[++m] = rest }
         for (c = 1; c <= m; c++) {
           s = cand[c]; sub(/^[[:space:]]+/, "", s); sub(/[[:space:]]+$/, "", s)
-          if (s ~ /^rm -rf([[:space:]]|$)/) kind = "rm"
+          if (s ~ /^rm[[:space:]]+-rf([[:space:]]|$)/) kind = "rm"
           else if (s ~ /^find[[:space:]]/ && index(s, "-delete") > 0) kind = "find"
           else continue
           print kind "\t" NR "\t" verdict(s) "\t" s
