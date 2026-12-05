@@ -304,6 +304,17 @@ for cmd in \
   record $? "형태 검사: 옛 형태 fixture → 위반 검출 ($cmd)" "기대 [rm bad], 실제 [$got]"
 done
 
+# 공백 변형: rm 과 -rf 사이가 여러 칸이거나 탭이어도 같은 rm -rf 명령으로 본다 (spec D7).
+tab=$(printf '\t')
+for cmd in \
+  'rm  -rf "$target/$s"' \
+  "rm${tab}-rf \"\$target/\$s\""; do
+  got=$(fixture_verdict "$cmd")
+  shown=$(printf '%s' "$cmd" | sed "s/${tab}/<탭>/g")
+  [ "$got" = 'rm bad' ]
+  record $? "형태 검사: 공백 변형 fixture → 위반 검출 ($shown)" "기대 [rm bad], 실제 [$got]"
+done
+
 # --- 빈 변수 실행: 형태를 통과한 구간만 실행한다. 형태 위반 구간과 추출 0건은 실패로 센다 ---
 run_dir="$sandbox/delete-run"
 mkdir -p "$run_dir"
