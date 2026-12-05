@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-10-31
-source_hash: 552fe6a
+last_synced: 2026-12-06
+source_hash: bfc0600
 status: current
 ---
 
@@ -16,10 +16,10 @@ status: current
 install-skills/SKILL.md
 ├── 스킬 repo 판별 가드        # */SKILL.md 0건이면 exit 1, 1건이면 스킬 repo인지 질의
 ├── 1. 옵션 파싱               # --claude·--agents·--antigravity·--codex·--junie·--all·--clear·--self, 경로 옵션 없으면 ~/.claude/skills/
-├── 2. --clear                 # rm -rf <target>/* (대상 내부 비움)
+├── 2. --clear                 # rm -rf "${target:?}"/* (대상 내부 비움, 변수가 비면 지우지 않고 멈춤)
 ├── 3. 설치 대상 선택          # 스캔 목록(SKILL.md 보유 1차 하위, install-skills 제외·--self면 포함, description 병기)에서 번호·skill명 질의 (all 가능)
 ├── 4. 대상 디렉토리 생성
-├── 5. 배포                    # rm -rf "$target/$s" → rsync -a --exclude 'tests/' --exclude '*.test.*' (폴백 cp + find -delete). 제외 패턴의 단일 출처
+├── 5. 배포                    # rm -rf "${target:?}/${s:?}" → rsync -a --exclude 'tests/' --exclude '*.test.*' (폴백 cp + find -delete). 제외 패턴의 단일 출처
 ├── 6. 검증                    # 헬퍼는 홈 설치본(~/.claude/skills/install-skills/) 우선, 없으면 cwd 폴백. exit code가 우선이고 AI는 크로스체크
 │   ├── scripts/verify-install.sh --target <dir>… [--antigravity-legacy] <skill>…   # 디렉토리·SKILL.md 존재, tests/·*.test.* 미포함, 레거시 잔존, exit 0/1/2. --antigravity-legacy 는 Antigravity 대상일 때만 별도 실행
 │   └── references/antigravity-legacy.md   # 레거시 경로 판정 상세

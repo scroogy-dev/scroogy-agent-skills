@@ -15,7 +15,8 @@ last_harvested: 2026-09-09
 - 설치 검증: `verify-install.sh`(홈 우선 → cwd 폴백)로 대상 경로별 skill 디렉토리·`SKILL.md` 존재, dev 경로 미포함, Antigravity 구 경로 실제 디렉토리 잔존 여부를 exit code로 판정. AI는 결과를 읽어 크로스체크. Antigravity 레거시 점검은 `--antigravity` 또는 `--all`일 때만.
 - 보고는 `templates/install-result-template.md`(경로별 결과 / 설치된 skill 목록(description 한 줄 요약) / 적용 옵션 내역)에 따른 대화 출력.
 - 셸 스니펫은 bash·zsh 겸용이어야 한다(word-splitting 배열 처리, nullglob 대응).
-- 회귀 테스트 `tests/run-tests.sh`는 verify 케이스와 SKILL.md 스니펫 스모크(문서·구현 드리프트 감지)를 포함한다.
+- 삭제 명령(`rm -rf`·`find … -delete`)의 경로 변수는 `${변수:?}` 형태로 쓴다. 변수가 비면 아무것도 지우지 않고 멈추며, Claude Code 기본 안전 검사에 막히지 않는다(이슈 #158).
+- 회귀 테스트 `tests/run-tests.sh`는 verify 케이스, SKILL.md 스니펫 스모크(문서·구현 드리프트 감지), 삭제 명령 검사(형태·구문 허용 목록·구간별 경로 변수·빈 변수 실행), `rm`과 `-rf` 사이 공백만 바꾼 SKILL.md 사본을 입력으로 한 러너 재실행을 포함한다.
 - 수용한 기술부채: 배포 제외 패턴 리터럴이 SKILL.md 5단계와 템플릿에 중복(K-0005).
 
 ## 관련 결정

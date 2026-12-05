@@ -24,9 +24,9 @@
 
 ## 완료의 정의 (Definition of Done)
 
-- [ ] AC1: `install-skills/SKILL.md`의 `rm -rf` 명령(주석 포함)은 삭제 대상 경로 안의 변수를 모두 `${변수:?}` 형태로 쓴다. (R1, R2)
-- [ ] AC2: 2단계·5단계·fallback 주석의 삭제 명령을 경로 변수가 빈 값인 상태로 실행하면 파일을 하나도 지우지 않고 0이 아닌 종료 코드로 멈춘다. (R1, R2)
-- [ ] AC3: `install-skills/tests/run-tests.sh`는 SKILL.md에 `${변수:?}` 형태가 아닌 변수를 쓴 `rm -rf` 명령이 있으면 실패하고, 고친 SKILL.md에서는 전체 통과한다. (R3)
+- [x] AC1: `install-skills/SKILL.md`의 `rm -rf` 명령(주석 포함)은 삭제 대상 경로 안의 변수를 모두 `${변수:?}` 형태로 쓴다. (R1, R2)
+- [x] AC2: 2단계·5단계·fallback 주석의 삭제 명령을 경로 변수가 빈 값인 상태로 실행하면 파일을 하나도 지우지 않고 0이 아닌 종료 코드로 멈춘다. (R1, R2)
+- [x] AC3: `install-skills/tests/run-tests.sh`는 SKILL.md에 `${변수:?}` 형태가 아닌 변수를 쓴 `rm -rf` 명령이 있으면 실패하고, 고친 SKILL.md에서는 전체 통과한다. (R3)
 
 ---
 
