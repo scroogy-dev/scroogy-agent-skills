@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 6 (계획 감사 6차 결정에 따라 통과 확인 때 두 칸·탭·혼합 표기 SKILL.md를 입력으로 러너를 손으로 돌려 `특이 사항`에 남기고(F-10 이관 K-0073), `공백 변형 사본` 구역을 지울 때 `record_fail_log` 훅도 함께 지워 `특이 사항`에 남긴다(F-12 보류))
+> ▶️ 다음 작업: 4회차 구현 검증 (Task 6으로 `run-tests.sh`가 바뀌어 사용자가 타벤더 모델로 `issue-audit` 최종 감사 다시 실행, 리포트를 받으면 `--response`)
 
 ## 모델 기록
 
@@ -12,7 +12,7 @@
 |------|------|--------|
 | 계획 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) / Anthropic, Claude Fable 5.2 (claude-fable-5-2) | high / high |
 | 계획 audit 모델 | Google, Gemini 4 Neon (-) | High |
-| 구현 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) | high |
+| 구현 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) / Anthropic, Claude Fable 5.2 (claude-fable-5-2) | high / high |
 | 최종 audit 모델 | OpenAI, GPT-6.2 Astra (gpt-6.2-astra) | high |
 
 - **계획 감사**: 수행 · 발견 12건 · 보정 7건
@@ -127,7 +127,7 @@
 - **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
 - **수행 effort**: high
 - **audit 발견**: 1건
-- **보정 반영**: 0건
+- **보정 반영**: 1건
 - **재시도**: 0회
 - **테스트**: f94b51e · 실패 2건 (`공백 변형 사본(두 칸)`·`공백 변형 사본(탭)`, 사본 안에서 `구문 위반 사본` 두 검사와 `5단계 s 고정 문자열 사본` 검사가 실패. 기존 48건은 통과)
 - **대응 발견**: F-4
@@ -138,16 +138,16 @@
 
 ### Task 6: 변형 입력으로 러너 전체 재실행 (최종 3차 F-5)
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Fable 5.2 (claude-fable-5-2)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**: -
+- **테스트**: c28e20c · 실패 5건 (`변형 입력 확인` 2건은 확인 함수가 빈 구현이라 이유 없음, `변형 입력(두 칸)`·`변형 입력(탭)`·`변형 입력(혼합)` 3건은 재실행 안의 `공백 변형 사본` 검사가 `사본 변형 <n>줄`로 실패. `변형 입력(한 칸)`과 기존 50건은 통과, `passed: 51, failed: 5`)
 - **대응 발견**: F-5
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: 러너가 입력 SKILL.md를 `INSTALL_SKILLS_TEST_SKILL_MD`로 받아 `# 입력 SKILL.md:` 줄을 출력하게 하고, 변형 사본 생성(`variant_copy`)과 반례 검사 2건·재실행 검사 4건을 더했다. 확인 함수는 빈 구현으로 두었다(c28e20c). 확인 함수(`variant_check`)를 사본 확인 세 조건대로 구현하고 기존 `공백 변형 사본` 구역과 `copy_lines`의 `ws2`·`tab` 방식을 지웠으며, 머리말 주석에 두 환경변수와 변형 입력 재실행을 적었다(00ee13a). 러너 passed 54, failed 0, `빈 변수 실행:` 빈 값 줄 7건(bash 3.2), 실행 시간 약 19초
+- **특이 사항**: 계획 감사 6차 F-10(이관 K-0073)에 따라 테스트 밖에서 두 칸, 탭, 세 칸, 줄마다 다른 표기(탭·세 칸·공백과 탭을 섞은 한 틈)로 바꾼 SKILL.md 사본을 `INSTALL_SKILLS_TEST_SKILL_MD`로 준 최상위 실행이 모두 종료 코드 0, `passed: 54, failed: 0`인 것을 확인했다. 5단계 줄을 `rm  -rf "$target/$s"`로 되돌린 사본은 종료 코드 1, `passed: 43, failed: 9`였다. 계획 감사 6차 F-12(보류)에 따라 `공백 변형 사본` 구역을 지우면서 쓰는 곳이 없어진 `record()`의 `record_fail_log` 주석과 분기도 함께 지웠다. 변형 사본 생성과 사본 확인이 읽는 공백 범위는 `delete_segments`와 같은 `[[:space:]]+`로 두었고, 공백·탭 입력에서는 `설계 결정`의 `공백·탭 한 칸 이상`과 결과가 같다. 재실행 실패 이유에는 종료 코드와 `NOT OK` 줄에 더해 입력 줄 수와 마지막 줄을 적는다. 이 머신에 shellcheck가 없어 정적 검사는 하지 않았다
 
 ---
 
