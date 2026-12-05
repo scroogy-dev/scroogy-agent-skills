@@ -260,13 +260,18 @@ del_run() {
     eval "$__seg"' _ "$run_log" "$run_seg") </dev/null >/dev/null 2>&1
 }
 
+# shape_count <구간 목록 파일> <종류> — 그 종류의 "<구간 수> <위반 수>" 를 출력한다.
+shape_count() {
+  awk -F'\t' -v k="$2" '$1 == k { t++; if ($3 == "bad") b++ } END { print t + 0, b + 0 }' "$1"
+}
+
 seg_file="$sandbox/delete-segments.tsv"
 delete_segments "$SKILL_MD" > "$seg_file"
 
 for kind in rm find; do
   if [ "$kind" = rm ]; then label='rm -rf'; min=3; else label='find'; min=1; fi
-  total=$(awk -F'\t' -v k="$kind" '$1 == k' "$seg_file" | wc -l | tr -d ' ')
-  bad=$(awk -F'\t' -v k="$kind" '$1 == k && $3 == "bad"' "$seg_file" | wc -l | tr -d ' ')
+  counts=$(shape_count "$seg_file" "$kind")
+  total=${counts% *}; bad=${counts#* }
   [ "$total" -ge "$min" ] && [ "$bad" -eq 0 ]
   record $? "삭제 명령 형태($label): SKILL.md 구간 ${min}개 이상, 위반 0건" "구간 ${total}개, 위반 ${bad}건"
   awk -F'\t' -v k="$kind" '$1 == k && $3 == "bad" { print "  # 위반 SKILL.md:" $2 ": " $4 }' "$seg_file"
@@ -315,43 +320,83 @@ for cmd in \
   record $? "형태 검사: 공백 변형 fixture → 위반 검출 ($shown)" "기대 [rm bad], 실제 [$got]"
 done
 
+# 허용하지 않는 구문: 변수 형태는 맞아도 리디렉션·명령 치환이 섞이면 실행 전에 구문 위반으로 거른다.
+# shellcheck disable=SC2016 # 백틱을 펼치지 않고 그대로 fixture 에 넣는다
+for cmd in \
+  'rm -rf "${target:?}" > out' \
+  'rm -rf "${target:?}/`echo x`"'; do
+  got=$(fixture_verdict "$cmd")
+  [ "$got" = 'rm syntax' ]
+  record $? "형태 검사: 허용하지 않는 구문 fixture → 구문 위반 검출 ($cmd)" "기대 [rm syntax], 실제 [$got]"
+done
+
 # --- 빈 변수 실행: 형태를 통과한 구간만 실행한다. 형태 위반 구간과 추출 0건은 실패로 센다 ---
+# empty_var_run <구간 목록 파일> <작업 디렉토리> <호출 기록 파일>
+#   구간별 결과를 "<판정 코드>\t<설명>\t<실패 사유>" 로 출력한다(판정 코드 0 이면 통과).
+empty_var_run() {
+  evr_segs="$1"; evr_dir="$2"; evr_log="$3"
+  if [ ! -s "$evr_segs" ]; then
+    printf '1\t%s\t%s\n' "빈 변수 실행: SKILL.md 삭제 구간 추출" "구간 0건"
+  fi
+  while IFS="$(printf '\t')" read -r kind line verdict seg; do
+    if [ "$kind" = rm ]; then where="SKILL.md:${line} rm -rf"; else where="SKILL.md:${line} find -delete"; fi
+    if [ "$verdict" != ok ]; then
+      printf '1\t%s\t%s\n' "빈 변수 실행: $where" "형태 위반이라 실행하지 않음: $seg"
+      continue
+    fi
+    vars=$(printf '%s\n' "$seg" | grep -oE '[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]' \
+      | sed 's/^[$][{]//; s/:[?][}]$//' | sort -u)
+    for v in $vars; do
+      assigns=""
+      for w in $vars; do
+        if [ "$w" = "$v" ]; then assigns="$assigns $w="; else assigns="$assigns $w=x"; fi
+      done
+      # shellcheck disable=SC2086 # 이름=값 목록을 단어로 나눠 env 인자로 넘긴다
+      del_run "$evr_dir" "$evr_log" "$seg" $assigns
+      rc=$?
+      calls=$(wc -l < "$evr_log" | tr -d ' ')
+      [ "$rc" -ne 0 ] && [ "$calls" -eq 0 ]
+      printf '%s\t%s\t%s\n' "$?" "빈 변수 실행: $where $v 빈 값 → 중단, 삭제 호출 0회" "종료 코드 $rc, 호출 ${calls}회"
+    done
+    assigns=""
+    for w in $vars; do assigns="$assigns $w=x"; done
+    # shellcheck disable=SC2086
+    del_run "$evr_dir" "$evr_log" "$seg" $assigns
+    calls=$(wc -l < "$evr_log" | tr -d ' ')
+    [ "$calls" -eq 1 ]
+    printf '%s\t%s\t%s\n' "$?" "빈 변수 실행: $where 변수 모두 채움 → 삭제 호출 1회" "호출 ${calls}회"
+  done < "$evr_segs"
+}
+
 run_dir="$sandbox/delete-run"
 mkdir -p "$run_dir"
-run_log="$sandbox/delete-run.log"
+run_result="$sandbox/delete-run-result.tsv"
+empty_var_run "$seg_file" "$run_dir" "$sandbox/delete-run.log" > "$run_result"
+while IFS="$(printf '\t')" read -r code desc why; do
+  record "$code" "$desc" "$why"
+done < "$run_result"
 
-if [ ! -s "$seg_file" ]; then
-  record 1 "빈 변수 실행: SKILL.md 삭제 구간 추출" "구간 0건"
-fi
+# --- 구문 위반 사본: 2단계 rm -rf 끝에 리디렉션을 붙인 SKILL.md 사본에 같은 집계·실행 함수를 돌린다 ---
+# 사본의 구간별 결과는 개별 테스트로 세지 않고 아래 두 검사로만 판정한다.
+syntax_md="$sandbox/skill-syntax.md"
+awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
+       if (t == "rm -rf \"${target:?}\"/*") $0 = $0 " > should-not-create"
+       print }' "$SKILL_MD" > "$syntax_md"
+syntax_segs="$sandbox/syntax-segments.tsv"
+delete_segments "$syntax_md" > "$syntax_segs"
 
-while IFS="$(printf '\t')" read -r kind line verdict seg; do
-  if [ "$kind" = rm ]; then where="SKILL.md:${line} rm -rf"; else where="SKILL.md:${line} find -delete"; fi
-  if [ "$verdict" != ok ]; then
-    record 1 "빈 변수 실행: $where" "형태 위반이라 실행하지 않음: $seg"
-    continue
-  fi
-  vars=$(printf '%s\n' "$seg" | grep -oE '[$][{][A-Za-z_][A-Za-z0-9_]*:[?][}]' \
-    | sed 's/^[$][{]//; s/:[?][}]$//' | sort -u)
-  for v in $vars; do
-    assigns=""
-    for w in $vars; do
-      if [ "$w" = "$v" ]; then assigns="$assigns $w="; else assigns="$assigns $w=x"; fi
-    done
-    # shellcheck disable=SC2086 # 이름=값 목록을 단어로 나눠 env 인자로 넘긴다
-    del_run "$run_dir" "$run_log" "$seg" $assigns
-    rc=$?
-    calls=$(wc -l < "$run_log" | tr -d ' ')
-    [ "$rc" -ne 0 ] && [ "$calls" -eq 0 ]
-    record $? "빈 변수 실행: $where $v 빈 값 → 중단, 삭제 호출 0회" "종료 코드 $rc, 호출 ${calls}회"
-  done
-  assigns=""
-  for w in $vars; do assigns="$assigns $w=x"; done
-  # shellcheck disable=SC2086
-  del_run "$run_dir" "$run_log" "$seg" $assigns
-  calls=$(wc -l < "$run_log" | tr -d ' ')
-  [ "$calls" -eq 1 ]
-  record $? "빈 변수 실행: $where 변수 모두 채움 → 삭제 호출 1회" "호출 ${calls}회"
-done < "$seg_file"
+s_counts=$(shape_count "$syntax_segs" rm)
+s_bad=${s_counts#* }
+[ "$s_bad" -eq 1 ]
+record $? "형태 검사 집계: 구문 위반 사본 → rm -rf 위반 1건" "위반 ${s_bad}건"
+
+syntax_dir="$sandbox/delete-run-syntax"
+mkdir -p "$syntax_dir"
+s_fail=$(empty_var_run "$syntax_segs" "$syntax_dir" "$sandbox/delete-run-syntax.log" \
+  | awk -F'\t' '$1 != 0' | wc -l | tr -d ' ')
+s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
+[ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
+record $? "빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개" "실패 ${s_fail}건, should-not-create ${s_made}개"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
