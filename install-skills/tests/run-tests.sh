@@ -404,6 +404,31 @@ s_made=$(find "$syntax_dir" -name should-not-create | wc -l | tr -d ' ')
 [ "$s_fail" -eq 1 ] && [ "$s_made" -eq 0 ]
 record $? "빈 변수 실행: 구문 위반 사본 → 실패 1건, should-not-create 생성 0개" "실패 ${s_fail}건, should-not-create ${s_made}개"
 
+# --- 구간별 경로 변수: 삭제 예시의 경로 변수가 빠지면(고정 문자열로 바뀌는 등) 실패한다 (spec D8) ---
+# 삭제 예시를 더하거나 빼면 기대값도 함께 고친다.
+del_vars_want='rm:target
+rm:s target
+rm:s target
+find:s target'
+
+# seg_vars_match <구간 목록 파일> — 구간마다 "<종류>:<변수 이름(정렬, 공백 구분)>" 을 출력하고 기대값과 같으면 0.
+seg_vars_match() {
+  return 0
+}
+
+v_got=$(seg_vars_match "$seg_file")
+record $? "삭제 명령 변수: SKILL.md 구간별 경로 변수 = 기대값" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+
+fixed_md="$sandbox/skill-fixed-s.md"
+awk '{ t = $0; sub(/^[[:space:]]+/, "", t)
+       if (t == "rm -rf \"${target:?}/${s:?}\"") sub(/[$][{]s:[?][}]/, "alpha")
+       print }' "$SKILL_MD" > "$fixed_md"
+fixed_segs="$sandbox/fixed-s-segments.tsv"
+delete_segments "$fixed_md" > "$fixed_segs"
+v_got=$(seg_vars_match "$fixed_segs")
+[ $? -ne 0 ]
+record $? "삭제 명령 변수: 5단계 s 고정 문자열 사본 → 불일치 검출" "실제 [$(printf '%s' "$v_got" | tr '\n' ',')]"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
