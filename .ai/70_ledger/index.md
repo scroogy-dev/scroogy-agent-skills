@@ -90,6 +90,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0070](archive/K-0070-qa-mcp-fallback-condition-unchecked.md) | git-qa 러너가 배포 후 확인 조회의 MCP 폴백 발동·금지 조건 구절을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 해소(PR #157) | - |
 | [K-0071](active/K-0071-runner-phrase-prefix-allows-weakened-ending.md) | 조항 검사 구절이 어미 앞에서 끊겨 금지를 허용으로 약화한 문장도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | 어미 앞에서 끊은 구절로 검사하는 조항이 허용·선택으로 약화된 채 러너를 통과한 사례가 나올 때, 또는 issue-work `JUDGE_ENV`·`CAND_ASK`나 항목에 적은 구절 목록을 고칠 때 |
 | [K-0072](active/K-0072-issue-body-edit-interrupted-before-record.md) | 이슈 본문 편집 성공 뒤 summary 기록 전에 중단되면 재개할 때 같은 행을 다시 더할 수 있다 | known issue | 낮음(LOW) | 수용 | 재개한 작업에서 이슈 본문에 같은 AC 행이나 배포 후 확인 행이 중복된 사례가 나올 때, 또는 issue-work 6단계의 실행·기록, 완료 확인의 `배포 후 확인 후보`, `--resume` 절차를 고칠 때 |
+| [K-0073](active/K-0073-install-runner-variant-input-zone-single-space-only.md) | install-skills 러너의 변형 입력 구역은 한 칸 표기 입력으로만 자동 검증된다 | 기술부채 | 낮음(LOW) | 수용 | `install-skills/SKILL.md`의 `rm -rf` 표기가 한 칸이 아니게 바뀔 때, 또는 `install-skills/tests/run-tests.sh`의 변형 사본 생성·사본 확인 코드를 고칠 때 |
+| [K-0074](active/K-0074-install-runner-mixed-variant-expected-from-generator.md) | install-skills 러너의 혼합 표기 검사는 기대 공백을 생성 함수에서 얻는다 | 기술부채 | 낮음(LOW) | 수용 | `install-skills/tests/run-tests.sh`의 `variant_sep`·`variant_copy`·`variant_check`를 고칠 때, 또는 혼합 표기 회귀가 러너를 통과한 사례가 나올 때 |
 
 ## 수명 주기
 

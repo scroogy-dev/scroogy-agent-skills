@@ -104,7 +104,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 │   ├── references/             # Antigravity 레거시 판정 상세
 │   ├── scripts/                # 결정적 설치 검증 헬퍼 (verify-install.sh)
 │   ├── templates/              # 설치 결과 보고 형식
-│   └── tests/                  # 검증 헬퍼 테스트 (배포 제외)
+│   └── tests/                  # 검증 헬퍼 테스트 + SKILL.md 스니펫 스모크·삭제 명령 검사(`${변수:?}` 형태·빈 변수 실행)·공백 변형 입력 재실행 (배포 제외)
 ├── issue-audit/                # 이슈 감사 스킬
 │   ├── scripts/                # 위험도·상태·판정 산출·발견 번호 계승·계획 추적성·AC 대조 헬퍼 (classify-risk.sh, next-finding-number.sh, check-plan.sh)
 │   ├── templates/              # 감사 리포트 템플릿
