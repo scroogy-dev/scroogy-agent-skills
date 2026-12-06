@@ -15,6 +15,9 @@
 # git-pr 의 verify-submit.sh 와 URL 정규화가 겹치나 스킬 독립성 원칙(단독 실행·단독 설치)상
 # 헬퍼를 공유하지 않는다. 한쪽 정규화 규칙을 고치면 다른 쪽도 함께 고친다.
 #
+# 정규화에 실패한 URL 과 알 수 없는 인자는 자격 증명이 들어 있을 수 있어 사유에 원문을 넣지 않는다.
+# 어느 입력이 틀렸는지(종류·위치)와 기대 형식만 적고, 옵션 이름 형식(`--` 뒤 영소문자와 `-`)일 때만 그 이름을 적는다.
+#
 # 사용법:
 #   verify-push.sh --normalize <URL>
 #   verify-push.sh --remote <원격 이름> --repo <호스트/소유자/저장소> \
@@ -27,7 +30,10 @@ set -o pipefail
 # 문자열을 바이트로 견준다. bash 의 case 대괄호 범위 `[!0-9a-fA-F]` 는 en_US.UTF-8 에서 `é` 를 `a`~`f` 범위에 넣어, SHA 형식이 아닌 --head-oid·--approved-sha 를 통과시킨다.
 export LC_ALL=C
 
-usage() { sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'; }
+# 셋째 행부터 첫 비주석 행 직전까지가 사용법이다. 머리 주석이 늘어도 잘리지 않게 줄 번호를 고정하지 않는다.
+usage() { awk 'NR > 2 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"; }
+
+FMT='(기대 형식: https://호스트/소유자/저장소, ssh://…, git@호스트:소유자/저장소)'
 
 normalize() {
   local url="$1" rest host path
@@ -52,6 +58,7 @@ normalize() {
   printf '%s/%s\n' "$host" "$path"
 }
 
+argc=$#
 mode=''
 url=''
 remote=''
@@ -81,7 +88,9 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "error: --approved-sha 에 값이 필요합니다" >&2; exit 2; }
       approved="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
-    *) echo "error: 알 수 없는 인자 — $1" >&2; exit 2 ;;
+    *)
+      if [[ $1 =~ ^--[a-z][a-z-]*$ ]]; then echo "error: 알 수 없는 옵션입니다 — $1" >&2; exit 2; fi
+      echo "error: 알 수 없는 인자가 $((argc - $# + 1))번째에 있습니다 (값은 적지 않습니다)" >&2; exit 2 ;;
   esac
 done
 
@@ -90,7 +99,7 @@ if [ "$mode" = 'normalize' ]; then
     echo "error: --normalize 는 다른 옵션과 함께 쓸 수 없습니다" >&2; exit 2
   fi
   if ! normalize "$url"; then
-    echo "위반: 원격 URL 을 '호스트/소유자/저장소' 로 정규화할 수 없습니다 — $url"
+    echo "위반: --normalize 입력을 정규화할 수 없습니다 $FMT"
     exit 1
   fi
   exit 0
@@ -128,7 +137,7 @@ if [ -z "$fetch_url" ]; then
 else
   got="$(normalize "$fetch_url")" || got=''
   if [ -z "$got" ]; then
-    ng "fetch URL 을 정규화할 수 없습니다 — $fetch_url"
+    ng "fetch URL 을 정규화할 수 없습니다 $FMT"
   elif [ "$got" != "$repo" ]; then
     ng "fetch URL 이 보관한 head 저장소와 다릅니다 — 보관 [$repo] 실제 [$got]"
   fi
@@ -146,7 +155,7 @@ if [ -n "$fetch_url" ]; then
     [ -n "$u" ] || continue
     got="$(normalize "$u")" || got=''
     if [ -z "$got" ]; then
-      ng "push URL 을 정규화할 수 없습니다 — $u"
+      ng "push URL 을 정규화할 수 없습니다 $FMT"
     elif [ "$got" != "$repo" ]; then
       ng "push URL 이 보관한 head 저장소와 다릅니다 — 보관 [$repo] 실제 [$got]"
     fi
