@@ -292,6 +292,77 @@ printf '%s\n' "$help_out" | grep -qF 'set -o pipefail' \
   && ng "--help: 주석 밖의 'set -o pipefail' 행까지 출력" \
   || ok "--help: 주석 밖의 코드 행은 출력하지 않음"
 
+# --- 원격 URL 대조 (issue #161) ------------------------------------------------------
+#
+# `--remote <원격> --repo <호스트/소유자/저장소>` 는 push 전에 fetch URL 과 push URL 전부를 승인한 대상 저장소와 대조한다.
+# `git push` 는 push URL 전부로 나가므로 push URL 이 정확히 1개이고 그 정규화 결과가 대상과 같아야 통과한다.
+# 이 모드는 URL 설정만 읽고 원격에 접속하지 않으므로 https 원격을 그대로 써도 네트워크를 타지 않는다.
+
+TARGET='github.com/owner/repo'
+
+# assert_repo <설명> <기대 종료 코드> <기대 행(0 이면 무출력 확인, 빈 값이면 행 검사 생략)> <인자...>
+assert_repo() {
+  local desc="$1" want_rc="$2" want_line="$3" out rc
+  shift 3
+  out="$("$SUBMIT" "$@" 2>&1)"; rc=$?
+  if [ "$rc" -ne "$want_rc" ]; then
+    ng "원격 URL 대조: $desc — exit $want_rc 기대, 실제 $rc ($(printf '%s' "$out" | tr '\n' ' '))"
+  elif [ "$want_rc" -eq 0 ] && [ -n "$out" ]; then
+    ng "원격 URL 대조: $desc — 무출력 기대, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  elif [ -n "$want_line" ] && ! printf '%s\n' "$out" | grep -qxF -- "$want_line"; then
+    ng "원격 URL 대조: $desc — 기대 행 [$want_line] 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  else
+    ok "원격 URL 대조: $desc"
+  fi
+}
+
+git remote add same 'https://github.com/owner/repo.git'
+assert_repo 'fetch·push URL 이 대상과 같고 push URL 1개면 통과' 0 '' --remote same --repo "$TARGET"
+
+git remote add twopush 'https://github.com/owner/repo.git'
+git remote set-url --push --add twopush 'https://github.com/owner/repo.git'
+git remote set-url --push --add twopush 'git@github.com:owner/repo.git'
+assert_repo 'push URL 2개는 같은 저장소여도 거부' 1 '위반: push URL 이 2개입니다 — 정확히 1개일 때만 진행합니다' \
+  --remote twopush --repo "$TARGET"
+
+git remote add otherpush 'https://github.com/owner/repo.git'
+git remote set-url --push otherpush 'https://github.com/owner/other.git'
+assert_repo '다른 저장소 push URL 거부' 1 "위반: push URL 이 승인한 대상 저장소와 다릅니다 — 승인 [$TARGET] 실제 [github.com/owner/other]" \
+  --remote otherpush --repo "$TARGET"
+
+git remote add otherfetch 'https://github.com/owner/other.git'
+git remote set-url --push otherfetch 'https://github.com/owner/repo.git'
+assert_repo '다른 저장소 fetch URL 거부' 1 "위반: fetch URL 이 승인한 대상 저장소와 다릅니다 — 승인 [$TARGET] 실제 [github.com/owner/other]" \
+  --remote otherfetch --repo "$TARGET"
+
+assert_repo '없는 원격 거부' 1 '위반: 원격을 찾을 수 없습니다 — nosuch' --remote nosuch --repo "$TARGET"
+
+git remote add credfetch "$CRED_URL"
+git remote set-url --push credfetch 'https://github.com/owner/repo.git'
+assert_no_cred '비노출: 원격 URL 대조의 fetch URL 정규화 실패' 1 "위반: fetch URL 을 정규화할 수 없습니다 $FMT" \
+  "$SUBMIT" --remote credfetch --repo "$TARGET"
+
+git remote add credpush 'https://github.com/owner/repo.git'
+git remote set-url --push credpush "$CRED_URL"
+assert_no_cred '비노출: 원격 URL 대조의 push URL 정규화 실패' 1 "위반: push URL 을 정규화할 수 없습니다 $FMT" \
+  "$SUBMIT" --remote credpush --repo "$TARGET"
+
+assert_repo '사용오류: --branch 와 함께 씀'    2 '' --remote same --repo "$TARGET" --branch main
+assert_repo '사용오류: --expect 와 함께 씀'    2 '' --remote same --repo "$TARGET" --expect "$main_sha"
+assert_repo '사용오류: --normalize 와 함께 씀' 2 '' --repo "$TARGET" --normalize 'https://github.com/owner/repo.git'
+assert_repo '사용오류: --remote 누락'          2 '' --repo "$TARGET"
+assert_repo '사용오류: 빈 --remote'            2 '' --remote '' --repo "$TARGET"
+assert_repo '사용오류: 빈 --repo'              2 '' --remote same --repo ''
+
+# --help 는 새 모드의 사용법 행과 종료 코드 설명 행을 모두 담는다.
+help_out="$("$SUBMIT" --help 2>&1)"
+printf '%s\n' "$help_out" | grep -qF 'verify-submit.sh --remote <원격> --repo <호스트/소유자/저장소>' \
+  && ok "--help: 원격 URL 대조 모드 사용법 행 출력" \
+  || ng "--help: 원격 URL 대조 모드 사용법 행이 없음"
+printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
+  && ok "--help: 원격 URL 대조 추가 뒤에도 종료 코드 설명 행까지 출력" \
+  || ng "--help: 원격 URL 대조 추가 뒤 종료 코드 설명 행이 없음"
+
 # --- 원장 링크 검사 (check-ledger-links.sh, issue #120) -----------------------------
 #
 # 케이스마다 새 `.ai` 트리를 만든다. 기본 트리는 K-0001 을 archive/ 로 옮기고 링크를 다 고친 상태이며,
