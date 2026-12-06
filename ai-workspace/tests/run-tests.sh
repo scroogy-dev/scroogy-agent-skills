@@ -2136,6 +2136,85 @@ proc_kill 'update-4 삽입 규칙 제거' 'update-4 삽입 규칙' cut_str "$C_S
 proc_kill 'update-4 옛 보존 조항 복원' 'update-4 옛 보존 조항' sub_str "$C_SKILL" '위 4곳은 표준 섹션 안에 있어' 'dev 표준 문구와 다른 사용자 작성분은 보존한다. 위 4곳은 표준 섹션 안에 있어'
 proc_kill 'update-5 보고 제거' 'update-5 보고' drop_line "$C_SKILL" '`sync-owned.sh` 출력의'
 
+# --- 지원하지 않는 형식 문서 (#160) ---------------------------------------------------
+#
+# 헬퍼 머리 주석과 SKILL.md 가 같은 형식 목록과 그때의 동작(파일을 바꾸지 않음, 실패 보고)을 적는지 본다.
+# 기존 문장에도 `바꾸지 않`·`실패` 가 있으므로 새로 쓴 형식 목록 구간만 본다.
+#   헬퍼: `# 구간 규칙:` 블록 안의 `#   지원하지 않는 형식` 행과 그 아래 더 깊이 들여쓴(`#     `) 행
+#   SKILL.md: update-3 `#### 스킬 소유 파일·구간 최신화` 안의 `지원하지 않는 형식` 문단 행과, 빈 줄 하나를 사이에 둘 수 있는 그 뒤 목록
+
+UFD_NAMES='여러 백틱 코드 스팬 속 주석 표식
+탭 구분 제목
+Setext 제목
+## 제목 뒤 # 제목'
+
+ufd_helper_sec() {
+  awk '/^# 구간 규칙:/ { r = 1; next }
+    r && !f && /^#   지원하지 않는 형식/ { f = 1; print; next }
+    f && /^#     / { print; next }
+    f { exit }' "$1"
+}
+
+ufd_skill_sec() {
+  awk '/^#### 스킬 소유 파일·구간 최신화/ { s = 1; next }
+    s && /^#### / { exit }
+    s && !f && /^지원하지 않는 형식/ { f = 1; print; next }
+    f && !list && !blank && $0 == "" { blank = 1; next }
+    f && /^- / { list = 1; print; next }
+    f && list && /^  / { print; next }
+    f { exit }' "$1"
+}
+
+# ufd_violations <sync-owned.sh> <SKILL.md> — 어긋난 항목을 1행씩 출력한다. 무출력이면 통과.
+ufd_violations() {
+  local h="$1" f="$2" hs ss u4 name
+  hs="$(ufd_helper_sec "$h")"
+  ss="$(ufd_skill_sec "$f")"
+  u4="$(proc_sec "$f" '^#### 표준 구간 최신화' '^### update-5단계')"
+  while IFS= read -r name; do
+    proc_need "$hs" "헬퍼 머리 주석 형식 이름 없음 [$name]" "$name"
+    grep -qF -e "form = \"$name\"" "$h" || echo "헬퍼 실패 행 형식 이름 없음 [$name]"
+    proc_need "$ss" "SKILL.md 형식 이름 없음 [$name]" "$name"
+    grep -qF -e "$name" <<< "$u4" && echo "update-4 형식 이름 [$name]"
+  done <<< "$UFD_NAMES"
+  proc_need "$hs" '헬퍼 머리 주석 바꾸지 않음 없음' '바꾸지 않'
+  proc_need "$hs" '헬퍼 머리 주석 실패 없음' '실패'
+  proc_need "$ss" 'SKILL.md 바꾸지 않음 없음' '바꾸지 않'
+  proc_need "$ss" 'SKILL.md 실패 없음' '실패'
+  proc_need "$u4" 'update-4 참조 없음' '지원하지 않는 형식'
+}
+
+# ufd_kill <라벨> <기대 위반> <helper|skill> <변형 명령> <변형 인자>... — 사본 하나를 변형한 뒤 위반을 본다.
+ufd_kill() {
+  local label="$1" want="$2" which="$3" h="$TMP/ufd-sync.sh" f="$TMP/ufd-SKILL.md" op out
+  shift 3
+  cp "$SYNC" "$h"; cp "$SKILL" "$f"
+  op="$1"; shift
+  if [ "$which" = helper ]; then "$op" "$h" "$@"; else "$op" "$f" "$@"; fi || { ng "지원하지 않는 형식 문서 격추 ($label) — 변형 실패"; return; }
+  out="$(ufd_violations "$h" "$f")"
+  if printf '%s\n' "$out" | grep -qxF -e "$want"; then
+    ok "지원하지 않는 형식 문서 격추 ($label)"
+  else
+    ng "지원하지 않는 형식 문서 격추 ($label) — 위반에 '$want' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+out="$(ufd_violations "$SYNC" "$SKILL")"
+if [ -z "$out" ]; then
+  ok '지원하지 않는 형식 문서 통과'
+else
+  ng "지원하지 않는 형식 문서 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+
+ufd_kill '헬퍼 머리 주석 형식 이름 제거' '헬퍼 머리 주석 형식 이름 없음 [탭 구분 제목]' helper sub_str '#     탭 구분 제목:' '#     탭 구분:'
+ufd_kill '헬퍼 실패 행 형식 이름 제거' '헬퍼 실패 행 형식 이름 없음 [Setext 제목]' helper sub_str 'form = "Setext 제목"' 'form = "Setext"'
+ufd_kill 'SKILL.md 형식 이름 제거' 'SKILL.md 형식 이름 없음 [## 제목 뒤 # 제목]' skill sub_str '- `## 제목 뒤 # 제목`:' '- `# 제목`:'
+ufd_kill '헬퍼 머리 주석 바꾸지 않음 제거' '헬퍼 머리 주석 바꾸지 않음 없음' helper sub_str '그 파일을 바꾸지 않고 실패 행으로 보고한다' '그 파일을 실패 행으로 보고한다'
+ufd_kill '헬퍼 머리 주석 실패 제거' '헬퍼 머리 주석 실패 없음' helper sub_str '그 파일을 바꾸지 않고 실패 행으로 보고한다' '그 파일을 바꾸지 않고 보고한다'
+ufd_kill 'SKILL.md 바꾸지 않음 제거' 'SKILL.md 바꾸지 않음 없음' skill sub_str '헬퍼는 그 파일을 바꾸지 않고 `실패:` 행에' '헬퍼는 `실패:` 행에'
+ufd_kill 'SKILL.md 실패 제거' 'SKILL.md 실패 없음' skill sub_str '바꾸지 않고 `실패:` 행에 형식 이름' '바꾸지 않고 형식 이름'
+ufd_kill 'update-4 참조 제거' 'update-4 참조 없음' skill cut_str '대상 파일에 지원하지 않는 형식이 있을 때의 동작은 update-3 `#### 스킬 소유 파일·구간 최신화`의 목록과 같습니다. '
+
 # --- 프로파일 행 ---------------------------------------------------------------------
 
 # `## 프로젝트 도메인` 첫 표의 `profile` 행을 일반 검사, `--profile` 판정, 쓰기가 같은 범위로 보는지 본다 (#134).
