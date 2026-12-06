@@ -424,6 +424,64 @@ assert_locale_same() {
 assert_locale_same '로케일: --head-oid 가 ébcdef0' --remote origin --repo 'github.com/o/r' --branch feature --head-oid 'ébcdef0' --approved-sha "$approved"
 assert_locale_same '로케일: SHA 형식 아님(zzzz123)' --remote origin --repo 'github.com/o/r' --branch feature --head-oid 'zzzz123' --approved-sha "$approved"
 
+# --- 자격 증명 비노출 (issue #161) ---------------------------------------------------
+#
+# 정규화에 실패한 URL 과 알 수 없는 인자는 원문 대신 종류·위치와 기대 형식만 적어야 한다.
+# 자격 증명 자리에 러너 고유 문자열을 넣고, 표준 출력과 표준 오류를 합친 출력에 그 문자열이 0회인지 본다.
+# 경로가 한 단계뿐인 URL 은 `소유자/저장소` 2단을 못 채워 정규화에 실패한다.
+# fetch·push URL 케이스는 https 원격이라 가드 3 의 `ls-remote` 가 외부로 나가지 않게 `GIT_ALLOW_PROTOCOL=file` 을 붙인다.
+
+cd "$TMP/work" || exit 1
+CRED='s3cr3t-token-161'
+CRED_URL="https://user:${CRED}@github.com/owner"
+FMT='(기대 형식: https://호스트/소유자/저장소, ssh://…, git@호스트:소유자/저장소)'
+
+# assert_no_cred <설명> <기대 종료 코드> <기대 행(빈 값이면 행 검사 생략)> <명령...>
+assert_no_cred() {
+  local desc="$1" want_rc="$2" want_line="$3" out rc
+  shift 3
+  out="$("$@" 2>&1)"; rc=$?
+  if [ "$rc" -ne "$want_rc" ]; then
+    ng "$desc — exit $want_rc 기대, 실제 $rc"
+  elif printf '%s\n' "$out" | grep -F "$CRED" >/dev/null; then
+    ng "$desc — 출력에 자격 증명이 나옴"
+  elif [ -n "$want_line" ] && ! printf '%s\n' "$out" | grep -qxF -- "$want_line"; then
+    ng "$desc — 기대 행 [$want_line] 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  else
+    ok "$desc"
+  fi
+}
+
+assert_no_cred '비노출: --normalize 입력 정규화 실패' 1 "위반: --normalize 입력을 정규화할 수 없습니다 $FMT" \
+  "$VERIFY" --normalize "$CRED_URL"
+
+git remote add credfetch "$CRED_URL"
+assert_no_cred '비노출: fetch URL 정규화 실패' 1 "위반: fetch URL 을 정규화할 수 없습니다 $FMT" \
+  env GIT_ALLOW_PROTOCOL=file "$VERIFY" --remote credfetch --repo 'github.com/owner/repo' --branch feature \
+  --head-oid "$head_oid" --approved-sha "$approved"
+
+git remote add credpush 'https://github.com/owner/repo.git'
+git remote set-url --push credpush "$CRED_URL"
+assert_no_cred '비노출: push URL 정규화 실패' 1 "위반: push URL 을 정규화할 수 없습니다 $FMT" \
+  env GIT_ALLOW_PROTOCOL=file "$VERIFY" --remote credpush --repo 'github.com/owner/repo' --branch feature \
+  --head-oid "$head_oid" --approved-sha "$approved"
+
+assert_no_cred '비노출: 알 수 없는 인자(URL)는 위치만 적음' 2 'error: 알 수 없는 인자가 3번째에 있습니다 (값은 적지 않습니다)' \
+  "$VERIFY" --remote origin "$CRED_URL"
+assert_no_cred '비노출: 옵션 이름 형식이 아닌 --x=값 인자는 위치만 적음' 2 'error: 알 수 없는 인자가 1번째에 있습니다 (값은 적지 않습니다)' \
+  "$VERIFY" "--token=$CRED" --remote origin
+assert_no_cred '알 수 없는 옵션 이름은 이름을 적음' 2 'error: 알 수 없는 옵션입니다 — --force' \
+  "$VERIFY" --remote origin --force
+
+# --help 는 머리 주석의 마지막 행(종료 코드 설명)까지 내고 주석 밖의 코드 행은 내지 않는다.
+help_out="$("$VERIFY" --help 2>&1)"
+printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
+  && ok "--help: 종료 코드 설명 행까지 출력" \
+  || ng "--help: 종료 코드 설명 행이 없음"
+printf '%s\n' "$help_out" | grep -qF 'set -o pipefail' \
+  && ng "--help: 주석 밖의 'set -o pipefail' 행까지 출력" \
+  || ok "--help: 주석 밖의 코드 행은 출력하지 않음"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
