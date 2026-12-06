@@ -92,6 +92,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0072](active/K-0072-issue-body-edit-interrupted-before-record.md) | 이슈 본문 편집 성공 뒤 summary 기록 전에 중단되면 재개할 때 같은 행을 다시 더할 수 있다 | known issue | 낮음(LOW) | 수용 | 재개한 작업에서 이슈 본문에 같은 AC 행이나 배포 후 확인 행이 중복된 사례가 나올 때, 또는 issue-work 6단계의 실행·기록, 완료 확인의 `배포 후 확인 후보`, `--resume` 절차를 고칠 때 |
 | [K-0073](active/K-0073-install-runner-variant-input-zone-single-space-only.md) | install-skills 러너의 변형 입력 구역은 한 칸 표기 입력으로만 자동 검증된다 | 기술부채 | 낮음(LOW) | 수용 | `install-skills/SKILL.md`의 `rm -rf` 표기가 한 칸이 아니게 바뀔 때, 또는 `install-skills/tests/run-tests.sh`의 변형 사본 생성·사본 확인 코드를 고칠 때 |
 | [K-0074](active/K-0074-install-runner-mixed-variant-expected-from-generator.md) | install-skills 러너의 혼합 표기 검사는 기대 공백을 생성 함수에서 얻는다 | 기술부채 | 낮음(LOW) | 수용 | `install-skills/tests/run-tests.sh`의 `variant_sep`·`variant_copy`·`variant_check`를 고칠 때, 또는 혼합 표기 회귀가 러너를 통과한 사례가 나올 때 |
+| [K-0075](active/K-0075-sync-owned-real-file-check-ignores-exit-code.md) | ai-workspace 러너의 실제 파일 검사는 세 모드 호출의 종료 코드를 보지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `own_unsupported_real`이나 `own_case`를 고칠 때, 또는 `sync-owned.sh`가 출력 없이 비정상 종료한 호출이 러너를 통과한 사례가 나올 때 |
+| [K-0076](active/K-0076-section-scan-unlisted-markdown-constructs.md) | ai-workspace 형식 감지 목록 밖의 마크다운 구성은 구간 판정이 경계를 잘못 읽을 수 있다 | known issue | 낮음(LOW) | 수용 | 실제 안내도·인덱스에서 목록 밖 구성 때문에 사용자 내용이 사라지거나 표준 구간이 중복된 사례가 관측될 때, 또는 `sync-owned.sh`의 `unsupported_form`·`split_md`나 `MD_TRACK_AWK`의 구간 판정을 고칠 때 |
 
 ## 수명 주기
 

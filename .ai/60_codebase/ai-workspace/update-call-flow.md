@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-28
-source_hash: 2054c7b
+last_synced: 2026-12-06
+source_hash: 7ccd775
 status: current
 ---
 
@@ -23,7 +23,7 @@ ai-workspace/SKILL.md
 │   └── 없을 때만 cp                    # file-change-policy·writing-principles-local, dev면 architecture·coding-convention·testing-principles-local, doc면 document-convention
 ├── update-2단계: 20_templates/ 정리    # rm -rf .ai/20_templates/* (issue-work로 이관된 구 템플릿 제거)
 ├── update-3단계: 콘텐츠 디렉토리 정비   # 30_contract~90_issues 하위 구조·.gitkeep
-│   ├── scripts/sync-owned.sh --dirs <templates> .ai   # 없을 때만 복사(index.md·40_domain/glossary.md), 항상 최신본(ledger-entry-template.md), 구간 교체(50_adr/index.md `## 수명 주기`, 70_ledger/index.md 머리말·`## 수명 주기`). exit 1이면 계속하고 `실패:` 행을 update-5에 싣는다(실패한 파일은 변경 전 내용 유지, 복구까지 실패하면 행에 백업 경로), exit 2면 이 호출 중단·보고
+│   ├── scripts/sync-owned.sh --dirs <templates> .ai   # 없을 때만 복사(index.md·40_domain/glossary.md), 항상 최신본(ledger-entry-template.md), 구간 교체(50_adr/index.md `## 수명 주기`, 70_ledger/index.md 머리말·`## 수명 주기`). 설치본에 지원하지 않는 형식 4종(여러 백틱 코드 스팬 속 주석 표식·탭 구분 제목·Setext 제목·`## 제목 뒤 # 제목`)이 있으면 템플릿 확인보다 먼저 그 파일을 바꾸지 않고 형식 이름·줄 번호의 `실패:` 행 1건. exit 1이면 계속하고 `실패:` 행을 update-5에 싣는다(실패한 파일은 변경 전 내용 유지, 복구까지 실패하면 행에 백업 경로), exit 2면 이 호출 중단·보고
 │   └── 루트 파일 이동                  # 판단 기준 표(ADR 상태 줄·원장 상태 값)로 specs·policies/local·active·superseded·archive, 불가면 legacy/. 루트 상주 파일(index.md·40_domain/glossary.md·ledger-entry-template.md)은 제외
 ├── update-4단계: AI-CONTEXT.md 갱신
 │   ├── scripts/check-context.sh <AI-CONTEXT.md>   # 13항목 판정, 누락 1행씩·exit 1, 조치는 SKILL.md. 규칙 표에 넣는 행은 모두 `파일` 셀 대소문자 무시 알파벳순 자리(뒤에 오는 첫 행 바로 앞, 없으면 표 끝, 디렉토리 우선 미적용)
@@ -36,7 +36,7 @@ ai-workspace/SKILL.md
 │   ├── .ai/ 한 줄 압축·트리 정렬 판단   # 헬퍼 밖 2항목, 트리 구조 해석
 │   ├── last updated 를 실행일로 갱신
 │   ├── references/legacy-migration.md  # 구버전 구조 발견 시에만. 누락 행은 SKILL.md의 알파벳순 자리에 추가
-│   └── 표준 구간 최신화                # 위 조치와 마이그레이션 뒤. exit 처리는 update-3 호출과 같음
+│   └── 표준 구간 최신화                # 위 조치와 마이그레이션 뒤. exit 처리와 지원하지 않는 형식의 실패는 update-3 호출과 같음(형식 감지가 SSoT 선언 확인·구간 나누기보다 먼저)
 │       ├── scripts/sync-owned.sh --profile <1단계 값> .ai   # 첫 표의 profile 행을 그 값의 한 행으로. 행 없으면 표 끝에 추가, 둘 이상이면 한 행으로 정리
 │       └── scripts/sync-owned.sh --context <templates> .ai  # 표준 섹션 4개를 SSoT 선언에 맞는 템플릿으로 교체(profile 값과 무관), 없으면 파일 끝에 추가, 템플릿에 없는 ### 소제목 유지. 비표준 선언은 실패
 └── update-5단계: 완료 보고             # 생성·이동·legacy/ 목록, 헬퍼의 `교체:`·`추가:`·`실패:` 행, legacy/ 는 수동 분류 요청
@@ -73,6 +73,7 @@ sequenceDiagram
     Note over SK: update-3 하위 구조·.gitkeep 생성
     SK->>SO: --dirs templates .ai
     SO-->>SK: 바뀐 대상마다 교체·추가·실패 행, 실패 없으면 exit 0, 있으면 exit 1, 복구까지 실패하면 실패 행에 백업 경로
+    Note over SO: 대상 설치본에 지원하지 않는 형식이 있으면 그 파일은 바꾸지 않고 형식 이름·줄 번호의 실패 행 1건, 다른 대상은 계속
     Note over SK: 루트 파일을 판단 기준 표로 이동, 루트 상주 파일 제외, 판단 불가는 legacy/
     SK->>CC: update-4 check-context.sh .ai/AI-CONTEXT.md
     alt 누락 없음
@@ -109,5 +110,6 @@ sequenceDiagram
 - update-3 `50_adr/` 판정을 본문 키워드 대신 상태 줄 값으로 하고 상태 줄 없는 ADR을 `active/`로 두는 결정은 [ADR 0022](../../50_adr/active/0022-adr-lifecycle-status-and-superseded-move.md). 판단 기준 표 5행·루트 상주 파일·`legacy/`는 회귀 fixture `ai-workspace/tests/fixtures/update3-file-cleanup/`(모의 실행 `[QD]`)가 덮으며, 이 fixture로 원장 K-0001을 해소했다.
 - 명세: [.ai 작업공간과 안내도 요건](../../40_domain/specs/ai-workspace.md)(update 소유 구분·구조 정합, 멱등 보강 검사 13종 + AI 판정 2종, 규칙 표 알파벳순 자리 보강과 승인 시 정렬, 프로파일 결정, 표준 구간 최신화, 루트 상주 파일 제외).
 - 소유 구분(파일 단위 최신본·구간 단위 교체·사용자 작성), `sync-owned.sh` 분리, 표준 섹션 템플릿을 SSoT 선언으로 고르는 규칙, `profile` 행과 1단계 결정 규칙, 규칙 표 표준 행의 알파벳순 자리 보강과 승인 시 정렬 권유(#138 일부 변경)는 [ADR 0028](../../50_adr/active/0028-ai-workspace-owned-sections-and-profile-row.md). `## Git 정책` 표는 이 교체로 최신본이 되어 #70 리스크가 해소됐다.
+- 구간 경계를 해석하지 못하는 형식 4종을 감지해 그 파일을 바꾸지 않고 실패로 보고하는 결정은 [ADR 0028](../../50_adr/active/0028-ai-workspace-owned-sections-and-profile-row.md)(#160 일부 변경). 원장 [K-0026](../../70_ledger/active/K-0026-section-scan-multi-backtick-comment.md)·[K-0027](../../70_ledger/active/K-0027-section-scan-heading-forms.md)의 쓰기 경로 재현에서 사용자 섹션이 지워지던 문제를 막는다. 러너의 실제 파일 검사가 호출별 종료 코드를 보지 않는 점은 원장 [K-0075](../../70_ledger/active/K-0075-sync-owned-real-file-check-ignores-exit-code.md)(수용).
 - 정책: [SSoT 원칙과 안내도 라우터](../../40_domain/policies/local/ssot-and-router-principle.md).
 - 버전 고정 파일(`context-loading.md`·`writing-principles.md`)을 항상 덮어쓰고 AI-CONTEXT 규칙 표 행을 멱등 보강으로 전파하는 결정은 [ADR 0008](../../50_adr/active/0008-writing-principles-ssot-distribution.md). `70_ledger/` 신규 디렉토리·골격 index 전파는 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md). 트리 해석 2종을 헬퍼 밖에 둔 판단은 [ADR 0003](../../50_adr/active/0003-verification-levels-and-determinization.md) 대안 절(#90 당시 10종 중 8종). 건물 repo 선언 검사와 doc 전용 `document-convention.md`는 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md). dev 전용 `testing-principles.md`(버전 고정)·`testing-principles-local.md`(사용자 관리) 쌍과 dev 표준 선언 한정 `testing-principles.md` 행 검사는 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md). dev 전용 `ide-tools.md`(버전 고정)의 update-1 덮어쓰기, dev 표준 선언 한정 `ide-tools.md` 행 검사, 규칙 섹션·표 복구와 선언 보정 실행의 dev 행 보강(#138부터 알파벳순 자리)은 [ADR 0029](../../50_adr/active/0029-ide-tools-rule-dev-profile-distribution.md).
