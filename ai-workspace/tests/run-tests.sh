@@ -1797,7 +1797,9 @@ uf_name() {
     (mb) echo '여러 백틱 코드 스팬 속 주석 표식' ;;
     (tab) echo '탭 구분 제목' ;;
     (setext) echo 'Setext 제목' ;;
-    (h1) echo '## 제목 뒤 # 제목' ;;
+    (h1|hash|hashtab) echo '## 제목 뒤 # 제목' ;;
+    (mbclose) echo '여러 백틱 코드 스팬 속 주석 표식' ;;
+    (seteq) echo 'Setext 제목' ;;
   esac
 }
 
@@ -1808,6 +1810,10 @@ uf_form() {
     (tab) printf '##\t%s\n' '사용자 섹션' ;;
     (setext) printf '%s\n' '사용자 섹션' '---' ;;
     (h1) printf '%s\n' '# 사용자 섹션' ;;
+    (hash) printf '%s\n' '#' ;;
+    (mbclose) printf '%s\n' '사용 예: ``-->`` 표기' ;;
+    (seteq) printf '%s\n' '사용자 섹션' '===' ;;
+    (hashtab) printf '%s\n' '#'; printf '##\t%s\n' '사용자 섹션' ;;
   esac
 }
 
@@ -2048,6 +2054,41 @@ own_case '실제 파일' own_unsupported_real
 own_kill '지원하지 않는 형식 감지 제거(sync_sections)' own_unsupported '50_adr tab plain 종료 코드' drop_line 'fail_line "$rel" "지원하지 않는 형식:'
 own_kill '지원하지 않는 형식 감지 제거(run_profile)' own_unsupported 'profile tab plain 종료 코드' drop_line 'fail_line "$rel profile" "지원하지 않는 형식:'
 own_kill '지원하지 않는 형식 선행 감지' own_unsupported_order '비표준 선언 겹침 출력' drop_line 'fail_line AI-CONTEXT.md "지원하지 않는 형식:'
+
+# uf_modes <헬퍼> <lf|crlf> <키>... — 키마다 세 모드(--dirs 의 50_adr/index.md, --context·--profile 의 AI-CONTEXT.md)로
+# 형식을 붙인 파일을 실행한다. crlf 면 모든 행 끝을 CRLF로 바꾼 사본을 실행하고, 줄 번호는 LF 사본에서 센 값을 쓴다.
+uf_modes() {
+  local h="$1" eol="$2" A="$OWN/.ai" t k f rel n mode arg
+  shift 2
+  for t in 50_adr context profile; do
+    for k in "$@"; do
+      uf_base
+      case "$t" in
+        (50_adr) f="$A/50_adr/index.md"; rel='50_adr/index.md'; mode=--dirs; arg="$TPL_DIR" ;;
+        (context) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md'; mode=--context; arg="$TPL_DIR" ;;
+        (profile) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md profile'; mode=--profile; arg=dev ;;
+      esac
+      n="$(uf_put "$f" "$k" plain)"
+      # hashtab 은 `#` 행 뒤에 탭 구분 제목이 오므로 보고할 줄은 마지막 행 바로 앞이다.
+      if [ "$k" = hashtab ]; then n=$((n - 1)); fi
+      if [ "$eol" = crlf ]; then awk '{ printf "%s\r\n", $0 }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"; fi
+      uf_run "$t $k" "실패: $rel — 지원하지 않는 형식: $(uf_name "$k") (${n}행)" "$f" "$h" "$mode" "$arg" "$A"
+    done
+  done
+}
+
+# 형식 입력 일곱과 `#` 행 뒤 탭 구분 제목을 CRLF 사본으로 실행한다 (최종 감사 1차 F-1).
+own_unsupported_crlf() { uf_modes "$1" crlf mb tab setext h1 hash mbclose seteq hashtab; }
+# 1회차 입력에 없던 양성 변형: `#` 하나뿐인 행, 백틱 둘 스팬 안의 `-->`만, `===` 밑줄 (최종 감사 1차 F-2).
+own_unsupported_variant() { uf_modes "$1" lf hash mbclose seteq; }
+
+own_case '지원하지 않는 형식 CRLF' own_unsupported_crlf
+own_case '지원하지 않는 형식 변형' own_unsupported_variant
+
+# awk -v 가 역슬래시를 풀므로 `\\r` 로 넘겨 헬퍼 본문의 `\r` 과 대조한다.
+own_kill '지원하지 않는 형식 줄 끝 CR 제거' own_unsupported_crlf '50_adr hash 종료 코드' drop_line 'sub(/\\r$/, "", line)'
+own_kill '지원하지 않는 형식 닫는 주석 표식 감지 제거' own_unsupported_variant '50_adr mbclose 종료 코드' cut_str ' || index(body, "-->")'
+own_kill '지원하지 않는 형식 등호 밑줄 감지 제거' own_unsupported_variant '50_adr seteq 종료 코드' sub_str '(-+|=+)' '(-+)'
 
 # --- 소유 구간 절차 -----------------------------------------------------------------
 #
