@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 1(verify-push.sh의 URL·인자 원문 출력 제거)을 테스트 먼저 순서로 진행한다
+> ▶️ 다음 작업: Task 2(verify-submit.sh의 URL·인자 원문 출력 제거)를 테스트 먼저 순서로 진행한다
 
 ## 모델 기록
 
@@ -48,16 +48,16 @@
 
 ### Task 1: verify-push.sh의 URL·인자 원문 출력 제거
 
-- **결과**:
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**: -
+- **테스트**: c8f8841 · 실패 7건
 - **대응 발견**: -
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: 정규화 실패 위반 행 3곳(`--normalize` 입력·fetch URL·push URL)을 종류와 기대 형식만 적게 바꾸고, 알 수 없는 인자는 옵션 이름 형식일 때만 이름을, 아니면 몇 번째 인자인지만 적게 했다. `usage()`는 셋째 행부터 첫 비주석 행 직전까지 출력한다. 구현 커밋 d4dfede, `bash git-pr-feedback/tests/run-tests.sh` 56 통과·0 실패
+- **특이 사항**: fetch·push URL 케이스에 `GIT_ALLOW_PROTOCOL=file`을 붙였다(spec D9, K-0078 원인). 옵션 이름 형식이 아닌 `--token=<값>` 인자도 위치만 적는 케이스를 더했다
 
 ---
 
