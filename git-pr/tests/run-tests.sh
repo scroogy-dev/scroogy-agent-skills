@@ -363,6 +363,54 @@ printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
   && ok "--help: 원격 URL 대조 추가 뒤에도 종료 코드 설명 행까지 출력" \
   || ng "--help: 원격 URL 대조 추가 뒤 종료 코드 설명 행이 없음"
 
+# --- SKILL.md 4단계 push 전 확인 (issue #161) ----------------------------------------
+#
+# 4단계 생성 전 확인 코드 블록은 push 전에 원격 URL 대조를 하고, 원장 해소 기재 push 도 같은 대조를 가리켜야 한다.
+# 코드 블록은 명령 줄(주석·빈 줄 제외)의 종류와 순서를 전수로 본다. 줄이 더해지거나 순서가 바뀌면 실패한다.
+
+# step4 — "### 4. PR 생성" 부터 다음 `### `·`## ` 제목 직전까지
+step4() {
+  awk '/^### 4\. PR 생성$/ { p = 1; print; next } p && /^##+ / { exit } p { print }' "$SKILL"
+}
+
+# step4_first_block — 4단계 첫 bash 코드 블록의 명령 줄(앞 공백 제거, 주석·빈 줄 제외)
+step4_first_block() {
+  step4 | awk '
+    !b && /^[[:space:]]*```bash[[:space:]]*$/ { b = 1; next }
+    b && /^[[:space:]]*```[[:space:]]*$/ { exit }
+    b { sub(/^[[:space:]]+/, ""); if ($0 != "" && $0 !~ /^#/) print }
+  '
+}
+
+block="$(step4_first_block)"
+kinds="$(printf '%s\n' "$block" | awk '
+  /^verify='\''<skill 디렉토리>\/scripts\/verify-submit\.sh'\''$/ { print "경로"; next }
+  /^"\$verify" --remote '\''<승인한 원격>'\'' --repo / { print "원격URL"; next }
+  /^"\$verify" --branch / { print "로컬head"; next }
+  /^git push -u / { print "push"; next }
+  /^"\$verify" --remote .* --branch / { print "원격head"; next }
+  NF { print "기타" }
+')"
+want_kinds="$(printf '%s\n' 경로 원격URL 로컬head push 원격head)"
+[ "$kinds" = "$want_kinds" ] \
+  && ok "SKILL.md 4단계: 생성 전 확인 블록이 경로 → 원격 URL 대조 → 로컬 head → push → 원격 head 5줄" \
+  || ng "SKILL.md 4단계: 생성 전 확인 블록 명령 줄 [$(printf '%s' "$kinds" | tr '\n' ' ')] — 기대 [$(printf '%s' "$want_kinds" | tr '\n' ' ')]"
+
+n_old="$(step4 | grep -cF -- '--normalize "$(git remote get-url')"
+[ "$n_old" -eq 0 ] \
+  && ok "SKILL.md 4단계: fetch URL 만 보는 --normalize 재확인 0건" \
+  || ng "SKILL.md 4단계: --normalize \"\$(git remote get-url 줄이 ${n_old}건 남음"
+
+item5="$(step4 | grep -E '^  5\. 커밋과 push는 ')"
+if [ "$(printf '%s\n' "$item5" | grep -c .)" -ne 1 ]; then
+  ng "SKILL.md 4단계: 원장 해소 기재 5번 항목을 1행으로 찾지 못함"
+elif printf '%s\n' "$item5" | grep -qF -- "--remote '<승인한 원격>' --repo" \
+  && ! printf '%s\n' "$item5" | grep -qF -- '--normalize'; then
+  ok "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리킴"
+else
+  ng "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리키지 않음"
+fi
+
 # --- 원장 링크 검사 (check-ledger-links.sh, issue #120) -----------------------------
 #
 # 케이스마다 새 `.ai` 트리를 만든다. 기본 트리는 K-0001 을 archive/ 로 옮기고 링크를 다 고친 상태이며,
