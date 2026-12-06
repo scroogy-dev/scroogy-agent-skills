@@ -151,7 +151,8 @@ unsupported_form() {
       sub(/\r$/, "", line)
       form = ""
       if (!fenced) {
-        if (tick_span_marker(line)) form = "여러 백틱 코드 스팬 속 주석 표식"
+        # 주석 표식이 없는 행은 스팬 안에도 표식이 없으므로 스팬을 훑지 않는다.
+        if ((index(line, "<!--") || index(line, "-->")) && tick_span_marker(line)) form = "여러 백틱 코드 스팬 속 주석 표식"
         else if (line ~ /^##?#?#?#?#?\t/) form = "탭 구분 제목"
         else if (line ~ /^(-+|=+)[[:space:]]*$/ && NR > 1 && !prev_fenced && prev !~ /^[[:space:]]*$/) form = "Setext 제목"
         else if (seen_h2 && (line == "#" || index(line, "# ") == 1)) form = "## 제목 뒤 # 제목"
