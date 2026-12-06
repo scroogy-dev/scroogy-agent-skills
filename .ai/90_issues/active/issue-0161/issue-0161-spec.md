@@ -42,6 +42,8 @@ git-pr·git-pr-feedback의 push 전 가드가 자격 증명이 든 URL 원문을
 - D5 함께 해소: 함께 해소할 원장 항목은 K-0033·K-0012이다. K-0012의 `--force-with-lease` 부분은 제외의 보류로 넘긴다.
 - D6 대조 위치: git-pr의 push URL 대조는 `verify-submit.sh`의 새 모드로 두고 push 전에 실행한다. 기존 `--remote` 원격 head 대조 모드에 합치지 않는다 (2026-12-06 질문 단계 답).
 - D7 fetch URL 함께 대조: 새 모드는 fetch URL과 push URL을 모두 승인한 대상 저장소와 대조하고, git-pr 4단계와 원장 해소 기재 push의 `--normalize "$(git remote get-url …)"` 확인을 대신한다. `--normalize` 모드는 1단계의 같은 저장소 판정에서 계속 쓴다 (2026-12-06 질문 단계 답).
+- D8 원문 제거 범위: D3의 "위반 행과 인자 오류"는 정규화 실패 위반 행과 알 수 없는 인자 오류만 가리킨다. SHA 형식 오류 행(`--expect`·`--head-oid`·`--approved-sha` 값)과 원격 조회 실패 행(`--remote` 값)은 그대로 둔다. 두 값은 SKILL.md가 승인한 SHA와 원격 이름으로 채우는 자리이고 호출 명령줄에 이미 있어 새로 드러내는 정보가 없다 (2026-12-07 Task 0 답).
+- D9 원장 K-0077·K-0078: 함께 해소로 넣지 않는다. 새 모드는 `verify-push.sh`처럼 필수 인자(빈 값 포함)와 `git` 부재를 종료 코드 2로 거르고 `verify-push.sh` 테스트는 `GIT_ALLOW_PROTOCOL=file`을 붙여 두 항목의 원인이 함께 막히지만, 종결 여부는 git-pr 문서 동기화 점검의 원장 대조에서 정한다 (2026-12-07 Task 0 답).
 
 <details>
 <summary>버린 대안과 이유</summary>
@@ -52,6 +54,14 @@ git-pr·git-pr-feedback의 push 전 가드가 자격 증명이 든 URL 원문을
 | D7 | 새 모드는 push URL만 보고 fetch URL은 `--normalize` 출력을 눈으로 비교한다 | 계약이 fetch·push URL 모두 일치를 요구하고, 한 번의 종료 코드 판정이 `verify-push.sh` 1·2번 검사와 같은 구조가 된다 |
 
 </details>
+
+---
+
+## 변경 이력
+
+| 시점 | 바뀐 것 | 분류 | 계기 |
+|------|---------|------|------|
+| 2026-12-07 | D8·D9 추가 | 구체화 (AC·요구사항 변경 없음) | Task 0 구현 시작 게이트 질의 답 |
 
 ---
 

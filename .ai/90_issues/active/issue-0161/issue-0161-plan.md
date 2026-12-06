@@ -107,7 +107,7 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션이 바뀌면 전제는 똑같이 유실된다.
 -->
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현에 필요하지만 문서만으로는 알 수 없는 전제·모호점을 코드 작성 전에 걷어낸다.
 - **작업 내용**:
   1. spec/plan을 읽고, 구현에 필요하지만 문서만으로는 알 수 없는 전제·모호점을 나열한다.
@@ -126,6 +126,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **테스트 먼저**:
   - `git-pr-feedback/tests/run-tests.sh`: 자격 증명 비노출 섹션을 더한다. `--normalize` 입력, fetch URL, push URL이 각각 자격 증명이 든 정규화 실패 URL일 때 출력(표준 출력+표준 오류)에 자격 증명이 0회이고 위반 행이 종류와 기대 형식을 적는 케이스, 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스, `--force` 같은 옵션 이름 형식 인자는 이름을 적는 케이스. fetch·push URL 케이스는 기존 임시 저장소 준비를 재사용하거나 같은 방식으로 원격을 만든다.
   - 같은 러너에 `--help` 출력이 머리 주석의 마지막 행(종료 코드 설명)까지 나오고 `set -o pipefail` 행은 나오지 않는 케이스를 더한다.
+  - fetch·push URL 케이스의 `verify-push.sh` 호출에는 기존 URL 원격 섹션처럼 `GIT_ALLOW_PROTOCOL=file`을 붙여 3번 검사의 `ls-remote`가 외부로 나가지 않게 한다 (spec D9).
   - **실패 확인**: `bash git-pr-feedback/tests/run-tests.sh`에서 위 케이스가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. `git-pr-feedback/scripts/verify-push.sh`의 정규화 실패 위반 행 3곳(`--normalize` 입력, fetch URL, push URL)에서 URL 원문을 없애고 종류와 기대 형식만 적는다 (spec D3, plan `설계 결정`의 원문 제거 방식).
@@ -158,10 +159,10 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **목표**: git-pr 헬퍼가 fetch URL과 push URL을 승인한 대상 저장소와 대조하는 모드를 갖는다.
 - **대상 요구사항**: R3, R1
 - **테스트 먼저**:
-  - `git-pr/tests/run-tests.sh`: 원격 URL 대조 섹션을 더한다. 임시 저장소에 URL 형태 원격을 두고 `--remote <원격> --repo <호스트/소유자/저장소>`로 부른다. 케이스는 fetch·push URL이 대상과 같고 push URL 1개(무출력·종료 코드 0), push URL 2개(종료 코드 1, 개수 위반 행), 다른 저장소 push URL(종료 코드 1), 다른 저장소 fetch URL(종료 코드 1), 자격 증명이 든 정규화 실패 fetch URL·push URL(종료 코드 1, 종류와 기대 형식, 자격 증명 0회), 없는 원격(종료 코드 1), `--repo`를 `--branch`·`--expect`·`--normalize`와 함께 준 사용오류(종료 코드 2)다. 같은 섹션에 `--help` 출력이 새 모드 사용법 행과 종료 코드 설명 행을 모두 담는 케이스를 더한다.
+  - `git-pr/tests/run-tests.sh`: 원격 URL 대조 섹션을 더한다. 임시 저장소에 URL 형태 원격을 두고 `--remote <원격> --repo <호스트/소유자/저장소>`로 부른다. 케이스는 fetch·push URL이 대상과 같고 push URL 1개(무출력·종료 코드 0), push URL 2개(종료 코드 1, 개수 위반 행), 다른 저장소 push URL(종료 코드 1), 다른 저장소 fetch URL(종료 코드 1), 자격 증명이 든 정규화 실패 fetch URL·push URL(종료 코드 1, 종류와 기대 형식, 자격 증명 0회), 없는 원격(종료 코드 1), `--repo`를 `--branch`·`--expect`·`--normalize`와 함께 준 사용오류(종료 코드 2), `--repo`만 주고 `--remote`를 빠뜨린 사용오류(종료 코드 2), 빈 `--repo` 값 사용오류(종료 코드 2)다 (spec D9). 같은 섹션에 `--help` 출력이 새 모드 사용법 행과 종료 코드 설명 행을 모두 담는 케이스를 더한다.
   - **실패 확인**: `bash git-pr/tests/run-tests.sh`에서 위 케이스가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
-  1. `git-pr/scripts/verify-submit.sh`에 `--repo` 옵션과 원격 URL 대조 모드를 더한다. 검사와 출력은 plan `설계 결정`의 시스템 구성을 따른다.
+  1. `git-pr/scripts/verify-submit.sh`에 `--repo` 옵션과 원격 URL 대조 모드를 더한다. 검사와 출력은 plan `설계 결정`의 시스템 구성을 따른다. 필수 인자(빈 값 포함)와 `git` 존재 확인은 `verify-push.sh`와 같게 종료 코드 2로 거른다 (spec D9).
   2. 머리 주석의 설명·사용법·종료 코드를 새 모드에 맞게 고친다.
   - **통과 확인**: `bash git-pr/tests/run-tests.sh` 0 실패를 보고 구현 커밋을 만든다.
 
