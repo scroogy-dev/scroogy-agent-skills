@@ -19,7 +19,7 @@ last_harvested: 2026-11-05
 - 구간 교체와 `profile` 행 쓰기는 헬퍼 `ai-workspace/scripts/sync-owned.sh`가 맡는다.
   - **호출 위치**: `--dirs`는 update-3이 하위 디렉토리를 만든 뒤, `--profile`과 `--context`는 update-4의 조치와 마이그레이션을 끝낸 뒤에 호출한다.
   - **출력**: 바뀐 대상마다 `교체:`·`추가:`·`실패:` 행을 내고, 바뀐 내용이 없으면 출력하지 않는다. update-5가 이 행을 보고한다.
-  - **실패**: 닫히지 않은 코드 펜스·HTML 주석, 같은 제목 둘 이상, 템플릿에 구간 없음, `70_ledger/index.md`에 `##` 제목 없음은 실패다. 실패한 파일은 변경 전 내용으로 남고 다른 대상은 계속 처리한다.
+  - **실패**: 닫히지 않은 코드 펜스·HTML 주석, 같은 제목 둘 이상, 템플릿에 구간 없음, `70_ledger/index.md`에 `##` 제목 없음은 실패다. 구간 경계를 해석하지 못하는 형식 4종(`여러 백틱 코드 스팬 속 주석 표식`·`탭 구분 제목`·`Setext 제목`·`## 제목 뒤 # 제목`)이 대상 설치본에 있어도 실패이며, 다른 실패 판정보다 먼저 형식 이름과 줄 번호를 보고한다. 실패한 파일은 변경 전 내용으로 남고 다른 대상은 계속 처리한다.
   - **종료 코드**: 0은 실패 없음, 1은 실패 1건 이상, 2는 사용 오류다. update는 1이면 계속하고 2이면 그 호출을 중단하고 보고한다.
 - 표준 섹션의 템플릿은 본문 2번째 줄의 SSoT 선언으로 고른다. dev 표준 문구면 dev 템플릿, doc 표준 문구면 doc 템플릿을 쓰고, 둘 다 아니면 고를 근거가 없어 실패로 보고한다.
 - `profile` 행과 SSoT 선언은 역할을 나눈다. 두 값을 대조하지 않고, 건물 repo는 doc 프로파일과 `소스 코드` 선언이 함께 있을 수 있다.
@@ -51,6 +51,7 @@ last_harvested: 2026-11-05
 - `## 프로젝트 규칙`을 표준 섹션에서 뺀 이유: 사용자 행이 섞여 있어 통째로 교체하면 사라진다.
 - 원장 K-0018을 함께 해소하지 않은 이유: 건물 repo의 규칙 표 복구 경로가 남아 원인이 사라지지 않는다.
 - 2026-11-09 일부 변경(#138): 표준 행을 표 끝에 붙이면 알파벳순인 템플릿 표와 순서가 달라져, `파일` 셀 기준 알파벳순 자리에 넣게 했다. 이전 update로 순서가 어긋난 기존 표는 사용자가 정한 순서일 수 있어 자동으로 바꾸지 않고, 디렉토리 트리 정렬처럼 권유해 승인한 경우에만 재정렬한다. `## 프로젝트 규칙`이 사용자 작성 구간이라는 결정은 바뀌지 않는다.
+- 2026-12-06 일부 변경(#160): 여러 백틱 코드 스팬 속 `<!--`(원장 K-0026)와 탭 구분·Setext·`## ` 뒤 `# ` 제목(원장 K-0027)을 구간 판정이 경계로 잘못 읽어, `sync-owned.sh`가 사용자 섹션을 지우거나 표준 섹션을 중복으로 더했다. 형식을 올바르게 해석하는 파서 보강 대신 네 형식을 감지해 그 파일을 바꾸지 않고 실패로 보고하게 했다. 감지는 코드 펜스 밖의 행을 보고 HTML 주석 안의 행도 보며, 줄 끝 CR을 뺀 행으로 판정한다. `check-context.sh`는 파일을 바꾸지 않아 감지하지 않는다. 실패한 파일은 변경 전 내용으로 남는다는 결정은 바뀌지 않는다.
 
 </details>
 
@@ -79,7 +80,7 @@ last_harvested: 2026-11-05
 
 - [Issue #134 ai-workspace: update가 스킬 소유 구간을 최신본으로 반영하고 안내도에 프로파일을 표시한다](https://github.com/scroogy-dev/scroogy-agent-skills/issues/134)
 - [Issue #70 Git 정책 표에 git-pr-feedback 행 추가](https://github.com/scroogy-dev/scroogy-agent-skills/issues/70)
-- 일부 변경: [Issue #138](https://github.com/scroogy-dev/scroogy-agent-skills/issues/138)
+- 일부 변경: [Issue #138](https://github.com/scroogy-dev/scroogy-agent-skills/issues/138), [Issue #160](https://github.com/scroogy-dev/scroogy-agent-skills/issues/160)
 - 절차와 헬퍼: [`ai-workspace/SKILL.md`](../../../ai-workspace/SKILL.md), [`sync-owned.sh`](../../../ai-workspace/scripts/sync-owned.sh), [`check-context.sh`](../../../ai-workspace/scripts/check-context.sh)
 - 관련 결정: [ADR 0001 헬퍼 테스트 위치](./0001-skill-deterministic-helper-test-convention.md), [ADR 0007 원장 위치와 구조](./0007-tech-debt-ledger-location-and-structure.md), [ADR 0008 작성 원칙 SSoT 배포](./0008-writing-principles-ssot-distribution.md), [ADR 0020 doc SSoT와 건물 repo 선언](./0020-doc-ssot-original-documents-and-publishing-deferred.md), [ADR 0022 ADR 수명 주기](./0022-adr-lifecycle-status-and-superseded-move.md), [ADR 0023 테스트 원칙 파일 쌍](./0023-testing-principles-pair-and-consumer-skill-references.md)
 

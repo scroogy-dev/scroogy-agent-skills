@@ -1773,6 +1773,323 @@ own_kill '닫히지 않은 주석 검사 제거' own_fail '닫히지 않은 주�
 own_kill '파일 단위 실패 제거' own_fail '부분 실패 파일 변경' drop_line '[ "$bad" -eq 0 ] || return'
 own_kill '제목 없음 실패 제거' own_fail '제목 없음 종료 코드' drop_line '`##` 제목이 없어 경계를 정할 수 없음'
 
+# --- 소유 구간 지원하지 않는 형식 (#160) ----------------------------------------------
+#
+# 구간 경계를 해석하지 못하는 형식이 대상 파일에 있으면 sync-owned.sh 는 그 파일을 바꾸지 않고
+# `실패: <경로>[ <구간>] — 지원하지 않는 형식: <형식 이름> (<줄 번호>행)` 한 행을 내고 종료 코드 1로 끝난다.
+# 형식이 없는 파일은 지금과 같게 처리한다.
+
+UF_REL='30_contract/index.md 40_domain/index.md 40_domain/glossary.md 50_adr/index.md 60_codebase/index.md 70_ledger/index.md 70_ledger/ledger-entry-template.md'
+
+# uf_base — 모든 대상이 템플릿과 같아 헬퍼가 아무것도 바꾸지 않는 .ai 를 만든다.
+uf_base() {
+  local rel
+  own_fresh
+  for rel in $UF_REL; do
+    mkdir -p "$OWN/.ai/$(dirname "$rel")"
+    cp "$OWN_SHARED/$rel" "$OWN/.ai/$rel"
+  done
+  cp "$TPL_DIR/dev/.ai/AI-CONTEXT.md" "$OWN/.ai/AI-CONTEXT.md"
+}
+
+uf_name() {
+  case "$1" in
+    (mb) echo '여러 백틱 코드 스팬 속 주석 표식' ;;
+    (tab) echo '탭 구분 제목' ;;
+    (setext) echo 'Setext 제목' ;;
+    (h1|hash|hashtab) echo '## 제목 뒤 # 제목' ;;
+    (mbclose) echo '여러 백틱 코드 스팬 속 주석 표식' ;;
+    (seteq) echo 'Setext 제목' ;;
+  esac
+}
+
+# uf_form <키> — 형식이 든 행을 출력한다. 마지막 행이 형식 행이다.
+uf_form() {
+  case "$1" in
+    (mb) printf '%s\n' '사용 예: ``<!--`` 표기' ;;
+    (tab) printf '##\t%s\n' '사용자 섹션' ;;
+    (setext) printf '%s\n' '사용자 섹션' '---' ;;
+    (h1) printf '%s\n' '# 사용자 섹션' ;;
+    (hash) printf '%s\n' '#' ;;
+    (mbclose) printf '%s\n' '사용 예: ``-->`` 표기' ;;
+    (seteq) printf '%s\n' '사용자 섹션' '===' ;;
+    (hashtab) printf '%s\n' '#'; printf '##\t%s\n' '사용자 섹션' ;;
+  esac
+}
+
+# uf_put <파일> <키> <자리> — 파일 끝에 형식을 붙이고 형식 행의 줄 번호를 출력한다.
+# 자리: plain 본문, comment HTML 주석 안, fence HTML 주석 안 코드 펜스 속
+uf_put() {
+  local f="$1" n
+  n=$(( $(wc -l < "$f") ))
+  case "$3" in
+    (comment) printf '%s\n' '' '<!--' >> "$f"; n=$((n + 2)) ;;
+    (fence) printf '%s\n' '' '<!--' '```' >> "$f"; n=$((n + 3)) ;;
+    (*) echo >> "$f"; n=$((n + 1)) ;;
+  esac
+  uf_form "$2" >> "$f"
+  n=$((n + $(uf_form "$2" | grep -c '')))
+  case "$3" in
+    (comment) echo '-->' >> "$f" ;;
+    (fence) printf '%s\n' '```' '-->' >> "$f" ;;
+  esac
+  echo "$n"
+}
+
+# uf_run <라벨> <기대 출력> <파일> <헬퍼> <헬퍼 인자>... — 종료 코드 1, 출력이 기대 행 하나와 같음, 파일 바이트 유지를 본다.
+uf_run() {
+  local label="$1" want="$2" f="$3" h="$4" o rc
+  shift 4
+  cp "$f" "$OWN/before"
+  o="$("$h" "$@")"; rc=$?
+  [ "$rc" -eq 1 ] || echo "$label 종료 코드"
+  [ "$o" = "$want" ] || echo "$label 출력"
+  cmp -s "$OWN/before" "$f" || echo "$label 파일 변경"
+}
+
+# uf_same <라벨> <파일> <헬퍼> <헬퍼 인자>... — 무출력, 종료 코드 0, 파일 바이트 유지를 본다.
+uf_same() {
+  local label="$1" f="$2" h="$3" o rc
+  shift 3
+  cp "$f" "$OWN/before"
+  o="$("$h" "$@")"; rc=$?
+  [ "$rc" -eq 0 ] || echo "$label 종료 코드"
+  [ -z "$o" ] || echo "$label 출력"
+  cmp -s "$OWN/before" "$f" || echo "$label 파일 변경"
+}
+
+# uf_insert <파일> <기준 행> <행>... — 기준 행과 같은 첫 행 바로 앞에 행들을 끼워 넣는다.
+uf_insert() {
+  local f="$1" at="$2"
+  shift 2
+  printf '%s\n' "$@" > "$OWN/ins"
+  awk -v at="$at" -v ins="$OWN/ins" '$0 == at && !done { while ((getline l < ins) > 0) print l; done = 1 } { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+}
+
+# uf_kept <라벨> <파일> <실행 전 사본> <사용자 행>... — 사용자 행이 남고 `## ` 제목 목록이 실행 전과 같은지 본다.
+uf_kept() {
+  local label="$1" f="$2" before="$3" l
+  shift 3
+  for l in "$@"; do grep -qxF -e "$l" "$f" || echo "$label 사용자 행 사라짐 [$l]"; done
+  [ "$(grep '^## ' "$before" | sort)" = "$(grep '^## ' "$f" | sort)" ] || echo "$label 제목 목록 변화"
+}
+
+# 네 형식 × 대상 넷 × 자리(본문, 주석 안, 주석 안 코드 펜스 속, 바꿀 내용이 있는 파일의 본문).
+own_unsupported() {
+  local h="$1" A="$OWN/.ai" t k p f rel n mode arg
+  for t in 50_adr 70_ledger context profile; do
+    for k in mb tab setext h1; do
+      for p in plain comment fence old; do
+        uf_base
+        case "$t" in
+          (50_adr|70_ledger) f="$A/$t/index.md"; rel="$t/index.md"; mode=--dirs; arg="$TPL_DIR" ;;
+          (context) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md'; mode=--context; arg="$TPL_DIR" ;;
+          (profile) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md profile'; mode=--profile; arg=dev ;;
+        esac
+        if [ "$p" = old ]; then
+          case "$t" in
+            (50_adr) printf '%s\n' '# 50_adr 인덱스' '' '## 수명 주기' '' '옛 문구' > "$f" ;;
+            (70_ledger) printf '%s\n' '# 70_ledger 인덱스' '' '옛 머리말' '' '## 수명 주기' '' '옛 문구' > "$f" ;;
+            (context) own_ctx "$f" "$OWN_L" '## Git 정책' '' '옛 문구' ;;
+            (profile) own_ctx "$f" "$OWN_L" '## 프로젝트 도메인' '' '| 항목 | 값 |' '|------|----|' '| profile | doc |' ;;
+          esac
+          n="$(uf_put "$f" "$k" plain)"
+        else
+          n="$(uf_put "$f" "$k" "$p")"
+        fi
+        uf_run "$t $k $p" "실패: $rel — 지원하지 않는 형식: $(uf_name "$k") (${n}행)" "$f" "$h" "$mode" "$arg" "$A"
+      done
+    done
+  done
+}
+
+own_unsupported_order() {
+  local h="$1" A="$OWN/.ai" T2="$OWN/tpl" f="$OWN/.ai/50_adr/index.md" I="$OWN/.ai/AI-CONTEXT.md" n o rc
+  local MB='여러 백틱 코드 스팬 속 주석 표식' H1='## 제목 뒤 # 제목'
+
+  # 형식이 둘이면 줄 번호가 작은 것 하나만 보고한다.
+  uf_base
+  n=$(( $(wc -l < "$f") ))
+  printf '%s\n' '' '# 사용자 섹션' '' '사용 예: ``<!--`` 표기' >> "$f"
+  uf_run '두 형식' "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 ($((n + 2))행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+
+  # 같은 행에 둘이면 목록 앞의 형식을 보고한다.
+  uf_base
+  printf '\n##\t%s\n' '``<!--`` 사용자 섹션' >> "$f"
+  uf_run '같은 행 탭 구분 제목' "실패: 50_adr/index.md — 지원하지 않는 형식: $MB ($((n + 2))행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+  uf_base
+  printf '%s\n' '' '# ``<!--`` 사용자 섹션' >> "$f"
+  uf_run '같은 행 # 제목' "실패: 50_adr/index.md — 지원하지 않는 형식: $MB ($((n + 2))행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+
+  # 다른 실패 사유보다 먼저 보고한다.
+  own_ctx "$I" '> SSoT: 사내 위키.' '## Git 정책' '' '옛' '' '# 사용자 섹션'
+  uf_run '비표준 선언 겹침' "실패: AI-CONTEXT.md — 지원하지 않는 형식: $H1 (10행)" "$I" "$h" --context "$TPL_DIR" "$A"
+  own_ctx "$I" "$OWN_L" '## 사용자' '' '# 사용자 섹션'
+  uf_run 'profile 섹션 없음 겹침' "실패: AI-CONTEXT.md profile — 지원하지 않는 형식: $H1 (8행)" "$I" "$h" --profile dev "$A"
+  printf '%s\n' '# 50_adr 인덱스' '' '## 수명 주기' '' '# 사용자 섹션' '' '```' '옛' > "$f"
+  uf_run '닫히지 않은 펜스 겹침' "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 (5행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+  printf '%s\n' '# 50_adr 인덱스' '' '## 수명 주기' '' '# 사용자 섹션' '' '<!-- 옛' > "$f"
+  uf_run '닫히지 않은 주석 겹침' "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 (5행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+  printf '%s\n' '# 50_adr 인덱스' '' '## 수명 주기' '' '옛1' '' '## 수명 주기' '' '옛2' '' '# 사용자 섹션' > "$f"
+  uf_run '같은 제목 겹침' "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 (11행)" "$f" "$h" --dirs "$TPL_DIR" "$A"
+
+  uf_base
+  mkdir -p "$T2"; cp -R "$TPL_DIR/shared" "$T2/shared"
+  rm -f "$T2/shared/.ai/50_adr/index.md"
+  printf '%s\n' '' '# 사용자 섹션' >> "$f"
+  uf_run '템플릿 없음 겹침' "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 ($((n + 2))행)" "$f" "$h" --dirs "$T2" "$A"
+
+  # --dirs 의 한 대상이 실패해도 다른 대상은 계속 처리한다.
+  uf_base
+  printf '%s\n' '' '# 사용자 섹션' >> "$f"
+  printf '%s\n' '# 70_ledger 인덱스' '' '옛 머리말' '' '## 수명 주기' '' '옛 문구' > "$A/70_ledger/index.md"
+  o="$("$h" --dirs "$TPL_DIR" "$A")"; rc=$?
+  [ "$rc" -eq 1 ] || echo '다른 대상 종료 코드'
+  own_has "$o" "실패: 50_adr/index.md — 지원하지 않는 형식: $H1 ($((n + 2))행)" || echo '다른 대상 실패 행 없음'
+  own_has "$o" '교체: 70_ledger/index.md ## 수명 주기' || echo '실패 뒤 다른 대상 미처리'
+}
+
+# 원장 K-0026·K-0027 의 재현 입력. 사용자 행이 남고 `## ` 제목 목록이 실행 전과 같아야 한다.
+own_ledger_repro() {
+  local h="$1" A="$OWN/.ai" I="$OWN/.ai/AI-CONTEXT.md" MBL='사용 예: ``<!--`` 표기' t
+
+  # K-0026: 여러 백틱 코드 스팬 안의 `<!--`
+  uf_base
+  printf '%s\n' "$MBL" '' '## 사용자 섹션' '' '사용자 본문' '' '-->' >> "$I"
+  cp "$I" "$OWN/repro"; "$h" --context "$TPL_DIR" "$A" >/dev/null
+  uf_kept 'K-0026 이슈 작업 워크플로우 끝' "$I" "$OWN/repro" '## 사용자 섹션' '사용자 본문'
+
+  uf_base
+  uf_insert "$I" '## 이슈 작업 워크플로우' "$MBL" '' '## 사용자 섹션' '' '사용자 본문' ''
+  cp "$I" "$OWN/repro"; "$h" --context "$TPL_DIR" "$A" >/dev/null
+  uf_kept 'K-0026 Git 정책 끝' "$I" "$OWN/repro" '## 사용자 섹션' '사용자 본문'
+
+  uf_base
+  uf_insert "$I" '## .ai 디렉토리 구조' '## 사용자 섹션' '' '사용자 본문' "$MBL" ''
+  cp "$I" "$OWN/repro"; "$h" --context "$TPL_DIR" "$A" >/dev/null
+  uf_kept 'K-0026 사용자 섹션 끝' "$I" "$OWN/repro" '## 사용자 섹션' '사용자 본문'
+
+  uf_base
+  uf_insert "$I" '| 항목 | 값 |' "$MBL" ''
+  printf '%s\n' '' '## 사용자 섹션' '' '사용자 본문' >> "$I"
+  cp "$I" "$OWN/repro"; "$h" --profile doc "$A" >/dev/null
+  uf_kept 'K-0026 profile 표 앞' "$I" "$OWN/repro" '## 사용자 섹션' '사용자 본문'
+
+  # K-0027: 파일 끝 표준 구간 `## 이슈 작업 워크플로우` 뒤의 탭 구분·Setext·`#` 제목
+  for t in "$(printf '##\t사용자 섹션')" "$(printf '###\t사용자 소제목')" '# 사용자 섹션'; do
+    uf_base
+    printf '%s\n' '' "$t" '' '사용자 본문' >> "$I"
+    cp "$I" "$OWN/repro"; "$h" --context "$TPL_DIR" "$A" >/dev/null
+    uf_kept "K-0027 [$t]" "$I" "$OWN/repro" "$t" '사용자 본문'
+  done
+  uf_base
+  printf '%s\n' '' '사용자 섹션' '---' '' '사용자 본문' >> "$I"
+  cp "$I" "$OWN/repro"; "$h" --context "$TPL_DIR" "$A" >/dev/null
+  uf_kept 'K-0027 Setext' "$I" "$OWN/repro" '사용자 섹션' '---' '사용자 본문'
+
+  # 비교: `## 사용자 섹션` 은 지금처럼 보존하고 출력이 없다.
+  uf_base
+  printf '%s\n' '' '## 사용자 섹션' '' '사용자 본문' >> "$I"
+  cp "$I" "$OWN/repro"
+  uf_same 'K-0027 비교' "$I" "$h" --context "$TPL_DIR" "$A"
+  uf_kept 'K-0027 비교' "$I" "$OWN/repro" '## 사용자 섹션' '사용자 본문'
+}
+
+# 형식과 닮았지만 형식이 아닌 입력은 지금과 같은 출력·결과 파일이다.
+own_unsupported_boundary() {
+  local h="$1" A="$OWN/.ai" I="$OWN/.ai/AI-CONTEXT.md" f="$OWN/.ai/50_adr/index.md" B="$TMP/uf-boundary" k
+  rm -rf "$B"; mkdir -p "$B"
+  printf '%s\n' '`<!--` 표기' > "$B/백틱 하나 스팬"
+  printf '%s\n' '``a`` 표기' > "$B/백틱 둘 스팬 표식 없음"
+  printf '%s\n' '### 사용자 소제목' '' '본문' '' '## 사용자 섹션 2' '' '본문' > "$B/공백 제목"
+  printf '%s\n' '본문' '' '---' '' '본문' '' '===' > "$B/빈 줄 뒤 구분선"
+  printf '%s\n' '본문' '   ' '---' '' '본문' "$(printf '\t')" '===' > "$B/공백만 있는 행 뒤 구분선"
+  printf '%s\n' '```' '사용 예: ``<!--`` 표기' "$(printf '##\t탭 제목')" '사용자 섹션' '---' '# 사용자 섹션' '```' > "$B/코드 펜스 안 네 형식"
+  printf '%s\n' '```' 'x' '```' '---' > "$B/닫는 펜스 다음 구분선"
+  printf '%s\n' '~~~ ``<!--``' 'x' '~~~' > "$B/물결 펜스 정보 문자열"
+  printf '%s\n' '``a`` <!-- ``b``' '-->' > "$B/두 스팬 사이 주석"
+  printf '%s\n' '``<!--```' '-->' > "$B/길이가 다른 백틱 열"
+  printf '%s\n' '` `` ` <!-- ` `` `' '-->' > "$B/백틱 하나 스팬 속 백틱 둘"
+  for k in "$B"/*; do
+    uf_base
+    { printf '%s\n' '' '## 사용자 섹션' ''; cat "$k"; } >> "$I"
+    uf_same "$(basename "$k") --context" "$I" "$h" --context "$TPL_DIR" "$A"
+    uf_same "$(basename "$k") --profile" "$I" "$h" --profile dev "$A"
+  done
+
+  uf_base
+  { printf '%s\n' '---' ''; cat "$OWN_SHARED/50_adr/index.md"; } > "$f"
+  uf_same '파일 첫 행 구분선' "$f" "$h" --dirs "$TPL_DIR" "$A"
+  uf_base
+  uf_insert "$f" '## 파일 목록' '# 다른 제목' ''
+  uf_same '첫 제목 앞 # 제목' "$f" "$h" --dirs "$TPL_DIR" "$A"
+}
+
+# 이 저장소 .ai 사본과 dev·doc 템플릿 사본에는 실패 행이 없다.
+own_unsupported_real() {
+  local h="$1" A="$OWN/.ai" R="$HERE/../../.ai" o p rel
+  for p in dev doc; do
+    uf_base
+    cp "$TPL_DIR/$p/.ai/AI-CONTEXT.md" "$A/AI-CONTEXT.md"
+    o="$("$h" --dirs "$TPL_DIR" "$A"; "$h" --context "$TPL_DIR" "$A"; "$h" --profile "$p" "$A")"
+    printf '%s\n' "$o" | awk -v p="$p 템플릿" '/^실패:/ { print p " " $0 }'
+  done
+  [ -f "$R/AI-CONTEXT.md" ] || return 0
+  own_fresh
+  for rel in AI-CONTEXT.md 50_adr/index.md 70_ledger/index.md 70_ledger/ledger-entry-template.md; do
+    [ -f "$R/$rel" ] || continue
+    mkdir -p "$A/$(dirname "$rel")"
+    cp "$R/$rel" "$A/$rel"
+  done
+  o="$("$h" --dirs "$TPL_DIR" "$A"; "$h" --context "$TPL_DIR" "$A"; "$h" --profile dev "$A")"
+  printf '%s\n' "$o" | awk '/^실패:/ { print "이 저장소 " $0 }'
+}
+
+own_case '지원하지 않는 형식' own_unsupported
+own_case '지원하지 않는 형식 보고 순서' own_unsupported_order
+own_case '원장 재현 입력' own_ledger_repro
+own_case '지원하지 않는 형식 경계 밖' own_unsupported_boundary
+own_case '실제 파일' own_unsupported_real
+
+own_kill '지원하지 않는 형식 감지 제거(sync_sections)' own_unsupported '50_adr tab plain 종료 코드' drop_line 'fail_line "$rel" "지원하지 않는 형식:'
+own_kill '지원하지 않는 형식 감지 제거(run_profile)' own_unsupported 'profile tab plain 종료 코드' drop_line 'fail_line "$rel profile" "지원하지 않는 형식:'
+own_kill '지원하지 않는 형식 선행 감지' own_unsupported_order '비표준 선언 겹침 출력' drop_line 'fail_line AI-CONTEXT.md "지원하지 않는 형식:'
+
+# uf_modes <헬퍼> <lf|crlf> <키>... — 키마다 세 모드(--dirs 의 50_adr/index.md, --context·--profile 의 AI-CONTEXT.md)로
+# 형식을 붙인 파일을 실행한다. crlf 면 모든 행 끝을 CRLF로 바꾼 사본을 실행하고, 줄 번호는 LF 사본에서 센 값을 쓴다.
+uf_modes() {
+  local h="$1" eol="$2" A="$OWN/.ai" t k f rel n mode arg
+  shift 2
+  for t in 50_adr context profile; do
+    for k in "$@"; do
+      uf_base
+      case "$t" in
+        (50_adr) f="$A/50_adr/index.md"; rel='50_adr/index.md'; mode=--dirs; arg="$TPL_DIR" ;;
+        (context) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md'; mode=--context; arg="$TPL_DIR" ;;
+        (profile) f="$A/AI-CONTEXT.md"; rel='AI-CONTEXT.md profile'; mode=--profile; arg=dev ;;
+      esac
+      n="$(uf_put "$f" "$k" plain)"
+      # hashtab 은 `#` 행 뒤에 탭 구분 제목이 오므로 보고할 줄은 마지막 행 바로 앞이다.
+      if [ "$k" = hashtab ]; then n=$((n - 1)); fi
+      if [ "$eol" = crlf ]; then awk '{ printf "%s\r\n", $0 }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"; fi
+      uf_run "$t $k" "실패: $rel — 지원하지 않는 형식: $(uf_name "$k") (${n}행)" "$f" "$h" "$mode" "$arg" "$A"
+    done
+  done
+}
+
+# 형식 입력 일곱과 `#` 행 뒤 탭 구분 제목을 CRLF 사본으로 실행한다 (최종 감사 1차 F-1).
+own_unsupported_crlf() { uf_modes "$1" crlf mb tab setext h1 hash mbclose seteq hashtab; }
+# 1회차 입력에 없던 양성 변형: `#` 하나뿐인 행, 백틱 둘 스팬 안의 `-->`만, `===` 밑줄 (최종 감사 1차 F-2).
+own_unsupported_variant() { uf_modes "$1" lf hash mbclose seteq; }
+
+own_case '지원하지 않는 형식 CRLF' own_unsupported_crlf
+own_case '지원하지 않는 형식 변형' own_unsupported_variant
+
+# awk -v 가 역슬래시를 풀므로 `\\r` 로 넘겨 헬퍼 본문의 `\r` 과 대조한다.
+own_kill '지원하지 않는 형식 줄 끝 CR 제거' own_unsupported_crlf '50_adr hash 종료 코드' drop_line 'sub(/\\r$/, "", line)'
+own_kill '지원하지 않는 형식 닫는 주석 표식 감지 제거' own_unsupported_variant '50_adr mbclose 종료 코드' cut_str ' || index(body, "-->")'
+own_kill '지원하지 않는 형식 등호 밑줄 감지 제거' own_unsupported_variant '50_adr seteq 종료 코드' sub_str '(-+|=+)' '(-+)'
+
 # --- 소유 구간 절차 -----------------------------------------------------------------
 #
 # 헬퍼는 SKILL.md 절차가 호출해야 update 실행에서 동작한다 (#134). 호출과 처리 조항이 정해진 단계 안에 있는지 본다.
@@ -1859,6 +2176,99 @@ proc_kill 'update-4 소절 위치 변경' 'update-4 소절 위치' swap_lines "$
 proc_kill 'update-4 삽입 규칙 제거' 'update-4 삽입 규칙' cut_str "$C_SKILL" '`## .ai 디렉토리 구조` 바로 다음에 표준 골격'
 proc_kill 'update-4 옛 보존 조항 복원' 'update-4 옛 보존 조항' sub_str "$C_SKILL" '위 4곳은 표준 섹션 안에 있어' 'dev 표준 문구와 다른 사용자 작성분은 보존한다. 위 4곳은 표준 섹션 안에 있어'
 proc_kill 'update-5 보고 제거' 'update-5 보고' drop_line "$C_SKILL" '`sync-owned.sh` 출력의'
+
+# --- 지원하지 않는 형식 문서 (#160) ---------------------------------------------------
+#
+# 헬퍼 머리 주석과 SKILL.md 가 같은 형식 목록과 그때의 동작(파일을 바꾸지 않음, 실패 보고)을 적는지 본다.
+# 기존 문장에도 `바꾸지 않`·`실패` 가 있으므로 새로 쓴 형식 목록 구간만 본다.
+#   헬퍼: `# 구간 규칙:` 블록 안의 `#   지원하지 않는 형식` 행과 그 아래 더 깊이 들여쓴(`#     `) 행.
+#     블록은 `# 구간 규칙:` 다음 행부터 `#   `로 시작하지 않는 첫 행 앞까지다.
+#   SKILL.md: update-3 `#### 스킬 소유 파일·구간 최신화` 안의 `지원하지 않는 형식` 문단 행과, 빈 줄 하나를 사이에 둘 수 있는 그 뒤 목록
+
+UFD_NAMES='여러 백틱 코드 스팬 속 주석 표식
+탭 구분 제목
+Setext 제목
+## 제목 뒤 # 제목'
+
+ufd_helper_sec() {
+  awk '/^# 구간 규칙:/ { r = 1; next }
+    r && !/^#   / { exit }
+    r && !f && /^#   지원하지 않는 형식/ { f = 1; print; next }
+    f && /^#     / { print; next }
+    f { exit }' "$1"
+}
+
+ufd_skill_sec() {
+  awk '/^#### 스킬 소유 파일·구간 최신화/ { s = 1; next }
+    s && /^#### / { exit }
+    s && !f && /^지원하지 않는 형식/ { f = 1; print; next }
+    f && !list && !blank && $0 == "" { blank = 1; next }
+    f && /^- / { list = 1; print; next }
+    f && list && /^  / { print; next }
+    f { exit }' "$1"
+}
+
+# ufd_violations <sync-owned.sh> <SKILL.md> — 어긋난 항목을 1행씩 출력한다. 무출력이면 통과.
+ufd_violations() {
+  local h="$1" f="$2" hs ss u4 name
+  hs="$(ufd_helper_sec "$h")"
+  ss="$(ufd_skill_sec "$f")"
+  u4="$(proc_sec "$f" '^#### 표준 구간 최신화' '^### update-5단계')"
+  while IFS= read -r name; do
+    proc_need "$hs" "헬퍼 머리 주석 형식 이름 없음 [$name]" "$name"
+    grep -qF -e "form = \"$name\"" "$h" || echo "헬퍼 실패 행 형식 이름 없음 [$name]"
+    proc_need "$ss" "SKILL.md 형식 이름 없음 [$name]" "$name"
+    grep -qF -e "$name" <<< "$u4" && echo "update-4 형식 이름 [$name]"
+  done <<< "$UFD_NAMES"
+  proc_need "$hs" '헬퍼 머리 주석 바꾸지 않음 없음' '바꾸지 않'
+  proc_need "$hs" '헬퍼 머리 주석 실패 없음' '실패'
+  proc_need "$ss" 'SKILL.md 바꾸지 않음 없음' '바꾸지 않'
+  proc_need "$ss" 'SKILL.md 실패 없음' '실패'
+  proc_need "$u4" 'update-4 참조 없음' '지원하지 않는 형식'
+}
+
+# ufd_kill <라벨> <기대 위반> <helper|skill> <변형 명령> <변형 인자>... — 사본 하나를 변형한 뒤 위반을 본다.
+ufd_kill() {
+  local label="$1" want="$2" which="$3" h="$TMP/ufd-sync.sh" f="$TMP/ufd-SKILL.md" op out
+  shift 3
+  cp "$SYNC" "$h"; cp "$SKILL" "$f"
+  op="$1"; shift
+  if [ "$which" = helper ]; then "$op" "$h" "$@"; else "$op" "$f" "$@"; fi || { ng "지원하지 않는 형식 문서 격추 ($label) — 변형 실패"; return; }
+  out="$(ufd_violations "$h" "$f")"
+  if printf '%s\n' "$out" | grep -qxF -e "$want"; then
+    ok "지원하지 않는 형식 문서 격추 ($label)"
+  else
+    ng "지원하지 않는 형식 문서 격추 ($label) — 위반에 '$want' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+out="$(ufd_violations "$SYNC" "$SKILL")"
+if [ -z "$out" ]; then
+  ok '지원하지 않는 형식 문서 통과'
+else
+  ng "지원하지 않는 형식 문서 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+
+ufd_kill '헬퍼 머리 주석 형식 이름 제거' '헬퍼 머리 주석 형식 이름 없음 [탭 구분 제목]' helper sub_str '#     탭 구분 제목:' '#     탭 구분:'
+ufd_kill '헬퍼 실패 행 형식 이름 제거' '헬퍼 실패 행 형식 이름 없음 [Setext 제목]' helper sub_str 'form = "Setext 제목"' 'form = "Setext"'
+ufd_kill 'SKILL.md 형식 이름 제거' 'SKILL.md 형식 이름 없음 [## 제목 뒤 # 제목]' skill sub_str '- `## 제목 뒤 # 제목`:' '- `# 제목`:'
+ufd_kill '헬퍼 머리 주석 바꾸지 않음 제거' '헬퍼 머리 주석 바꾸지 않음 없음' helper sub_str '그 파일을 바꾸지 않고 실패 행으로 보고한다' '그 파일을 실패 행으로 보고한다'
+ufd_kill '헬퍼 머리 주석 실패 제거' '헬퍼 머리 주석 실패 없음' helper sub_str '그 파일을 바꾸지 않고 실패 행으로 보고한다' '그 파일을 바꾸지 않고 보고한다'
+ufd_kill 'SKILL.md 바꾸지 않음 제거' 'SKILL.md 바꾸지 않음 없음' skill sub_str '헬퍼는 그 파일을 바꾸지 않고 `실패:` 행에' '헬퍼는 `실패:` 행에'
+ufd_kill 'SKILL.md 실패 제거' 'SKILL.md 실패 없음' skill sub_str '바꾸지 않고 `실패:` 행에 형식 이름' '바꾸지 않고 형식 이름'
+ufd_kill 'update-4 참조 제거' 'update-4 참조 없음' skill cut_str '대상 파일에 지원하지 않는 형식이 있을 때의 동작은 update-3 `#### 스킬 소유 파일·구간 최신화`의 목록과 같습니다. '
+
+# ufd_move_out <파일> — 헬퍼 머리 주석의 형식 목록 구간을 `# 구간 규칙:` 블록 밖인 `# 출력:` 블록 끝(`# 종료 코드:` 앞)으로 옮긴다.
+ufd_move_out() {
+  awk '!f && /^#   지원하지 않는 형식/ { f = 1; sec = $0 "\n"; next }
+    f == 1 && /^#     / { sec = sec $0 "\n"; next }
+    f == 1 { f = 2 }
+    f == 2 && !done && /^# 종료 코드:/ { printf "%s", sec; done = 1 }
+    { print }
+    END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+ufd_kill '형식 목록 구간을 구간 규칙 블록 밖으로 이동' '헬퍼 머리 주석 바꾸지 않음 없음' helper ufd_move_out
 
 # --- 프로파일 행 ---------------------------------------------------------------------
 
