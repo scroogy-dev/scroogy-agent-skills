@@ -94,6 +94,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0074](active/K-0074-install-runner-mixed-variant-expected-from-generator.md) | install-skills 러너의 혼합 표기 검사는 기대 공백을 생성 함수에서 얻는다 | 기술부채 | 낮음(LOW) | 수용 | `install-skills/tests/run-tests.sh`의 `variant_sep`·`variant_copy`·`variant_check`를 고칠 때, 또는 혼합 표기 회귀가 러너를 통과한 사례가 나올 때 |
 | [K-0075](active/K-0075-sync-owned-real-file-check-ignores-exit-code.md) | ai-workspace 러너의 실제 파일 검사는 세 모드 호출의 종료 코드를 보지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `own_unsupported_real`이나 `own_case`를 고칠 때, 또는 `sync-owned.sh`가 출력 없이 비정상 종료한 호출이 러너를 통과한 사례가 나올 때 |
 | [K-0076](active/K-0076-section-scan-unlisted-markdown-constructs.md) | ai-workspace 형식 감지 목록 밖의 마크다운 구성은 구간 판정이 경계를 잘못 읽을 수 있다 | known issue | 낮음(LOW) | 수용 | 실제 안내도·인덱스에서 목록 밖 구성 때문에 사용자 내용이 사라지거나 표준 구간이 중복된 사례가 관측될 때, 또는 `sync-owned.sh`의 `unsupported_form`·`split_md`나 `MD_TRACK_AWK`의 구간 판정을 고칠 때 |
+| [K-0077](active/K-0077-verify-submit-repo-mode-arg-checks-unspecified.md) | verify-submit.sh 원격 URL 대조 모드의 필수 인자·빈 값·git 확인이 계획에 명시되지 않았다 | known issue | 낮음(LOW) | 수용 | 이슈 #161 Task 3 구현에서 새 모드가 `--remote` 누락이나 빈 `--repo`를 종료 코드 2로 거르지 않은 것이 확인될 때, 또는 `git-pr/scripts/verify-submit.sh`의 인자 해석·모드 판정을 고칠 때 |
+| [K-0078](active/K-0078-verify-push-credential-test-network-guard-unspecified.md) | verify-push.sh 자격 증명 비노출 테스트에 네트워크 차단 전제가 명시되지 않았다 | known issue | 낮음(LOW) | 수용 | `git-pr-feedback/tests/run-tests.sh`가 `verify-push.sh`를 `https` 원격으로 부르면서 `GIT_ALLOW_PROTOCOL=file`을 붙이지 않은 케이스가 확인될 때, 또는 러너 실행이 외부 네트워크 접속으로 지연·실패한 사례가 나올 때 |
 
 ## 수명 주기
 

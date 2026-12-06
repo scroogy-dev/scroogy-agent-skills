@@ -32,6 +32,7 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 - **`--repo` 값 형식**: 정규화 결과와 문자열로 비교하므로 호스트를 포함한 `호스트/소유자/저장소`를 받는다. git-pr 4단계 명령은 1단계에서 정규화해 보관한 승인 대상 저장소 값을 넘긴다. 승인 화면이 호스트를 생략해 보였더라도 넘기는 값은 정규화 결과다.
 - **push를 승인받지 않은 경우**: 3단계 상태가 "일치"라 `git push`를 건너뛰는 경우에도 새 모드는 PR 생성 전 대상 저장소 재확인으로 그대로 실행한다. 지금의 `--normalize` 재확인이 push 여부와 관계없이 실행되는 것과 같다.
 - **원문 제거 방식**: 정규화 실패 위반 행은 `<종류> 를 정규화할 수 없습니다 (기대 형식: …)`처럼 종류와 기대 형식만 적고 `— $url`을 없앤다. 종류는 `fetch URL`, `push URL`, `--normalize 입력` 셋이다. 알 수 없는 인자 오류는 `resolve-target.sh` 79·80행과 같은 분기(옵션 이름 형식이면 이름, 아니면 몇 번째 인자인지)로 바꾼다. 다른 위반 행(대상 저장소와 다름 등)은 이미 정규화 결과만 적으므로 그대로 둔다.
+- **`usage()` 출력 범위**: 두 헬퍼의 `usage()`는 고정 줄 범위(`sed -n '3,26p'`) 대신 `issue-audit/scripts/check-plan.sh` 57행처럼 셋째 행부터 첫 비주석 행 직전까지 출력한다(`awk 'NR > 2 { if (!/^#/) exit; sub(/^# ?/, ""); print }' "$0"`). Task 1~3이 머리 주석을 늘려도 사용법과 종료 코드 설명이 `--help`와 사용오류 안내에서 잘리지 않게 하기 위해서다. `verify-push.sh`가 지금 `set -o pipefail` 행까지 사용법으로 출력하는 문제도 함께 없어진다.
 - **영향 모듈, 순서의 근거, 관례**:
   - 바뀌는 모듈: `git-pr-feedback/scripts/verify-push.sh`, `git-pr/scripts/verify-submit.sh`, `git-pr/SKILL.md` "PR 제출" 4단계(생성 전 확인 코드 블록, 원장 해소 기재 5번 항목), 두 스킬의 `tests/run-tests.sh`. 읽는 쪽은 git-pr·git-pr-feedback을 실행하는 모든 repo의 push 직전 가드다.
   - 순서: 원문 제거(Task 1·2)를 새 모드(Task 3)보다 먼저 한다. 새 모드의 정규화 실패 행이 처음부터 고친 형식을 쓰게 하기 위해서다. SKILL.md 절차 변경(Task 4)은 헬퍼 모드가 생긴 뒤에 한다.
@@ -64,7 +65,7 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 | AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 2개, 다른 저장소 push URL, 다른 저장소 fetch URL에서 각각 종료 코드 1과 `위반:` 행을 내는 케이스 | - |  |
 | AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md "PR 제출" 4단계 조항 검사. 생성 전 확인 코드 블록에서 새 모드 호출 줄이 `git push` 줄보다 앞에 있고, `--normalize "$(git remote get-url` 줄이 4단계에 0건이며, 원장 해소 기재의 push 전 확인이 새 모드를 가리키는지 본다 | - |  |
 | AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 1개·fetch와 push URL이 대상 저장소와 같은 원격에서 무출력·종료 코드 0인 케이스 | - |  |
-| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 조항 검사. 생성 전 확인 코드 블록의 줄 순서가 새 모드 → `--branch` 로컬 head 대조 → `git push -u` → `--remote` 원격 head 대조인지 본다 | - |  |
+| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 조항 검사. 생성 전 확인 코드 블록의 명령 줄(주석·빈 줄 제외)이 `verify=` 헬퍼 경로 설정 → 새 모드 → `--branch` 로컬 head 대조 → `git push -u` → `--remote` 원격 head 대조 순서의 5줄이고 그 밖의 명령 줄이 0건인지 본다 | - |  |
 
 ---
 
@@ -124,10 +125,12 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **대상 요구사항**: R1, R2
 - **테스트 먼저**:
   - `git-pr-feedback/tests/run-tests.sh`: 자격 증명 비노출 섹션을 더한다. `--normalize` 입력, fetch URL, push URL이 각각 자격 증명이 든 정규화 실패 URL일 때 출력(표준 출력+표준 오류)에 자격 증명이 0회이고 위반 행이 종류와 기대 형식을 적는 케이스, 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스, `--force` 같은 옵션 이름 형식 인자는 이름을 적는 케이스. fetch·push URL 케이스는 기존 임시 저장소 준비를 재사용하거나 같은 방식으로 원격을 만든다.
+  - 같은 러너에 `--help` 출력이 머리 주석의 마지막 행(종료 코드 설명)까지 나오고 `set -o pipefail` 행은 나오지 않는 케이스를 더한다.
   - **실패 확인**: `bash git-pr-feedback/tests/run-tests.sh`에서 위 케이스가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. `git-pr-feedback/scripts/verify-push.sh`의 정규화 실패 위반 행 3곳(`--normalize` 입력, fetch URL, push URL)에서 URL 원문을 없애고 종류와 기대 형식만 적는다 (spec D3, plan `설계 결정`의 원문 제거 방식).
   2. 알 수 없는 인자 오류를 옵션 이름 형식이면 이름, 아니면 몇 번째 인자인지만 적게 바꾼다. 머리 주석에 사유에 원문을 넣지 않는다는 규칙을 한 줄 더한다.
+  3. `usage()`를 plan `설계 결정`의 `usage()` 출력 범위대로 바꾼다.
   - **통과 확인**: `bash git-pr-feedback/tests/run-tests.sh` 0 실패를 보고 구현 커밋을 만든다.
 
 ---
@@ -139,10 +142,12 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **대상 요구사항**: R1, R2
 - **테스트 먼저**:
   - `git-pr/tests/run-tests.sh`: 자격 증명 비노출 섹션을 더한다. 자격 증명이 든 정규화 실패 URL을 `--normalize`에 줄 때 출력에 자격 증명이 0회이고 위반 행이 `--normalize 입력`과 기대 형식을 적는 케이스, 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스, 옵션 이름 형식 인자는 이름을 적는 케이스.
+  - 같은 러너에 `--help` 출력이 머리 주석의 마지막 행(종료 코드 설명)까지 나오고 `set -o pipefail` 행은 나오지 않는 케이스를 더한다.
   - **실패 확인**: `bash git-pr/tests/run-tests.sh`에서 위 케이스가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. `git-pr/scripts/verify-submit.sh`의 `--normalize` 정규화 실패 위반 행에서 URL 원문을 없애고 종류와 기대 형식만 적는다.
   2. 알 수 없는 인자 오류를 Task 1과 같은 분기로 바꾸고 머리 주석에 같은 규칙을 더한다.
+  3. `usage()`를 Task 1과 같은 방식으로 바꾼다.
   - **통과 확인**: `bash git-pr/tests/run-tests.sh` 0 실패를 보고 구현 커밋을 만든다.
 
 ---
@@ -153,7 +158,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **목표**: git-pr 헬퍼가 fetch URL과 push URL을 승인한 대상 저장소와 대조하는 모드를 갖는다.
 - **대상 요구사항**: R3, R1
 - **테스트 먼저**:
-  - `git-pr/tests/run-tests.sh`: 원격 URL 대조 섹션을 더한다. 임시 저장소에 URL 형태 원격을 두고 `--remote <원격> --repo <호스트/소유자/저장소>`로 부른다. 케이스는 fetch·push URL이 대상과 같고 push URL 1개(무출력·종료 코드 0), push URL 2개(종료 코드 1, 개수 위반 행), 다른 저장소 push URL(종료 코드 1), 다른 저장소 fetch URL(종료 코드 1), 자격 증명이 든 정규화 실패 fetch URL·push URL(종료 코드 1, 종류와 기대 형식, 자격 증명 0회), 없는 원격(종료 코드 1), `--repo`를 `--branch`·`--expect`·`--normalize`와 함께 준 사용오류(종료 코드 2)다.
+  - `git-pr/tests/run-tests.sh`: 원격 URL 대조 섹션을 더한다. 임시 저장소에 URL 형태 원격을 두고 `--remote <원격> --repo <호스트/소유자/저장소>`로 부른다. 케이스는 fetch·push URL이 대상과 같고 push URL 1개(무출력·종료 코드 0), push URL 2개(종료 코드 1, 개수 위반 행), 다른 저장소 push URL(종료 코드 1), 다른 저장소 fetch URL(종료 코드 1), 자격 증명이 든 정규화 실패 fetch URL·push URL(종료 코드 1, 종류와 기대 형식, 자격 증명 0회), 없는 원격(종료 코드 1), `--repo`를 `--branch`·`--expect`·`--normalize`와 함께 준 사용오류(종료 코드 2)다. 같은 섹션에 `--help` 출력이 새 모드 사용법 행과 종료 코드 설명 행을 모두 담는 케이스를 더한다.
   - **실패 확인**: `bash git-pr/tests/run-tests.sh`에서 위 케이스가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. `git-pr/scripts/verify-submit.sh`에 `--repo` 옵션과 원격 URL 대조 모드를 더한다. 검사와 출력은 plan `설계 결정`의 시스템 구성을 따른다.
@@ -168,7 +173,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **목표**: git-pr의 두 push 경로가 push 전에 fetch·push URL 대조를 통과해야만 push한다.
 - **대상 요구사항**: R3
 - **테스트 먼저**:
-  - `git-pr/tests/run-tests.sh`: SKILL.md "PR 제출" 4단계 조항 검사 섹션을 더한다. `### 4. PR 생성` 아래 첫 bash 코드 블록에서 명령 줄(주석·빈 줄 제외)이 새 모드 호출(`"$verify" --remote '<승인한 원격>' --repo`) → `"$verify" --branch` → `git push -u` → `"$verify" --remote … --branch` 순서로 정확히 이 4줄인지, 4단계 안에 `--normalize "$(git remote get-url` 줄이 0건인지, 원장 해소 기재 5번 항목의 push 전 확인이 새 모드를 가리키는지 본다.
+  - `git-pr/tests/run-tests.sh`: SKILL.md "PR 제출" 4단계 조항 검사 섹션을 더한다. `### 4. PR 생성` 아래 첫 bash 코드 블록에서 명령 줄(주석·빈 줄 제외)이 헬퍼 경로 설정(`verify='<skill 디렉토리>/scripts/verify-submit.sh'`) → 새 모드 호출(`"$verify" --remote '<승인한 원격>' --repo`) → `"$verify" --branch` → `git push -u` → `"$verify" --remote … --branch` 순서로 정확히 이 5줄인지, 4단계 안에 `--normalize "$(git remote get-url` 줄이 0건인지, 원장 해소 기재 5번 항목의 push 전 확인이 새 모드를 가리키는지 본다.
   - **실패 확인**: `bash git-pr/tests/run-tests.sh`에서 위 검사가 실패하는 것을 보고 테스트 커밋을 만든다.
 - **구현**:
   1. `git-pr/SKILL.md` 4단계의 "승인한 대상 저장소 재확인" 문단과 코드 블록을 새 모드로 바꾼다. 문단에 push URL을 대조하는 이유(push는 push URL 전부로 나간다)와 `--repo`에 넘기는 값(1단계에서 정규화해 보관한 승인 대상 저장소)을 적고, 헬퍼 설명 줄의 종료 코드 설명을 새 모드에 맞춘다.
