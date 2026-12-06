@@ -109,6 +109,52 @@ split_md() {
   ' "$1"
 }
 
+# unsupported_form <파일> — 구간 경계를 해석하지 못하는 형식이 있으면 `<형식 이름> (<줄 번호>행)` 을 출력하고 1을 돌려준다.
+# 코드 펜스 밖의 행만 보며(여는 행·닫는 행은 펜스 안) HTML 주석 안의 행도 본다. 행은 앞 공백 3칸까지를 뺀 뒤 본다.
+# 줄 번호가 가장 작은 1건을 내고, 같은 행에 둘 이상이면 아래 판정 순서의 앞 형식을 낸다.
+unsupported_form() {
+  awk "$MD_TRACK_AWK"'
+    # 행을 왼쪽부터 백틱 열 단위로 훑어 코드 스팬을 찾는다. 백틱 2개 이상으로 연 스팬 안에 주석 표식이 있으면 1.
+    # 길이가 다른 백틱 열은 닫는 표식이 아니고, 짝이 없는 백틱 열은 글자로 두고 그 뒤부터 훑는다.
+    function tick_span_marker(s,    len, i, j, n, m, body) {
+      len = length(s); i = 1
+      while (i <= len) {
+        if (substr(s, i, 1) != "`") { i++; continue }
+        n = 0; while (substr(s, i + n, 1) == "`") n++
+        j = i + n; m = 0
+        while (j <= len) {
+          if (substr(s, j, 1) != "`") { j++; continue }
+          m = 0; while (substr(s, j + m, 1) == "`") m++
+          if (m == n) break
+          j += m; m = 0
+        }
+        if (m != n) { i += n; continue }
+        body = substr(s, i + n, j - i - n)
+        if (n >= 2 && (index(body, "<!--") || index(body, "-->"))) return 1
+        i = j + n
+      }
+      return 0
+    }
+    {
+      bf = fence_ch; bc = in_comment
+      md_track($0)
+      fenced = (bf != "" || fence_ch != "")
+      line = $0; sub(/^ ? ? ?/, "", line)
+      form = ""
+      if (!fenced) {
+        if (tick_span_marker(line)) form = "여러 백틱 코드 스팬 속 주석 표식"
+        else if (line ~ /^##?#?#?#?#?\t/) form = "탭 구분 제목"
+        else if (line ~ /^(-+|=+)[[:space:]]*$/ && NR > 1 && !prev_fenced && prev !~ /^[[:space:]]*$/) form = "Setext 제목"
+        else if (seen_h2 && (line == "#" || index(line, "# ") == 1)) form = "## 제목 뒤 # 제목"
+      }
+      if (form != "") { print form " (" NR "행)"; found = 1; exit }
+      if (bf == "" && !bc && index(line, "## ") == 1) seen_h2 = 1
+      prev = $0; prev_fenced = fenced
+    }
+    END { exit found }
+  ' "$1"
+}
+
 # trim_tail <파일> — 끝 빈 줄을 뺀 내용을 출력한다.
 trim_tail() {
   awk 'NF { for (i = 1; i <= n; i++) print buf[i]; n = 0; print; next } { buf[++n] = $0 }' "$1"
@@ -196,6 +242,7 @@ sync_sections() {
 
   why="$(target_problem "$target")"
   [ -z "$why" ] || { fail_line "$rel" "$why"; return; }
+  why="$(unsupported_form "$target")" || { fail_line "$rel" "지원하지 않는 형식: ${why}"; return; }
   [ -r "$tpl" ] || { fail_line "$rel" '템플릿 없음'; return; }
   why="$(split_md "$target" "$w/inst" '## ')" || { fail_line "$rel" "$why"; return; }
   why="$(split_md "$tpl" "$w/tpl" '## ')" || { fail_line "$rel" "템플릿: ${why}"; return; }
@@ -305,6 +352,7 @@ run_context() {
   why="$(target_problem "$target")"
   [ -z "$why" ] || { fail_line AI-CONTEXT.md "$why"; return; }
   [ -e "$target" ] || { fail_line AI-CONTEXT.md '파일 없음'; return; }
+  why="$(unsupported_form "$target")" || { fail_line AI-CONTEXT.md "지원하지 않는 형식: ${why}"; return; }
   line2="$(ssot_line "$target")"
   if [ "$line2" = "$(ssot_line "$TPL/doc/.ai/AI-CONTEXT.md" 2>/dev/null)" ]; then p=doc
   elif [ "$line2" = "$(ssot_line "$TPL/dev/.ai/AI-CONTEXT.md" 2>/dev/null)" ]; then p=dev
@@ -360,6 +408,7 @@ run_profile() {
   why="$(target_problem "$target")"
   [ -z "$why" ] || { fail_line "$rel profile" "$why"; return; }
   [ -e "$target" ] || { fail_line "$rel profile" '파일 없음'; return; }
+  why="$(unsupported_form "$target")" || { fail_line "$rel profile" "지원하지 않는 형식: ${why}"; return; }
   why="$(split_md "$target" "$w" '## ')" || { fail_line "$rel profile" "$why"; return; }
   n="$(grep -cxF -e '## 프로젝트 도메인' "$w/titles")"
   [ "$n" -ge 1 ] || { fail_line "$rel profile" '`## 프로젝트 도메인` 섹션 없음'; return; }
