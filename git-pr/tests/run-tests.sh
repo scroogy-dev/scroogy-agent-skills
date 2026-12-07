@@ -354,6 +354,17 @@ assert_repo '사용오류: --remote 누락'          2 '' --repo "$TARGET"
 assert_repo '사용오류: 빈 --remote'            2 '' --remote '' --repo "$TARGET"
 assert_repo '사용오류: 빈 --repo'              2 '' --remote same --repo ''
 
+# git 부재는 사용오류(종료 코드 2)다 (spec D9, 최종 감사 1차 F-2). 검사가 빠지면 `git remote get-url` 이 실패해
+# `원격을 찾을 수 없습니다` 위반(종료 코드 1)으로 떨어진다. 빈 디렉토리만 든 PATH 로 git 을 숨긴다.
+# 헬퍼 shebang 이 env 로 bash 를 찾으므로 $BASH 절대 경로로 부른다. 헬퍼는 git 확인 전까지 셸 내장 명령만 쓴다.
+mkdir -p "$TMP/empty-path"
+nogit_err="$(PATH="$TMP/empty-path" "$BASH" "$SUBMIT" --remote same --repo "$TARGET" 2>&1 >/dev/null)"; nogit_rc=$?
+if [ "$nogit_rc" -eq 2 ] && printf '%s\n' "$nogit_err" | grep -qxF 'error: git 을 찾을 수 없습니다'; then
+  ok "원격 URL 대조: 사용오류: git 부재"
+else
+  ng "원격 URL 대조: 사용오류: git 부재 — exit 2 와 [error: git 을 찾을 수 없습니다] 기대, 실제 $nogit_rc ($(printf '%s' "$nogit_err" | tr '\n' ' '))"
+fi
+
 # --help 는 새 모드의 사용법 행과 종료 코드 설명 행을 모두 담는다.
 help_out="$("$SUBMIT" --help 2>&1)"
 printf '%s\n' "$help_out" | grep -qF 'verify-submit.sh --remote <원격> --repo <호스트/소유자/저장소>' \
