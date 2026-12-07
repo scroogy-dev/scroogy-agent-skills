@@ -16,7 +16,7 @@ last_harvested: 2026-09-09
 - 이슈 본문 갱신은 실행 직전에 `gh issue view --repo --json body`로 본문을 다시 받아 기준 본문과 같을 때만 `gh issue edit --repo --body-file`을 실행한다. 조회가 실패하거나 본문이 다르면 실행하지 않는다.
 - MCP `pull_request_review_write`의 `resolve_thread`는 활성 스키마가 `method`·`threadId` 외에 `owner`·`repo`·`pullNumber`를 필수로 요구한다. 실행 시점의 활성 스키마를 확인해 필수 입력 전부를 보관한 불변값으로 채운다.
 - 리뷰·코멘트 수집은 `gh api --paginate`(reviews, issues comments)와 GraphQL(스레드 `databaseId`·resolve 상태)로 한다.
-- push 전에 `git remote get-url --push --all`로 push URL 전체를 조회한다. push URL이 정확히 1개이고 fetch·push URL 모두 head 저장소와 일치할 때만 push한다. 원격 URL은 정규화해 비교하고 표시할 때는 userinfo를 제거한다.
+- push 전에 `git remote get-url --push --all`로 push URL 전체를 조회한다. push URL이 정확히 1개이고 fetch·push URL 모두 head 저장소와 일치할 때만 push한다. git-pr(`verify-submit.sh`)과 git-pr-feedback(`verify-push.sh`)이 모두 이 대조를 한다. 원격 URL은 정규화해 비교하고 표시할 때는 userinfo를 제거한다. 정규화하지 못한 URL은 원문을 출력하지 않고 종류(fetch URL, push URL, `--normalize` 입력)와 기대 형식만 적으며, 알 수 없는 인자는 옵션 이름 형식일 때만 이름을, 아니면 몇 번째 인자인지만 적는다 (#161).
 - 브랜치 ref 조회는 `refs/heads/<브랜치>` 완전 ref로 한다(`ls-remote` 다중 매칭 방지).
 - Git ref·SHA·ID·경로 등 동적 값은 작은따옴표 인용과 `'\''` 치환으로 셸에 전달한다.
 - 슬래시 커맨드 스킬은 `~/.claude/skills/`에서 전역 인식되며 CLAUDE.md 등록이 필요 없다.
@@ -31,6 +31,7 @@ last_harvested: 2026-09-09
 - [Issue #74 긴 산출물 파일 1회 생성](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74)
 - [Issue #92 git-review-quiz 스킬 신설](https://github.com/scroogy-dev/scroogy-agent-skills/issues/92)
 - [Issue #130 이슈 등록 옵션(--create)과 완료의 정의 연결](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130)
+- [Issue #161 원격 URL 원문 비노출과 git-pr push URL 대조](https://github.com/scroogy-dev/scroogy-agent-skills/issues/161)
 - [PR #65 리뷰 코멘트 (push URL·userinfo·MCP 스키마·GH_REPO)](https://github.com/scroogy-dev/scroogy-agent-skills/pull/65)
 - 구현 SSoT: `git-pr/SKILL.md`, `git-pr-feedback/SKILL.md`, `git-review-quiz/SKILL.md`, `issue-work/SKILL.md`, `issue-audit/SKILL.md`, `git-pr/scripts/verify-submit.sh`, `git-pr-feedback/scripts/verify-push.sh`
 

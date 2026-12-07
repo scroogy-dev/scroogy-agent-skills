@@ -25,11 +25,11 @@ git-pr·git-pr-feedback의 push 전 가드가 자격 증명이 든 URL 원문을
 
 ## 완료의 정의 (Definition of Done)
 
-- [ ] AC1: 자격 증명이 든 URL이 정규화에 실패해도 `verify-submit.sh`·`verify-push.sh`의 표준 출력과 표준 오류에 그 자격 증명이 나오지 않는다. (R1)
-- [ ] AC2: 정규화에 실패한 위반 행은 실패한 URL의 종류(fetch URL, push URL, `--normalize` 입력)와 기대 형식을 적는다. (R1)
-- [ ] AC3: 두 헬퍼에 자격 증명이 든 URL을 알 수 없는 인자로 주면 종료 코드 2로 끝나고 출력에 그 자격 증명이 나오지 않는다. (R2)
-- [ ] AC4: git-pr의 push 전 확인은 push URL이 2개 이상이거나 하나라도 승인한 대상 저장소와 다르면 push하지 않고 위반으로 끝난다. (R3)
-- [ ] AC5: push URL이 1개이고 승인한 대상 저장소와 같으면 git-pr의 push 전 확인이 통과하고 기존 push 흐름이 그대로 진행된다. (R3)
+- [x] AC1: 자격 증명이 든 URL이 정규화에 실패해도 `verify-submit.sh`·`verify-push.sh`의 표준 출력과 표준 오류에 그 자격 증명이 나오지 않는다. (R1)
+- [x] AC2: 정규화에 실패한 위반 행은 실패한 URL의 종류(fetch URL, push URL, `--normalize` 입력)와 기대 형식을 적는다. (R1)
+- [x] AC3: 두 헬퍼에 자격 증명이 든 URL을 알 수 없는 인자로 주면 종료 코드 2로 끝나고 출력에 그 자격 증명이 나오지 않는다. (R2)
+- [x] AC4: git-pr의 push 전 확인은 push URL이 2개 이상이거나 하나라도 승인한 대상 저장소와 다르면 push하지 않고 위반으로 끝난다. (R3)
+- [x] AC5: push URL이 1개이고 승인한 대상 저장소와 같으면 git-pr의 push 전 확인이 통과하고 기존 push 흐름이 그대로 진행된다. (R3)
 
 ---
 

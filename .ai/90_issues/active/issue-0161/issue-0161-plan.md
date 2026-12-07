@@ -59,18 +59,18 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 자격 증명 비노출 섹션의 `--normalize` 입력·fetch URL·push URL 정규화 실패 케이스 | - | 최종 1차 |
-| AC1 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 자격 증명 비노출 섹션의 `--normalize` 입력 정규화 실패 케이스와 새 모드의 fetch URL·push URL 정규화 실패 케이스 | - | 최종 1차 |
-| AC2 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 정규화 실패 위반 행이 종류(`--normalize 입력`·`fetch URL`·`push URL`)와 기대 형식을 적는지 보는 케이스 | - | 최종 1차 |
-| AC2 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 정규화 실패 위반 행이 종류(`--normalize 입력`·`fetch URL`·`push URL`)와 기대 형식을 적는지 보는 케이스 | - | 최종 1차 |
-| AC3 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스와 옵션 이름 형식 인자의 이름 표시 케이스 | - | 최종 1차 |
-| AC3 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스와 옵션 이름 형식 인자의 이름 표시 케이스 | - | 최종 1차 |
-| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 2개, 다른 저장소 push URL, 다른 저장소 fetch URL에서 각각 종료 코드 1과 `위반:` 행을 내는 케이스 | - |  |
-| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md "PR 제출" 4단계 조항 검사. 생성 전 확인 코드 블록에서 새 모드 호출 줄이 `git push` 줄보다 앞에 있고, `--normalize "$(git remote get-url` 줄이 4단계에 0건이며, 원장 해소 기재의 push 전 확인이 새 모드를 가리키는지 본다 | - |  |
-| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 1개·fetch와 push URL이 대상 저장소와 같은 원격에서 무출력·종료 코드 0인 케이스 | - | 최종 1차 |
-| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 블록 실행 검사(plan `설계 결정`의 블록 실행 검사 방식). 원격 URL 대조가 실패할 때와 로컬 head 대조가 실패할 때 각각 가짜 `git push` 호출 0회이고 블록 종료 코드가 0이 아니다. `git push -u` 줄을 뺀 블록에서 원격 URL 대조가 실패하면 원격 head 대조 호출 0회이고 블록 종료 코드가 0이 아니다 | - |  |
-| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 조항 검사. 생성 전 확인 코드 블록의 명령 줄(주석·빈 줄 제외)이 `verify=` 헬퍼 경로 설정 → 새 모드 → `--branch` 로컬 head 대조 → `git push -u` → `--remote` 원격 head 대조 순서의 5줄이고 그 밖의 명령 줄이 0건이며, 새 모드·로컬 head·push 줄은 줄 끝이 `&&`이고 원격 head 줄은 `&&`로 끝나지 않는지 본다 | - |  |
-| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 블록 실행 검사. 가짜 헬퍼가 모두 통과하면 가짜 `git push` 호출 1회·원격 head 대조 호출 1회·블록 종료 코드 0이고, `git push -u` 줄을 뺀 블록은 push 호출 0회·원격 head 대조 호출 1회·블록 종료 코드 0이다 | - |  |
+| AC1 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 자격 증명 비노출 섹션의 `--normalize` 입력·fetch URL·push URL 정규화 실패 케이스 | - | 최종 2차 |
+| AC1 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 자격 증명 비노출 섹션의 `--normalize` 입력 정규화 실패 케이스와 새 모드의 fetch URL·push URL 정규화 실패 케이스 | - | 최종 2차 |
+| AC2 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 정규화 실패 위반 행이 종류(`--normalize 입력`·`fetch URL`·`push URL`)와 기대 형식을 적는지 보는 케이스 | - | 최종 2차 |
+| AC2 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 정규화 실패 위반 행이 종류(`--normalize 입력`·`fetch URL`·`push URL`)와 기대 형식을 적는지 보는 케이스 | - | 최종 2차 |
+| AC3 | [D] | 단위 | `git-pr-feedback/tests/run-tests.sh`: 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스와 옵션 이름 형식 인자의 이름 표시 케이스 | - | 최종 2차 |
+| AC3 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 자격 증명이 든 URL을 알 수 없는 인자로 줄 때 종료 코드 2·자격 증명 0회 케이스와 옵션 이름 형식 인자의 이름 표시 케이스 | - | 최종 2차 |
+| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 2개, 다른 저장소 push URL, 다른 저장소 fetch URL에서 각각 종료 코드 1과 `위반:` 행을 내는 케이스 | - | 최종 2차 |
+| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md "PR 제출" 4단계 조항 검사. 생성 전 확인 코드 블록에서 새 모드 호출 줄이 `git push` 줄보다 앞에 있고, `--normalize "$(git remote get-url` 줄이 4단계에 0건이며, 원장 해소 기재의 push 전 확인이 새 모드를 가리키는지 본다 | - | 최종 2차 |
+| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: 새 모드가 push URL 1개·fetch와 push URL이 대상 저장소와 같은 원격에서 무출력·종료 코드 0인 케이스 | - | 최종 2차 |
+| AC4 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 블록 실행 검사(plan `설계 결정`의 블록 실행 검사 방식). 원격 URL 대조가 실패할 때와 로컬 head 대조가 실패할 때 각각 가짜 `git push` 호출 0회이고 블록 종료 코드가 0이 아니다. `git push -u` 줄을 뺀 블록에서 원격 URL 대조가 실패하면 원격 head 대조 호출 0회이고 블록 종료 코드가 0이 아니다 | - | 최종 2차 |
+| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 조항 검사. 생성 전 확인 코드 블록의 명령 줄(주석·빈 줄 제외)이 `verify=` 헬퍼 경로 설정 → 새 모드 → `--branch` 로컬 head 대조 → `git push -u` → `--remote` 원격 head 대조 순서의 5줄이고 그 밖의 명령 줄이 0건이며, 새 모드·로컬 head·push 줄은 줄 끝이 `&&`이고 원격 head 줄은 `&&`로 끝나지 않는지 본다 | - | 최종 2차 |
+| AC5 | [D] | 단위 | `git-pr/tests/run-tests.sh`: SKILL.md 4단계 블록 실행 검사. 가짜 헬퍼가 모두 통과하면 가짜 `git push` 호출 1회·원격 head 대조 호출 1회·블록 종료 코드 0이고, `git push -u` 줄을 뺀 블록은 push 호출 0회·원격 head 대조 호출 1회·블록 종료 코드 0이다 | - | 최종 2차 |
 
 ---
 

@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-03
-source_hash: 03c313a
+last_synced: 2026-12-07
+source_hash: cd372a4
 status: current
 ---
 
@@ -36,8 +36,8 @@ git-pr/SKILL.md `## PR 제출`
 │   │       └── 승격 이관               # 이슈 생성 별도 승인 → 승격(이슈 #N) → archive/ → index 항목 목록 → 4단계 원장 해소 기재의 들어오는 링크 갱신
 │   └── 산출: .ai/99_workspace/pr-<이슈>-title.md·pr-<이슈>-body.md   # 1회만 쓰고 이후 파일 참조
 ├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·이슈별 되돌리기·영향 범위 두 줄 그대로·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격
-└── 4. PR 생성
-    ├── verify-submit.sh --normalize "$(git remote get-url <원격>)"   # 승인 저장소와 동일할 때만
+└── 4. PR 생성                         # 아래 확인·push 네 명령은 줄 끝 && 체인, 앞 확인이 실패하면 뒤 명령을 실행하지 않음
+    ├── verify-submit.sh --remote <원격> --repo <승인 저장소>          # fetch·push URL이 모두 승인 저장소와 같고 push URL 1개일 때만, 정규화 실패 행은 URL 원문 없이 종류·기대 형식
     ├── verify-submit.sh --branch <소스> --expect <SHA>              # 로컬 head 재확인
     ├── git push -u <원격> <소스>                                     # 승인받은 경우만
     ├── verify-submit.sh --remote <원격> --branch <소스> --expect <SHA>   # ls-remote 완전 ref 1행·SHA 일치
@@ -88,10 +88,11 @@ sequenceDiagram
     alt 거절
         Note over SK: 제출 없이 종료, 제목·본문 파일 경로 안내
     else 승인 (대상 저장소·SHA 불변 보관)
-        SK->>GIT: remote get-url 승인한 원격
-        GIT-->>SK: 현재 URL
-        SK->>VS: --normalize 현재 URL
-        VS-->>SK: 승인 저장소와 대조할 값
+        SK->>VS: --remote 승인한 원격 --repo 승인 저장소
+        VS->>GIT: remote get-url (fetch URL, push URL 전체)
+        GIT-->>VS: 현재 URL
+        VS-->>SK: exit 0 일치 / 1 위반 사유 (push URL 0개·2개 이상·다른 저장소)
+        Note over SK: 확인·push는 && 체인, 실패하면 뒤 명령 없이 중단
         SK->>VS: --branch 소스 --expect 승인 SHA
         VS-->>SK: exit 0 일치 / 1 불일치
         opt push 승인
