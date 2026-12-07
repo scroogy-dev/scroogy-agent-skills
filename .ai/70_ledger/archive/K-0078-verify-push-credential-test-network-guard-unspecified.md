@@ -6,7 +6,7 @@
 - **위험도**: 낮음(LOW)
 - **수용 사유**: 이슈 #161 Task 1이 fetch·push URL 케이스를 기존 임시 저장소 준비를 재사용하거나 같은 방식으로 만들라고 적었고, 기존 URL 원격 섹션은 이미 `GIT_ALLOW_PROTOCOL=file`을 붙인다. 테스트에 쓰는 자격 증명은 실제 값이 아닌 고유 문자열이다.
 - **재검토 조건**: `git-pr-feedback/tests/run-tests.sh`가 `verify-push.sh`를 `https` 원격으로 부르면서 `GIT_ALLOW_PROTOCOL=file`을 붙이지 않은 케이스가 확인될 때, 또는 러너 실행이 외부 네트워크 접속으로 지연·실패한 사례가 나올 때
-- **상태**: 수용
+- **상태**: 해소(PR #165)
 
 ## 내용
 
