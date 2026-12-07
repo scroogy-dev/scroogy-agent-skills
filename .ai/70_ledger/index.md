@@ -98,6 +98,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0078](archive/K-0078-verify-push-credential-test-network-guard-unspecified.md) | verify-push.sh 자격 증명 비노출 테스트에 네트워크 차단 전제가 명시되지 않았다 | known issue | 낮음(LOW) | 해소(PR #165) | `git-pr-feedback/tests/run-tests.sh`가 `verify-push.sh`를 `https` 원격으로 부르면서 `GIT_ALLOW_PROTOCOL=file`을 붙이지 않은 케이스가 확인될 때, 또는 러너 실행이 외부 네트워크 접속으로 지연·실패한 사례가 나올 때 |
 | [K-0079](active/K-0079-step4-block-test-path-ampersand-substitution.md) | git-pr 4단계 블록 실행 검사가 임시 경로의 `&`를 awk 치환 문자로 해석한다 | known issue | 낮음(LOW) | 수용 | `TMPDIR`이나 임시 경로에 `&`가 있는 환경에서 `git-pr/tests/run-tests.sh`가 실패했다는 보고가 나올 때, 또는 같은 러너의 4단계 블록 `<skill 디렉토리>` 치환부를 고칠 때 |
 | [K-0080](active/K-0080-git-pr-ledger-resolve-push-without-lease.md) | git-pr 원장 해소 기재 push가 원격 head를 `--force-with-lease`로 고정하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | git-pr 4단계 원장 해소 기재의 push 절차를 바꿀 때, 또는 원장 해소 기재 push가 다른 쪽이 갱신한 원격 head를 덮어쓰거나 거부된 사례가 나올 때 |
+| [K-0081](active/K-0081-git-pr-external-issue-ac-evidence-by-number.md) | git-pr이 다른 저장소 이슈의 AC 대조 근거를 이슈 번호만으로 로컬 spec·감사 리포트에서 고른다 | known issue | 중간(MEDIUM) | 수용 | issue-work 이슈 디렉토리·감사 리포트 이름 규칙을 바꿀 때, git-pr `완료의 정의 대조`의 대조 목록·근거를 고르는 규칙을 바꿀 때, 또는 다른 저장소 이슈 섹션에 로컬 같은 번호 이슈의 AC가 붙은 사례가 나올 때 |
+| [K-0082](active/K-0082-git-pr-draft-file-name-cross-repo-same-number.md) | 번호가 같은 다른 저장소 이슈의 PR 초안이 같은 파일 이름을 쓴다 | known issue | 중간(MEDIUM) | 수용 | git-pr 2단계 제목·본문 파일 경로 규칙(D5)을 바꿀 때, 또는 PR 초안 파일이 다른 PR의 초안으로 덮어쓰인 사례가 나올 때 |
 
 ## 수명 주기
 
