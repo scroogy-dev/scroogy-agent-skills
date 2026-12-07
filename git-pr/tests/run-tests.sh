@@ -1546,7 +1546,9 @@ i=0
 while IFS='|' read -r head frag; do
   i=$((i + 1))
   H="$head" awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$IR/s-del-$i.md"
-  drop_literal "$SKILL" "$frag" "^$(printf '%s' "$head" | sed 's/[][\.*^$/]/\\&/g')" > "$IR/s-frag-$i.md"
+  # 행 머리는 `**`·`[` 같은 정규식 문자를 담아 drop_literal 의 행 정규식으로 넘기지 않고 문자열로 견준다.
+  H="$head" F="$frag" awk 'index($0, ENVIRON["H"]) == 1 { while ((k = index($0, ENVIRON["F"]))) $0 = substr($0, 1, k - 1) substr($0, k + length(ENVIRON["F"])) } { print }' \
+    "$SKILL" > "$IR/s-frag-$i.md"
   H="$head" awk 'index($0, ENVIRON["H"]) == 1 && !held { held = $0; next } { print } END { print ""; print held }' \
     "$SKILL" > "$IR/s-moved-$i.md"
   assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행 삭제 격추" "$IR/s-del-$i.md" "$PR_TPL"
