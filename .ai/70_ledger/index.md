@@ -97,6 +97,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0077](active/K-0077-verify-submit-repo-mode-arg-checks-unspecified.md) | verify-submit.sh 원격 URL 대조 모드의 필수 인자·빈 값·git 확인이 계획에 명시되지 않았다 | known issue | 낮음(LOW) | 수용 | 이슈 #161 Task 3 구현에서 새 모드가 `--remote` 누락이나 빈 `--repo`를 종료 코드 2로 거르지 않은 것이 확인될 때, 또는 `git-pr/scripts/verify-submit.sh`의 인자 해석·모드 판정을 고칠 때 |
 | [K-0078](active/K-0078-verify-push-credential-test-network-guard-unspecified.md) | verify-push.sh 자격 증명 비노출 테스트에 네트워크 차단 전제가 명시되지 않았다 | known issue | 낮음(LOW) | 수용 | `git-pr-feedback/tests/run-tests.sh`가 `verify-push.sh`를 `https` 원격으로 부르면서 `GIT_ALLOW_PROTOCOL=file`을 붙이지 않은 케이스가 확인될 때, 또는 러너 실행이 외부 네트워크 접속으로 지연·실패한 사례가 나올 때 |
 | [K-0079](active/K-0079-step4-block-test-path-ampersand-substitution.md) | git-pr 4단계 블록 실행 검사가 임시 경로의 `&`를 awk 치환 문자로 해석한다 | known issue | 낮음(LOW) | 수용 | `TMPDIR`이나 임시 경로에 `&`가 있는 환경에서 `git-pr/tests/run-tests.sh`가 실패했다는 보고가 나올 때, 또는 같은 러너의 4단계 블록 `<skill 디렉토리>` 치환부를 고칠 때 |
+| [K-0080](active/K-0080-git-pr-ledger-resolve-push-without-lease.md) | git-pr 원장 해소 기재 push가 원격 head를 `--force-with-lease`로 고정하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | git-pr 4단계 원장 해소 기재의 push 절차를 바꿀 때, 또는 원장 해소 기재 push가 다른 쪽이 갱신한 원격 head를 덮어쓰거나 거부된 사례가 나올 때 |
 
 ## 수명 주기
 
