@@ -14,7 +14,7 @@
 
 ## 재검토 이력
 
-없음
+- 2026-12-07 이슈 #161 계획 감사 3차 기등재 참조: Task 0에서 spec D9로 정하고 Task 1이 `verify-push.sh` fetch·push URL 케이스에 `GIT_ALLOW_PROTOCOL=file`을 붙여 원인이 사라졌다. 해소는 PR 번호를 알 때 git-pr 원장 대조로 적는다.
 
 <details>
 <summary>근거·배경 펼치기</summary>
