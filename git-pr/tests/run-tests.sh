@@ -248,6 +248,261 @@ assert_submit_usage 'SHA 너무 짧음'      --branch main --expect 'abc123'
 assert_submit_usage '알 수 없는 인자'     --branch main --expect "$main_sha" --force
 assert_submit_usage '--branch 값 누락'    --branch
 
+# --- 자격 증명 비노출 (issue #161) ---------------------------------------------------
+#
+# 정규화에 실패한 URL 과 알 수 없는 인자는 원문 대신 종류·위치와 기대 형식만 적어야 한다.
+# 자격 증명 자리에 러너 고유 문자열을 넣고, 표준 출력과 표준 오류를 합친 출력에 그 문자열이 0회인지 본다.
+# 경로가 한 단계뿐인 URL 은 `소유자/저장소` 2단을 못 채워 정규화에 실패한다.
+
+CRED='s3cr3t-token-161'
+CRED_URL="https://user:${CRED}@github.com/owner"
+FMT='(기대 형식: https://호스트/소유자/저장소, ssh://…, git@호스트:소유자/저장소)'
+
+# assert_no_cred <설명> <기대 종료 코드> <기대 행(빈 값이면 행 검사 생략)> <명령...>
+assert_no_cred() {
+  local desc="$1" want_rc="$2" want_line="$3" out rc
+  shift 3
+  out="$("$@" 2>&1)"; rc=$?
+  if [ "$rc" -ne "$want_rc" ]; then
+    ng "$desc — exit $want_rc 기대, 실제 $rc"
+  elif printf '%s\n' "$out" | grep -F "$CRED" >/dev/null; then
+    ng "$desc — 출력에 자격 증명이 나옴"
+  elif [ -n "$want_line" ] && ! printf '%s\n' "$out" | grep -qxF -- "$want_line"; then
+    ng "$desc — 기대 행 [$want_line] 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  else
+    ok "$desc"
+  fi
+}
+
+assert_no_cred '비노출: --normalize 입력 정규화 실패' 1 "위반: --normalize 입력을 정규화할 수 없습니다 $FMT" \
+  "$SUBMIT" --normalize "$CRED_URL"
+assert_no_cred '비노출: 알 수 없는 인자(URL)는 위치만 적음' 2 'error: 알 수 없는 인자가 3번째에 있습니다 (값은 적지 않습니다)' \
+  "$SUBMIT" --branch main "$CRED_URL"
+assert_no_cred '비노출: 옵션 이름 형식이 아닌 --x=값 인자는 위치만 적음' 2 'error: 알 수 없는 인자가 1번째에 있습니다 (값은 적지 않습니다)' \
+  "$SUBMIT" "--token=$CRED" --branch main
+assert_no_cred '알 수 없는 옵션 이름은 이름을 적음' 2 'error: 알 수 없는 옵션입니다 — --force' \
+  "$SUBMIT" --branch main --expect "$main_sha" --force
+
+# --help 는 머리 주석의 마지막 행(종료 코드 설명)까지 내고 주석 밖의 코드 행은 내지 않는다.
+help_out="$("$SUBMIT" --help 2>&1)"
+printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
+  && ok "--help: 종료 코드 설명 행까지 출력" \
+  || ng "--help: 종료 코드 설명 행이 없음"
+printf '%s\n' "$help_out" | grep -qF 'set -o pipefail' \
+  && ng "--help: 주석 밖의 'set -o pipefail' 행까지 출력" \
+  || ok "--help: 주석 밖의 코드 행은 출력하지 않음"
+
+# --- 원격 URL 대조 (issue #161) ------------------------------------------------------
+#
+# `--remote <원격> --repo <호스트/소유자/저장소>` 는 push 전에 fetch URL 과 push URL 전부를 승인한 대상 저장소와 대조한다.
+# `git push` 는 push URL 전부로 나가므로 push URL 이 정확히 1개이고 그 정규화 결과가 대상과 같아야 통과한다.
+# 이 모드는 URL 설정만 읽고 원격에 접속하지 않으므로 https 원격을 그대로 써도 네트워크를 타지 않는다.
+
+TARGET='github.com/owner/repo'
+
+# assert_repo <설명> <기대 종료 코드> <기대 행(0 이면 무출력 확인, 빈 값이면 행 검사 생략)> <인자...>
+assert_repo() {
+  local desc="$1" want_rc="$2" want_line="$3" out rc
+  shift 3
+  out="$("$SUBMIT" "$@" 2>&1)"; rc=$?
+  if [ "$rc" -ne "$want_rc" ]; then
+    ng "원격 URL 대조: $desc — exit $want_rc 기대, 실제 $rc ($(printf '%s' "$out" | tr '\n' ' '))"
+  elif [ "$want_rc" -eq 0 ] && [ -n "$out" ]; then
+    ng "원격 URL 대조: $desc — 무출력 기대, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  elif [ -n "$want_line" ] && ! printf '%s\n' "$out" | grep -qxF -- "$want_line"; then
+    ng "원격 URL 대조: $desc — 기대 행 [$want_line] 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  else
+    ok "원격 URL 대조: $desc"
+  fi
+}
+
+git remote add same 'https://github.com/owner/repo.git'
+assert_repo 'fetch·push URL 이 대상과 같고 push URL 1개면 통과' 0 '' --remote same --repo "$TARGET"
+
+git remote add twopush 'https://github.com/owner/repo.git'
+git remote set-url --push --add twopush 'https://github.com/owner/repo.git'
+git remote set-url --push --add twopush 'git@github.com:owner/repo.git'
+assert_repo 'push URL 2개는 같은 저장소여도 거부' 1 '위반: push URL 이 2개입니다 — 정확히 1개일 때만 진행합니다' \
+  --remote twopush --repo "$TARGET"
+
+git remote add otherpush 'https://github.com/owner/repo.git'
+git remote set-url --push otherpush 'https://github.com/owner/other.git'
+assert_repo '다른 저장소 push URL 거부' 1 "위반: push URL 이 승인한 대상 저장소와 다릅니다 — 승인 [$TARGET] 실제 [github.com/owner/other]" \
+  --remote otherpush --repo "$TARGET"
+
+git remote add otherfetch 'https://github.com/owner/other.git'
+git remote set-url --push otherfetch 'https://github.com/owner/repo.git'
+assert_repo '다른 저장소 fetch URL 거부' 1 "위반: fetch URL 이 승인한 대상 저장소와 다릅니다 — 승인 [$TARGET] 실제 [github.com/owner/other]" \
+  --remote otherfetch --repo "$TARGET"
+
+assert_repo '없는 원격 거부' 1 '위반: 원격을 찾을 수 없습니다 — nosuch' --remote nosuch --repo "$TARGET"
+
+git remote add credfetch "$CRED_URL"
+git remote set-url --push credfetch 'https://github.com/owner/repo.git'
+assert_no_cred '비노출: 원격 URL 대조의 fetch URL 정규화 실패' 1 "위반: fetch URL 을 정규화할 수 없습니다 $FMT" \
+  "$SUBMIT" --remote credfetch --repo "$TARGET"
+
+git remote add credpush 'https://github.com/owner/repo.git'
+git remote set-url --push credpush "$CRED_URL"
+assert_no_cred '비노출: 원격 URL 대조의 push URL 정규화 실패' 1 "위반: push URL 을 정규화할 수 없습니다 $FMT" \
+  "$SUBMIT" --remote credpush --repo "$TARGET"
+
+assert_repo '사용오류: --branch 와 함께 씀'    2 '' --remote same --repo "$TARGET" --branch main
+assert_repo '사용오류: --expect 와 함께 씀'    2 '' --remote same --repo "$TARGET" --expect "$main_sha"
+assert_repo '사용오류: --normalize 와 함께 씀' 2 '' --repo "$TARGET" --normalize 'https://github.com/owner/repo.git'
+assert_repo '사용오류: --remote 누락'          2 '' --repo "$TARGET"
+assert_repo '사용오류: 빈 --remote'            2 '' --remote '' --repo "$TARGET"
+assert_repo '사용오류: 빈 --repo'              2 '' --remote same --repo ''
+
+# git 부재는 사용오류(종료 코드 2)다 (spec D9, 최종 감사 1차 F-2). 검사가 빠지면 `git remote get-url` 이 실패해
+# `원격을 찾을 수 없습니다` 위반(종료 코드 1)으로 떨어진다. 빈 디렉토리만 든 PATH 로 git 을 숨긴다.
+# 헬퍼 shebang 이 env 로 bash 를 찾으므로 $BASH 절대 경로로 부른다. 헬퍼는 git 확인 전까지 셸 내장 명령만 쓴다.
+mkdir -p "$TMP/empty-path"
+nogit_err="$(PATH="$TMP/empty-path" "$BASH" "$SUBMIT" --remote same --repo "$TARGET" 2>&1 >/dev/null)"; nogit_rc=$?
+if [ "$nogit_rc" -eq 2 ] && printf '%s\n' "$nogit_err" | grep -qxF 'error: git 을 찾을 수 없습니다'; then
+  ok "원격 URL 대조: 사용오류: git 부재"
+else
+  ng "원격 URL 대조: 사용오류: git 부재 — exit 2 와 [error: git 을 찾을 수 없습니다] 기대, 실제 $nogit_rc ($(printf '%s' "$nogit_err" | tr '\n' ' '))"
+fi
+
+# --help 는 새 모드의 사용법 행과 종료 코드 설명 행을 모두 담는다.
+help_out="$("$SUBMIT" --help 2>&1)"
+printf '%s\n' "$help_out" | grep -qF 'verify-submit.sh --remote <원격> --repo <호스트/소유자/저장소>' \
+  && ok "--help: 원격 URL 대조 모드 사용법 행 출력" \
+  || ng "--help: 원격 URL 대조 모드 사용법 행이 없음"
+printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
+  && ok "--help: 원격 URL 대조 추가 뒤에도 종료 코드 설명 행까지 출력" \
+  || ng "--help: 원격 URL 대조 추가 뒤 종료 코드 설명 행이 없음"
+
+# --- SKILL.md 4단계 push 전 확인 (issue #161) ----------------------------------------
+#
+# 4단계 생성 전 확인 코드 블록은 push 전에 원격 URL 대조를 하고, 원장 해소 기재 push 도 같은 대조를 가리켜야 한다.
+# 코드 블록은 명령 줄(주석·빈 줄 제외)의 종류와 순서를 전수로 본다. 줄이 더해지거나 순서가 바뀌면 실패한다.
+
+# step4 — "### 4. PR 생성" 부터 다음 `### `·`## ` 제목 직전까지
+step4() {
+  awk '/^### 4\. PR 생성$/ { p = 1; print; next } p && /^##+ / { exit } p { print }' "$SKILL"
+}
+
+# step4_first_block — 4단계 첫 bash 코드 블록의 명령 줄(앞 공백 제거, 주석·빈 줄 제외)
+step4_first_block() {
+  step4 | awk '
+    !b && /^[[:space:]]*```bash[[:space:]]*$/ { b = 1; next }
+    b && /^[[:space:]]*```[[:space:]]*$/ { exit }
+    b { sub(/^[[:space:]]+/, ""); if ($0 != "" && $0 !~ /^#/) print }
+  '
+}
+
+block="$(step4_first_block)"
+# 종류는 줄 끝 ` &&` 를 떼고 가린다. 줄 끝 `&&` 는 아래에서 따로 본다.
+kinds="$(printf '%s\n' "$block" | awk '
+  { sub(/[[:space:]]+&&$/, "") }
+  /^verify='\''<skill 디렉토리>\/scripts\/verify-submit\.sh'\''$/ { print "경로"; next }
+  /^"\$verify" --remote '\''<승인한 원격>'\'' --repo / { print "원격URL"; next }
+  /^"\$verify" --branch / { print "로컬head"; next }
+  /^git push -u / { print "push"; next }
+  /^"\$verify" --remote .* --branch / { print "원격head"; next }
+  NF { print "기타" }
+')"
+want_kinds="$(printf '%s\n' 경로 원격URL 로컬head push 원격head)"
+[ "$kinds" = "$want_kinds" ] \
+  && ok "SKILL.md 4단계: 생성 전 확인 블록이 경로 → 원격 URL 대조 → 로컬 head → push → 원격 head 5줄" \
+  || ng "SKILL.md 4단계: 생성 전 확인 블록 명령 줄 [$(printf '%s' "$kinds" | tr '\n' ' ')] — 기대 [$(printf '%s' "$want_kinds" | tr '\n' ' ')]"
+
+# 앞 확인이 실패하면 뒤 명령을 실행하지 않도록 네 명령을 줄 끝 `&&` 로 잇는다 (최종 감사 1차 F-1).
+# 경로 설정 줄 다음의 새 모드·로컬 head·push 줄은 `&&` 로 끝나고, 체인의 끝인 원격 head 줄은 `&&` 로 끝나지 않는다.
+ends="$(printf '%s\n' "$block" | awk 'NR > 1 { print (/[[:space:]]&&$/ ? "&&" : "끝") }')"
+want_ends="$(printf '%s\n' '&&' '&&' '&&' 끝)"
+[ "$ends" = "$want_ends" ] \
+  && ok "SKILL.md 4단계: 원격 URL 대조·로컬 head·push 줄은 && 로 끝나고 원격 head 줄은 체인의 끝" \
+  || ng "SKILL.md 4단계: 생성 전 확인 블록 줄 끝 [$(printf '%s' "$ends" | tr '\n' ' ')] — 기대 [$(printf '%s' "$want_ends" | tr '\n' ' ')]"
+
+n_old="$(step4 | grep -cF -- '--normalize "$(git remote get-url')"
+[ "$n_old" -eq 0 ] \
+  && ok "SKILL.md 4단계: fetch URL 만 보는 --normalize 재확인 0건" \
+  || ng "SKILL.md 4단계: --normalize \"\$(git remote get-url 줄이 ${n_old}건 남음"
+
+item5="$(step4 | grep -E '^  5\. 커밋과 push는 ')"
+if [ "$(printf '%s\n' "$item5" | grep -c .)" -ne 1 ]; then
+  ng "SKILL.md 4단계: 원장 해소 기재 5번 항목을 1행으로 찾지 못함"
+elif printf '%s\n' "$item5" | grep -qF -- "--remote '<승인한 원격>' --repo" \
+  && ! printf '%s\n' "$item5" | grep -qF -- '--normalize'; then
+  ok "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리킴"
+else
+  ng "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리키지 않음"
+fi
+
+# --- SKILL.md 4단계 블록 실행 (issue #161) -------------------------------------------
+#
+# 생성 전 확인 블록을 붙여 넣어 한 번에 실행해도 앞 확인이 실패하면 push 와 뒤 확인이 실행되지 않아야 한다 (최종 감사 1차 F-1).
+# 블록을 실제로 실행한다. 바꾸는 자리표시자는 `<skill 디렉토리>` 하나뿐이고, 나머지 자리표시자는 작은따옴표 안이라 인자로 그대로 넘어간다.
+# 가짜 헬퍼는 인자로 모드를 가려 호출을 기록하고 FAKE_FAIL 로 정한 모드에서만 종료 코드 1 을 낸다.
+# 가짜 git 은 push 호출을 기록하고 종료 코드 0 을 낸다. 블록은 `set -e` 없이 bash 로 실행한다.
+
+# step4_first_block_raw — 4단계 첫 bash 코드 블록 전체(주석·빈 줄 포함, 목록 들여쓰기 2칸 제거)
+step4_first_block_raw() {
+  step4 | awk '
+    !b && /^[[:space:]]*```bash[[:space:]]*$/ { b = 1; next }
+    b && /^[[:space:]]*```[[:space:]]*$/ { exit }
+    b { sub(/^  /, ""); print }
+  '
+}
+
+SB="$TMP/step4-block"
+mkdir -p "$SB/skill/scripts" "$SB/bin"
+cat > "$SB/skill/scripts/verify-submit.sh" <<'EOF'
+#!/usr/bin/env bash
+has() { local a; for a in "${@:2}"; do [ "$a" = "$1" ] && return 0; done; return 1; }
+if has --repo "$@"; then mode=원격URL
+elif has --remote "$@" && has --branch "$@"; then mode=원격head
+elif has --branch "$@"; then mode=로컬head
+else mode=기타
+fi
+echo "$mode" >> "$STEP4_LOG"
+[ "$mode" = "${FAKE_FAIL:-}" ] && exit 1
+exit 0
+EOF
+cat > "$SB/bin/git" <<'EOF'
+#!/usr/bin/env bash
+[ "${1:-}" = push ] && echo push >> "$STEP4_LOG"
+exit 0
+EOF
+chmod +x "$SB/skill/scripts/verify-submit.sh" "$SB/bin/git"
+
+SKILL_DIR="$SB/skill" awk '{ gsub(/<skill 디렉토리>/, ENVIRON["SKILL_DIR"]) } { print }' \
+  < <(step4_first_block_raw) > "$SB/full.sh"
+grep -v '^git push -u ' "$SB/full.sh" > "$SB/nopush.sh"
+
+# assert_step4_run <설명> <블록: full|nopush> <실패시킬 모드(없으면 '')> <기대 종료: 0|비0> <기대 push 수> <기대 로컬 head 수> <기대 원격 head 수>
+assert_step4_run() {
+  local desc="$1" variant="$2" fail_mode="$3" want_rc="$4" want_push="$5" want_local="$6" want_rhead="$7"
+  local log="$SB/$variant-${fail_mode:-pass}.log" rc n_push n_local n_rhead rc_ok
+  : > "$log"
+  STEP4_LOG="$log" FAKE_FAIL="$fail_mode" PATH="$SB/bin:$PATH" "$BASH" "$SB/$variant.sh" > /dev/null 2>&1
+  rc=$?
+  n_push="$(grep -cx push "$log")"
+  n_local="$(grep -cx 로컬head "$log")"
+  n_rhead="$(grep -cx 원격head "$log")"
+  if [ "$want_rc" = 0 ]; then [ "$rc" -eq 0 ] && rc_ok=1 || rc_ok=0
+  else [ "$rc" -ne 0 ] && rc_ok=1 || rc_ok=0
+  fi
+  if [ "$rc_ok" = 1 ] && [ "$n_push" -eq "$want_push" ] && [ "$n_local" -eq "$want_local" ] && [ "$n_rhead" -eq "$want_rhead" ]; then
+    ok "SKILL.md 4단계 블록 실행: $desc"
+  else
+    ng "SKILL.md 4단계 블록 실행: $desc — 종료 $rc, push $n_push, 로컬 head $n_local, 원격 head $n_rhead (기대 종료 $want_rc, push $want_push, 로컬 head $want_local, 원격 head $want_rhead)"
+  fi
+}
+
+if [ "$(grep -c '^git push -u ' "$SB/full.sh")" -ne 1 ] || grep -qF '<skill 디렉토리>' "$SB/full.sh"; then
+  ng "SKILL.md 4단계 블록 실행: 블록에서 push 줄 1개를 찾지 못했거나 <skill 디렉토리> 가 남음"
+else
+  assert_step4_run '원격 URL 대조 실패면 push·로컬 head·원격 head 0회, 종료 코드 0 아님' full   원격URL 비0 0 0 0
+  assert_step4_run '로컬 head 대조 실패면 push·원격 head 0회, 종료 코드 0 아님'          full   로컬head 비0 0 1 0
+  assert_step4_run '모두 통과하면 push 1회·원격 head 1회, 종료 코드 0'                     full   ''       0   1 1 1
+  assert_step4_run 'push 줄을 뺀 블록: 원격 URL 대조 실패면 원격 head 0회, 종료 코드 0 아님' nopush 원격URL 비0 0 0 0
+  assert_step4_run 'push 줄을 뺀 블록: 모두 통과하면 push 0회·원격 head 1회, 종료 코드 0'   nopush ''       0   0 1 1
+fi
+
 # --- 원장 링크 검사 (check-ledger-links.sh, issue #120) -----------------------------
 #
 # 케이스마다 새 `.ai` 트리를 만든다. 기본 트리는 K-0001 을 archive/ 로 옮기고 링크를 다 고친 상태이며,

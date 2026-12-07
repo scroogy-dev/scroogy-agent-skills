@@ -6,7 +6,7 @@
 - **위험도**: 중간(MEDIUM)
 - **수용 사유**: 이슈 #142는 git-review 범위이고 두 헬퍼는 이 브랜치 전부터 있던 코드다. 고치려면 두 헬퍼의 위반 행 4곳과 알 수 없는 인자 행 2곳을 바꾸고 git-pr·git-pr-feedback 러너에 케이스를 더해야 해 이슈 범위를 넘는다(2026-11-22 사용자 결정). 원문이 나오려면 URL이 정규화에 실패하고 그 URL에 자격 증명까지 들어 있어야 해 발생확률이 낮다.
 - **재검토 조건**: `git-pr/scripts/verify-submit.sh`나 `git-pr-feedback/scripts/verify-push.sh`의 정규화 함수·위반 메시지·인자 처리를 고칠 때, `git-review/scripts/resolve-target.sh`와 정규화 함수 사본을 맞출 때, 또는 위반 행이나 오류 행에 자격 증명이 든 URL이 나온 사례 관측 시
-- **상태**: 수용
+- **상태**: 해소(PR #165)
 
 ## 내용
 
