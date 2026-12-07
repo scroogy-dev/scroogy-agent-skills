@@ -383,7 +383,9 @@ step4_first_block() {
 }
 
 block="$(step4_first_block)"
+# 종류는 줄 끝 ` &&` 를 떼고 가린다. 줄 끝 `&&` 는 아래에서 따로 본다.
 kinds="$(printf '%s\n' "$block" | awk '
+  { sub(/[[:space:]]+&&$/, "") }
   /^verify='\''<skill 디렉토리>\/scripts\/verify-submit\.sh'\''$/ { print "경로"; next }
   /^"\$verify" --remote '\''<승인한 원격>'\'' --repo / { print "원격URL"; next }
   /^"\$verify" --branch / { print "로컬head"; next }
@@ -395,6 +397,14 @@ want_kinds="$(printf '%s\n' 경로 원격URL 로컬head push 원격head)"
 [ "$kinds" = "$want_kinds" ] \
   && ok "SKILL.md 4단계: 생성 전 확인 블록이 경로 → 원격 URL 대조 → 로컬 head → push → 원격 head 5줄" \
   || ng "SKILL.md 4단계: 생성 전 확인 블록 명령 줄 [$(printf '%s' "$kinds" | tr '\n' ' ')] — 기대 [$(printf '%s' "$want_kinds" | tr '\n' ' ')]"
+
+# 앞 확인이 실패하면 뒤 명령을 실행하지 않도록 네 명령을 줄 끝 `&&` 로 잇는다 (최종 감사 1차 F-1).
+# 경로 설정 줄 다음의 새 모드·로컬 head·push 줄은 `&&` 로 끝나고, 체인의 끝인 원격 head 줄은 `&&` 로 끝나지 않는다.
+ends="$(printf '%s\n' "$block" | awk 'NR > 1 { print (/[[:space:]]&&$/ ? "&&" : "끝") }')"
+want_ends="$(printf '%s\n' '&&' '&&' '&&' 끝)"
+[ "$ends" = "$want_ends" ] \
+  && ok "SKILL.md 4단계: 원격 URL 대조·로컬 head·push 줄은 && 로 끝나고 원격 head 줄은 체인의 끝" \
+  || ng "SKILL.md 4단계: 생성 전 확인 블록 줄 끝 [$(printf '%s' "$ends" | tr '\n' ' ')] — 기대 [$(printf '%s' "$want_ends" | tr '\n' ' ')]"
 
 n_old="$(step4 | grep -cF -- '--normalize "$(git remote get-url')"
 [ "$n_old" -eq 0 ] \
@@ -409,6 +419,77 @@ elif printf '%s\n' "$item5" | grep -qF -- "--remote '<승인한 원격>' --repo"
   ok "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리킴"
 else
   ng "SKILL.md 4단계: 원장 해소 기재 push 전 확인이 원격 URL 대조를 가리키지 않음"
+fi
+
+# --- SKILL.md 4단계 블록 실행 (issue #161) -------------------------------------------
+#
+# 생성 전 확인 블록을 붙여 넣어 한 번에 실행해도 앞 확인이 실패하면 push 와 뒤 확인이 실행되지 않아야 한다 (최종 감사 1차 F-1).
+# 블록을 실제로 실행한다. 바꾸는 자리표시자는 `<skill 디렉토리>` 하나뿐이고, 나머지 자리표시자는 작은따옴표 안이라 인자로 그대로 넘어간다.
+# 가짜 헬퍼는 인자로 모드를 가려 호출을 기록하고 FAKE_FAIL 로 정한 모드에서만 종료 코드 1 을 낸다.
+# 가짜 git 은 push 호출을 기록하고 종료 코드 0 을 낸다. 블록은 `set -e` 없이 bash 로 실행한다.
+
+# step4_first_block_raw — 4단계 첫 bash 코드 블록 전체(주석·빈 줄 포함, 목록 들여쓰기 2칸 제거)
+step4_first_block_raw() {
+  step4 | awk '
+    !b && /^[[:space:]]*```bash[[:space:]]*$/ { b = 1; next }
+    b && /^[[:space:]]*```[[:space:]]*$/ { exit }
+    b { sub(/^  /, ""); print }
+  '
+}
+
+SB="$TMP/step4-block"
+mkdir -p "$SB/skill/scripts" "$SB/bin"
+cat > "$SB/skill/scripts/verify-submit.sh" <<'EOF'
+#!/usr/bin/env bash
+has() { local a; for a in "${@:2}"; do [ "$a" = "$1" ] && return 0; done; return 1; }
+if has --repo "$@"; then mode=원격URL
+elif has --remote "$@" && has --branch "$@"; then mode=원격head
+elif has --branch "$@"; then mode=로컬head
+else mode=기타
+fi
+echo "$mode" >> "$STEP4_LOG"
+[ "$mode" = "${FAKE_FAIL:-}" ] && exit 1
+exit 0
+EOF
+cat > "$SB/bin/git" <<'EOF'
+#!/usr/bin/env bash
+[ "${1:-}" = push ] && echo push >> "$STEP4_LOG"
+exit 0
+EOF
+chmod +x "$SB/skill/scripts/verify-submit.sh" "$SB/bin/git"
+
+SKILL_DIR="$SB/skill" awk '{ gsub(/<skill 디렉토리>/, ENVIRON["SKILL_DIR"]) } { print }' \
+  < <(step4_first_block_raw) > "$SB/full.sh"
+grep -v '^git push -u ' "$SB/full.sh" > "$SB/nopush.sh"
+
+# assert_step4_run <설명> <블록: full|nopush> <실패시킬 모드(없으면 '')> <기대 종료: 0|비0> <기대 push 수> <기대 로컬 head 수> <기대 원격 head 수>
+assert_step4_run() {
+  local desc="$1" variant="$2" fail_mode="$3" want_rc="$4" want_push="$5" want_local="$6" want_rhead="$7"
+  local log="$SB/$variant-${fail_mode:-pass}.log" rc n_push n_local n_rhead rc_ok
+  : > "$log"
+  STEP4_LOG="$log" FAKE_FAIL="$fail_mode" PATH="$SB/bin:$PATH" "$BASH" "$SB/$variant.sh" > /dev/null 2>&1
+  rc=$?
+  n_push="$(grep -cx push "$log")"
+  n_local="$(grep -cx 로컬head "$log")"
+  n_rhead="$(grep -cx 원격head "$log")"
+  if [ "$want_rc" = 0 ]; then [ "$rc" -eq 0 ] && rc_ok=1 || rc_ok=0
+  else [ "$rc" -ne 0 ] && rc_ok=1 || rc_ok=0
+  fi
+  if [ "$rc_ok" = 1 ] && [ "$n_push" -eq "$want_push" ] && [ "$n_local" -eq "$want_local" ] && [ "$n_rhead" -eq "$want_rhead" ]; then
+    ok "SKILL.md 4단계 블록 실행: $desc"
+  else
+    ng "SKILL.md 4단계 블록 실행: $desc — 종료 $rc, push $n_push, 로컬 head $n_local, 원격 head $n_rhead (기대 종료 $want_rc, push $want_push, 로컬 head $want_local, 원격 head $want_rhead)"
+  fi
+}
+
+if [ "$(grep -c '^git push -u ' "$SB/full.sh")" -ne 1 ] || grep -qF '<skill 디렉토리>' "$SB/full.sh"; then
+  ng "SKILL.md 4단계 블록 실행: 블록에서 push 줄 1개를 찾지 못했거나 <skill 디렉토리> 가 남음"
+else
+  assert_step4_run '원격 URL 대조 실패면 push·로컬 head·원격 head 0회, 종료 코드 0 아님' full   원격URL 비0 0 0 0
+  assert_step4_run '로컬 head 대조 실패면 push·원격 head 0회, 종료 코드 0 아님'          full   로컬head 비0 0 1 0
+  assert_step4_run '모두 통과하면 push 1회·원격 head 1회, 종료 코드 0'                     full   ''       0   1 1 1
+  assert_step4_run 'push 줄을 뺀 블록: 원격 URL 대조 실패면 원격 head 0회, 종료 코드 0 아님' nopush 원격URL 비0 0 0 0
+  assert_step4_run 'push 줄을 뺀 블록: 모두 통과하면 push 0회·원격 head 1회, 종료 코드 0'   nopush ''       0   0 1 1
 fi
 
 # --- 원장 링크 검사 (check-ledger-links.sh, issue #120) -----------------------------
