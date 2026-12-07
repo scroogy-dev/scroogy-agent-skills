@@ -274,6 +274,104 @@ H="$(awk '/^### Issue / { n++ } n == 1 && /^#### 배포 후 확인$/ { m = 1 } m
 dq check_deploy_template "$TEMPLATE" "$sandbox/dq-tpl-del.md"    "배포 후 확인 묶음: 템플릿 묶음 삭제 격추"
 dq check_deploy_template "$TEMPLATE" "$sandbox/dq-tpl-before.md" "배포 후 확인 묶음: 템플릿 묶음을 체크리스트 앞으로 옮김 격추"
 
+# --- 이슈 참조 수집과 다른 저장소 이슈 표시 (issue #162) ------------------------------
+#
+# 1단계가 `소유자/저장소#n`·이슈 URL을 그 저장소 이슈로, `#n`을 PR 저장소 이슈로 수집하고 PR URL을 빼는 행,
+# 3단계의 다른 저장소 이슈 표기·제목 조회 문장, 템플릿의 다른 저장소 이슈 예시가 계약이다.
+# 수집한 저장소가 4단계 읽기 규칙과 이어지는 뜻은 판정하지 않는다 (이슈 spec 의 [QD] 몫).
+
+# step_rows <SKILL.md> <단계 제목 정규식> → 그 `### ` 단계 범위의 행 (코드 블록 안의 `#` 행은 제목으로 보지 않는다)
+step_rows() {
+  awk -v re="$2" '
+    /^[[:space:]]*```/ { code = !code }
+    !code && /^(## |### )/ { f = ($0 ~ re) }
+    f' "$1"
+}
+
+# 1단계 행: 행 머리와 그 행에 있어야 할 조각
+COLLECT_ROWS='  - **다른 저장소 참조**: |그 저장소의 이슈로 수집합니다
+  - **다른 저장소 참조**: |`소유자/저장소#n`
+  - **다른 저장소 참조**: |이슈 URL
+  - **같은 저장소 참조**: |`#n`만 있는 참조는 그 PR의 저장소 이슈로 수집합니다
+  - **PR URL 제외**: |`/pull/<n>`
+  - **넘기는 곳**: |4단계 `배포 후 확인 묶음`'
+
+# check_collect <SKILL.md> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_collect() {
+  local sec head frag line
+  sec=$(step_rows "$1" '^### 1단계')
+  while IFS='|' read -r head frag; do
+    line=$(printf '%s\n' "$sec" | H="$head" awk 'index($0, ENVIRON["H"]) == 1' | head -1)
+    if [ -z "$line" ]; then echo "1단계에 [$head] 행 없음"
+    else
+      case "$line" in *"$frag"*) ;; *) echo "1단계 [$head] 행에 [$frag] 없음" ;; esac
+    fi
+  done <<ROWS
+$COLLECT_ROWS
+ROWS
+}
+
+DISPLAY_HEAD='- **이슈 제목 및 링크**'
+DISPLAY_FRAGS='`소유자/저장소#n`
+그 이슈의 저장소에서 읽습니다'
+
+# check_display_skill <SKILL.md> → 3단계 이슈 제목 및 링크 행의 다른 저장소 이슈 표기·조회 문장
+check_display_skill() {
+  local line frag
+  line=$(step_rows "$1" '^### 3단계' | H="$DISPLAY_HEAD" awk 'index($0, ENVIRON["H"]) == 1' | head -1)
+  if [ -z "$line" ]; then echo "3단계에 [$DISPLAY_HEAD] 행 없음"; return; fi
+  while IFS= read -r frag; do
+    case "$line" in *"$frag"*) ;; *) echo "3단계 [$DISPLAY_HEAD] 행에 [$frag] 없음" ;; esac
+  done <<FRAGS
+$DISPLAY_FRAGS
+FRAGS
+}
+
+# check_display_template <템플릿> → 다른 저장소 이슈의 블록 제목 행과 배포 대상 요약 표의 관련 이슈 칸
+check_display_template() {
+  grep -qE '^### Issue [A-Za-z0-9-]+/[A-Za-z0-9._-]+#[0-9]+ - ' "$1" || echo "### Issue <소유자>/<저장소>#<숫자> 예시 행 없음"
+  awk '/^## 배포 대상 요약$/ { s = 1; next } s && /^## / { exit } s && /^\| / { print }' "$1" \
+    | awk -F'|' '$4 ~ /[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#[0-9]+/ { n++ } END { if (!n) print "배포 대상 요약 표의 관련 이슈 칸에 <소유자>/<저장소>#<숫자> 없음" }'
+}
+
+assert_clause check_collect          "$SKILL"    pass "이슈 참조 수집: 실제 SKILL.md 통과"
+assert_clause check_display_skill    "$SKILL"    pass "다른 저장소 이슈 표시: 실제 SKILL.md 통과"
+assert_clause check_display_template "$TEMPLATE" pass "다른 저장소 이슈 표시: 실제 템플릿 통과"
+
+i=0
+while IFS='|' read -r head frag; do
+  i=$((i + 1))
+  H="$head" F="$frag" awk 'index($0, ENVIRON["H"]) == 1 { while ((k = index($0, ENVIRON["F"]))) $0 = substr($0, 1, k - 1) substr($0, k + length(ENVIRON["F"])) } { print }' \
+    "$SKILL" > "$sandbox/ir-frag-$i.md"
+  dq check_collect "$SKILL" "$sandbox/ir-frag-$i.md" "이슈 참조 수집: [$head] 행의 [$frag] 삭제 격추"
+done <<ROWS
+$COLLECT_ROWS
+ROWS
+i=0
+for head in '  - **다른 저장소 참조**: ' '  - **같은 저장소 참조**: ' '  - **PR URL 제외**: ' '  - **넘기는 곳**: '; do
+  i=$((i + 1))
+  H="$head" awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$sandbox/ir-del-$i.md"
+  H="$head" awk 'index($0, ENVIRON["H"]) == 1 && !held { held = $0; next } { print } END { print ""; print held }' \
+    "$SKILL" > "$sandbox/ir-moved-$i.md"
+  dq check_collect "$SKILL" "$sandbox/ir-del-$i.md"   "이슈 참조 수집: [$head] 행 삭제 격추"
+  dq check_collect "$SKILL" "$sandbox/ir-moved-$i.md" "이슈 참조 수집: [$head] 행의 1단계 밖 이동 격추"
+done
+
+i=0
+while IFS= read -r frag; do
+  i=$((i + 1))
+  H="$DISPLAY_HEAD" F="$frag" awk 'index($0, ENVIRON["H"]) == 1 { while ((k = index($0, ENVIRON["F"]))) $0 = substr($0, 1, k - 1) substr($0, k + length(ENVIRON["F"])) } { print }' \
+    "$SKILL" > "$sandbox/ds-frag-$i.md"
+  dq check_display_skill "$SKILL" "$sandbox/ds-frag-$i.md" "다른 저장소 이슈 표시: 3단계 행의 [$frag] 삭제 격추"
+done <<FRAGS
+$DISPLAY_FRAGS
+FRAGS
+sed -E 's/^(### Issue )[A-Za-z0-9-]+\/[A-Za-z0-9._-]+(#[0-9]+ - )/\1\2/' "$TEMPLATE" > "$sandbox/ds-tpl-head.md"
+dq check_display_template "$TEMPLATE" "$sandbox/ds-tpl-head.md" "다른 저장소 이슈 표시: 템플릿 블록 제목 예시 되돌리기 격추"
+awk '/^## 배포 대상 요약$/ { s = 1 } s && /^## repo/ { s = 0 } s && /^\| / { gsub(/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#/, "#") } { print }' \
+  "$TEMPLATE" > "$sandbox/ds-tpl-sum.md"
+dq check_display_template "$TEMPLATE" "$sandbox/ds-tpl-sum.md" "다른 저장소 이슈 표시: 템플릿 배포 대상 요약 예시 되돌리기 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
