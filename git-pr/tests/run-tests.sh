@@ -1601,8 +1601,10 @@ drop_literal "$SKILL" '같은 저장소인지 판정할 수 없으면' > "$IR/s-
 assert_rule check_issue_ref '표기 조항' '이슈 참조 표기: 판정할 수 없을 때의 표기 문장 삭제 격추' "$IR/s-no-undecided.md" "$PR_TPL"
 drop_literal "$SKILL" '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' > "$IR/s-no-hdr.md"
 assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 설명의 참조 문장 삭제 격추' "$IR/s-no-hdr.md" "$PR_TPL"
-awk '/`\[PR 헤더\] 이슈 목록`의 이슈 참조 표기를 따릅니다/ { held = $0; next } { print }
-     /^단일 이슈인 경우에도 동일하게 작성합니다\.$/ && held != "" { print held }' "$SKILL" > "$IR/s-hdr-moved.md"
+# 삽입 위치가 문장보다 앞에 있어, 문장을 먼저 읽어 두고 넘겨야 지우기만 한 사본이 되지 않는다.
+L="$(grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' "$SKILL" | head -1)" \
+  awk '$0 == ENVIRON["L"] { next } { print } /^단일 이슈인 경우에도 동일하게 작성합니다\.$/ { print ENVIRON["L"] }' \
+  "$SKILL" > "$IR/s-hdr-moved.md"
 assert_moved '이슈 참조 표기: 이슈 헤더 참조 문장의 이동 사본이 문장을 소절 밖으로 옮김' "$IR/s-hdr-moved.md" \
   "$(grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' "$SKILL" | head -1)" issue_sec
 assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 참조 문장의 소절 밖 이동 격추' "$IR/s-hdr-moved.md" "$PR_TPL"
