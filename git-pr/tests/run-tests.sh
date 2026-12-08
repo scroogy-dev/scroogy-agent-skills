@@ -1569,6 +1569,16 @@ ROWS
 
 assert_rule check_issue_ref pass '이슈 참조 표기: 실제 SKILL.md·템플릿 통과' "$SKILL" "$PR_TPL"
 
+# assert_moved <이름> <사본> <옮긴 행> <소절 함수> → 옮긴 행이 사본 전체에 1개이고 원래 소절 안에 0개인지 확인
+# 이동 사본이 행을 지우기만 하면 이동 격추가 삭제 격추와 같은 것을 보게 되므로 격추 검사 전에 확인한다.
+assert_moved() {
+  local all in
+  all=$(grep -cxF -- "$3" "$2")
+  in=$("$4" "$2" | grep -cxF -- "$3")
+  if [ -n "$3" ] && [ "$all" = 1 ] && [ "$in" = 0 ]; then ok "$1"
+  else ng "$1 (사본 전체 ${all}개·소절 안 ${in}개, 기대 1개·0개)"; fi
+}
+
 i=0
 while IFS='|' read -r head frag; do
   i=$((i + 1))
@@ -1578,6 +1588,8 @@ while IFS='|' read -r head frag; do
     "$SKILL" > "$IR/s-frag-$i.md"
   H="$head" awk 'index($0, ENVIRON["H"]) == 1 && !held { held = $0; next } { print } END { print ""; print held }' \
     "$SKILL" > "$IR/s-moved-$i.md"
+  assert_moved "이슈 참조 표기: [$head] 행의 이동 사본이 행을 소절 밖으로 옮김" "$IR/s-moved-$i.md" \
+    "$(H="$head" awk 'index($0, ENVIRON["H"]) == 1 { print; exit }' "$SKILL")" ref_sec
   assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행 삭제 격추" "$IR/s-del-$i.md" "$PR_TPL"
   assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행의 [$frag] 삭제 격추" "$IR/s-frag-$i.md" "$PR_TPL"
   assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행의 소절 밖 이동 격추" "$IR/s-moved-$i.md" "$PR_TPL"
@@ -1591,6 +1603,8 @@ drop_literal "$SKILL" '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 �
 assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 설명의 참조 문장 삭제 격추' "$IR/s-no-hdr.md" "$PR_TPL"
 awk '/`\[PR 헤더\] 이슈 목록`의 이슈 참조 표기를 따릅니다/ { held = $0; next } { print }
      /^단일 이슈인 경우에도 동일하게 작성합니다\.$/ && held != "" { print held }' "$SKILL" > "$IR/s-hdr-moved.md"
+assert_moved '이슈 참조 표기: 이슈 헤더 참조 문장의 이동 사본이 문장을 소절 밖으로 옮김' "$IR/s-hdr-moved.md" \
+  "$(grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' "$SKILL" | head -1)" issue_sec
 assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 참조 문장의 소절 밖 이동 격추' "$IR/s-hdr-moved.md" "$PR_TPL"
 
 sed -E 's/^(- |### Issue: )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert.md"
