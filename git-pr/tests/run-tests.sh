@@ -59,7 +59,7 @@ $(titles)
 EOF
 [ "$t_count" -ge 5 ] && ok "예시: ${t_count}건 대조" || ng "예시: ${t_count}건만 추출(기대 5건 이상)"
 # 다른 저장소 이슈 예시 (issue #162): 문서 예시가 `<소유자>/<저장소>#<숫자>` 토큰을 1건 이상 보여야 헬퍼 규격과의 어긋남이 여기서 잡힌다.
-x_count=$(titles | grep -cE '[( ][A-Za-z0-9-]+/[A-Za-z0-9._-]+#[0-9]+[,)]')
+x_count=$(titles | grep -cE '[( ][A-Za-z0-9_-]+/[A-Za-z0-9._-]+#[0-9]+[,)]')
 [ "$x_count" -ge 1 ] && ok "예시: 다른 저장소 이슈 ${x_count}건" || ng "예시: 다른 저장소 이슈 예시 없음(기대 1건 이상)"
 
 # --- 제목 규격 ----------------------------------------------------------------
@@ -96,6 +96,8 @@ assert_title_ng '빈 제목'                 --title ''
 assert_title_ok '다른 저장소 이슈 단독'          --title 'feat(order): 주문 연동 (acme/orders#42)'
 assert_title_ok '같은 저장소 뒤 다른 저장소 이슈'  --title 'feat: 4월 1차 배포 (#123, acme/orders#42)'
 assert_title_ok '다른 저장소 뒤 같은 저장소 이슈'  --title 'feat: 4월 1차 배포 (acme/orders#42, #123)'
+assert_title_ok '소유자 이름의 _'                --title 'feat: 주문 연동 (alice_acme/orders#42)'
+assert_title_ok '같은 저장소 뒤 소유자 이름의 _'   --title 'feat: 4월 1차 배포 (#123, alice_acme/orders#42)'
 assert_title_ok '저장소 이름의 . _ -'            --title 'fix: 연동 수정 (my-org/my.repo_v2-x#7)'
 assert_title_ng '저장소 없는 소유자'             --title 'feat: 주문 연동 (acme#42)'
 assert_title_ng '다른 저장소 이슈 번호 없음'      --title 'feat: 주문 연동 (acme/orders#)'
@@ -1554,8 +1556,8 @@ ROWS
     || echo "표기 조항: 판정할 수 없을 때의 표기 문장 없음"
   issue_sec "$1" | grep -qF -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' || echo "헤더 참조: 이슈 헤더 설명에 표기 규칙 참조 없음"
   tok_l=$(awk '/^## 이슈 목록$/ { s = 1; next } s && !/^- / { exit } s' "$2" \
-          | sed -nE 's/^- ([A-Za-z0-9-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' | head -1)
-  tok_h=$(sed -nE 's/^### Issue: ([A-Za-z0-9-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' "$2" | head -1)
+          | sed -nE 's/^- ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' | head -1)
+  tok_h=$(sed -nE 's/^### Issue: ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' "$2" | head -1)
   [ -n "$tok_l" ] || echo "템플릿 예시: 이슈 목록에 소유자/저장소#n 예시 없음"
   [ -n "$tok_h" ] || echo "템플릿 예시: 이슈 헤더에 소유자/저장소#n 예시 없음"
   [ -z "$tok_l" ] || [ -z "$tok_h" ] || [ "$tok_l" = "$tok_h" ] || echo "템플릿 예시: 이슈 목록 [$tok_l]과 이슈 헤더 [$tok_h]가 다른 이슈"
@@ -1590,11 +1592,11 @@ awk '/`\[PR 헤더\] 이슈 목록`의 이슈 참조 표기를 따릅니다/ { h
      /^단일 이슈인 경우에도 동일하게 작성합니다\.$/ && held != "" { print held }' "$SKILL" > "$IR/s-hdr-moved.md"
 assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 참조 문장의 소절 밖 이동 격추' "$IR/s-hdr-moved.md" "$PR_TPL"
 
-sed -E 's/^(- |### Issue: )[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert.md"
+sed -E 's/^(- |### Issue: )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert.md"
 assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 템플릿 예시를 #n으로 되돌린 사본 격추' "$SKILL" "$IR/t-revert.md"
-sed -E 's/^(### Issue: )[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert-h.md"
+sed -E 's/^(### Issue: )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert-h.md"
 assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 템플릿 이슈 헤더 예시만 되돌린 사본 격추' "$SKILL" "$IR/t-revert-h.md"
-sed -E 's/^(- [A-Za-z0-9-]+\/[A-Za-z0-9._-]+#)([0-9]+) - /\19\2 - /' "$PR_TPL" > "$IR/t-mismatch.md"
+sed -E 's/^(- [A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#)([0-9]+) - /\19\2 - /' "$PR_TPL" > "$IR/t-mismatch.md"
 assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 이슈 목록과 이슈 헤더 예시가 다른 이슈인 사본 격추' "$SKILL" "$IR/t-mismatch.md"
 sed -E 's/^(- |### Issue: )#123 - /\1#999 - /' "$PR_TPL" > "$IR/t-no-123.md"
 assert_rule check_issue_ref '같은 저장소 예시' '이슈 참조 표기: 템플릿 #123 예시 삭제 격추' "$SKILL" "$IR/t-no-123.md"

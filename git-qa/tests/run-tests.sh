@@ -329,9 +329,9 @@ FRAGS
 
 # check_display_template <템플릿> → 다른 저장소 이슈의 블록 제목 행과 배포 대상 요약 표의 관련 이슈 칸
 check_display_template() {
-  grep -qE '^### Issue [A-Za-z0-9-]+/[A-Za-z0-9._-]+#[0-9]+ - ' "$1" || echo "### Issue <소유자>/<저장소>#<숫자> 예시 행 없음"
+  grep -qE '^### Issue [A-Za-z0-9_-]+/[A-Za-z0-9._-]+#[0-9]+ - ' "$1" || echo "### Issue <소유자>/<저장소>#<숫자> 예시 행 없음"
   awk '/^## 배포 대상 요약$/ { s = 1; next } s && /^## / { exit } s && /^\| / { print }' "$1" \
-    | awk -F'|' '$4 ~ /[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#[0-9]+/ { n++ } END { if (!n) print "배포 대상 요약 표의 관련 이슈 칸에 <소유자>/<저장소>#<숫자> 없음" }'
+    | awk -F'|' '$4 ~ /[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+/ { n++ } END { if (!n) print "배포 대상 요약 표의 관련 이슈 칸에 <소유자>/<저장소>#<숫자> 없음" }'
 }
 
 assert_clause check_collect          "$SKILL"    pass "이슈 참조 수집: 실제 SKILL.md 통과"
@@ -366,9 +366,9 @@ while IFS= read -r frag; do
 done <<FRAGS
 $DISPLAY_FRAGS
 FRAGS
-sed -E 's/^(### Issue )[A-Za-z0-9-]+\/[A-Za-z0-9._-]+(#[0-9]+ - )/\1\2/' "$TEMPLATE" > "$sandbox/ds-tpl-head.md"
+sed -E 's/^(### Issue )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+(#[0-9]+ - )/\1\2/' "$TEMPLATE" > "$sandbox/ds-tpl-head.md"
 dq check_display_template "$TEMPLATE" "$sandbox/ds-tpl-head.md" "다른 저장소 이슈 표시: 템플릿 블록 제목 예시 되돌리기 격추"
-awk '/^## 배포 대상 요약$/ { s = 1 } s && /^## repo/ { s = 0 } s && /^\| / { gsub(/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+#/, "#") } { print }' \
+awk '/^## 배포 대상 요약$/ { s = 1 } s && /^## repo/ { s = 0 } s && /^\| / { gsub(/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#/, "#") } { print }' \
   "$TEMPLATE" > "$sandbox/ds-tpl-sum.md"
 dq check_display_template "$TEMPLATE" "$sandbox/ds-tpl-sum.md" "다른 저장소 이슈 표시: 템플릿 배포 대상 요약 예시 되돌리기 격추"
 
