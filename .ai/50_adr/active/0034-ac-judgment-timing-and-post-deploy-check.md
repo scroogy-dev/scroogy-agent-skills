@@ -55,7 +55,7 @@ last_harvested: 2026-12-03
 - 이슈 본문을 읽지 못하면 `없음`을 적지 않는 이유(D6, D7): 항목이 있는 이슈를 없는 것으로 보이게 한다 (계획 감사 1차 F-5).
 - 후보 질의를 `마무리`일 때만 하는 이유(D11): 완료 확인마다 물으면 `다음 회차`로 가는 회차에도 같은 후보를 다시 묻는다 (계획 감사 1차 F-1).
 - MCP 폴백을 `gh` 없음·미인증으로 한정하는 이유: MCP 도구가 호스트를 받지 않아 다른 호스트의 같은 `소유자/저장소`를 읽을 수 있다 (최종 감사 1차 F-5).
-- 계획 감사는 Google 모델로 7회 받았다. 최종 감사는 OpenAI 모델로 3회 받았고 3차에서 적합(PASS)이었다. 같은 번호의 다른 저장소 이슈를 `#n`으로만 남기는 한계(최종 1차 F-1)는 원장 [K-0069](../../70_ledger/active/K-0069-pr-issue-list-cross-repo-reference.md)로, 어미 앞에서 끊은 검사 구절(최종 3차 F-9)은 [K-0071](../../70_ledger/active/K-0071-runner-phrase-prefix-allows-weakened-ending.md)로, 본문 편집 직후 중단되면 재개할 때 같은 행을 다시 더할 수 있는 한계(최종 3차 F-10)는 [K-0072](../../70_ledger/active/K-0072-issue-body-edit-interrupted-before-record.md)로 수용했다.
+- 계획 감사는 Google 모델로 7회 받았다. 최종 감사는 OpenAI 모델로 3회 받았고 3차에서 적합(PASS)이었다. 같은 번호의 다른 저장소 이슈를 `#n`으로만 남기는 한계(최종 1차 F-1)는 원장 [K-0069](../../70_ledger/archive/K-0069-pr-issue-list-cross-repo-reference.md)로, 어미 앞에서 끊은 검사 구절(최종 3차 F-9)은 [K-0071](../../70_ledger/active/K-0071-runner-phrase-prefix-allows-weakened-ending.md)로, 본문 편집 직후 중단되면 재개할 때 같은 행을 다시 더할 수 있는 한계(최종 3차 F-10)는 [K-0072](../../70_ledger/active/K-0072-issue-body-edit-interrupted-before-record.md)로 수용했다.
 - 기존 ADR과의 관계: [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md)의 이슈 본문 템플릿 구성에 `## 배포 후 확인`을, [ADR 0033](./0033-pr-merge-risk-lines-and-run-evidence.md)의 `리스크·주의사항` 첫 두 줄에 셋째 줄을 더해 두 ADR을 일부 변경했다. 첫 화면 5항목, 변경 통제 분류, 승인 게이트는 그대로다.
 
 </details>
