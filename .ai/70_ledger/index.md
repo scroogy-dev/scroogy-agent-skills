@@ -100,6 +100,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0080](active/K-0080-git-pr-ledger-resolve-push-without-lease.md) | git-pr 원장 해소 기재 push가 원격 head를 `--force-with-lease`로 고정하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | git-pr 4단계 원장 해소 기재의 push 절차를 바꿀 때, 또는 원장 해소 기재 push가 다른 쪽이 갱신한 원격 head를 덮어쓰거나 거부된 사례가 나올 때 |
 | [K-0081](active/K-0081-git-pr-external-issue-ac-evidence-by-number.md) | git-pr이 다른 저장소 이슈의 AC 대조 근거를 이슈 번호만으로 로컬 spec·감사 리포트에서 고른다 | known issue | 중간(MEDIUM) | 수용 | issue-work 이슈 디렉토리·감사 리포트 이름 규칙을 바꿀 때, git-pr `완료의 정의 대조`의 대조 목록·근거를 고르는 규칙을 바꿀 때, 또는 다른 저장소 이슈 섹션에 로컬 같은 번호 이슈의 AC가 붙은 사례가 나올 때 |
 | [K-0082](active/K-0082-git-pr-draft-file-name-cross-repo-same-number.md) | 번호가 같은 다른 저장소 이슈의 PR 초안이 같은 파일 이름을 쓴다 | known issue | 중간(MEDIUM) | 수용 | git-pr 2단계 제목·본문 파일 경로 규칙(D5)을 바꿀 때, 또는 PR 초안 파일이 다른 PR의 초안으로 덮어쓰인 사례가 나올 때 |
+| [K-0083](active/K-0083-git-qa-bundle-membership-not-tested.md) | git-qa 러너가 다른 저장소 이슈의 PR 저장소 묶음 소속을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `git-qa/SKILL.md` 2단계 묶음 문장이나 `git-qa/templates/`의 저장소 묶음·외부 이슈 블록 배치를 바꿀 때, 또는 QA 체크리스트에서 다른 저장소 이슈가 그 이슈를 참조한 PR이 아닌 다른 저장소 묶음에 놓인 사례가 나올 때 |
 
 ## 수명 주기
 

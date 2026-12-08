@@ -9,6 +9,7 @@ last_harvested: 2026-09-09
 ## 요건
 
 - 제목은 Conventional Commits 형식이며 `validate-title.sh`로 검사한다. 본문은 이슈별 비즈니스·테크 관점이며 형식은 `templates/pr-body-template.md`다.
+- 이슈 참조 표기: 이슈 목록·이슈 헤더·제목 끝 이슈 번호 나열에 같은 표기를 쓴다. 이슈의 저장소(참조가 `소유자/저장소#n`·이슈 URL이면 그 저장소, `#n`만 있으면 베이스 저장소)를 베이스 저장소와 `호스트/소유자/저장소`로 맞춰 대소문자를 구분하지 않고 견준다. 같으면 `#n`, 호스트가 같고 저장소가 다르면 `소유자/저장소#n`, 호스트가 다르면 이슈 URL로 적는다. 판정할 수 없으면 다른 저장소 표기로 적고, 베이스 저장소를 몰라 호스트도 견줄 수 없으면 받은 형식 그대로 적는다. 제목 규격은 URL을 받지 않아 호스트가 다른 이슈도 제목에는 `소유자/저장소#n`으로 적고, 제목·본문 파일 이름에는 저장소를 떼고 번호만 쓴다. git-qa는 PR 본문의 이 참조를 그 저장소의 이슈로 읽는다 (#162).
 - PR 본문 이슈 섹션: 첫 화면(접기 밖)은 목적·범위 → 리뷰어 확인 요청(사람이 판단할 결정·트레이드오프를 질문으로) → 리스크·주의사항 → 완료의 정의 대조(`충족 n/m`과 충족이 아닌 AC의 번호·상태) → 이번 PR에서 하지 않는 것 5항목이다. 접기 안은 완료의 정의 대조 표 → 전후 예시 → 배경 → 비즈니스 관점 → 테크 관점(구현 요약·호출 흐름·실패 경로·참고사항) 5헤더다. 10개 모두 항상 두고 내용이 없으면 `없음`을 적으며, 동작 차이가 없는 변경의 전후 예시도 `없음`이다 (#130).
 - 완료의 정의 대조 근거: 최종 감사 리포트 `issue-<번호>-audit-report.md`의 `### 완료의 정의(DoD) 대조` 표다. 리포트는 `.ai/99_workspace/`에서 먼저 찾고 없으면 `.ai/90_issues/archive/issue-<번호>/`에서 찾으며, 회차 번호가 붙은 파일은 쓰지 않는다 (#145 최종 감사 6차). 대조 목록은 spec의 AC 행이고 리포트 표의 첫 열 AC 번호로 잇는다. 대조 근거와 전후 예시는 diff·테스트·감사 리포트에서 확인한 것만 적는다 (#130, #145).
   - 대조 목록: 이슈 본문의 AC 유무와 관계없이 같다. spec이 없으면 이슈 본문의 AC 행을 쓰고 본문에도 AC가 없으면 `없음`을 적는다. `충족 n/m`의 m은 대조 목록의 AC 개수이고, 행 끝의 `(R<n>)`은 옮기지 않는다.
@@ -35,7 +36,7 @@ last_harvested: 2026-09-09
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #17](https://github.com/scroogy-dev/scroogy-agent-skills/issues/17), [#58](https://github.com/scroogy-dev/scroogy-agent-skills/issues/58), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#80](https://github.com/scroogy-dev/scroogy-agent-skills/issues/80), [#90](https://github.com/scroogy-dev/scroogy-agent-skills/issues/90), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#161](https://github.com/scroogy-dev/scroogy-agent-skills/issues/161)
+- [Issue #17](https://github.com/scroogy-dev/scroogy-agent-skills/issues/17), [#58](https://github.com/scroogy-dev/scroogy-agent-skills/issues/58), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#80](https://github.com/scroogy-dev/scroogy-agent-skills/issues/80), [#90](https://github.com/scroogy-dev/scroogy-agent-skills/issues/90), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#161](https://github.com/scroogy-dev/scroogy-agent-skills/issues/161), [#162](https://github.com/scroogy-dev/scroogy-agent-skills/issues/162)
 - [PR #79 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/79)
 
 </details>

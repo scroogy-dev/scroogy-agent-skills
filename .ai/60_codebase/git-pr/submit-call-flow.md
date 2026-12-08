@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-07
-source_hash: cd372a4
+last_synced: 2026-12-08
+source_hash: 255cdf5
 status: current
 ---
 
@@ -18,8 +18,9 @@ git-pr/SKILL.md `## PR 제출`
 │   ├── 베이스 브랜치 자동 감지         # 원격 기본 브랜치
 │   └── scripts/verify-submit.sh --normalize <URL>   # 베이스·소스 저장소 대조, 포크면 제출 미지원 (메시지만 작성 여부 질의)
 ├── 2. 메시지 작성                      # 기준 SHA 고정, 미커밋 변경 있으면 커밋·제외 질의, 이후 PR 제목 → PR 메시지 구조 → 문서 동기화 점검 순
-│   ├── scripts/validate-title.sh --title '<제목>' | <제목 파일>   # exit 0/1/2
+│   ├── scripts/validate-title.sh --title '<제목>' | <제목 파일>   # exit 0/1/2. 제목 끝 이슈 토큰은 `#n`이나 `소유자/저장소#n`(섞어 나열 가능, 호스트가 다른 이슈도 이 형식)
 │   ├── templates/pr-body-template.md   # 이슈 목록 → 이슈별 첫 화면 5항목(접기 밖, 없으면 `없음`) + 접기 안 헤더 5개(없으면 `없음`)
+│   │   ├── 이슈 참조 표기              # 이슈 목록·이슈 헤더·제목 공통. 이슈의 저장소와 베이스 저장소를 `호스트/소유자/저장소`로 맞춰 대소문자 구분 없이 견줌 → 같으면 `#n`, 호스트만 같으면 `소유자/저장소#n`, 호스트가 다르면 이슈 URL, 판정 불가면 다른 저장소 표기, 베이스를 모르면 받은 형식 그대로
 │   │   ├── 첫 화면                     # 목적·범위 → 리뷰어 확인 요청(질문) → 리스크·주의사항 → 완료의 정의 대조(`충족 n/m (충족 아닌 AC와 상태)`) → 이번 PR에서 하지 않는 것
 │   │   ├── 리스크·주의사항             # 목록 첫 세 줄은 이슈마다 `되돌리기`·`영향 범위`·`배포 후 확인`(이 순서, 항상), 다른 위험은 넷째 줄부터
 │   │   │   ├── 되돌리기                # 머지 뒤 revert 원복 여부. 신호 네 가지(데이터 변경·저장소 밖 결과·공개 계약·밖에 남는 사본, git-review에 사본) 없으면 `revert로 원복`, 조치를 적을 수 있으면 `추가 조치 필요 (신호·조치)`, 하나라도 없으면 `원복 불가 (신호·조치 없음)`
@@ -34,7 +35,7 @@ git-pr/SKILL.md `## PR 제출`
 │   ├── 문서 동기화 점검                # README·AI-CONTEXT·60_codebase 갱신 권고만, 실행 여부 질의
 │   │   └── 원장 대조                   # .ai/70_ledger/index.md active/ 항목의 재검토 조건·원인 vs diff → 재검토 이력·종결 권고, 승인분만 반영, 해소는 4단계로
 │   │       └── 승격 이관               # 이슈 생성 별도 승인 → 승격(이슈 #N) → archive/ → index 항목 목록 → 4단계 원장 해소 기재의 들어오는 링크 갱신
-│   └── 산출: .ai/99_workspace/pr-<이슈>-title.md·pr-<이슈>-body.md   # 1회만 쓰고 이후 파일 참조
+│   └── 산출: .ai/99_workspace/pr-<이슈>-title.md·pr-<이슈>-body.md   # 1회만 쓰고 이후 파일 참조. 다른 저장소 이슈도 파일 이름에는 번호만
 ├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·이슈별 되돌리기·영향 범위 두 줄 그대로·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격
 └── 4. PR 생성                         # 아래 확인·push 네 명령은 줄 끝 && 체인, 앞 확인이 실패하면 뒤 명령을 실행하지 않음
     ├── verify-submit.sh --remote <원격> --repo <승인 저장소>          # fetch·push URL이 모두 승인 저장소와 같고 push URL 1개일 때만, 정규화 실패 행은 URL 원문 없이 종류·기대 형식
@@ -127,7 +128,7 @@ sequenceDiagram
 - 제목이 Conventional Commits를 따르는 이유는 `## PR 제목`(Squash Merge 시 커밋 메시지가 됨).
 - 원장 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md): 승인한 제목·본문 파일의 내용 동일성은 제출 직전에 검증하지 않는다(수용).
 - 첫 화면 5항목과 접기 안 구성, 완료의 정의 대조를 최종 감사 리포트 판정으로 정하고 spec 체크박스를 쓰지 않는 이유, 승인 요약에 미충족 완료 항목을 더한 결정은 [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md). 대조 목록을 spec AC 행으로 두고 리포트 표의 AC 번호로 잇는 규칙은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). PR 이해를 돕는 수단 가운데 보류한 것은 원장 [K-0020](../../70_ledger/active/K-0020-quiz-link-to-pr-and-task-deferred.md)(퀴즈 연결)·[K-0021](../../70_ledger/active/K-0021-microworld-generation-deferred.md)(마이크로월드)·[K-0022](../../70_ledger/active/K-0022-doc-profile-flow-substitute-format-deferred.md)(doc 저장소의 호출 흐름 대체 형식).
-- 리스크·주의사항 첫 두 줄(`되돌리기`·`영향 범위`)의 자리·신호·값·형식, 신호 목록 원본을 이 스킬에 두고 git-review에 사본을 두는 결정, 승인 요약에 두 줄을 보이는 결정, AC 없는 PR의 실행 증거(실행하지 않고 옮기기만 함)는 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md). 셋째 줄 `배포 후 확인`을 더해 첫 세 줄이 된 결정과 이슈 본문 조회(MCP 폴백 github.com 한정)는 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md). 다른 저장소 이슈를 `#n`으로만 남기는 한계는 원장 [K-0069](../../70_ledger/active/K-0069-pr-issue-list-cross-repo-reference.md)(수용).
+- 리스크·주의사항 첫 두 줄(`되돌리기`·`영향 범위`)의 자리·신호·값·형식, 신호 목록 원본을 이 스킬에 두고 git-review에 사본을 두는 결정, 승인 요약에 두 줄을 보이는 결정, AC 없는 PR의 실행 증거(실행하지 않고 옮기기만 함)는 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md). 셋째 줄 `배포 후 확인`을 더해 첫 세 줄이 된 결정과 이슈 본문 조회(MCP 폴백 github.com 한정)는 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md). 다른 저장소 이슈를 `소유자/저장소#n`(호스트가 다르면 이슈 URL)으로 남기는 표기는 [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)의 `이슈 참조 표기`이며, 이 표기로 `#n`으로만 남기던 원장 [K-0069](../../70_ledger/active/K-0069-pr-issue-list-cross-repo-reference.md)의 원인이 사라졌다. 다른 저장소 이슈의 AC 대조 근거를 번호만으로 고르는 한계는 원장 [K-0081](../../70_ledger/active/K-0081-git-pr-external-issue-ac-evidence-by-number.md), 번호가 같은 다른 저장소 이슈의 초안 파일 이름 충돌은 원장 [K-0082](../../70_ledger/active/K-0082-git-pr-draft-file-name-cross-repo-same-number.md)(둘 다 수용).
 - 정책: [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md)(git-pr·git-pr-feedback·git-review-quiz·issue-work --clear 공통). 제출까지 확장한 결정과 유형 확인·승인 게이트 필수화는 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md).
 - 계약: [GitHub 연동 수단](../../30_contract/github-integration.md)(gh 기본·MCP 폴백 github.com 한정, `refs/heads/` 완전 ref, 동적 인자 인용). 명세: [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)(절차, 문서 동기화 점검 표).
 - 원장 대조와 PR 생성 후 해소 기재(PR 번호를 알 때만 확정)는 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md). 원장 항목을 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md).
