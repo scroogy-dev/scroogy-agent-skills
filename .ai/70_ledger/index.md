@@ -86,7 +86,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0066](active/K-0066-plan-table-code-span-pipe-unescaped.md) | issue-work plan 표 셀 안 코드 스팬의 파이프를 이스케이프하는 규칙·검사가 없다 | 기술부채 | 낮음(LOW) | 수용 | plan 표의 열이 밀려 `확인` 칸이나 다른 칸을 잘못 읽은 판정 사례가 나올 때, 또는 issue-work plan 템플릿의 `테스트 계획` 표 형식이나 그 표를 열 단위로 읽는 규칙을 고칠 때 |
 | [K-0067](active/K-0067-qa-revert-irreversible-check-deferred.md) | git-qa가 PR 본문 `되돌리기`의 `원복 불가`를 배포 전 확인 항목으로 받지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `되돌리기: 원복 불가`를 적은 PR이 git-qa 배포 대상 목록에 들어올 때, 또는 git-qa 체크리스트 항목 구성을 고칠 때 |
 | [K-0068](active/K-0068-merge-risk-grade-helper-deferred.md) | 되돌리기와 영향 범위를 조합한 머지 위험 등급 헬퍼가 없다 | 기술부채 | 정보(INFO) | 수용 | 두 줄만으로는 PR의 머지 위험을 가르기 어려웠던 사례가 나올 때, 또는 git-pr `리스크·주의사항`의 두 줄 형식을 고칠 때 |
-| [K-0069](active/K-0069-pr-issue-list-cross-repo-reference.md) | PR 이슈 목록이 다른 저장소 이슈를 `#n`으로만 남겨 git-qa가 PR 저장소의 같은 번호 이슈를 읽을 수 있다 | known issue | 중간(MEDIUM) | 수용 | PR 저장소와 다른 저장소의 이슈를 연결한 PR이 git-pr로 만들어지거나 git-qa 배포 대상에 들어올 때, 또는 git-pr `[PR 헤더] 이슈 목록`·이슈 헤더 형식이나 git-qa 1단계 이슈 참조 추출 규칙을 고칠 때 |
+| [K-0069](archive/K-0069-pr-issue-list-cross-repo-reference.md) | PR 이슈 목록이 다른 저장소 이슈를 `#n`으로만 남겨 git-qa가 PR 저장소의 같은 번호 이슈를 읽을 수 있다 | known issue | 중간(MEDIUM) | 해소(PR #166) | PR 저장소와 다른 저장소의 이슈를 연결한 PR이 git-pr로 만들어지거나 git-qa 배포 대상에 들어올 때, 또는 git-pr `[PR 헤더] 이슈 목록`·이슈 헤더 형식이나 git-qa 1단계 이슈 참조 추출 규칙을 고칠 때 |
 | [K-0070](archive/K-0070-qa-mcp-fallback-condition-unchecked.md) | git-qa 러너가 배포 후 확인 조회의 MCP 폴백 발동·금지 조건 구절을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 해소(PR #157) | - |
 | [K-0071](active/K-0071-runner-phrase-prefix-allows-weakened-ending.md) | 조항 검사 구절이 어미 앞에서 끊겨 금지를 허용으로 약화한 문장도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | 어미 앞에서 끊은 구절로 검사하는 조항이 허용·선택으로 약화된 채 러너를 통과한 사례가 나올 때, 또는 issue-work `JUDGE_ENV`·`CAND_ASK`나 항목에 적은 구절 목록을 고칠 때 |
 | [K-0072](active/K-0072-issue-body-edit-interrupted-before-record.md) | 이슈 본문 편집 성공 뒤 summary 기록 전에 중단되면 재개할 때 같은 행을 다시 더할 수 있다 | known issue | 낮음(LOW) | 수용 | 재개한 작업에서 이슈 본문에 같은 AC 행이나 배포 후 확인 행이 중복된 사례가 나올 때, 또는 issue-work 6단계의 실행·기록, 완료 확인의 `배포 후 확인 후보`, `--resume` 절차를 고칠 때 |
@@ -98,6 +98,9 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0078](archive/K-0078-verify-push-credential-test-network-guard-unspecified.md) | verify-push.sh 자격 증명 비노출 테스트에 네트워크 차단 전제가 명시되지 않았다 | known issue | 낮음(LOW) | 해소(PR #165) | `git-pr-feedback/tests/run-tests.sh`가 `verify-push.sh`를 `https` 원격으로 부르면서 `GIT_ALLOW_PROTOCOL=file`을 붙이지 않은 케이스가 확인될 때, 또는 러너 실행이 외부 네트워크 접속으로 지연·실패한 사례가 나올 때 |
 | [K-0079](active/K-0079-step4-block-test-path-ampersand-substitution.md) | git-pr 4단계 블록 실행 검사가 임시 경로의 `&`를 awk 치환 문자로 해석한다 | known issue | 낮음(LOW) | 수용 | `TMPDIR`이나 임시 경로에 `&`가 있는 환경에서 `git-pr/tests/run-tests.sh`가 실패했다는 보고가 나올 때, 또는 같은 러너의 4단계 블록 `<skill 디렉토리>` 치환부를 고칠 때 |
 | [K-0080](active/K-0080-git-pr-ledger-resolve-push-without-lease.md) | git-pr 원장 해소 기재 push가 원격 head를 `--force-with-lease`로 고정하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | git-pr 4단계 원장 해소 기재의 push 절차를 바꿀 때, 또는 원장 해소 기재 push가 다른 쪽이 갱신한 원격 head를 덮어쓰거나 거부된 사례가 나올 때 |
+| [K-0081](active/K-0081-git-pr-external-issue-ac-evidence-by-number.md) | git-pr이 다른 저장소 이슈의 AC 대조 근거를 이슈 번호만으로 로컬 spec·감사 리포트에서 고른다 | known issue | 중간(MEDIUM) | 수용 | issue-work 이슈 디렉토리·감사 리포트 이름 규칙을 바꿀 때, git-pr `완료의 정의 대조`의 대조 목록·근거를 고르는 규칙을 바꿀 때, 또는 다른 저장소 이슈 섹션에 로컬 같은 번호 이슈의 AC가 붙은 사례가 나올 때 |
+| [K-0082](active/K-0082-git-pr-draft-file-name-cross-repo-same-number.md) | 번호가 같은 다른 저장소 이슈의 PR 초안이 같은 파일 이름을 쓴다 | known issue | 중간(MEDIUM) | 수용 | git-pr 2단계 제목·본문 파일 경로 규칙(D5)을 바꿀 때, 또는 PR 초안 파일이 다른 PR의 초안으로 덮어쓰인 사례가 나올 때 |
+| [K-0083](active/K-0083-git-qa-bundle-membership-not-tested.md) | git-qa 러너가 다른 저장소 이슈의 PR 저장소 묶음 소속을 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `git-qa/SKILL.md` 2단계 묶음 문장이나 `git-qa/templates/`의 저장소 묶음·외부 이슈 블록 배치를 바꿀 때, 또는 QA 체크리스트에서 다른 저장소 이슈가 그 이슈를 참조한 PR이 아닌 다른 저장소 묶음에 놓인 사례가 나올 때 |
 
 ## 수명 주기
 

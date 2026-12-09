@@ -83,13 +83,13 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── git-pr/                     # PR 제목/메시지 작성·제출 스킬
 │   ├── scripts/                # 제목 규격·제출 가드·원장 링크 검사 헬퍼 (validate-title.sh, verify-submit.sh, check-ledger-links.sh)
 │   ├── templates/              # PR 본문 템플릿
-│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성(되돌리기·영향 범위·배포 후 확인 줄·신호 목록)·승인 요약·완료의 정의 대조 근거·실행 증거·원장 링크 갱신 조항 구조 검사 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성(되돌리기·영향 범위·배포 후 확인 줄·신호 목록)·이슈 참조 표기(이슈 목록·헤더·제목의 다른 저장소 이슈)·승인 요약·완료의 정의 대조 근거·실행 증거·원장 링크 갱신 조항 구조 검사 (배포 제외)
 ├── git-pr-feedback/            # PR 리뷰 코멘트 검토·대응 스킬
 │   ├── scripts/                # push 직전 가드·원장 링크 검사 헬퍼 (verify-push.sh, check-ledger-links.sh)
 │   └── tests/                  # 가드 헬퍼 테스트 (배포 제외)
 ├── git-qa/                     # 배포 QA 체크리스트 생성 스킬
 │   ├── templates/              # QA 체크리스트 템플릿
-│   └── tests/                  # 4단계 자동 테스트 표시·배포 후 확인 묶음 조항 구조 검사 (배포 제외)
+│   └── tests/                  # 1단계 이슈 참조 수집·다른 저장소 이슈 표시·4단계 자동 테스트 표시·배포 후 확인 묶음 조항 구조 검사 (배포 제외)
 ├── git-review/                 # 리뷰 수행 스킬
 │   ├── scripts/                # 위험도·상태·판정 산출, 저장소 대조, 브랜치 변경 수집 헬퍼 (classify-risk.sh, resolve-target.sh, collect-branch-changes.sh)
 │   ├── templates/              # 리뷰 결과 템플릿

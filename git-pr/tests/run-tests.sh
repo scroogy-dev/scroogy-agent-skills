@@ -57,7 +57,10 @@ while IFS= read -r line; do
 done <<EOF
 $(titles)
 EOF
-[ "$t_count" -ge 4 ] && ok "예시: ${t_count}건 대조" || ng "예시: ${t_count}건만 추출(기대 4건 이상)"
+[ "$t_count" -ge 5 ] && ok "예시: ${t_count}건 대조" || ng "예시: ${t_count}건만 추출(기대 5건 이상)"
+# 다른 저장소 이슈 예시 (issue #162): 문서 예시가 `<소유자>/<저장소>#<숫자>` 토큰을 1건 이상 보여야 헬퍼 규격과의 어긋남이 여기서 잡힌다.
+x_count=$(titles | grep -cE '[( ][A-Za-z0-9_-]+/[A-Za-z0-9._-]+#[0-9]+[,)]')
+[ "$x_count" -ge 1 ] && ok "예시: 다른 저장소 이슈 ${x_count}건" || ng "예시: 다른 저장소 이슈 예시 없음(기대 1건 이상)"
 
 # --- 제목 규격 ----------------------------------------------------------------
 
@@ -88,6 +91,21 @@ assert_title_ng '허용되지 않은 타입'       --title 'build: 배포 (#123)
 assert_title_ng '콜론 없음'               --title 'feat 주문 생성 API 성능 개선 (#123)'
 assert_title_ng '제목 설명 없음'           --title 'feat: (#123)'
 assert_title_ng '빈 제목'                 --title ''
+
+# 다른 저장소 이슈 (issue #162): 토큰은 `#<숫자>` 또는 `<소유자>/<저장소>#<숫자>`. 호스트·URL·저장소 없는 소유자는 거부한다.
+assert_title_ok '다른 저장소 이슈 단독'          --title 'feat(order): 주문 연동 (acme/orders#42)'
+assert_title_ok '같은 저장소 뒤 다른 저장소 이슈'  --title 'feat: 4월 1차 배포 (#123, acme/orders#42)'
+assert_title_ok '다른 저장소 뒤 같은 저장소 이슈'  --title 'feat: 4월 1차 배포 (acme/orders#42, #123)'
+assert_title_ok '소유자 이름의 _'                --title 'feat: 주문 연동 (alice_acme/orders#42)'
+assert_title_ok '같은 저장소 뒤 소유자 이름의 _'   --title 'feat: 4월 1차 배포 (#123, alice_acme/orders#42)'
+assert_title_ok '저장소 이름의 . _ -'            --title 'fix: 연동 수정 (my-org/my.repo_v2-x#7)'
+assert_title_ng '저장소 없는 소유자'             --title 'feat: 주문 연동 (acme#42)'
+assert_title_ng '다른 저장소 이슈 번호 없음'      --title 'feat: 주문 연동 (acme/orders#)'
+assert_title_ng '다른 저장소 이슈 # 없음'        --title 'feat: 주문 연동 (acme/orders/42)'
+assert_title_ng '이슈 URL'                     --title 'feat: 주문 연동 (https://github.com/acme/orders/issues/42)'
+assert_title_ng '호스트 포함'                   --title 'feat: 주문 연동 (github.com/acme/orders#42)'
+assert_title_ng '다른 저장소 쉼표 뒤 공백 없음'   --title 'feat: 주문 연동 (acme/orders#42,#43)'
+assert_title_ng '다른 저장소 이슈만 있고 설명 없음' --title 'feat: (acme/orders#42)'
 
 printf '%s\n' 'feat(order): 주문 생성 API 성능 개선 (#123)' > "$TMP/title.md"
 assert_title_ok '파일 모드'               "$TMP/title.md"
@@ -122,6 +140,14 @@ assert_title_usage '인자 없음'
 assert_title_usage '읽을 수 없는 파일'  "$TMP/absent.md"
 assert_title_usage '모드 혼용'         --title 'feat: x (#1)' "$TMP/title.md"
 assert_title_usage '알 수 없는 옵션'    --strict --title 'feat: x (#1)'
+
+# 사용법 출력 (issue #162): 머리 주석 전체를 내고 주석 밖 코드 행을 내지 않는다.
+help_out="$("$TITLE" --help 2>&1)"; help_rc=$?
+[ "$help_rc" -eq 0 ] && ok '제목 헬퍼 사용법: 종료 코드 0' || ng "제목 헬퍼 사용법: 종료 코드 0 기대, 실제 $help_rc"
+printf '%s\n' "$help_out" | grep -q '^종료 코드: ' \
+  && ok '제목 헬퍼 사용법: 종료 코드 설명 행 출력' || ng "제목 헬퍼 사용법: '종료 코드: ' 행 없음"
+printf '%s\n' "$help_out" | grep -qE '^(set -o pipefail|usage\(\)|TYPES=|ISSUES=)' \
+  && ng '제목 헬퍼 사용법: 주석 밖 코드 행 출력' || ok '제목 헬퍼 사용법: 주석 밖 코드 행 없음'
 
 # --- 원격 URL 정규화 -----------------------------------------------------------
 
@@ -1492,6 +1518,160 @@ dp check_risk_item '리스크 항목 문장' 'SKILL.md 조회 호스트 행 삭�
 OLD_AC3='| AC3: 캐시 불일치로 인한 초과 판매 0건 | 미검증 | 못 보는 항목(사용자 확인 전), 최종 감사 판정 불가(N/A): 운영 데이터가 필요 |'
 R="$OLD_AC3" awk '/^\| AC3: / { $0 = ENVIRON["R"] } { print }' "$PR_TPL" > "$DP/t-old-ac3.md"
 dp check_ops_example '운영 의존 예시' '예전 AC3 행 되돌리기 격추' "$PR_TPL" "$DP/t-old-ac3.md" "$DP/t-old-ac3.md"
+
+# --- 이슈 참조 표기 (issue #162) ------------------------------------------------------
+#
+# `### [PR 헤더] 이슈 목록` 소절의 이슈 참조 표기 규칙(같은 저장소 `#n`, 다른 저장소 `소유자/저장소#n`, 호스트가 다른
+# 이슈 URL, 판정할 수 없을 때, 적용 위치)과 이슈 헤더 설명의 참조 문장, 템플릿의 다른 저장소 이슈 예시가 계약이다.
+# 조항의 뜻이 spec D1·D4·D7과 같은지는 판정하지 않는다 (이슈 spec 의 [QD] 몫).
+
+IR="$TMP/issue-ref"
+mkdir -p "$IR"
+
+# ref_sec <SKILL.md> → `### [PR 헤더] 이슈 목록` 다음 행부터 다음 `### ` 앞까지
+ref_sec() { awk '/^### \[PR 헤더\] 이슈 목록$/ { f = 1; next } f && /^### / { exit } f' "$1"; }
+
+# 이슈 참조 표기 행: 행 머리와 그 행에 있어야 할 조각
+IR_ROWS='**이슈 참조 표기**: |이슈 목록과 이슈 헤더
+- **같은 저장소 이슈**: |`#n`으로 적습니다
+- **다른 저장소 이슈**: |`소유자/저장소#n`으로 적습니다
+- **호스트가 다른 이슈**: |이슈 URL
+- **판정할 수 없을 때**: |받은 참조의 형식을 그대로 둡니다
+- **적용 위치**: |PR 제목
+- **이슈의 저장소**: |대소문자를 구분하지 않고'
+
+# check_issue_ref <SKILL.md> <템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_issue_ref() {
+  local sec head frag line tok_l tok_h
+  sec=$(ref_sec "$1")
+  while IFS='|' read -r head frag; do
+    line=$(printf '%s\n' "$sec" | H="$head" awk 'index($0, ENVIRON["H"]) == 1' | head -1)
+    if [ -z "$line" ]; then echo "표기 조항: [$head] 행 없음"
+    else
+      case "$line" in *"$frag"*) ;; *) echo "표기 조항: [$head] 행에 [$frag] 없음" ;; esac
+    fi
+  done <<ROWS
+$IR_ROWS
+ROWS
+  printf '%s\n' "$sec" | grep -F -- '- **판정할 수 없을 때**: ' | grep -qF -- '같은 저장소인지 판정할 수 없으면' \
+    || echo "표기 조항: 판정할 수 없을 때의 표기 문장 없음"
+  issue_sec "$1" | grep -qF -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' || echo "헤더 참조: 이슈 헤더 설명에 표기 규칙 참조 없음"
+  tok_l=$(awk '/^## 이슈 목록$/ { s = 1; next } s && !/^- / { exit } s' "$2" \
+          | sed -nE 's/^- ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' | head -1)
+  tok_h=$(sed -nE 's/^### Issue: ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' "$2" | head -1)
+  [ -n "$tok_l" ] || echo "템플릿 예시: 이슈 목록에 소유자/저장소#n 예시 없음"
+  [ -n "$tok_h" ] || echo "템플릿 예시: 이슈 헤더에 소유자/저장소#n 예시 없음"
+  [ -z "$tok_l" ] || [ -z "$tok_h" ] || [ "$tok_l" = "$tok_h" ] || echo "템플릿 예시: 이슈 목록 [$tok_l]과 이슈 헤더 [$tok_h]가 다른 이슈"
+  awk '/^## 이슈 목록$/ { s = 1; next } s && !/^- / { exit } s' "$2" | grep -qE '^- #123 - ' \
+    || echo "같은 저장소 예시: 이슈 목록에 #123 없음"
+  grep -qE '^### Issue: #123 - ' "$2" || echo "같은 저장소 예시: 이슈 헤더에 #123 없음"
+}
+
+assert_rule check_issue_ref pass '이슈 참조 표기: 실제 SKILL.md·템플릿 통과' "$SKILL" "$PR_TPL"
+
+# assert_moved <이름> <사본> <옮긴 행> <소절 함수> → 옮긴 행이 사본 전체에 1개이고 원래 소절 안에 0개인지 확인
+# 이동 사본이 행을 지우기만 하면 이동 격추가 삭제 격추와 같은 것을 보게 되므로 격추 검사 전에 확인한다.
+assert_moved() {
+  local all in
+  all=$(grep -cxF -- "$3" "$2")
+  in=$("$4" "$2" | grep -cxF -- "$3")
+  if [ -n "$3" ] && [ "$all" = 1 ] && [ "$in" = 0 ]; then ok "$1"
+  else ng "$1 (사본 전체 ${all}개·소절 안 ${in}개, 기대 1개·0개)"; fi
+}
+
+i=0
+while IFS='|' read -r head frag; do
+  i=$((i + 1))
+  H="$head" awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$IR/s-del-$i.md"
+  # 행 머리는 `**`·`[` 같은 정규식 문자를 담아 drop_literal 의 행 정규식으로 넘기지 않고 문자열로 견준다.
+  H="$head" F="$frag" awk 'index($0, ENVIRON["H"]) == 1 { while ((k = index($0, ENVIRON["F"]))) $0 = substr($0, 1, k - 1) substr($0, k + length(ENVIRON["F"])) } { print }' \
+    "$SKILL" > "$IR/s-frag-$i.md"
+  H="$head" awk 'index($0, ENVIRON["H"]) == 1 && !held { held = $0; next } { print } END { print ""; print held }' \
+    "$SKILL" > "$IR/s-moved-$i.md"
+  assert_moved "이슈 참조 표기: [$head] 행의 이동 사본이 행을 소절 밖으로 옮김" "$IR/s-moved-$i.md" \
+    "$(H="$head" awk 'index($0, ENVIRON["H"]) == 1 { print; exit }' "$SKILL")" ref_sec
+  assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행 삭제 격추" "$IR/s-del-$i.md" "$PR_TPL"
+  assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행의 [$frag] 삭제 격추" "$IR/s-frag-$i.md" "$PR_TPL"
+  assert_rule check_issue_ref '표기 조항' "이슈 참조 표기: [$head] 행의 소절 밖 이동 격추" "$IR/s-moved-$i.md" "$PR_TPL"
+done <<ROWS
+$IR_ROWS
+ROWS
+
+drop_literal "$SKILL" '같은 저장소인지 판정할 수 없으면' > "$IR/s-no-undecided.md"
+assert_rule check_issue_ref '표기 조항' '이슈 참조 표기: 판정할 수 없을 때의 표기 문장 삭제 격추' "$IR/s-no-undecided.md" "$PR_TPL"
+drop_literal "$SKILL" '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' > "$IR/s-no-hdr.md"
+assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 설명의 참조 문장 삭제 격추' "$IR/s-no-hdr.md" "$PR_TPL"
+# 삽입 위치가 문장보다 앞에 있어, 문장을 먼저 읽어 두고 넘겨야 지우기만 한 사본이 되지 않는다.
+L="$(grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' "$SKILL" | head -1)" \
+  awk '$0 == ENVIRON["L"] { next } { print } /^단일 이슈인 경우에도 동일하게 작성합니다\.$/ { print ENVIRON["L"] }' \
+  "$SKILL" > "$IR/s-hdr-moved.md"
+assert_moved '이슈 참조 표기: 이슈 헤더 참조 문장의 이동 사본이 문장을 소절 밖으로 옮김' "$IR/s-hdr-moved.md" \
+  "$(grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' "$SKILL" | head -1)" issue_sec
+assert_rule check_issue_ref '헤더 참조' '이슈 참조 표기: 이슈 헤더 참조 문장의 소절 밖 이동 격추' "$IR/s-hdr-moved.md" "$PR_TPL"
+
+sed -E 's/^(- |### Issue: )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert.md"
+assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 템플릿 예시를 #n으로 되돌린 사본 격추' "$SKILL" "$IR/t-revert.md"
+sed -E 's/^(### Issue: )[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#([0-9]+) - /\1#\2 - /' "$PR_TPL" > "$IR/t-revert-h.md"
+assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 템플릿 이슈 헤더 예시만 되돌린 사본 격추' "$SKILL" "$IR/t-revert-h.md"
+sed -E 's/^(- [A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#)([0-9]+) - /\19\2 - /' "$PR_TPL" > "$IR/t-mismatch.md"
+assert_rule check_issue_ref '템플릿 예시' '이슈 참조 표기: 이슈 목록과 이슈 헤더 예시가 다른 이슈인 사본 격추' "$SKILL" "$IR/t-mismatch.md"
+sed -E 's/^(- |### Issue: )#123 - /\1#999 - /' "$PR_TPL" > "$IR/t-no-123.md"
+assert_rule check_issue_ref '같은 저장소 예시' '이슈 참조 표기: 템플릿 #123 예시 삭제 격추' "$SKILL" "$IR/t-no-123.md"
+
+# --- PR 제목의 이슈 참조 표기 (issue #162) ---------------------------------------------
+#
+# `## PR 제목` 안 첫 배포 유형 소절 앞의 이슈 번호 나열 표기 행과 `### 2. 메시지 작성` 안의 파일 이름 번호 규칙이 계약이다.
+# 표기가 이슈 목록 규칙과 같은 저장소 판정을 쓰는지는 판정하지 않는다 (이슈 spec 의 [QD] 몫).
+
+TR="$TMP/title-ref"
+mkdir -p "$TR"
+
+# title_head <SKILL.md> → `## PR 제목` 다음 행부터 첫 `### ` 앞까지
+title_head() { awk '/^## PR 제목$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
+# msg_sec <SKILL.md> → `### 2. 메시지 작성` 다음 행부터 다음 `### `·`## ` 앞까지
+msg_sec() { awk '/^### 2\. 메시지 작성$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
+
+TR_HEAD='**이슈 번호 나열**: '
+TR_FRAGS='`[PR 헤더] 이슈 목록`의 이슈 참조 표기
+`소유자/저장소#n`
+호스트가 다른 이슈도 `소유자/저장소#n`으로 적습니다'
+TR_FILE='저장소를 떼고 번호만 씁니다'
+
+# check_title_ref <SKILL.md> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_title_ref() {
+  local line frag
+  line=$(title_head "$1" | H="$TR_HEAD" awk 'index($0, ENVIRON["H"]) == 1' | head -1)
+  if [ -z "$line" ]; then echo "제목 표기 조항: [$TR_HEAD] 행 없음"
+  else
+    while IFS= read -r frag; do
+      case "$line" in *"$frag"*) ;; *) echo "제목 표기 조항: [$frag] 없음" ;; esac
+    done <<FRAGS
+$TR_FRAGS
+FRAGS
+  fi
+  msg_sec "$1" | grep -F -- 'pr-<이슈번호>-' | grep -qF -- "$TR_FILE" || echo "파일 이름 번호: [$TR_FILE] 없음"
+}
+
+assert_rule check_title_ref pass 'PR 제목 이슈 참조 표기: 실제 SKILL.md 통과' "$SKILL"
+
+H="$TR_HEAD" awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$TR/s-del.md"
+assert_rule check_title_ref '제목 표기 조항' 'PR 제목 이슈 참조 표기: 표기 행 삭제 격추' "$TR/s-del.md"
+H="$TR_HEAD" awk 'index($0, ENVIRON["H"]) == 1 && !held { held = $0; next } { print }
+                  /^### 단일 배포/ && held != "" { print ""; print held; held = "x" }' "$SKILL" > "$TR/s-moved.md"
+assert_rule check_title_ref '제목 표기 조항' 'PR 제목 이슈 참조 표기: 표기 행을 첫 배포 유형 소절 안으로 이동 격추' "$TR/s-moved.md"
+i=0
+while IFS= read -r frag; do
+  i=$((i + 1))
+  H="$TR_HEAD" F="$frag" awk 'index($0, ENVIRON["H"]) == 1 { while ((k = index($0, ENVIRON["F"]))) $0 = substr($0, 1, k - 1) substr($0, k + length(ENVIRON["F"])) } { print }' \
+    "$SKILL" > "$TR/s-frag-$i.md"
+  assert_rule check_title_ref '제목 표기 조항' "PR 제목 이슈 참조 표기: [$frag] 삭제 격추" "$TR/s-frag-$i.md"
+done <<FRAGS
+$TR_FRAGS
+FRAGS
+drop_literal "$SKILL" "$TR_FILE" > "$TR/s-no-file.md"
+assert_rule check_title_ref '파일 이름 번호' 'PR 제목 이슈 참조 표기: 파일 이름 번호 문장 삭제 격추' "$TR/s-no-file.md"
+F="$TR_FILE" awk 'index($0, ENVIRON["F"]) { held = $0; next } { print } END { print ""; print held }' "$SKILL" > "$TR/s-file-moved.md"
+assert_rule check_title_ref '파일 이름 번호' 'PR 제목 이슈 참조 표기: 파일 이름 번호 문장의 메시지 작성 단계 밖 이동 격추' "$TR/s-file-moved.md"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
