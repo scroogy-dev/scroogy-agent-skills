@@ -4662,6 +4662,83 @@ cond_cases check_cand_ask '완료 확인 후보 질의' "$SKILL" '- **배포 후
 cond_cases check_cand_line '배포 후 확인 후보 줄' "$SUMMARY_TPL" - "${CAND_NOTE_COND[@]}"
 cond_cases check_judge_env '판정 환경 행' "$TEMPLATE" - "${JUDGE_ENV_COND[@]}"
 
+# --- 판정 수단 권장과 결정 기록 (issue #167) ----------------------------------------
+#
+# 3-1 승인 요청은 AC마다 판정 수단(`기존 판정`·`새 테스트`) 권장을 기준과 함께 보여 주고(AC1),
+# 사용자는 승인하면서 권장과 다르게 정할 수 있다(AC2). 정한 판정 수단은 3-2에서 spec `결정 사항`에
+# `판정 수단(사용자 결정)` 행으로 남는다(AC3). 3-2 `결정 사항` 항목은 `check_q_sentences`의 닫힌 문장 목록이라
+# 기록 규칙은 같은 들여쓰기의 형제 항목 `판정 수단 결정`에 둔다. 문구는 그 항목 블록 안에서만 센다.
+
+METHOD_BASIS=('값은 `기존 판정`과 `새 테스트` 둘이 전부다'
+              '변경 전에 실패하고 변경 뒤에 통과하면 `기존 판정`으로 그 판정 한 줄을 권장하고'
+              '그렇지 않으면 `새 테스트`로 테스트를 먼저 쓰도록 권장한다' '작업 종류로 가르지 않는다'
+              '명령으로 판정하지 못하는 AC는 판정 수단을 정하지 않고')
+METHOD_OFFER=('AC마다 판정 수단 권장을 이유 한 줄과 함께 보여 준다' '이슈 본문의 AC가 대응하지 않는 R은 R마다 보여 주고'
+              '3-2에서 그 R에 쓴 AC는 R의 판정 수단을 이어받는다' '사용자는 승인하면서 권장과 다른 판정 수단으로 정할 수 있다'
+              '따로 정하지 않고 승인하면 권장대로 정한 것으로 본다' '판정 수단을 정하는 승인 게이트를 따로 두지 않는다')
+METHOD_OFFER_LIST='**목표 한 줄**·**포함 목록**·**제외 목록**·**판정 수단 권장**만 대화에 제시하고'
+METHOD_RECORD=('권장대로 승인한 AC까지 모두' '- D<n> 판정 수단(사용자 결정): AC<n> 기존 판정(<명령이나 테스트>), AC<m> 새 테스트')
+MB_HEAD='     - **판정 수단 권장**: '
+MR_HEAD='     - **판정 수단 결정**: '
+
+# check_method_basis <파일> → 3-1의 판정 수단 권장 항목과 기준 문구 (0건이면 통과)
+check_method_basis() {
+  local b
+  b="$(group_skill_31 "$1")"
+  need_one "$b" '3-1' "$MB_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MB_HEAD")" '판정 수단 권장 항목' "${METHOD_BASIS[@]}"
+}
+
+# check_method_offer <파일> → 같은 항목의 제시·결정 문구와 3-1 첫 항목의 제시 목록 (0건이면 통과)
+check_method_offer() {
+  local b
+  b="$(group_skill_31 "$1")"
+  need_all "$(printf '%s\n' "$b" | item_block "$MB_HEAD")" '판정 수단 권장 항목' "${METHOD_OFFER[@]}"
+  need_all "$(printf '%s\n' "$b" | item_block '     - 승인 요청은 ')" '3-1 승인 요청 첫 항목' "$METHOD_OFFER_LIST"
+}
+
+# check_method_record <파일> → 3-2의 판정 수단 결정 항목과 행 형식 (0건이면 통과)
+check_method_record() {
+  local b
+  b="$(start_32 "$1")"
+  need_one "$b" '3-2' "$MR_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MR_HEAD")" '판정 수단 결정 항목' "${METHOD_RECORD[@]}"
+}
+
+# check_method_record_tpl <spec 템플릿> → `## 결정 사항` 섹션(안내 주석 포함)의 판정 수단 안내 줄 (0건이면 통과)
+check_method_record_tpl() {
+  local b
+  b="$(h2_section "$1" '결정 사항 (Decisions)')"
+  need_one "$b" '결정 사항 섹션' '- 판정 수단: '
+  need_all "$b" '결정 사항 섹션' "${METHOD_RECORD[@]}"
+}
+
+move_item "$MB_HEAD" '@@없는 행@@' > "$sandbox/mb-no-item.md"
+move_item "$MB_HEAD" '     - **결정 사항**: ' > "$sandbox/mb-in-32.md"
+move_item "$MR_HEAD" '@@없는 행@@' > "$sandbox/mr-no-item.md"
+for v in mb-no-item mb-in-32 mr-no-item; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "판정 수단 권장·기록 사전 점검: $v"
+done
+awk '!/^- 판정 수단: /' "$SPEC_TPL" > "$sandbox/mr-tpl-no-line.md"
+variant_differs "$SPEC_TPL" "$sandbox/mr-tpl-no-line.md" "판정 수단 기록 사전 점검: spec 템플릿 안내 줄 삭제"
+
+assert_structure check_method_basis "$SKILL"                   pass "판정 수단 권장 기준: 실제 SKILL.md 통과"
+assert_structure check_method_basis "$sandbox/mb-no-item.md"   fail "판정 수단 권장 기준: 항목 삭제 격추"
+assert_structure check_method_basis "$sandbox/mb-in-32.md"     fail "판정 수단 권장 기준: 항목의 3-2 이동 격추"
+drop_cases check_method_basis '판정 수단 권장 기준' "${METHOD_BASIS[@]}"
+assert_structure check_method_offer "$SKILL"                   pass "판정 수단 권장 제시: 실제 SKILL.md 통과"
+drop_cases check_method_offer '판정 수단 권장 제시' "${METHOD_OFFER[@]}" "$METHOD_OFFER_LIST"
+assert_structure check_method_record "$SKILL"                  pass "판정 수단 기록: 실제 SKILL.md 통과"
+assert_structure check_method_record "$sandbox/mr-no-item.md"  fail "판정 수단 기록: SKILL.md 항목 삭제 격추"
+drop_cases check_method_record '판정 수단 기록: SKILL.md' "${METHOD_RECORD[@]}"
+assert_structure check_method_record_tpl "$SPEC_TPL"           pass "판정 수단 기록: 실제 spec 템플릿 통과"
+assert_structure check_method_record_tpl "$sandbox/mr-tpl-no-line.md" fail "판정 수단 기록: spec 템플릿 안내 줄 삭제 격추"
+for p in "${METHOD_RECORD[@]}"; do
+  drop_literal "$SPEC_TPL" "$p" > "$sandbox/mr-tpl-drop.md"
+  variant_differs "$SPEC_TPL" "$sandbox/mr-tpl-drop.md" "판정 수단 기록 사전 점검: spec 템플릿 [$p] 삭제"
+  assert_structure check_method_record_tpl "$sandbox/mr-tpl-drop.md" fail "판정 수단 기록: spec 템플릿 [$p] 삭제 격추"
+done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
