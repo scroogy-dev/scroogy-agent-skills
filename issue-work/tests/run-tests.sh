@@ -4773,6 +4773,8 @@ METHOD_RED_PLAN=('`기존 판정`으로 정한 AC의 Task는 새 테스트를 �
                  '같은 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트 먼저 순서대로 테스트 커밋을 만듭니다')
 METHOD_RED_SUM='기존 판정으로 실패 확인을 채운 Task는 변경 전에 실패를 본 명령과 결과를 적는다'
 METHOD_RED_WF='`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다'
+# 한 Task 안의 `새 테스트` AC는 테스트 먼저 순서를 따른다(D18, 최종 감사 1차 F-3).
+METHOD_RED_WF_MIX='한 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트를 먼저 쓰고 테스트 커밋을 만든다'
 METHOD_LINES=('줄은 spec `결정 사항`의 판정 수단 결정에 한정한다' '`기존 판정`으로 정한 AC는 그 판정 한 줄만 적고'
               'AC가 요구하지 않는 결과를 보는 줄은 적지 않는다')
 METHOD_LINES_SKILL=('`기존 판정` 줄의 `층`·`단위로 못 보는 이유` 칸은 plan 템플릿 주석을 따르고'
@@ -4801,7 +4803,7 @@ check_method_red_sum() {
 
 # check_method_red_wf <절차 가이드 템플릿> → `3. **구현**` 단계의 기존 판정 문구 (0건이면 통과)
 check_method_red_wf() {
-  need_all "$(wf_step "$1" 3)" '3단계' "$METHOD_RED_WF"
+  need_all "$(wf_step "$1" 3)" '3단계' "$METHOD_RED_WF" "$METHOD_RED_WF_MIX"
 }
 
 # check_method_lines <파일> → 3-2 `테스트 계획` 항목의 판정 수단 한정 문구 (0건이면 통과)
@@ -4845,7 +4847,7 @@ tpl_drop_cases check_method_red_plan '기존 판정 실패 확인: plan 템플�
 assert_structure check_method_red_sum "$SUMMARY_TPL"             pass "기존 판정 실패 확인: 실제 summary 템플릿 통과"
 tpl_drop_cases check_method_red_sum '기존 판정 실패 확인: summary 템플릿' "$SUMMARY_TPL" "$METHOD_RED_SUM"
 assert_structure check_method_red_wf "$WORKFLOW_TPL"             pass "기존 판정 실패 확인: 실제 절차 가이드 템플릿 통과"
-tpl_drop_cases check_method_red_wf '기존 판정 실패 확인: 절차 가이드 템플릿' "$WORKFLOW_TPL" "$METHOD_RED_WF"
+tpl_drop_cases check_method_red_wf '기존 판정 실패 확인: 절차 가이드 템플릿' "$WORKFLOW_TPL" "$METHOD_RED_WF" "$METHOD_RED_WF_MIX"
 assert_structure check_method_lines "$SKILL"                     pass "테스트 계획 한정: 실제 SKILL.md 통과"
 drop_cases check_method_lines '테스트 계획 한정: SKILL.md' "${METHOD_LINES[@]}" "${METHOD_LINES_SKILL[@]}"
 assert_structure check_method_lines_tpl "$TEMPLATE"              pass "테스트 계획 한정: 실제 plan 템플릿 통과"
