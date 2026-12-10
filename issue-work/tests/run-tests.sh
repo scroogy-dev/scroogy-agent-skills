@@ -4739,6 +4739,21 @@ for p in "${METHOD_RECORD[@]}"; do
   assert_structure check_method_record_tpl "$sandbox/mr-tpl-drop.md" fail "판정 수단 기록: spec 템플릿 [$p] 삭제 격추"
 done
 
+# 6단계에서 spec이 직접 쓴 AC의 번호를 바꾸면 판정 수단 결정 행의 AC 번호도 따라 고친다(AC3, 최종 감사 1차 F-1).
+METHOD_RENUMBER='spec `판정 수단(사용자 결정)` 행의 AC 번호도 고친다'
+
+# check_method_renumber <파일> → 6단계 `초안` 항목(하위 항목 포함)의 번호 충돌 문구 (0건이면 통과)
+check_method_renumber() {
+  need_all "$(start_step "$1" 6 | item_block '   - **초안**: ')" '6단계 초안 항목' "$METHOD_RENUMBER"
+}
+
+drop_literal "$SKILL" "$METHOD_RENUMBER" |
+  awk -v h="$MR_HEAD" -v p="$METHOD_RENUMBER" 'index($0, h) == 1 { $0 = $0 " " p } { print }' > "$sandbox/mrn-in-32.md"
+variant_differs "$SKILL" "$sandbox/mrn-in-32.md" "판정 수단 기록 사전 점검: 6단계 문구의 3-2 이동"
+assert_structure check_method_renumber "$SKILL"                  pass "판정 수단 기록: 6단계 번호 충돌 실제 SKILL.md 통과"
+assert_structure check_method_renumber "$sandbox/mrn-in-32.md"   fail "판정 수단 기록: 6단계 번호 충돌 문구의 3-2 이동 격추"
+drop_cases check_method_renumber '판정 수단 기록: 6단계 번호 충돌' "$METHOD_RENUMBER"
+
 # --- 기존 판정의 실패 확인과 테스트 계획 한정 (issue #167) ---------------------------
 #
 # `기존 판정`으로 정한 AC의 Task는 새 테스트 없이 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다(AC4).
