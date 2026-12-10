@@ -4837,6 +4837,50 @@ assert_structure check_method_lines_tpl "$TEMPLATE"              pass "테스트
 assert_structure check_method_lines_tpl "$sandbox/ml-tpl-no-line.md" fail "테스트 계획 한정: plan 템플릿 안내 줄 삭제 격추"
 tpl_drop_cases check_method_lines_tpl '테스트 계획 한정: plan 템플릿' "$TEMPLATE" "${METHOD_LINES[@]}" "${METHOD_LINES_TPL[@]}"
 
+# --- AC 범위 보고와 안내 (issue #167) -----------------------------------------------
+#
+# `--create` 요약 제시는 포함 항목에 대응하지 않는 AC를 보고하고 뺄지는 사용자가 정한다(AC6).
+# `보고할 AC가 없으면`은 `운영 의존 AC 점검` 항목에도 있어 `AC 범위 점검` 항목 블록 안에서만 센다.
+# 이슈 본문 템플릿 `## 완료의 정의` 안내는 AC가 포함 항목의 결과만 판정한다고 적는다(AC7). 섹션 범위(안내 주석 포함)로 센다.
+
+SCOPE_REPORT=('포함 항목에 대응하지 않는 AC를 보고한다' '보고할 AC가 없으면 `없음`을 적는다'
+              'AC를 뺄지는 사용자가 정하고 AI가 스스로 빼지 않는다')
+SCOPE_BODY=('AC는 포함 항목의 결과만 판정한다' '모든 이슈에 공통인 결과' '마무리 Task가 맡는다')
+SR_HEAD='     - **AC 범위 점검**: '
+
+# check_scope_report <파일> → `--create` 요약 제시의 AC 범위 점검 항목 (0건이면 통과)
+check_scope_report() {
+  local st
+  st="$(group_skill_create_summary "$1")"
+  need_one "$st" '--create 요약 제시' "$SR_HEAD"
+  need_all "$(printf '%s\n' "$st" | item_block "$SR_HEAD")" 'AC 범위 점검 항목' "${SCOPE_REPORT[@]}"
+}
+
+# check_scope_body_tpl <이슈 본문 템플릿> → `## 완료의 정의` 섹션(안내 주석 포함)의 AC 범위 안내 (0건이면 통과)
+check_scope_body_tpl() {
+  need_all "$(body_sec "$1" '완료의 정의')" '완료의 정의 섹션' "${SCOPE_BODY[@]}"
+}
+
+move_item "$SR_HEAD" '@@없는 행@@' > "$sandbox/sr-no-item.md"
+move_item "$SR_HEAD" '  5. **등록**' > "$sandbox/sr-step4.md"
+for v in sr-no-item sr-step4; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "AC 범위 점검 사전 점검: $v"
+done
+# AC 범위 안내 줄을 `## 범위` 섹션 끝(`## 완료의 정의` 앞)으로 옮긴다.
+SB_LINE="$(grep -F -- "${SCOPE_BODY[0]}" "$BODY_TPL")" \
+  awk 'ENVIRON["SB_LINE"] != "" && $0 == ENVIRON["SB_LINE"] { next }
+       /^## 완료의 정의$/ { print ENVIRON["SB_LINE"]; print "" } { print }' \
+  "$BODY_TPL" > "$sandbox/sb-in-scope.md"
+variant_differs "$BODY_TPL" "$sandbox/sb-in-scope.md" "AC 범위 안내 사전 점검: 범위 섹션 이동"
+
+assert_structure check_scope_report "$SKILL"                  pass "AC 범위 점검: 실제 SKILL.md 통과"
+assert_structure check_scope_report "$sandbox/sr-no-item.md"  fail "AC 범위 점검: 항목 삭제 격추"
+assert_structure check_scope_report "$sandbox/sr-step4.md"    fail "AC 범위 점검: 항목의 4단계 승인 이동 격추"
+drop_cases check_scope_report 'AC 범위 점검' "${SCOPE_REPORT[@]}"
+assert_structure check_scope_body_tpl "$BODY_TPL"             pass "AC 범위 안내: 실제 이슈 본문 템플릿 통과"
+assert_structure check_scope_body_tpl "$sandbox/sb-in-scope.md" fail "AC 범위 안내: 안내 줄의 범위 섹션 이동 격추"
+tpl_drop_cases check_scope_body_tpl 'AC 범위 안내: 이슈 본문 템플릿' "$BODY_TPL" "${SCOPE_BODY[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
