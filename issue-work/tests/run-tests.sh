@@ -4739,6 +4739,104 @@ for p in "${METHOD_RECORD[@]}"; do
   assert_structure check_method_record_tpl "$sandbox/mr-tpl-drop.md" fail "판정 수단 기록: spec 템플릿 [$p] 삭제 격추"
 done
 
+# --- 기존 판정의 실패 확인과 테스트 계획 한정 (issue #167) ---------------------------
+#
+# `기존 판정`으로 정한 AC의 Task는 새 테스트 없이 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다(AC4).
+# `### 구현`에는 `테스트를 먼저 쓰지 않는 Task`와 별도 항목으로 두어 예외 목록 넷은 그대로 둔다(D4).
+# plan `테스트 계획`의 줄은 spec의 판정 수단 결정에 한정한다(AC5). 칸 값 규칙은 plan 템플릿 주석 한 곳에 둔다(D14).
+# `assert_structure`가 파일 하나를 받으므로 검사 함수는 파일마다 나눈다.
+
+METHOD_RED=('`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않는다' '구현 전에 그 판정이 실패하는 것을 보면 실패 확인을 마친 것으로 보고'
+            '테스트 커밋은 만들지 않고' '변경 전 실패를 본 명령과 결과를 적는다'
+            '`테스트 먼저` 필드에는 `기존 판정(<명령이나 테스트>)`을 적는다'
+            '구현 전에 그 판정이 실패하지 않으면 실패 확인으로 보지 않고' '사용자에게 알려 그 AC의 판정 수단을 다시 정한다'
+            '다시 정한 판정 수단은 spec `판정 수단(사용자 결정)` 행과 `변경 이력`, plan `테스트 계획` 줄과 `테스트 먼저` 필드에 옮겨 적는다'
+            '판정 수단은 AC 단위로 적용한다'
+            '한 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트 먼저 순서대로 테스트 커밋을 만든다')
+METHOD_RED_PLAN=('`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 `테스트 먼저` 필드에 `기존 판정(<명령이나 테스트>)`을 적습니다'
+                 '구현 전에 그 판정이 실패하는 것을 보는 것이 실패 확인이며 테스트 커밋은 만들지 않습니다'
+                 '같은 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트 먼저 순서대로 테스트 커밋을 만듭니다')
+METHOD_RED_SUM='기존 판정으로 실패 확인을 채운 Task는 변경 전에 실패를 본 명령과 결과를 적는다'
+METHOD_RED_WF='`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다'
+METHOD_LINES=('줄은 spec `결정 사항`의 판정 수단 결정에 한정한다' '`기존 판정`으로 정한 AC는 그 판정 한 줄만 적고'
+              'AC가 요구하지 않는 결과를 보는 줄은 적지 않는다')
+METHOD_LINES_SKILL=('`기존 판정` 줄의 `층`·`단위로 못 보는 이유` 칸은 plan 템플릿 주석을 따르고'
+                    '테스트 케이스가 아닌 명령이면 `층` 칸을 테스트 층 표에서 고르지 않는다')
+METHOD_LINES_TPL=('층과 관계없이 `단위로 못 보는 이유` 칸에 `기존 판정`을 적는다' '테스트 케이스가 아닌 명령이면 `층` 칸에 `-`를 적는다')
+MRED_HEAD='- **기존 판정으로 채우는 실패 확인**: '
+
+# check_method_red <파일> → `### 구현`의 기존 판정 실패 확인 항목 (0건이면 통과)
+check_method_red() {
+  local b
+  b="$(loop_part "$1" '구현')"
+  need_one "$b" '구현' "$MRED_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MRED_HEAD")" '기존 판정 실패 확인 항목' "${METHOD_RED[@]}"
+}
+
+# check_method_red_plan <plan 템플릿> → `## Tasks` 머리말(`>` 행)의 기존 판정 문구 (0건이면 통과)
+check_method_red_plan() {
+  need_all "$(awk '/^## Tasks$/ { s = 1; next } s && /^### / { exit } s && /^>/' "$1")" 'Tasks 머리말' "${METHOD_RED_PLAN[@]}"
+}
+
+# check_method_red_sum <summary 템플릿> → `- 테스트: ` 안내 줄의 기존 판정 기록 문구 (0건이면 통과)
+check_method_red_sum() {
+  need_one "$(cat "$1")" 'summary 템플릿' '- 테스트: '
+  need_all "$(awk 'index($0, "- 테스트: ") == 1' "$1")" '테스트 안내 줄' "$METHOD_RED_SUM"
+}
+
+# check_method_red_wf <절차 가이드 템플릿> → `3. **구현**` 단계의 기존 판정 문구 (0건이면 통과)
+check_method_red_wf() {
+  need_all "$(wf_step "$1" 3)" '3단계' "$METHOD_RED_WF"
+}
+
+# check_method_lines <파일> → 3-2 `테스트 계획` 항목의 판정 수단 한정 문구 (0건이면 통과)
+check_method_lines() {
+  need_all "$(start_32 "$1" | item_block '     - **테스트 계획**: ')" '3-2 테스트 계획 항목' "${METHOD_LINES[@]}" "${METHOD_LINES_SKILL[@]}"
+}
+
+# check_method_lines_tpl <plan 템플릿> → `## 테스트 계획` 섹션(안내 주석 포함)의 판정 수단 안내 줄 (0건이면 통과)
+check_method_lines_tpl() {
+  local b
+  b="$(h2_section "$1" '테스트 계획')"
+  need_one "$b" '테스트 계획 섹션' '- 판정 수단: '
+  need_all "$b" '테스트 계획 섹션' "${METHOD_LINES[@]}" "${METHOD_LINES_TPL[@]}"
+}
+
+# tpl_drop_cases <검사 함수> <이름> <파일> <문구>... → 템플릿에서 문구마다 지운 사본의 격추
+tpl_drop_cases() {
+  local fn="$1" l="$2" f="$3" p
+  shift 3
+  for p in "$@"; do
+    drop_literal "$f" "$p" > "$sandbox/tdc.md"
+    variant_differs "$f" "$sandbox/tdc.md" "${l} 사전 점검: [${p}] 삭제"
+    assert_structure "$fn" "$sandbox/tdc.md" fail "${l}: [${p}] 삭제 격추"
+  done
+}
+
+move_item "$MRED_HEAD" '@@없는 행@@' > "$sandbox/mred-no-item.md"
+move_item "$MRED_HEAD" '- **감사 실행**: ' > "$sandbox/mred-in-verify.md"
+for v in mred-no-item mred-in-verify; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "기존 판정 실패 확인 사전 점검: $v"
+done
+awk '!/^- 판정 수단: /' "$TEMPLATE" > "$sandbox/ml-tpl-no-line.md"
+variant_differs "$TEMPLATE" "$sandbox/ml-tpl-no-line.md" "테스트 계획 한정 사전 점검: plan 템플릿 안내 줄 삭제"
+
+assert_structure check_method_red "$SKILL"                       pass "기존 판정 실패 확인: 실제 SKILL.md 통과"
+assert_structure check_method_red "$sandbox/mred-no-item.md"     fail "기존 판정 실패 확인: 항목 삭제 격추"
+assert_structure check_method_red "$sandbox/mred-in-verify.md"   fail "기존 판정 실패 확인: 항목의 구현 검증 이동 격추"
+drop_cases check_method_red '기존 판정 실패 확인: SKILL.md' "${METHOD_RED[@]}"
+assert_structure check_method_red_plan "$TEMPLATE"               pass "기존 판정 실패 확인: 실제 plan 템플릿 통과"
+tpl_drop_cases check_method_red_plan '기존 판정 실패 확인: plan 템플릿' "$TEMPLATE" "${METHOD_RED_PLAN[@]}"
+assert_structure check_method_red_sum "$SUMMARY_TPL"             pass "기존 판정 실패 확인: 실제 summary 템플릿 통과"
+tpl_drop_cases check_method_red_sum '기존 판정 실패 확인: summary 템플릿' "$SUMMARY_TPL" "$METHOD_RED_SUM"
+assert_structure check_method_red_wf "$WORKFLOW_TPL"             pass "기존 판정 실패 확인: 실제 절차 가이드 템플릿 통과"
+tpl_drop_cases check_method_red_wf '기존 판정 실패 확인: 절차 가이드 템플릿' "$WORKFLOW_TPL" "$METHOD_RED_WF"
+assert_structure check_method_lines "$SKILL"                     pass "테스트 계획 한정: 실제 SKILL.md 통과"
+drop_cases check_method_lines '테스트 계획 한정: SKILL.md' "${METHOD_LINES[@]}" "${METHOD_LINES_SKILL[@]}"
+assert_structure check_method_lines_tpl "$TEMPLATE"              pass "테스트 계획 한정: 실제 plan 템플릿 통과"
+assert_structure check_method_lines_tpl "$sandbox/ml-tpl-no-line.md" fail "테스트 계획 한정: plan 템플릿 안내 줄 삭제 격추"
+tpl_drop_cases check_method_lines_tpl '테스트 계획 한정: plan 템플릿' "$TEMPLATE" "${METHOD_LINES[@]}" "${METHOD_LINES_TPL[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
