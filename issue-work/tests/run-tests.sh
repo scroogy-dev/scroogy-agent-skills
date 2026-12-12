@@ -4984,6 +4984,72 @@ assert_structure check_delegate_signals "$SKILL"                    pass "위임
 assert_structure check_delegate_signals "$sandbox/dg-sig-word.md"   fail "위임 기준 신호 사본: 사본 신호 한 낱말 변경 격추"
 assert_structure check_delegate_signals "$sandbox/dg-sig-fourth.md" fail "위임 기준 신호 사본: 사본에 넷째 신호 행 추가 격추"
 
+# --- 라벨 결정과 등록 (issue #168) ---------------------------------------------------
+#
+# 라벨을 붙일지는 승인에서 사용자가 정하고 권장과 다르게 정할 수 있다(AC2).
+# 등록 명령은 붙이기로 정한 이슈에 `--label 'agent-ready'`를 붙이고 붙이지 않기로 정한 이슈에는 붙이지 않는다(AC3).
+# 승인 단계 범위의 첫 행에서 승인 대상 문구를, `라벨` 항목 블록에서 결정 문구를 센다.
+# 등록 단계 범위에서 라벨 있는 명령 행 1개, 라벨 없는 명령 행 1개, 그 밖의 `gh issue create --` 행 0개를 보고 문구를 센다.
+
+# cr_step <파일> <단계 이름> → `--create` 절에서 `  <n>. **<단계 이름>**` 행부터 다음 번호 단계 전까지
+cr_step() {
+  awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1" \
+    | awk -v h="**$2**" 'match($0, /^  [0-9]+\. /) { if (s) exit; if (index(substr($0, RLENGTH + 1), h) == 1) s = 1 } s'
+}
+
+LD_HEAD='     - **라벨**: '
+LD_FIRST=('승인 대상은 제목, 초안 파일, 대상 저장소, 라벨 여부다')
+LD_TEXT=('라벨을 붙일지는 사용자가 정한다' '요약 제시의 권장과 다르게 붙이거나 붙이지 않기로 정할 수 있고'
+         '기준에 못 미친 이슈에도 붙일 수 있다')
+LR_LABEL="--label 'agent-ready'"
+LR_TEXT=('승인한 제목·초안 파일·대상 저장소·라벨 여부를 그대로 써서'
+         "라벨을 붙이기로 정한 이슈는 \`--label 'agent-ready'\`를 붙여 등록하고"
+         '붙이지 않기로 정한 이슈는 `--label` 없이 등록한다'
+         '라벨을 붙이기로 정한 이슈는 이슈 생성 도구의 라벨 입력에 `agent-ready`를 넘긴다')
+
+# check_label_decision <파일> → 승인 단계의 승인 대상 문구와 `라벨` 항목 (0건이면 통과)
+check_label_decision() {
+  local st
+  st="$(cr_step "$1" '승인')"
+  if [ -z "$st" ]; then echo '--create 승인 단계 범위 없음'; return; fi
+  need_all "$(printf '%s\n' "$st" | head -1)" '승인 단계 첫 행' "${LD_FIRST[@]}"
+  need_one "$st" '--create 승인' "$LD_HEAD"
+  need_all "$(printf '%s\n' "$st" | item_block "$LD_HEAD")" '라벨 항목' "${LD_TEXT[@]}"
+}
+
+# check_label_register <파일> → 등록 단계의 라벨 있는·없는 명령 행과 문구 (0건이면 통과)
+check_label_register() {
+  local st cmds n
+  st="$(cr_step "$1" '등록')"
+  if [ -z "$st" ]; then echo '--create 등록 단계 범위 없음'; return; fi
+  cmds="$(printf '%s\n' "$st" | grep -F -- 'gh issue create --')"
+  n="$(printf '%s\n' "$cmds" | grep -cF -- "$LR_LABEL")"
+  [ "$n" -eq 1 ] || echo "등록 단계의 [$LR_LABEL] 명령 행 ${n}개 (기대 1개)"
+  n="$(printf '%s\n' "$cmds" | grep . | grep -cvF -- '--label')"
+  [ "$n" -eq 1 ] || echo "등록 단계의 --label 없는 명령 행 ${n}개 (기대 1개)"
+  printf '%s\n' "$cmds" | grep -F -- '--label' | grep -vF -- "$LR_LABEL" | sed 's/^/등록 단계의 그 밖의 명령 행: /'
+  need_all "$st" '--create 등록 단계' "${LR_TEXT[@]}"
+}
+
+move_item "$LD_HEAD" '  4. **승인**' > "$sandbox/ld-summary.md"
+awk '!(index($0, "gh issue create --") && index($0, "--label")) ' "$SKILL" > "$sandbox/lr-no-labeled.md"
+awk '!(index($0, "gh issue create --") && !index($0, "--label")) ' "$SKILL" > "$sandbox/lr-no-plain.md"
+LR_LABEL="$LR_LABEL" awk '{ if (index($0, "gh issue create --") && (i = index($0, " " ENVIRON["LR_LABEL"])))
+  $0 = substr($0, 1, i - 1) substr($0, i + 1 + length(ENVIRON["LR_LABEL"])); print }' "$SKILL" > "$sandbox/lr-drop-arg.md"
+for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "라벨 결정·등록 사전 점검: $v"
+done
+
+assert_structure check_label_decision "$SKILL"                  pass "라벨 결정: 실제 SKILL.md 통과"
+assert_structure check_label_decision "$sandbox/ld-summary.md"  fail "라벨 결정: 라벨 항목의 요약 제시 단계 이동 격추"
+drop_cases check_label_decision '라벨 결정' "${LD_FIRST[@]}" "$LD_HEAD" "${LD_TEXT[@]}"
+
+assert_structure check_label_register "$SKILL"                     pass "라벨 등록: 실제 SKILL.md 통과"
+assert_structure check_label_register "$sandbox/lr-no-labeled.md" fail "라벨 등록: 라벨 있는 명령 행 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-no-plain.md"   fail "라벨 등록: 라벨 없는 명령 행 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-drop-arg.md"   fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 삭제 격추"
+drop_cases check_label_register '라벨 등록' "${LR_TEXT[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
