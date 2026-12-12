@@ -384,6 +384,9 @@ PR에 달린 리뷰 피드백은 git-pr-feedback으로 처리한다. 처리 기�
      ```bash
      # 라벨을 붙이기로 정한 이슈
      gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md' --label 'agent-ready'
+     ```
+
+     ```bash
      # 라벨을 붙이지 않기로 정한 이슈
      gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md'
      ```
