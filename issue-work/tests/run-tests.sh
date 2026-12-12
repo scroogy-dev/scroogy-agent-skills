@@ -4898,6 +4898,92 @@ assert_structure check_scope_body_tpl "$BODY_TPL"             pass "AC 범위 �
 assert_structure check_scope_body_tpl "$sandbox/sb-in-scope.md" fail "AC 범위 안내: 안내 줄의 범위 섹션 이동 격추"
 tpl_drop_cases check_scope_body_tpl 'AC 범위 안내: 이슈 본문 템플릿' "$BODY_TPL" "${SCOPE_BODY[@]}"
 
+# --- 위임 가능 점검 (issue #168) ---------------------------------------------------
+#
+# `--create` 요약 제시는 위임 가능 기준 넷마다 충족 여부를 보고하고, 넷을 모두 채운 이슈에 `agent-ready` 라벨을 권장한다(AC1).
+# 요약 제시 단계 범위에서 `위임 가능 점검` 항목 1개를 보고, 그 항목 블록에서 본문 문구와 기준 넷의 하위 항목을 센다.
+# 기준마다 내용 문구는 그 하위 항목 블록 안에서만 센다. 다른 기준의 하위 항목으로 옮긴 문구는 세지 않는다.
+# `되돌리기` 하위의 9칸 번호 행 3개는 git-pr `리스크·주의사항`의 6칸 신호 번호 행 1~3과 들여쓰기를 뺀 글자로 같다(D5).
+
+DG_PR_SKILL="$HERE/../../git-pr/SKILL.md"
+DG_HEAD='     - **위임 가능 점검**: '
+DG_OPEN='       - **열린 결정 없음**: '
+DG_CMD='       - **명령으로 판정**: '
+DG_REV='       - **되돌리기**: '
+DG_WRITE='       - **외부 쓰기는 드래프트 PR 하나**: '
+DG_TEXT=('위임 가능 기준 넷마다 충족 여부를 보고하고' '넷을 모두 채운 이슈에 `agent-ready` 라벨을 권장한다'
+         '작업량은 기준이 아니며 수치 기준을 두지 않는다' '기준은 권장의 근거이고')
+DG_OPEN_TEXT=('이슈 본문 `검토 필요`가 `없음`이다')
+DG_CMD_TEXT=('모든 AC가 결정적 판정(테스트나 명령)으로 판정된다')
+DG_REV_TEXT=('원복이 어려운 변경의 신호 가운데 저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경에 해당하지 않는다'
+             '설치·배포된 산출물 신호만 해당하는 이슈는 기준을 채운 것으로 본다'
+             '이 세 신호는 git-pr `SKILL.md` `리스크·주의사항`에 있는 신호 목록의 1~3번 사본이다. 원본을 고치면 함께 고친다')
+DG_WRITE_TEXT=('운영 환경 호출이나 이슈 본문 수정이 필요하지 않다')
+
+# dg_block <파일> → `--create` 요약 제시 단계 범위의 `위임 가능 점검` 항목 블록
+dg_block() { group_skill_create_summary "$1" | item_block "$DG_HEAD"; }
+
+# dg_sub <항목 블록> <하위 항목 머리> <문구…> → 하위 항목이 1개가 아니거나 그 블록에 없는 문구를 한 줄씩 출력
+dg_sub() {
+  local blk="$1" h="$2"
+  shift 2
+  need_one "$blk" '위임 가능 점검 항목' "$h"
+  need_all "$(printf '%s\n' "$blk" | item_block "$h")" "[${h#       - }] 하위 항목" "$@"
+}
+
+# check_delegate_report <파일> → 위임 가능 점검 항목과 기준 넷 (0건이면 통과)
+check_delegate_report() {
+  local blk
+  need_one "$(group_skill_create_summary "$1")" '--create 요약 제시' "$DG_HEAD"
+  blk="$(dg_block "$1")"
+  need_all "$blk" '위임 가능 점검 항목' "${DG_TEXT[@]}"
+  dg_sub "$blk" "$DG_OPEN" "${DG_OPEN_TEXT[@]}"
+  dg_sub "$blk" "$DG_CMD" "${DG_CMD_TEXT[@]}"
+  dg_sub "$blk" "$DG_REV" "${DG_REV_TEXT[@]}"
+  dg_sub "$blk" "$DG_WRITE" "${DG_WRITE_TEXT[@]}"
+}
+
+# dg_pr_signals <git-pr SKILL.md> → 이슈 섹션 설명의 `리스크·주의사항` 항목에서 6칸 신호 번호 행을 들여쓰기를 빼고
+dg_pr_signals() {
+  awk '/^### Issue: #\[이슈번호\]/ { f = 1; next } f && /^#### 1\. 비즈니스 관점$/ { exit } f' "$1" \
+    | item_block '- **리스크·주의사항**: ' | grep -E '^      [0-9]+\. ' | sed -E 's/^ +//'
+}
+
+# check_delegate_signals <issue-work SKILL.md> → `되돌리기` 하위 행이 9칸 번호 행 3개이고 git-pr 신호 1~3과 같다 (0건이면 통과)
+# 원본은 DG_PR_SKILL 이다. 원본 신호 행이 4개가 아니면 사본 대조의 기준이 흔들리므로 위반으로 낸다.
+check_delegate_signals() {
+  local rest mine theirs n
+  theirs="$(dg_pr_signals "$DG_PR_SKILL")"
+  n="$(printf '%s' "$theirs" | grep -c .)"
+  [ "$n" -eq 4 ] || echo "git-pr 신호 번호 행 ${n}개 (기대 4개)"
+  rest="$(dg_block "$1" | item_block "$DG_REV" | sed 1d)"
+  n="$(printf '%s' "$rest" | grep -c .)"
+  [ "$n" -eq 3 ] || echo "되돌리기 하위 행 ${n}개 (기대 9칸 신호 번호 행 3개)"
+  printf '%s\n' "$rest" | grep -vE '^         [0-9]+\. [^ ]' | grep . | sed 's/^/되돌리기 하위의 9칸 번호 행이 아닌 행: /'
+  mine="$(printf '%s\n' "$rest" | sed -E 's/^ +//')"
+  [ "$mine" = "$(printf '%s\n' "$theirs" | head -3)" ] || echo '신호 사본: git-pr 신호 1~3과 다름'
+}
+
+move_item "$DG_HEAD" '@@없는 행@@' > "$sandbox/dg-no-item.md"
+move_item "$DG_HEAD" '  5. **등록**' > "$sandbox/dg-approval.md"
+sub_literal "$SKILL" '데이터 변환·삭제' '데이터 변환' > "$sandbox/dg-sig-word.md"
+awk '{ print } index($0, "         3. ") == 1 { print "         4. 머지 뒤 저장소 밖에 사본이 남는 변경 (설치·배포된 산출물)" }' \
+  "$SKILL" > "$sandbox/dg-sig-fourth.md"
+for v in dg-no-item dg-approval dg-sig-word dg-sig-fourth; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 가능 점검 사전 점검: $v"
+done
+
+assert_structure check_delegate_report "$SKILL"                  pass "위임 가능 점검: 실제 SKILL.md 통과"
+assert_structure check_delegate_report "$sandbox/dg-no-item.md"  fail "위임 가능 점검: 항목 삭제 격추"
+assert_structure check_delegate_report "$sandbox/dg-approval.md" fail "위임 가능 점검: 항목의 승인 단계 이동 격추"
+drop_cases check_delegate_report '위임 가능 점검' "${DG_TEXT[@]}" \
+  "$DG_OPEN" "$DG_CMD" "$DG_REV" "$DG_WRITE" \
+  "${DG_OPEN_TEXT[@]}" "${DG_CMD_TEXT[@]}" "${DG_REV_TEXT[@]}" "${DG_WRITE_TEXT[@]}"
+
+assert_structure check_delegate_signals "$SKILL"                    pass "위임 기준 신호 사본: 실제 두 SKILL.md 통과"
+assert_structure check_delegate_signals "$sandbox/dg-sig-word.md"   fail "위임 기준 신호 사본: 사본 신호 한 낱말 변경 격추"
+assert_structure check_delegate_signals "$sandbox/dg-sig-fourth.md" fail "위임 기준 신호 사본: 사본에 넷째 신호 행 추가 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
