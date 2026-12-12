@@ -4993,6 +4993,8 @@ assert_structure check_delegate_signals "$sandbox/dg-sig-fourth.md" fail "위임
 # 등록 단계의 bash 코드 블록(펜스 행 사이)마다 `gh issue create --` 행은 1개 이하다. 블록을 통째로 실행해도
 # 승인한 등록이 한 번만 일어나게 하기 위해서다(최종 감사 1차 F-1).
 # MCP로는 라벨 없는 이슈만 등록하므로 등록 단계 범위에 MCP 라벨 입력 문구(`라벨 입력에`)는 0건이다(D6, 최종 감사 1차 F-2).
+# 등록 단계의 `gh issue create --` 행은 들여쓰기를 뺀 글자 전체가 `LR_CMDS`의 두 행과 하나씩 같고 그 밖의 행은 0개다.
+# 인자를 더한 변형을 금지 인자 하나씩 찾지 않고 명령 행 전수로 잡기 위해서다(최종 감사 1차 F-3).
 
 # cr_step <파일> <단계 이름> → `--create` 절에서 `  <n>. **<단계 이름>**` 행부터 다음 번호 단계 전까지
 cr_step() {
@@ -5009,6 +5011,8 @@ LR_TEXT=('승인한 제목·초안 파일·대상 저장소·라벨 여부를 �
          "라벨을 붙이기로 정한 이슈는 \`--label 'agent-ready'\`를 붙여 등록하고"
          '붙이지 않기로 정한 이슈는 `--label` 없이 등록한다'
          'MCP로는 라벨을 붙이지 않기로 정한 이슈만 등록하고 이슈 생성 도구에 라벨을 넘기지 않는다')
+LR_CMDS=("gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md' --label 'agent-ready'"
+         "gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md'")
 
 # check_label_decision <파일> → 승인 단계의 승인 대상 문구와 `라벨` 항목 (0건이면 통과)
 check_label_decision() {
@@ -5020,7 +5024,7 @@ check_label_decision() {
   need_all "$(printf '%s\n' "$st" | item_block "$LD_HEAD")" '라벨 항목' "${LD_TEXT[@]}"
 }
 
-# check_label_register <파일> → 등록 단계의 라벨 있는·없는 명령 행과 문구 (0건이면 통과)
+# check_label_register <파일> → 등록 단계의 라벨 있는·없는 명령 행과 그 전체 글자, 문구 (0건이면 통과)
 check_label_register() {
   local st cmds n
   st="$(cr_step "$1" '등록')"
@@ -5031,6 +5035,13 @@ check_label_register() {
   n="$(printf '%s\n' "$cmds" | grep . | grep -cvF -- '--label')"
   [ "$n" -eq 1 ] || echo "등록 단계의 --label 없는 명령 행 ${n}개 (기대 1개)"
   printf '%s\n' "$cmds" | grep -F -- '--label' | grep -vF -- "$LR_LABEL" | sed 's/^/등록 단계의 그 밖의 명령 행: /'
+  printf '%s\n' "$cmds" | sed 's/^ *//' | LA="${LR_CMDS[0]}" LB="${LR_CMDS[1]}" awk '
+    $0 == "" { next }
+    $0 == ENVIRON["LA"] { a++; next }
+    $0 == ENVIRON["LB"] { b++; next }
+    { print "등록 단계의 기대와 글자가 다른 명령 행: " $0 }
+    END { if (a != 1) print "등록 단계의 라벨 있는 명령 행 전체 글자 일치 " a + 0 "개 (기대 1개)"
+          if (b != 1) print "등록 단계의 라벨 없는 명령 행 전체 글자 일치 " b + 0 "개 (기대 1개)" }'
   printf '%s\n' "$st" | awk '/^ *```/ { if (f) { if (n > 1) print "등록 단계의 코드 블록 하나에 등록 명령 행 " n "개 (기대 1개 이하)"; f = 0 }
     else { f = 1; n = 0 } next } f && index($0, "gh issue create --") { n++ }'
   printf '%s\n' "$st" | grep -F -- '라벨 입력에' | sed 's/^/등록 단계의 MCP 라벨 입력 문구 행: /'
@@ -5077,6 +5088,8 @@ drop_cases check_label_register '라벨 등록' "${LR_TEXT[@]}"
 # 등록 단계 범위에서 생성 명령 행과 생성 실패 문구를 센다. 등록 단계 안에서 생성 명령 행이 첫 등록 명령 행보다 앞이고,
 # 파일 전체의 `gh label create` 행에 `--force`가 없어야 한다(D11: 이미 있는 라벨의 설명과 색을 덮어쓰지 않는다).
 # `gh`를 쓸 수 없으면 라벨 유무를 조회하지 않으므로 승인 단계 범위에 MCP 라벨 조회 문구(`라벨 조회 도구`)는 0건이다(D6).
+# 파일 전체의 `gh label create ` 행은 들여쓰기를 뺀 글자 전체가 `LC_REGISTER`의 생성 명령 행과 같다.
+# `--color` 같은 인자를 더한 변형도 잡기 위해서다(D8, 최종 감사 1차 F-3).
 
 # item_span <행 머리> → 표준 입력에서 그 머리로 시작하는 행부터, 빈 줄을 건너뛰며 들여쓰기가 머리보다 깊은 행
 # item_block 은 빈 줄에서 멈추므로 아래에 코드 블록(앞뒤 빈 줄)이 있는 항목은 이 함수로 읽는다.
@@ -5102,7 +5115,7 @@ LC_REGISTER=('라벨 생성을 승인했으면 등록 명령 전에 아래 명�
              "gh label create 'agent-ready' --repo '<대상 저장소>' --description '에이전트가 끝까지 처리할 수 있는 이슈'"
              '라벨을 만들지 못하면 이슈를 등록하지 않고 오류를 보고하며, 초안 파일은 남긴다')
 
-# check_label_create <파일> → 승인 단계의 라벨 생성 항목, 등록 단계의 생성 명령과 순서, --force 없음 (0건이면 통과)
+# check_label_create <파일> → 승인 단계의 라벨 생성 항목, 등록 단계의 생성 명령과 순서, --force 없음, 생성 명령 행 전체 글자 (0건이면 통과)
 check_label_create() {
   local ap rg lc ic
   ap="$(cr_step "$1" '승인')"
@@ -5116,6 +5129,8 @@ check_label_create() {
   if [ -z "$lc" ] || [ -z "$ic" ]; then echo '등록 단계에 생성 명령 행이나 등록 명령 행 없음'
   elif [ "$lc" -gt "$ic" ]; then echo "등록 단계의 생성 명령 행(${lc}행)이 첫 등록 명령 행(${ic}행)보다 뒤"; fi
   grep -nF -- 'gh label create ' "$1" | grep -F -- '--force' | sed 's/^/--force 를 쓴 생성 명령 행: /'
+  grep -nF -- 'gh label create ' "$1" | LC="${LC_REGISTER[1]}" awk '{ i = index($0, ":"); t = substr($0, i + 1)
+    sub(/^ */, "", t); if (t != ENVIRON["LC"]) print "기대와 글자가 다른 생성 명령 행: " $0 }'
 }
 
 # 생성 명령 코드 블록(펜스 포함)을 그 뒤 첫 등록 명령 코드 블록의 닫는 펜스 다음으로 옮긴다.
