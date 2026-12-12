@@ -4990,6 +4990,8 @@ assert_structure check_delegate_signals "$sandbox/dg-sig-fourth.md" fail "위임
 # 등록 명령은 붙이기로 정한 이슈에 `--label 'agent-ready'`를 붙이고 붙이지 않기로 정한 이슈에는 붙이지 않는다(AC3).
 # 승인 단계 범위의 첫 행에서 승인 대상 문구를, `라벨` 항목 블록에서 결정 문구를 센다.
 # 등록 단계 범위에서 라벨 있는 명령 행 1개, 라벨 없는 명령 행 1개, 그 밖의 `gh issue create --` 행 0개를 보고 문구를 센다.
+# 등록 단계의 bash 코드 블록(펜스 행 사이)마다 `gh issue create --` 행은 1개 이하다. 블록을 통째로 실행해도
+# 승인한 등록이 한 번만 일어나게 하기 위해서다(최종 감사 1차 F-1).
 
 # cr_step <파일> <단계 이름> → `--create` 절에서 `  <n>. **<단계 이름>**` 행부터 다음 번호 단계 전까지
 cr_step() {
@@ -5028,6 +5030,8 @@ check_label_register() {
   n="$(printf '%s\n' "$cmds" | grep . | grep -cvF -- '--label')"
   [ "$n" -eq 1 ] || echo "등록 단계의 --label 없는 명령 행 ${n}개 (기대 1개)"
   printf '%s\n' "$cmds" | grep -F -- '--label' | grep -vF -- "$LR_LABEL" | sed 's/^/등록 단계의 그 밖의 명령 행: /'
+  printf '%s\n' "$st" | awk '/^ *```/ { if (f) { if (n > 1) print "등록 단계의 코드 블록 하나에 등록 명령 행 " n "개 (기대 1개 이하)"; f = 0 }
+    else { f = 1; n = 0 } next } f && index($0, "gh issue create --") { n++ }'
   need_all "$st" '--create 등록 단계' "${LR_TEXT[@]}"
 }
 
@@ -5036,7 +5040,14 @@ awk '!(index($0, "gh issue create --") && index($0, "--label")) ' "$SKILL" > "$s
 awk '!(index($0, "gh issue create --") && !index($0, "--label")) ' "$SKILL" > "$sandbox/lr-no-plain.md"
 LR_LABEL="$LR_LABEL" awk '{ if (index($0, "gh issue create --") && (i = index($0, " " ENVIRON["LR_LABEL"])))
   $0 = substr($0, 1, i - 1) substr($0, i + 1 + length(ENVIRON["LR_LABEL"])); print }' "$SKILL" > "$sandbox/lr-drop-arg.md"
-for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg; do
+# 두 등록 명령 코드 블록을 하나로 합친다: 첫 등록 명령 행 뒤의 닫는 펜스부터 다음 여는 펜스까지 지운다.
+awk '{ l[NR] = $0 } END {
+  for (i = 1; i <= NR; i++) if (index(l[i], "gh issue create --")) { I = i; break }
+  for (b = I + 1; I && b <= NR && l[b] !~ /^ *```$/; b++) ;
+  for (o = b + 1; I && o <= NR && l[o] !~ /^ *```/; o++) ;
+  for (i = 1; i <= NR; i++) if (!(I && o <= NR && i >= b && i <= o)) print l[i]
+}' "$SKILL" > "$sandbox/lr-merge.md"
+for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg lr-merge; do
   variant_differs "$SKILL" "$sandbox/$v.md" "라벨 결정·등록 사전 점검: $v"
 done
 
@@ -5048,6 +5059,7 @@ assert_structure check_label_register "$SKILL"                     pass "라벨 
 assert_structure check_label_register "$sandbox/lr-no-labeled.md" fail "라벨 등록: 라벨 있는 명령 행 삭제 격추"
 assert_structure check_label_register "$sandbox/lr-no-plain.md"   fail "라벨 등록: 라벨 없는 명령 행 삭제 격추"
 assert_structure check_label_register "$sandbox/lr-drop-arg.md"   fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-merge.md"      fail "라벨 등록: 두 등록 명령 코드 블록 합치기 격추"
 drop_cases check_label_register '라벨 등록' "${LR_TEXT[@]}"
 
 # --- 라벨 생성 (issue #168) -----------------------------------------------------------
