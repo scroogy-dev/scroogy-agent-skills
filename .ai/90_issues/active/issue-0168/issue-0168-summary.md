@@ -7,7 +7,7 @@
 <!-- 아직 완료되지 않은 Task가 있으면 다음에 수행할 Task를 명시하세요. -->
 <!-- 모든 Task가 완료되었으면 아래와 같이 표시하세요. -->
 
-> ▶️ 다음 작업: Task 0 — 구현 시작 게이트
+> ▶️ 다음 작업: Task 1 — 위임 가능 점검 보고와 라벨 권장
 
 <!-- 진행 중일 경우 예시: -->
 <!-- > ▶️ 다음 작업: Task 2 — <작업 이름> -->
@@ -152,14 +152,14 @@ plan 템플릿의 첫 고정 Task에 대응하는 블록이다. 삭제하지 말
 나열한 항목이 없었으면 `수행 내용 요약`에 `전제 누락 없음` 한 줄을 기록한다.
 -->
 
-- **결과**: <!-- 완료 / 부분 완료 / 스킵 -->
-- **수행 모델**: -
-- **수행 effort**: -
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **수행 내용 요약**: <!-- 나열한 전제·모호점과 해소 방법. 항목이 없었으면 `전제 누락 없음` -->
-- **특이 사항**:
+- **수행 내용 요약**: 전제 누락 없음
+- **특이 사항**: 설계 결정의 전제를 코드와 대조해 확인했다. `--create` 단계 범위 검사(`group_skill_create_summary`, `check_create_section`, `check_create_step_refs`의 단계 번호 출현 1개), `item_block`·`need_one`·`drop_cases`·`move_item`, git-review 러너의 `signals_of`·`pr_risk_blk`, git-pr 신호 번호 행 4개(6칸 들여쓰기), 설치된 `gh` 2.107.0의 `label list --search --json -q`·`label create --description`·`issue create --label`을 확인했다. issue-work 밖의 러너는 `issue-work/SKILL.md`를 읽지 않는다. 구현 전 기준선은 `bash issue-work/tests/run-tests.sh` `passed: 1469, failed: 0`, 종료 코드 0이다.
 
 ---
 
