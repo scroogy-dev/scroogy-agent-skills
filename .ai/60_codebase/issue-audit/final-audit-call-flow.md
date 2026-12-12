@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-26
-source_hash: 8133b02
+last_synced: 2026-12-12
+source_hash: f298b13
 status: current
 ---
 
@@ -26,7 +26,7 @@ issue-audit/SKILL.md (기본 모드: 최종 감사)
 │   ├── 완료의 정의(DoD) 대조    # spec AC 행마다 plan `테스트 계획`의 줄로 판정. [D] 줄은 구현 후 트리에서 실행(실패가 있으면 FAIL, 실패 없이 전제 조건이 없거나 실행 못 한 줄이 있으면 N/A, local 파일이 있으면 그 셸), [QD] 줄은 채점, [ND] 줄은 판정 안 함(만 있으면 N/A). AC의 일부만 보면 PARTIAL, 줄이 없으면 N/A + 관점 5 발견. `완료의 정의 항목` 칸에 spec AC 문장을 그대로 옮김(git-pr이 문장 비교에 씀)
 │   ├── 결정 사항 대조           # spec D<n>마다 구현 대조, `결정 사항`이 없는 spec은 두지 않음. 2단계 발견은 요구사항·AC·결정에 결속될 때만 1단계 판정을 낮춤
 │   └── scripts/classify-risk.sh --compliance <판정>…    # 1단계 상태 (최고값)
-├── 2단계: 비판적 검증 (Critical Review)               # 5관점·7카테고리(선언이 원본 문서면 doc 카테고리 7종), 관점 5는 테스트 커밋이 구현 커밋보다 앞인지, summary `테스트` 기록, 테스트가 Task의 변경을 덮는지로 판정(실패는 다시 실행하지 않음, 먼저 쓰지 않는 Task 네 기준은 제외)
+├── 2단계: 비판적 검증 (Critical Review)               # 5관점·7카테고리(선언이 원본 문서면 doc 카테고리 7종), 관점 5는 테스트 커밋이 구현 커밋보다 앞인지, summary `테스트` 기록, 테스트가 Task의 변경을 덮는지로 판정(실패는 다시 실행하지 않음, 먼저 쓰지 않는 Task 네 기준은 제외). spec `판정 수단(사용자 결정)` 행이 있으면 AC마다 그 결정으로 봄: `기존 판정` AC는 테스트 커밋 대신 summary `테스트`의 변경 전 실패 기록(명령이면 테스트 파일 요구 안 함), 결정보다 테스트가 적다는 것은 발견 아님, 행에 없는 AC와 행 없는 spec은 지금 기준
 │   ├── 변경 줄 읽기             # 변경 파일마다 추가·수정·삭제 줄 전부, 읽지 않는 사유 넷(잠금 파일·생성 파일·바이너리·읽기 실패), 읽은/읽지 않은 파일 수는 요약 `코드 레벨 검증` 줄에
 │   ├── 확인 관점                # 버그·보안·성능 판정 목록(git-review와 같음), doc 카테고리에는 쓰지 않음
 │   ├── 인용 위치 재확인·실패 시나리오   # 기등재 대조 전에 성립 확인(확인 못 하면 `(확인 필요)`), 버그·보안·성능 발견은 실패 시나리오 한 줄
@@ -82,4 +82,5 @@ sequenceDiagram
 - 명세: [이슈 감사 요건](../../40_domain/specs/issue-audit.md)(0~3단계 요건, 번호 계승·계보, 리포트 구조·회차 보존).
 - 매트릭스·등급별 처리는 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 기등재 대조·상태 행렬은 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), 역피라미드·상태·판정 산출은 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). 카테고리 7종과 doc 카테고리 7종은 git-review 원본의 사본이다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). doc 프로파일의 SSoT를 원본 문서로 둔 결정은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
 - 1단계의 두 대조 표, `테스트 계획`의 줄로 판정하는 DoD 대조, `결정 사항`을 1단계 판정의 근거로 삼는 결정은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). 관점 5의 Task별 테스트 기준은 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 `[D]` 줄 실행의 실행 셸·판정 불가(N/A)는 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md). 선언을 찾지 못했을 때의 알림은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md) 일부 변경(#122).
+- 관점 5가 판정 수단 결정을 기준으로 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md). 헬퍼 분리 판단은 [architecture.md 디자인 원칙](../../10_rules/architecture.md).

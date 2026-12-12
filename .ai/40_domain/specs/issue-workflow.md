@@ -13,7 +13,7 @@ last_harvested: 2026-09-09
   - 계획 수립: spec·plan이 없으면 이슈 시작 절차로 쓴다. 뒤 회차에는 지난 회차의 결정을 반영해 고치며, spec은 요구사항·AC·결정이 바뀔 때만 고치고 발견을 고치는 Task는 Task N 앞에 다음 번호로 더한다. 같은 종류의 발견이 지난 두 회차에 이어서 나왔으면 plan `설계 결정`부터 고친다.
   - 계획 검증: 계획 감사(`--plan`) 수행 여부는 이슈에 한 번 묻는다. 수행으로 정한 이슈는 지난 계획 검증 뒤에 AC·요구사항, `설계 결정`, `테스트 계획`(`확인` 칸 제외) 가운데 하나가 바뀌면 다시 받는다. 6단계나 Task 0에서 바뀐 것도 같으며 일반 Task를 시작하기 전에 받는다. 기존 AC 안에서 발견을 고치는 Task를 더한 것만으로는 다시 받지 않는다.
   - 감사 전 커밋: 계획 감사나 교차 감사를 받기 전에 감사 대상에 미커밋 변경이 있으면 커밋할지 사용자에게 묻는다. 루프 기록의 검증 커밋 칸에 `(미커밋 포함)`이 있으면 diff로 가리지 않고 바뀐 것으로 보아, 커밋한 대상으로 다시 받는다.
-  - 구현: 기능을 바꾸는 Task는 테스트 작성 → 실패 확인 → 테스트 커밋 → 구현 → 통과 확인 → 구현 커밋 순서다. 동작을 바꾸지 않는 Task(문서만, 화면 배치, 스파이크, 리팩터링)는 구현 → 통과 확인 두 단계이고 이유를 한 줄 적는다. 구현 중에 운영 환경에서 확인해야 할 결과가 보여도 사용자에게 운영 확인을 요청하지 않고 summary `배포 후 확인 후보` 줄 아래에 한 문장씩 적는다 (#156).
+  - 구현: 기능을 바꾸는 Task는 테스트 작성 → 실패 확인 → 테스트 커밋 → 구현 → 통과 확인 → 구현 커밋 순서다. 판정 수단을 `기존 판정`으로 정한 AC는 새 테스트 없이 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼아 summary `테스트`에 명령과 결과를 적고, 실패하지 않으면 사용자에게 알려 판정 수단을 다시 정한다. 판정 수단은 AC 단위로 적용한다 (#167). 동작을 바꾸지 않는 Task(문서만, 화면 배치, 스파이크, 리팩터링)는 구현 → 통과 확인 두 단계이고 이유를 한 줄 적는다. 구현 중에 운영 환경에서 확인해야 할 결과가 보여도 사용자에게 운영 확인을 요청하지 않고 summary `배포 후 확인 후보` 줄 아래에 한 문장씩 적는다 (#156).
   - 구현 검증: 지난 구현 검증 뒤에 구현이 바뀌었으면 사용자가 구현 모델과 다른 벤더 모델로 교차 감사를 전체로 다시 받는다. 고친 발견의 위험도에 따른 예외는 없다. 리포트는 `--response`로 결정만 받고 소스를 고치지 않는다.
   - 구현이 바뀌었는지: summary `루프 기록`의 `구현 검증 커밋` 뒤 diff로 본다. diff는 그 커밋과 지금 작업 트리의 차이이고 커밋하지 않은 변경, 지운 파일, Git이 무시하지 않는 미추적 파일이 들어간다. 세지 않는 변경 넷(이슈 작업 기록 `.ai/90_issues/`·`.ai/99_workspace/`·`.ai/70_ledger/`의 변경, Task N이 마무리로 적은 문서, spec·plan의 체크박스만 바뀐 것, `테스트 계획`의 `확인` 칸만 바뀐 것과 `[ND]` 줄) 밖의 변경이 하나라도 있으면 바뀐 것이다. spec·plan과 일반 Task가 고친다고 적은 파일은 이슈 작업 기록 경로에 있어도 센다 (#145 최종 감사 3차).
   - 완료 확인: 마지막 교차 감사의 1단계 상태·2단계 상태·종합 판정과 `테스트 계획`의 확인한 줄 수를 보인다. 1단계 상태 충족, 2단계 상태 통과나 주의, 모든 줄 확인, 반영으로 정한 발견 종결이 모두 맞으면 `마무리`를, 그 밖은 `다음 회차`를 권장한다. 결정은 사용자가 하며, 기준에 못 미친 채 `마무리`로 정하면 남은 AC와 발견마다 완화·원장 등재·새 이슈 가운데 결정을 받는다. 원장 등재나 새 이슈로 넘긴 AC는 spec에 두고 `테스트 계획`의 `확인` 칸에 `이관`을 적어 Task N 전체 회귀에서 그 줄만 뺀다. repo 전체 테스트는 그대로 통과해야 하며, 그 AC의 커밋한 테스트를 지우거나 건너뛰게 바꾸는 변경은 완화로 승인받는다. 줄이 없는 AC는 `[ND]` 줄을 더해 표지를 적고, 확인 날짜를 적은 줄은 표지 뒤에 날짜를 남긴다 (#145 최종 감사 4차·5차). `확인` 칸이 `이관`으로 시작하는 줄은 완료 확인의 어떤 갱신(감사 회차 적기, 비우기, `[ND]` 줄의 확인 날짜 적기)에서도 그대로 두고, 표지는 사용자가 이관을 거둘 때만 지운다 (#145 최종 감사 6차). `마무리`로 정하면 기준에 못 미친 마무리의 결정 뒤에 표지 없는 배포 후 확인 후보를 이슈 본문 `## 배포 후 확인`에 더할지 한 번 묻고, 승인하면 6단계와 같은 파일·명령·승인 규칙으로 더한다. `다음 회차`로 정한 회차에는 묻지 않는다 (#156).
@@ -26,7 +26,8 @@ last_harvested: 2026-09-09
   - Task 0 질의는 이 규칙을 따르지 않고 지금처럼 구현 전제를 묻는다.
 - 이슈 시작 절차: 질문 단계와 요구사항 승인 게이트(3-1) → 완료의 정의·결정 사항·plan·summary 작성(3-2) → 계획 종료 게이트 → 계획 감사 수행 여부 질의(5단계) → 이슈 본문 갱신 질의(6단계) → Task 0 구현 시작 게이트 순서다.
   - 3-1은 spec 파일을 쓰기 전에 이슈 본문 `검토 필요`와 본문이 정하지 않은 해석의 갈림길을 묻고, 모든 질문에 답을 받은 뒤 spec을 쓴다. 답이 없는 질문은 다음 묶음에 먼저 넣고, 추천안대로 하라는 답도 답으로 본다. 답은 내용 단위로 나눠 이슈 본문 범위 안의 해석만 3-2에서 `결정 사항`에 옮기고, 이슈 본문에 없는 결과를 더하는 내용은 이슈 본문에 근거가 없는 요구사항으로 따로 표시해 승인에서 확정한 것만 R에 반영한다 (#151).
-  - 3-1은 이슈 본문의 묶음 제목과 문장을 그대로 옮긴다. 승인 요청은 spec 경로와 목표 한 줄·포함·제외 목록만 제시하며, 목록은 spec의 묶음대로 나눠 보여 주고 R은 한 문장 그대로 보여 준다 (#140, #145).
+  - 3-1은 이슈 본문의 묶음 제목과 문장을 그대로 옮긴다. 승인 요청은 spec 경로와 목표 한 줄·포함·제외 목록·판정 수단 권장만 제시하며, 목록은 spec의 묶음대로 나눠 보여 주고 R은 한 문장 그대로 보여 준다 (#140, #145).
+  - 판정 수단: 3-1 승인 요청은 AC마다(이슈 본문의 AC가 대응하지 않는 R은 R마다) `기존 판정`이나 `새 테스트`를 이유 한 줄과 함께 권장한다. 이미 있는 결정적 판정이 변경 전에 실패하고 변경 뒤에 통과하면 `기존 판정`, 아니면 `새 테스트`이며, 명령으로 판정하지 못하는 AC는 정하지 않는다. 사용자는 승인하면서 바꿀 수 있고 따로 정하지 않으면 권장대로 정한 것으로 본다. 3-2는 결정을 spec `결정 사항`에 `판정 수단(사용자 결정)` 한 행으로 모두 적고, 6단계에서 AC 번호를 다시 주면 이 행의 번호도 따라 고친다 (#167).
   - 계획 종료 게이트와 Task 0에서 찾은 것은 제품·도메인 내용이면 spec `결정 사항`에, 설계 내용이면 plan `설계 결정`에 적는다 (#145).
 - 원장 연계
   - 함께 해소 후보: 3-1에서 원장 `.ai/70_ledger/index.md`를 훑어 이슈 범위와 관련된 `active/` 항목을 따로 표시해 질의하고, 포함하면 R 첫 줄 끝에 `(함께 해소: K-<번호>)`로 넣는다(미포함은 기록하지 않음).
@@ -52,7 +53,7 @@ last_harvested: 2026-09-09
   - 완료의 정의는 포함과 같은 묶음 이름의 `### <묶음 이름>` 제목 아래 `- [ ] AC<n>: <이슈 본문과 같은 문장> (R<n>)` 행을 둔다. 이슈 본문 템플릿도 포함과 완료의 정의를 같은 묶음으로 나눈다 (#145).
   - `결정 사항`에는 경계 규칙·계산식·합의한 값·버린 대안을 적는다. 구현 방법은 plan `설계 결정`에 적는다 (#145).
 - plan 구성: 계획 종료 게이트 블록 → 설계 결정(선택) → 테스트 계획 → Tasks(Task 0, 일반 Task, Task N) (#145).
-  - `테스트 계획`: AC마다 테스트 표나 `테스트로 못 보는 항목` 표에 한 줄 이상 적는다. 테스트 표는 단위 테스트를 먼저 고르고 위 층을 쓰면 단위로 못 보는 이유를 적는다. 레벨은 테스트 표가 `[D]`, 못 보는 항목 표가 `[QD]`나 `[ND]`다. 두 표의 줄은 머지 전에 로컬·테스트 환경에서 판정하며, 운영 환경에서 확인하는 줄은 두지 않고 스테이징 줄은 사용자가 요청한 이슈에서만 둔다 (#156).
+  - `테스트 계획`: AC마다 테스트 표나 `테스트로 못 보는 항목` 표에 한 줄 이상 적는다. 테스트 표는 단위 테스트를 먼저 고르고 위 층을 쓰면 단위로 못 보는 이유를 적는다. 레벨은 테스트 표가 `[D]`, 못 보는 항목 표가 `[QD]`나 `[ND]`다. 두 표의 줄은 머지 전에 로컬·테스트 환경에서 판정하며, 운영 환경에서 확인하는 줄은 두지 않고 스테이징 줄은 사용자가 요청한 이슈에서만 둔다 (#156). 줄은 spec의 판정 수단 결정에 한정하고, `기존 판정`으로 정한 AC는 그 판정 한 줄만 적으며 AC가 요구하지 않는 결과를 보는 줄은 적지 않는다 (#167).
   - `확인` 칸: `[D]`·`[QD]` 줄에는 그 AC를 충족으로 판정한 교차 감사의 회차를, `[ND]` 줄에는 사용자가 확인한 날짜를 적는다. 줄을 더하거나 `확인` 외 칸을 바꾸면 비운다.
   - 일반 Task: `대상 요구사항`, `테스트 먼저`(실패 확인 포함), `구현`(통과 확인 포함) 필드를 둔다. 별도 테스트 Task는 테스트 자체가 작업 대상일 때만 둔다. 회차별 묶음 제목은 두지 않는다.
   - Task는 진행만 판정하고 spec에 없는 결과를 더하지 않는다 (#130).
@@ -62,7 +63,7 @@ last_harvested: 2026-09-09
   - `종류별 발견`은 `--response`에서 붙인 최종 감사 발견의 종류를 한 행에 한 종류의 한 회차로 적는다. 발견이 없으면 두지 않는다 (#145).
   - Task 0·일반 Task 블록의 지표 5종(`수행 모델`·`수행 effort`·`audit 발견`·`보정 반영`·`재시도`)은 값이 없어도 필드를 남긴다. 수치 지표는 이슈 전체 누적이며 한 발견은 발견이 나온 주 Task 하나에만 귀속한다. 일반 Task 블록의 `테스트`·`대응 발견`은 집계하지 않는다.
 - 옵션
-  - `--create`(이슈 등록): 되말하기와 질문 → 이슈 본문 템플릿 `issue-body-template.md` 구조의 초안 `.ai/99_workspace/issue-create-body.md` 1회 작성 → 요약 제시 → 승인 → `gh issue create --repo --body-file` → 번호 보고 → "새 이슈 시작 시" 진행 여부 질의. 요약 제시는 포함·제외 목록을 초안의 묶음대로 한 문장씩 보이고(#140, #145) 완료의 정의의 묶음별 항목 수, 정한 것, 검토 필요, 분할 권고, AC가 대응하지 않는 포함 항목, 운영 배포 뒤에만 판정되는 AC(#156)를 보고한다. 이슈 본문 템플릿은 AC에 머지 전에 판정할 수 있는 결과만 쓰고 운영 배포 뒤의 결과는 `## 완료의 정의` 다음 `## 배포 후 확인`에 번호 없는 체크 행으로 쓴다 (#156). 등록만 할 때는 active 작업 파일을 바꾸지 않는다.
+  - `--create`(이슈 등록): 되말하기와 질문 → 이슈 본문 템플릿 `issue-body-template.md` 구조의 초안 `.ai/99_workspace/issue-create-body.md` 1회 작성 → 요약 제시 → 승인 → `gh issue create --repo --body-file` → 번호 보고 → "새 이슈 시작 시" 진행 여부 질의. 요약 제시는 포함·제외 목록을 초안의 묶음대로 한 문장씩 보이고(#140, #145) 완료의 정의의 묶음별 항목 수, 정한 것, 검토 필요, 분할 권고, AC가 대응하지 않는 포함 항목, 포함 항목에 대응하지 않는 AC(#167), 운영 배포 뒤에만 판정되는 AC(#156)를 보고한다. 이슈 본문 템플릿은 AC가 포함 항목의 결과만 판정하고 모든 이슈에 공통인 결과는 마무리 Task가 맡는다고 안내한다 (#167). 이슈 본문 템플릿은 AC에 머지 전에 판정할 수 있는 결과만 쓰고 운영 배포 뒤의 결과는 `## 완료의 정의` 다음 `## 배포 후 확인`에 번호 없는 체크 행으로 쓴다 (#156). 등록만 할 때는 active 작업 파일을 바꾸지 않는다.
     - 되말하기와 질문은 초안 파일을 쓰기 전에 무엇을, 왜, 무엇은 하지 않는지를 2~3문장으로 되말하고, 왜 하는지·범위 경계·완료 판정 가운데 모호한 것을 묻는다. 답한 것은 초안 `정한 것`에, 답하지 않은 것과 그만 묻기로 해 묻지 않은 것은 `검토 필요`에 적는다. 답이 없는 질문은 다시 묻지 않는다 (#151).
   - `--workflow-only`(워크플로우 강제 복구), `--resume`(요약 보고 → 승인 시 진행, 루프 기록 마지막 행으로 회차와 단계를 알림)
   - `--response`(감사 리포트 검토 게이트, 최종·계획 리포트 자동 탐색): 최종 감사 리포트에서는 결정만 받고, 반영으로 정한 발견은 다음 회차의 계획 수립에서 plan에 Task로 더한다. 계획 감사 리포트의 승인분은 spec·plan에 바로 반영한다 (#145).
@@ -77,7 +78,7 @@ last_harvested: 2026-09-09
 |--------|------|-----------|-----------|
 | 질문 단계 | `--create` 초안 작성 전, 3-1 spec 작성 전 | 사용자(답), AI는 추천안 제시 | #151 |
 | `--create` 승인 | 이슈 등록 직전 | 사용자 | #130 |
-| 요구사항 승인 | spec 목표·요구사항 작성 직후 | 사용자 | #100 |
+| 요구사항 승인 (판정 수단 결정 겸함) | spec 목표·요구사항 작성 직후 | 사용자 | #100, #167 |
 | 변경 통제 (확장·완화) | 3-2 작성과 작업 진행 중 spec·커밋한 테스트 변경 시 | 사용자 | #130, #145 |
 | 계획 종료 | plan 작성 완료 직전 | 작성 AI 자기점검 | #43 |
 | 계획 감사·보정 (선택) | 계획 검증 단계. 첫 회차는 Task 0 전, 뒤 회차는 다시 받는 조건에 맞을 때 | 사용자(타벤더 모델) + `--response` | #100, #145 |
@@ -91,7 +92,7 @@ last_harvested: 2026-09-09
 
 ## 산출물 구조를 읽는 스킬
 
-이슈 본문·spec·plan·summary·감사 리포트와 그것을 옮겨 적은 PR 본문의 구조를 바꿀 때 이 표로 영향을 확인한다. 마지막 확인은 2026-11-25(#145)이며, 스킬마다 SKILL.md·템플릿·스크립트·테스트를 검색해 읽었다. 2026-12-03(#156)에 이슈 본문 `## 배포 후 확인`을 더하며 이슈 본문을 읽는 행(git-pr·git-qa·git-review·issue-audit)을 다시 확인했다.
+이슈 본문·spec·plan·summary·감사 리포트와 그것을 옮겨 적은 PR 본문의 구조를 바꿀 때 이 표로 영향을 확인한다. 마지막 확인은 2026-11-25(#145)이며, 스킬마다 SKILL.md·템플릿·스크립트·테스트를 검색해 읽었다. 2026-12-03(#156)에 이슈 본문 `## 배포 후 확인`을 더하며 이슈 본문을 읽는 행(git-pr·git-qa·git-review·issue-audit)을 다시 확인했다. 2026-12-12(#167)에 spec `결정 사항`의 `판정 수단(사용자 결정)` 행을 더하며 `결정 사항`을 읽는 스킬을 검색해 issue-work·issue-audit뿐임을 확인했다.
 
 | 스킬 | 읽는 것 | 영향 | 처리 |
 |------|---------|------|------|
@@ -108,13 +109,13 @@ last_harvested: 2026-09-09
 | `git-review-context` | 읽지 않는다 | 없음 | - |
 | `git-review-quiz` | PR 본문과 연결 이슈 본문을 설명의 소재로만 읽는다. 산출 파일이 `--clear` 작업공간 정리 대상이다 | 없음 | `--clear`의 정리 동작을 그대로 두었다 |
 | `install-skills` | 읽지 않는다 | 없음 | - |
-| `issue-audit` | 이슈 본문의 포함·제외·AC 행, spec, plan, summary(`모델 기록`, `이슈 본문 갱신` 줄, Task의 `테스트`), 이전 감사 리포트를 읽는다 | 있음 | `check-plan.sh`, 1단계·2단계 절차, `--plan` 관점, 리포트 템플릿을 새 구조로 고쳤다 |
+| `issue-audit` | 이슈 본문의 포함·제외·AC 행, spec(`결정 사항`의 `판정 수단(사용자 결정)` 행 포함, #167), plan, summary(`모델 기록`, `이슈 본문 갱신` 줄, Task의 `테스트`), 이전 감사 리포트를 읽는다 | 있음 | `check-plan.sh`, 1단계·2단계 절차, `--plan` 관점, 리포트 템플릿을 새 구조로 고쳤다. 최종 감사 관점 5와 계획 감사 관점 2·5가 판정 수단 결정을 기준으로 보게 했다(#167) |
 | `issue-work` | 이슈 본문의 포함·AC 행, spec, plan, summary, 감사 리포트를 쓰고 읽는다 | 있음 | 템플릿 5종, SKILL.md, `check-clear.sh`를 고쳤다. `summarize-metrics.sh`는 새 구조에서 그대로 동작한다 |
 | `readme-sync` | 읽지 않는다 | 없음 | - |
 
 ## 관련 결정
 
-- [ADR 0003 검증 레벨](../../50_adr/active/0003-verification-levels-and-determinization.md), [ADR 0004 교차모델 audit](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0005 모델 분리 게이트](../../50_adr/active/0005-model-separation-gates.md), [ADR 0013 긴 산출물](../../50_adr/active/0013-long-output-single-file-generation.md), [ADR 0015 --clear](../../50_adr/active/0015-issue-clear-timing-and-archive-rules.md), [ADR 0016 요구사항 층·계획 감사](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0018 원장 선제 대조·해소 시점](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md), [ADR 0019 테스트 관점·Task별 배치](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0021 원장 이동 시 들어오는 링크 갱신](../../50_adr/active/0021-ledger-archive-move-link-update.md), [ADR 0026 완료의 정의를 이슈·spec·PR로 잇기](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031 한 문장 요구사항과 진행 루프](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0032 질문 단계](../../50_adr/active/0032-issue-work-question-step.md), [ADR 0034 AC 판정 시점과 배포 후 확인](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), 정책 [외부 공개 행위 승인 게이트](../policies/local/external-action-approval-gate.md)
+- [ADR 0003 검증 레벨](../../50_adr/active/0003-verification-levels-and-determinization.md), [ADR 0004 교차모델 audit](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0005 모델 분리 게이트](../../50_adr/active/0005-model-separation-gates.md), [ADR 0013 긴 산출물](../../50_adr/active/0013-long-output-single-file-generation.md), [ADR 0015 --clear](../../50_adr/active/0015-issue-clear-timing-and-archive-rules.md), [ADR 0016 요구사항 층·계획 감사](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0018 원장 선제 대조·해소 시점](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md), [ADR 0019 테스트 관점·Task별 배치](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0021 원장 이동 시 들어오는 링크 갱신](../../50_adr/active/0021-ledger-archive-move-link-update.md), [ADR 0026 완료의 정의를 이슈·spec·PR로 잇기](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031 한 문장 요구사항과 진행 루프](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0032 질문 단계](../../50_adr/active/0032-issue-work-question-step.md), [ADR 0034 AC 판정 시점과 배포 후 확인](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), [ADR 0035 AC 판정 수단 권장과 사용자 결정](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md), 정책 [외부 공개 행위 승인 게이트](../policies/local/external-action-approval-gate.md)
 - 절차 상세(How)는 `issue-work/SKILL.md`와 `issue-work/templates/`가 SSoT다.
 
 ## 원본 출처
@@ -122,6 +123,6 @@ last_harvested: 2026-09-09
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #15](https://github.com/scroogy-dev/scroogy-agent-skills/issues/15), [#21](https://github.com/scroogy-dev/scroogy-agent-skills/issues/21), [#25](https://github.com/scroogy-dev/scroogy-agent-skills/issues/25), [#29](https://github.com/scroogy-dev/scroogy-agent-skills/issues/29), [#31](https://github.com/scroogy-dev/scroogy-agent-skills/issues/31), [#37](https://github.com/scroogy-dev/scroogy-agent-skills/issues/37), [#43](https://github.com/scroogy-dev/scroogy-agent-skills/issues/43), [#50](https://github.com/scroogy-dev/scroogy-agent-skills/issues/50), [#52](https://github.com/scroogy-dev/scroogy-agent-skills/issues/52), [#66](https://github.com/scroogy-dev/scroogy-agent-skills/issues/66), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#140](https://github.com/scroogy-dev/scroogy-agent-skills/issues/140), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156)
+- [Issue #15](https://github.com/scroogy-dev/scroogy-agent-skills/issues/15), [#21](https://github.com/scroogy-dev/scroogy-agent-skills/issues/21), [#25](https://github.com/scroogy-dev/scroogy-agent-skills/issues/25), [#29](https://github.com/scroogy-dev/scroogy-agent-skills/issues/29), [#31](https://github.com/scroogy-dev/scroogy-agent-skills/issues/31), [#37](https://github.com/scroogy-dev/scroogy-agent-skills/issues/37), [#43](https://github.com/scroogy-dev/scroogy-agent-skills/issues/43), [#50](https://github.com/scroogy-dev/scroogy-agent-skills/issues/50), [#52](https://github.com/scroogy-dev/scroogy-agent-skills/issues/52), [#66](https://github.com/scroogy-dev/scroogy-agent-skills/issues/66), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#140](https://github.com/scroogy-dev/scroogy-agent-skills/issues/140), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167)
 
 </details>

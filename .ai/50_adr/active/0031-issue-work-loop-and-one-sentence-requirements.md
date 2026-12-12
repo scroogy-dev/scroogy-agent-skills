@@ -23,10 +23,10 @@ last_harvested: 2026-11-25
 ### plan과 검증
 
 - plan에 선택 섹션 `설계 결정`을 둔다. 시스템 구성, 다른 시스템과의 연결, 애플리케이션 구조 안의 자리, 영향 모듈·순서의 근거·관례를 적는다. 바꾸는 모듈이 하나이고 구조나 순서에서 고를 것이 없으면 두지 않는다.
-- plan에 `테스트 계획`을 두어 AC마다 어느 층의 어느 테스트가 보는지 한 줄 이상 적는다. 단위 테스트를 먼저 고르고 위 층을 쓰면 단위로 못 보는 이유를 적는다.
+- plan에 `테스트 계획`을 두어 AC마다 어느 층의 어느 테스트가 보는지 한 줄 이상 적는다. 단위 테스트를 먼저 고르고 위 층을 쓰면 단위로 못 보는 이유를 적는다. 줄은 spec의 판정 수단 결정에 한정하고, `기존 판정`으로 정한 AC는 그 판정 한 줄만 적는다 (#167).
   - 검증 레벨은 이 표에 둔다. 테스트 표의 줄은 `[D]`, `테스트로 못 보는 항목` 표의 줄은 `[QD]`나 `[ND]`이고 강등 사유는 `이유` 칸이 맡는다.
   - `확인` 칸에 `[D]`·`[QD]` 줄은 AC를 충족으로 판정한 교차 감사의 회차를, `[ND]` 줄은 사용자가 확인한 날짜를 적는다.
-- 기능을 바꾸는 Task는 테스트 작성 → 실패 확인 → 테스트 커밋 → 구현 → 통과 확인 → 구현 커밋 순서로 진행한다. 실패 확인은 커밋 순서와 summary `테스트` 필드로 남긴다.
+- 기능을 바꾸는 Task는 테스트 작성 → 실패 확인 → 테스트 커밋 → 구현 → 통과 확인 → 구현 커밋 순서로 진행한다. 실패 확인은 커밋 순서와 summary `테스트` 필드로 남긴다. 판정 수단을 `기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 그 판정이 변경 전에 실패하는 것을 실패 확인으로 삼으며, 같은 Task의 `새 테스트` AC는 위 순서를 따른다 (#167).
   - 동작을 바꾸지 않는 Task(문서만, 자동 테스트가 보지 못하는 화면 배치, 스파이크, 리팩터링)는 구현 → 통과 확인 두 단계다.
   - 실패 확인이 계획 감사의 가짜 `[D]` 사전 판별과 통과 건수 하한 검사를 대신한다.
 - 커밋한 테스트의 기대값 변경·단언 축소·테스트 삭제는 변경 통제의 완화다. 기대값이 처음부터 틀렸던 경우도 같다. 결과는 그대로이고 이름·위치·준비 코드·호출 방식만 바뀌는 수정은 질의 없이 반영한다.
@@ -54,7 +54,7 @@ last_harvested: 2026-11-25
 ### 연동
 
 - issue-audit 최종 감사의 1단계는 완료의 정의(DoD) 대조와 결정 사항 대조 두 표다. DoD 대조는 `테스트 계획`이 AC마다 가리키는 테스트와 `[D]` 명령을 구현 뒤 트리에서 실행해 판정한다. 2단계 발견이 `결정 사항`의 결정을 어기면 1단계 판정을 낮추는 근거로 본다.
-- issue-audit `--plan`의 1단계는 요구사항 대조와 DoD 대조 두 표이고, 관점 2는 테스트 계획의 층 선택과 못 보는 항목의 이유를 본다.
+- issue-audit `--plan`의 1단계는 요구사항 대조와 DoD 대조 두 표이고, 관점 2는 테스트 계획의 층 선택과 못 보는 항목의 이유를 본다. spec에 판정 수단 결정이 있으면 관점 2는 그 결정을 기준으로 보고 `기존 판정` AC의 줄에서 층 항목을 보지 않는다 (#167).
 - 추적성 헬퍼 `check-plan.sh`는 새 구조만 읽는다. `--trace`는 R·AC·Task·테스트 계획의 대응을, `--ac`는 이슈 본문과 spec의 AC가 번호·문장·묶음까지 같은지를 센다.
 - git-pr의 완료의 정의 대조는 spec의 AC 행을 목록으로 쓰고, 리포트 표의 AC 번호로 이어 판정을 그대로 옮긴다. PR 본문의 항목 이름·표 머리·상태 이름은 바꾸지 않는다.
 - 옛 구조와 새 구조를 함께 읽는 규칙을 두지 않는다. 진행 중인 옛 구조 이슈는 마친 뒤에 재설치한다.
@@ -91,6 +91,7 @@ last_harvested: 2026-11-25
 - 사람 확인만 있는 이슈는 1단계 상태가 판정 불가라 전부 확인해도 `다음 회차`를 권장한다. 권장 기준이 AC의 문장이라 고치지 않고 [K-0045](../../70_ledger/active/K-0045-nd-only-issue-recommends-next-round.md)로 등재했다.
 - 구현 검증의 판별을 Task N 진입 직전에도 하는 이유: 감사 뒤에 판정 근거가 바뀌었는데 지난 판정을 쓰는 경우가 최종 감사 1차 F-3부터 5차 F-17까지 경로를 바꿔 나왔다. 판별 정의는 하나로 두고, 판정을 쓰기 직전에도 같은 판별을 한다. 4차에서는 완화 하나로 감사를 한 번 더 받는다는 이유로 이 안을 버렸다. 5차에서 테스트 변경과 결정 완화가 같은 경로로 남아 되살렸다 (#145 최종 감사 5차 F-15·F-17).
 - 가짜 `[D]` 사전 판별을 뺀 결과로 [K-0009](../../70_ledger/archive/K-0009-plan-audit-fake-d-check-manual.md)가 함께 해소 대상이 됐다.
+- 2026-12-12 #167에서 일부 변경: `테스트 계획`의 줄을 판정 수단 결정에 한정하고, `기존 판정` AC의 실패 확인을 변경 전 실패로 채우게 하고, 계획 감사 관점 2가 그 결정을 기준으로 보게 했다. 명령 한 줄로 판정되는 변경에도 새 테스트와 여러 층의 줄이 붙어 회차가 늘었기 때문이다. 루프 단계, 완료 확인 기준, `새 테스트` AC의 테스트 먼저 순서는 그대로다 ([ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)).
 
 </details>
 
@@ -123,5 +124,6 @@ last_harvested: 2026-11-25
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh), [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh), [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh)
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)
 - 일부 변경한 결정: [ADR 0003](./0003-verification-levels-and-determinization.md), [ADR 0004](./0004-cross-model-audit-and-response-gate.md), [ADR 0005](./0005-model-separation-gates.md), [ADR 0015](./0015-issue-clear-timing-and-archive-rules.md), [ADR 0016](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](./0019-test-perspectives-and-task-level-placement.md), [ADR 0023](./0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md)
+- 일부 변경: [Issue #167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)
 
 </details>
