@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-03
-source_hash: 03c313a
+last_synced: 2026-12-12
+source_hash: f298b13
 status: current
 ---
 
@@ -22,6 +22,7 @@ issue-work/SKILL.md `### --create`
 │   ├── 목록 제시                       # 포함·제외 목록은 초안의 묶음대로 나눠 항목 한 문장 그대로, 완료의 정의는 포함과 같은 묶음 제목마다 AC 수
 │   ├── 분할 권고                       # 서로 독립으로 머지할 수 있는 항목이 있으면 권고, 수치 기준 없음, 결정은 사용자
 │   ├── AC 대응 점검                    # 포함 항목 하나가 AC 하나 이상의 결과로 판정되는지, AC 없는 포함 항목 보고(없으면 `없음`)
+│   ├── AC 범위 점검                    # 같은 대응 기준으로 포함 항목에 대응하지 않는 AC 보고(없으면 `없음`), 뺄지는 사용자가 정하고 AI가 스스로 빼지 않음
 │   └── 운영 의존 AC 점검               # 초안 AC 가운데 운영 배포 뒤에만 판정되는 AC 보고(없으면 `없음`), `## 배포 후 확인`으로 옮길지는 사용자가 정함
 ├── 4. 승인                             # 승인 대상: 제목·초안 파일·대상 저장소, 승인 전 gh issue create 미실행
 │   ├── 대상 저장소                     # upstream 원격 URL → 없으면 branch.<브랜치>.remote → 정할 수 없으면 질의, 못 정하면 등록 안 함
@@ -49,7 +50,7 @@ sequenceDiagram
     end
     Note over SK: 2. 이슈 본문 템플릿 구조로 issue-create-body.md를 1회 작성
     loop 수정 요청이 있는 동안
-        Note over SK: 3. 요약 제시 (목록은 초안의 묶음대로 한 문장씩, 묶음별 AC 수와 정한 것, 분할 권고, AC가 대응하지 않는 포함 항목과 운영 의존 AC 보고)
+        Note over SK: 3. 요약 제시 (목록은 초안의 묶음대로 한 문장씩, 묶음별 AC 수와 정한 것, 분할 권고, AC가 대응하지 않는 포함 항목, 포함 항목에 대응하지 않는 AC, 운영 의존 AC 보고)
         Note over SK: 4. 제목·초안 파일·대상 저장소 승인 질의
     end
     alt 거절 또는 대상 저장소 미확정
@@ -82,4 +83,5 @@ sequenceDiagram
 - 이슈 등록은 외부 공개 행위라 승인 없이 실행하지 않는다([승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)). 초안을 파일에 1회 쓰고 대화에는 요약만 내는 방식은 [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md). 승인 뒤 초안 파일 내용을 다시 대조하지 않는 구조는 원장 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md)과 같다.
 - `--repo` 필수, 동적 값 작은따옴표 인용, MCP 폴백 github.com 한정은 [GitHub 연동 계약](../../30_contract/github-integration.md).
 - 이슈 본문 템플릿의 판정 시점 기준과 `## 배포 후 확인` 섹션, 등록 때 운영 의존 AC를 보고하는 결정은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
+- 포함 항목에 대응하지 않는 AC를 보고하는 결정과 이슈 본문 템플릿의 AC 범위 안내(공통 결과는 마무리 Task)는 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md) 옵션 표의 `--create` 행.

@@ -4662,6 +4662,242 @@ cond_cases check_cand_ask '완료 확인 후보 질의' "$SKILL" '- **배포 후
 cond_cases check_cand_line '배포 후 확인 후보 줄' "$SUMMARY_TPL" - "${CAND_NOTE_COND[@]}"
 cond_cases check_judge_env '판정 환경 행' "$TEMPLATE" - "${JUDGE_ENV_COND[@]}"
 
+# --- 판정 수단 권장과 결정 기록 (issue #167) ----------------------------------------
+#
+# 3-1 승인 요청은 AC마다 판정 수단(`기존 판정`·`새 테스트`) 권장을 기준과 함께 보여 주고(AC1),
+# 사용자는 승인하면서 권장과 다르게 정할 수 있다(AC2). 정한 판정 수단은 3-2에서 spec `결정 사항`에
+# `판정 수단(사용자 결정)` 행으로 남는다(AC3). 3-2 `결정 사항` 항목은 `check_q_sentences`의 닫힌 문장 목록이라
+# 기록 규칙은 같은 들여쓰기의 형제 항목 `판정 수단 결정`에 둔다. 문구는 그 항목 블록 안에서만 센다.
+
+METHOD_BASIS=('값은 `기존 판정`과 `새 테스트` 둘이 전부다'
+              '변경 전에 실패하고 변경 뒤에 통과하면 `기존 판정`으로 그 판정 한 줄을 권장하고'
+              '그렇지 않으면 `새 테스트`로 테스트를 먼저 쓰도록 권장한다' '작업 종류로 가르지 않는다'
+              '명령으로 판정하지 못하는 AC는 판정 수단을 정하지 않고')
+METHOD_OFFER=('AC마다 판정 수단 권장을 이유 한 줄과 함께 보여 준다' '이슈 본문의 AC가 대응하지 않는 R은 R마다 보여 주고'
+              '3-2에서 그 R에 쓴 AC는 R의 판정 수단을 이어받는다' '사용자는 승인하면서 권장과 다른 판정 수단으로 정할 수 있다'
+              '따로 정하지 않고 승인하면 권장대로 정한 것으로 본다' '판정 수단을 정하는 승인 게이트를 따로 두지 않는다')
+METHOD_OFFER_LIST='**목표 한 줄**·**포함 목록**·**제외 목록**·**판정 수단 권장**만 대화에 제시하고'
+METHOD_RECORD=('권장대로 승인한 AC까지 모두' '- D<n> 판정 수단(사용자 결정): AC<n> 기존 판정(<명령이나 테스트>), AC<m> 새 테스트')
+MB_HEAD='     - **판정 수단 권장**: '
+MR_HEAD='     - **판정 수단 결정**: '
+
+# check_method_basis <파일> → 3-1의 판정 수단 권장 항목과 기준 문구 (0건이면 통과)
+check_method_basis() {
+  local b
+  b="$(group_skill_31 "$1")"
+  need_one "$b" '3-1' "$MB_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MB_HEAD")" '판정 수단 권장 항목' "${METHOD_BASIS[@]}"
+}
+
+# check_method_offer <파일> → 같은 항목의 제시·결정 문구와 3-1 첫 항목의 제시 목록 (0건이면 통과)
+check_method_offer() {
+  local b
+  b="$(group_skill_31 "$1")"
+  need_all "$(printf '%s\n' "$b" | item_block "$MB_HEAD")" '판정 수단 권장 항목' "${METHOD_OFFER[@]}"
+  need_all "$(printf '%s\n' "$b" | item_block '     - 승인 요청은 ')" '3-1 승인 요청 첫 항목' "$METHOD_OFFER_LIST"
+}
+
+# check_method_record <파일> → 3-2의 판정 수단 결정 항목과 행 형식 (0건이면 통과)
+check_method_record() {
+  local b
+  b="$(start_32 "$1")"
+  need_one "$b" '3-2' "$MR_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MR_HEAD")" '판정 수단 결정 항목' "${METHOD_RECORD[@]}"
+}
+
+# check_method_record_tpl <spec 템플릿> → `## 결정 사항` 섹션(안내 주석 포함)의 판정 수단 안내 줄 (0건이면 통과)
+check_method_record_tpl() {
+  local b
+  b="$(h2_section "$1" '결정 사항 (Decisions)')"
+  need_one "$b" '결정 사항 섹션' '- 판정 수단: '
+  need_all "$b" '결정 사항 섹션' "${METHOD_RECORD[@]}"
+}
+
+move_item "$MB_HEAD" '@@없는 행@@' > "$sandbox/mb-no-item.md"
+move_item "$MB_HEAD" '     - **결정 사항**: ' > "$sandbox/mb-in-32.md"
+move_item "$MR_HEAD" '@@없는 행@@' > "$sandbox/mr-no-item.md"
+for v in mb-no-item mb-in-32 mr-no-item; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "판정 수단 권장·기록 사전 점검: $v"
+done
+awk '!/^- 판정 수단: /' "$SPEC_TPL" > "$sandbox/mr-tpl-no-line.md"
+variant_differs "$SPEC_TPL" "$sandbox/mr-tpl-no-line.md" "판정 수단 기록 사전 점검: spec 템플릿 안내 줄 삭제"
+
+assert_structure check_method_basis "$SKILL"                   pass "판정 수단 권장 기준: 실제 SKILL.md 통과"
+assert_structure check_method_basis "$sandbox/mb-no-item.md"   fail "판정 수단 권장 기준: 항목 삭제 격추"
+assert_structure check_method_basis "$sandbox/mb-in-32.md"     fail "판정 수단 권장 기준: 항목의 3-2 이동 격추"
+drop_cases check_method_basis '판정 수단 권장 기준' "${METHOD_BASIS[@]}"
+assert_structure check_method_offer "$SKILL"                   pass "판정 수단 권장 제시: 실제 SKILL.md 통과"
+drop_cases check_method_offer '판정 수단 권장 제시' "${METHOD_OFFER[@]}" "$METHOD_OFFER_LIST"
+assert_structure check_method_record "$SKILL"                  pass "판정 수단 기록: 실제 SKILL.md 통과"
+assert_structure check_method_record "$sandbox/mr-no-item.md"  fail "판정 수단 기록: SKILL.md 항목 삭제 격추"
+drop_cases check_method_record '판정 수단 기록: SKILL.md' "${METHOD_RECORD[@]}"
+assert_structure check_method_record_tpl "$SPEC_TPL"           pass "판정 수단 기록: 실제 spec 템플릿 통과"
+assert_structure check_method_record_tpl "$sandbox/mr-tpl-no-line.md" fail "판정 수단 기록: spec 템플릿 안내 줄 삭제 격추"
+for p in "${METHOD_RECORD[@]}"; do
+  drop_literal "$SPEC_TPL" "$p" > "$sandbox/mr-tpl-drop.md"
+  variant_differs "$SPEC_TPL" "$sandbox/mr-tpl-drop.md" "판정 수단 기록 사전 점검: spec 템플릿 [$p] 삭제"
+  assert_structure check_method_record_tpl "$sandbox/mr-tpl-drop.md" fail "판정 수단 기록: spec 템플릿 [$p] 삭제 격추"
+done
+
+# 6단계에서 spec이 직접 쓴 AC의 번호를 바꾸면 판정 수단 결정 행의 AC 번호도 따라 고친다(AC3, 최종 감사 1차 F-1).
+METHOD_RENUMBER='spec `판정 수단(사용자 결정)` 행의 AC 번호도 고친다'
+
+# check_method_renumber <파일> → 6단계 `초안` 항목(하위 항목 포함)의 번호 충돌 문구 (0건이면 통과)
+check_method_renumber() {
+  need_all "$(start_step "$1" 6 | item_block '   - **초안**: ')" '6단계 초안 항목' "$METHOD_RENUMBER"
+}
+
+drop_literal "$SKILL" "$METHOD_RENUMBER" |
+  awk -v h="$MR_HEAD" -v p="$METHOD_RENUMBER" 'index($0, h) == 1 { $0 = $0 " " p } { print }' > "$sandbox/mrn-in-32.md"
+variant_differs "$SKILL" "$sandbox/mrn-in-32.md" "판정 수단 기록 사전 점검: 6단계 문구의 3-2 이동"
+assert_structure check_method_renumber "$SKILL"                  pass "판정 수단 기록: 6단계 번호 충돌 실제 SKILL.md 통과"
+assert_structure check_method_renumber "$sandbox/mrn-in-32.md"   fail "판정 수단 기록: 6단계 번호 충돌 문구의 3-2 이동 격추"
+drop_cases check_method_renumber '판정 수단 기록: 6단계 번호 충돌' "$METHOD_RENUMBER"
+
+# --- 기존 판정의 실패 확인과 테스트 계획 한정 (issue #167) ---------------------------
+#
+# `기존 판정`으로 정한 AC의 Task는 새 테스트 없이 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다(AC4).
+# `### 구현`에는 `테스트를 먼저 쓰지 않는 Task`와 별도 항목으로 두어 예외 목록 넷은 그대로 둔다(D4).
+# plan `테스트 계획`의 줄은 spec의 판정 수단 결정에 한정한다(AC5). 칸 값 규칙은 plan 템플릿 주석 한 곳에 둔다(D14).
+# `assert_structure`가 파일 하나를 받으므로 검사 함수는 파일마다 나눈다.
+
+METHOD_RED=('`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않는다' '구현 전에 그 판정이 실패하는 것을 보면 실패 확인을 마친 것으로 보고'
+            '테스트 커밋은 만들지 않고' '변경 전 실패를 본 명령과 결과를 적는다'
+            '`테스트 먼저` 필드에는 `기존 판정(<명령이나 테스트>)`을 적는다'
+            '구현 전에 그 판정이 실패하지 않으면 실패 확인으로 보지 않고' '사용자에게 알려 그 AC의 판정 수단을 다시 정한다'
+            '다시 정한 판정 수단은 spec `판정 수단(사용자 결정)` 행과 `변경 이력`, plan `테스트 계획` 줄과 `테스트 먼저` 필드에 옮겨 적는다'
+            '판정 수단은 AC 단위로 적용한다'
+            '한 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트 먼저 순서대로 테스트 커밋을 만든다')
+METHOD_RED_PLAN=('`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 `테스트 먼저` 필드에 `기존 판정(<명령이나 테스트>)`을 적습니다'
+                 '구현 전에 그 판정이 실패하는 것을 보는 것이 실패 확인이며 테스트 커밋은 만들지 않습니다'
+                 '같은 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트 먼저 순서대로 테스트 커밋을 만듭니다')
+METHOD_RED_SUM='기존 판정으로 실패 확인을 채운 Task는 변경 전에 실패를 본 명령과 결과를 적는다'
+METHOD_RED_WF='`기존 판정`으로 정한 AC의 Task는 새 테스트를 쓰지 않고 구현 전에 그 판정이 실패하는 것을 실패 확인으로 삼는다'
+# 한 Task 안의 `새 테스트` AC는 테스트 먼저 순서를 따른다(D18, 최종 감사 1차 F-3).
+METHOD_RED_WF_MIX='한 Task에 `새 테스트`로 정한 AC가 함께 있으면 그 AC는 테스트를 먼저 쓰고 테스트 커밋을 만든다'
+METHOD_LINES=('줄은 spec `결정 사항`의 판정 수단 결정에 한정한다' '`기존 판정`으로 정한 AC는 그 판정 한 줄만 적고'
+              'AC가 요구하지 않는 결과를 보는 줄은 적지 않는다')
+METHOD_LINES_SKILL=('`기존 판정` 줄의 `층`·`단위로 못 보는 이유` 칸은 plan 템플릿 주석을 따르고'
+                    '테스트 케이스가 아닌 명령이면 `층` 칸을 테스트 층 표에서 고르지 않는다')
+METHOD_LINES_TPL=('층과 관계없이 `단위로 못 보는 이유` 칸에 `기존 판정`을 적는다' '테스트 케이스가 아닌 명령이면 `층` 칸에 `-`를 적는다')
+MRED_HEAD='- **기존 판정으로 채우는 실패 확인**: '
+
+# check_method_red <파일> → `### 구현`의 기존 판정 실패 확인 항목 (0건이면 통과)
+check_method_red() {
+  local b
+  b="$(loop_part "$1" '구현')"
+  need_one "$b" '구현' "$MRED_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$MRED_HEAD")" '기존 판정 실패 확인 항목' "${METHOD_RED[@]}"
+}
+
+# check_method_red_plan <plan 템플릿> → `## Tasks` 머리말(`>` 행)의 기존 판정 문구 (0건이면 통과)
+check_method_red_plan() {
+  need_all "$(awk '/^## Tasks$/ { s = 1; next } s && /^### / { exit } s && /^>/' "$1")" 'Tasks 머리말' "${METHOD_RED_PLAN[@]}"
+}
+
+# check_method_red_sum <summary 템플릿> → `- 테스트: ` 안내 줄의 기존 판정 기록 문구 (0건이면 통과)
+check_method_red_sum() {
+  need_one "$(cat "$1")" 'summary 템플릿' '- 테스트: '
+  need_all "$(awk 'index($0, "- 테스트: ") == 1' "$1")" '테스트 안내 줄' "$METHOD_RED_SUM"
+}
+
+# check_method_red_wf <절차 가이드 템플릿> → `3. **구현**` 단계의 기존 판정 문구 (0건이면 통과)
+check_method_red_wf() {
+  need_all "$(wf_step "$1" 3)" '3단계' "$METHOD_RED_WF" "$METHOD_RED_WF_MIX"
+}
+
+# check_method_lines <파일> → 3-2 `테스트 계획` 항목의 판정 수단 한정 문구 (0건이면 통과)
+check_method_lines() {
+  need_all "$(start_32 "$1" | item_block '     - **테스트 계획**: ')" '3-2 테스트 계획 항목' "${METHOD_LINES[@]}" "${METHOD_LINES_SKILL[@]}"
+}
+
+# check_method_lines_tpl <plan 템플릿> → `## 테스트 계획` 섹션(안내 주석 포함)의 판정 수단 안내 줄 (0건이면 통과)
+check_method_lines_tpl() {
+  local b
+  b="$(h2_section "$1" '테스트 계획')"
+  need_one "$b" '테스트 계획 섹션' '- 판정 수단: '
+  need_all "$b" '테스트 계획 섹션' "${METHOD_LINES[@]}" "${METHOD_LINES_TPL[@]}"
+}
+
+# tpl_drop_cases <검사 함수> <이름> <파일> <문구>... → 템플릿에서 문구마다 지운 사본의 격추
+tpl_drop_cases() {
+  local fn="$1" l="$2" f="$3" p
+  shift 3
+  for p in "$@"; do
+    drop_literal "$f" "$p" > "$sandbox/tdc.md"
+    variant_differs "$f" "$sandbox/tdc.md" "${l} 사전 점검: [${p}] 삭제"
+    assert_structure "$fn" "$sandbox/tdc.md" fail "${l}: [${p}] 삭제 격추"
+  done
+}
+
+move_item "$MRED_HEAD" '@@없는 행@@' > "$sandbox/mred-no-item.md"
+move_item "$MRED_HEAD" '- **감사 실행**: ' > "$sandbox/mred-in-verify.md"
+for v in mred-no-item mred-in-verify; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "기존 판정 실패 확인 사전 점검: $v"
+done
+awk '!/^- 판정 수단: /' "$TEMPLATE" > "$sandbox/ml-tpl-no-line.md"
+variant_differs "$TEMPLATE" "$sandbox/ml-tpl-no-line.md" "테스트 계획 한정 사전 점검: plan 템플릿 안내 줄 삭제"
+
+assert_structure check_method_red "$SKILL"                       pass "기존 판정 실패 확인: 실제 SKILL.md 통과"
+assert_structure check_method_red "$sandbox/mred-no-item.md"     fail "기존 판정 실패 확인: 항목 삭제 격추"
+assert_structure check_method_red "$sandbox/mred-in-verify.md"   fail "기존 판정 실패 확인: 항목의 구현 검증 이동 격추"
+drop_cases check_method_red '기존 판정 실패 확인: SKILL.md' "${METHOD_RED[@]}"
+assert_structure check_method_red_plan "$TEMPLATE"               pass "기존 판정 실패 확인: 실제 plan 템플릿 통과"
+tpl_drop_cases check_method_red_plan '기존 판정 실패 확인: plan 템플릿' "$TEMPLATE" "${METHOD_RED_PLAN[@]}"
+assert_structure check_method_red_sum "$SUMMARY_TPL"             pass "기존 판정 실패 확인: 실제 summary 템플릿 통과"
+tpl_drop_cases check_method_red_sum '기존 판정 실패 확인: summary 템플릿' "$SUMMARY_TPL" "$METHOD_RED_SUM"
+assert_structure check_method_red_wf "$WORKFLOW_TPL"             pass "기존 판정 실패 확인: 실제 절차 가이드 템플릿 통과"
+tpl_drop_cases check_method_red_wf '기존 판정 실패 확인: 절차 가이드 템플릿' "$WORKFLOW_TPL" "$METHOD_RED_WF" "$METHOD_RED_WF_MIX"
+assert_structure check_method_lines "$SKILL"                     pass "테스트 계획 한정: 실제 SKILL.md 통과"
+drop_cases check_method_lines '테스트 계획 한정: SKILL.md' "${METHOD_LINES[@]}" "${METHOD_LINES_SKILL[@]}"
+assert_structure check_method_lines_tpl "$TEMPLATE"              pass "테스트 계획 한정: 실제 plan 템플릿 통과"
+assert_structure check_method_lines_tpl "$sandbox/ml-tpl-no-line.md" fail "테스트 계획 한정: plan 템플릿 안내 줄 삭제 격추"
+tpl_drop_cases check_method_lines_tpl '테스트 계획 한정: plan 템플릿' "$TEMPLATE" "${METHOD_LINES[@]}" "${METHOD_LINES_TPL[@]}"
+
+# --- AC 범위 보고와 안내 (issue #167) -----------------------------------------------
+#
+# `--create` 요약 제시는 포함 항목에 대응하지 않는 AC를 보고하고 뺄지는 사용자가 정한다(AC6).
+# `보고할 AC가 없으면`은 `운영 의존 AC 점검` 항목에도 있어 `AC 범위 점검` 항목 블록 안에서만 센다.
+# 이슈 본문 템플릿 `## 완료의 정의` 안내는 AC가 포함 항목의 결과만 판정한다고 적는다(AC7). 섹션 범위(안내 주석 포함)로 센다.
+
+SCOPE_REPORT=('포함 항목에 대응하지 않는 AC를 보고한다' '보고할 AC가 없으면 `없음`을 적는다'
+              'AC를 뺄지는 사용자가 정하고 AI가 스스로 빼지 않는다')
+SCOPE_BODY=('AC는 포함 항목의 결과만 판정한다' '모든 이슈에 공통인 결과' '마무리 Task가 맡는다')
+SR_HEAD='     - **AC 범위 점검**: '
+
+# check_scope_report <파일> → `--create` 요약 제시의 AC 범위 점검 항목 (0건이면 통과)
+check_scope_report() {
+  local st
+  st="$(group_skill_create_summary "$1")"
+  need_one "$st" '--create 요약 제시' "$SR_HEAD"
+  need_all "$(printf '%s\n' "$st" | item_block "$SR_HEAD")" 'AC 범위 점검 항목' "${SCOPE_REPORT[@]}"
+}
+
+# check_scope_body_tpl <이슈 본문 템플릿> → `## 완료의 정의` 섹션(안내 주석 포함)의 AC 범위 안내 (0건이면 통과)
+check_scope_body_tpl() {
+  need_all "$(body_sec "$1" '완료의 정의')" '완료의 정의 섹션' "${SCOPE_BODY[@]}"
+}
+
+move_item "$SR_HEAD" '@@없는 행@@' > "$sandbox/sr-no-item.md"
+move_item "$SR_HEAD" '  5. **등록**' > "$sandbox/sr-step4.md"
+for v in sr-no-item sr-step4; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "AC 범위 점검 사전 점검: $v"
+done
+# AC 범위 안내 줄을 `## 범위` 섹션 끝(`## 완료의 정의` 앞)으로 옮긴다.
+SB_LINE="$(grep -F -- "${SCOPE_BODY[0]}" "$BODY_TPL")" \
+  awk 'ENVIRON["SB_LINE"] != "" && $0 == ENVIRON["SB_LINE"] { next }
+       /^## 완료의 정의$/ { print ENVIRON["SB_LINE"]; print "" } { print }' \
+  "$BODY_TPL" > "$sandbox/sb-in-scope.md"
+variant_differs "$BODY_TPL" "$sandbox/sb-in-scope.md" "AC 범위 안내 사전 점검: 범위 섹션 이동"
+
+assert_structure check_scope_report "$SKILL"                  pass "AC 범위 점검: 실제 SKILL.md 통과"
+assert_structure check_scope_report "$sandbox/sr-no-item.md"  fail "AC 범위 점검: 항목 삭제 격추"
+assert_structure check_scope_report "$sandbox/sr-step4.md"    fail "AC 범위 점검: 항목의 4단계 승인 이동 격추"
+drop_cases check_scope_report 'AC 범위 점검' "${SCOPE_REPORT[@]}"
+assert_structure check_scope_body_tpl "$BODY_TPL"             pass "AC 범위 안내: 실제 이슈 본문 템플릿 통과"
+assert_structure check_scope_body_tpl "$sandbox/sb-in-scope.md" fail "AC 범위 안내: 안내 줄의 범위 섹션 이동 격추"
+tpl_drop_cases check_scope_body_tpl 'AC 범위 안내: 이슈 본문 템플릿' "$BODY_TPL" "${SCOPE_BODY[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

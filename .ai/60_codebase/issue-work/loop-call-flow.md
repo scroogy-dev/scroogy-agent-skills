@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-03
-source_hash: 03c313a
+last_synced: 2026-12-12
+source_hash: f298b13
 status: current
 ---
 
@@ -29,6 +29,7 @@ issue-work/SKILL.md `## 진행 루프` (+ `## 작업 진행 중`)
 │   ├── Task 0: 구현 시작 게이트        # summary `이슈 본문 갱신` 줄이 비어 있으면 시작 6단계 먼저. 모호점을 질의해 spec `결정 사항`·plan `설계 결정`에, 없으면 `전제 누락 없음`
 │   ├── 일반 Task                       # 완료 시 plan 체크, summary 블록(지표 5종·`테스트`·`대응 발견`)과 다음 작업 갱신
 │   │   ├── 테스트 먼저                 # 테스트 작성 → 실패 확인 → 테스트 커밋 → 구현 → 통과 확인 → 구현 커밋. 발견을 고치는 Task는 재현 테스트부터
+│   │   ├── 기존 판정으로 채우는 실패 확인   # `기존 판정` AC는 새 테스트 없이 구현 전 그 판정의 실패가 실패 확인, 테스트 커밋 없이 summary `테스트`에 명령과 결과, plan `테스트 먼저`에 `기존 판정(<명령이나 테스트>)`. 실패하지 않으면 사용자에게 알려 판정 수단을 다시 정함. AC 단위 적용(같은 Task의 `새 테스트` AC는 테스트 먼저 순서)
 │   │   ├── 테스트를 먼저 쓰지 않음     # 문서만·화면 배치·스파이크·리팩터링 넷만. 구현 → 통과 확인(기존 테스트 전체), 이유 한 줄
 │   │   ├── scripts/summarize-metrics.sh <summary>   # 수치 지표 3종 표기 검사·보정률 집계, 위반은 exit 1
 │   │   └── 운영 확인                   # 구현 중 운영 확인을 사용자에게 요청하지 않고 summary `배포 후 확인 후보` 줄 아래에 한 문장씩 (집계 대상 아님)
@@ -82,7 +83,7 @@ sequenceDiagram
         end
         loop 닫지 않은 일반 Task마다
             alt 기능을 바꾸는 Task
-                Note over SK: 테스트 작성, 실패 확인, 테스트 커밋, 구현, 통과 확인, 구현 커밋
+                Note over SK: 테스트 작성, 실패 확인, 테스트 커밋, 구현, 통과 확인, 구현 커밋 (기존 판정 AC는 변경 전 그 판정의 실패를 실패 확인으로 기록)
             else 동작을 바꾸지 않는 Task
                 Note over SK: 구현, 통과 확인 (기존 테스트 전체)
             end
@@ -131,6 +132,7 @@ sequenceDiagram
 - 교차 감사를 사용자가 다른 벤더 모델로 직접 받고 구현 AI가 실행하지 않는 원칙은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md). Task 0(구현 시작 게이트)과 `모델 기록` 표는 [ADR 0005](../../50_adr/active/0005-model-separation-gates.md).
 - 변경 통제의 구체화·확장·완화 분류는 [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md). 확장·완화가 이슈 본문을 고칠 때는 [승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)을 따른다.
 - 검증 레벨 `[D]`·`[QD]`·`[ND]`는 [ADR 0003](../../50_adr/active/0003-verification-levels-and-determinization.md), 구현 테스트의 Task별 배치는 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 테스트의 층·러너·셸은 repo의 테스트 층 표가 정한다([ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md)).
+- 판정 수단을 `기존 판정`으로 정한 AC의 실패 확인을 변경 전 실패로 채우고 AC 단위로 적용하는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 지표 5종(`수행 모델`·`수행 effort`와 수치 3종)을 값이 없어도 남기는 이유는 `## 작업 진행 중`(사후 집계가 표기 고정에 의존)에 있다.
 - 원장 [K-0045](../../70_ledger/active/K-0045-nd-only-issue-recommends-next-round.md): `[ND]` 줄만 있는 이슈는 전부 확인해도 `다음 회차`를 권장한다(수용).
 - 구현 중 운영 확인을 요청하지 않고 후보로 쌓아 완료 확인에서 한 번 묻는 결정, plan `테스트 계획`에 운영 환경 줄을 두지 않는 판정 환경 기준은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md). 편집 성공 뒤 기록 전에 중단되면 후보를 다시 더할 수 있는 한계는 원장 [K-0072](../../70_ledger/active/K-0072-issue-body-edit-interrupted-before-record.md)(수용).
