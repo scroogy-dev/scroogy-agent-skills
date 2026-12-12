@@ -5049,7 +5049,11 @@ awk '{ l[NR] = $0 } END {
   for (o = b + 1; I && o <= NR && l[o] !~ /^ *```/; o++) ;
   for (i = 1; i <= NR; i++) if (!(I && o <= NR && i >= b && i <= o)) print l[i]
 }' "$SKILL" > "$sandbox/lr-merge.md"
-for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg lr-merge; do
+awk '{ if (index($0, "gh issue create --") && index($0, "--label '\''agent-ready'\''")) $0 = $0 " --label '\''other'\''"; print }' \
+  "$SKILL" > "$sandbox/lr-extra-label.md"
+awk '{ if (index($0, "gh issue create --") && !index($0, "--label")) $0 = $0 " --milestone '\''v1'\''"; print }' \
+  "$SKILL" > "$sandbox/lr-extra-milestone.md"
+for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg lr-merge lr-extra-label lr-extra-milestone; do
   variant_differs "$SKILL" "$sandbox/$v.md" "라벨 결정·등록 사전 점검: $v"
 done
 
@@ -5062,6 +5066,8 @@ assert_structure check_label_register "$sandbox/lr-no-labeled.md" fail "라벨 �
 assert_structure check_label_register "$sandbox/lr-no-plain.md"   fail "라벨 등록: 라벨 없는 명령 행 삭제 격추"
 assert_structure check_label_register "$sandbox/lr-drop-arg.md"   fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 삭제 격추"
 assert_structure check_label_register "$sandbox/lr-merge.md"      fail "라벨 등록: 두 등록 명령 코드 블록 합치기 격추"
+assert_structure check_label_register "$sandbox/lr-extra-label.md"     fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 추가 격추"
+assert_structure check_label_register "$sandbox/lr-extra-milestone.md" fail "라벨 등록: 라벨 없는 명령 행의 --milestone 인자 추가 격추"
 drop_cases check_label_register '라벨 등록' "${LR_TEXT[@]}"
 
 # --- 라벨 생성 (issue #168) -----------------------------------------------------------
@@ -5128,13 +5134,15 @@ awk '{ l[NR] = $0 } END {
   }
 }' "$SKILL" > "$sandbox/lc-reverse.md"
 awk '{ if (index($0, "gh label create '\''")) $0 = $0 " --force"; print }' "$SKILL" > "$sandbox/lc-force.md"
-for v in lc-reverse lc-force; do
+awk '{ if (index($0, "gh label create '\''")) $0 = $0 " --color '\''FF0000'\''"; print }' "$SKILL" > "$sandbox/lc-color.md"
+for v in lc-reverse lc-force lc-color; do
   variant_differs "$SKILL" "$sandbox/$v.md" "라벨 생성 사전 점검: $v"
 done
 
 assert_structure check_label_create "$SKILL"                 pass "라벨 생성: 실제 SKILL.md 통과"
 assert_structure check_label_create "$sandbox/lc-reverse.md" fail "라벨 생성: 생성 명령 코드 블록의 등록 명령 뒤 이동 격추"
 assert_structure check_label_create "$sandbox/lc-force.md"   fail "라벨 생성: 생성 명령 행의 --force 추가 격추"
+assert_structure check_label_create "$sandbox/lc-color.md"   fail "라벨 생성: 생성 명령 행의 --color 추가 격추"
 drop_cases check_label_create '라벨 생성' "$LC_HEAD" "${LC_APPROVE[@]}" "${LC_REGISTER[@]}"
 
 echo "-----"
