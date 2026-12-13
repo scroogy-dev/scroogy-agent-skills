@@ -28,6 +28,7 @@ last_harvested: 2026-11-30
 ### 신호 목록의 원본과 사본
 
 - 신호 목록의 원본은 git-pr SKILL.md `리스크·주의사항` 항목이고, git-review SKILL.md `PR 본문 대조`에 사본을 둔다. git-review가 git-pr 설치 여부에 기대지 않기 때문이다. 두 목록 바로 다음에 원본·사본 관계와 "한쪽을 고치면 다른 쪽도 함께 고친다"는 행을 두고, git-review 러너가 두 목록이 글자 그대로 같은지 검사한다 ([ADR 0002](./0002-skill-independence-intentional-duplication.md)).
+- issue-work SKILL.md `--create` 요약 제시의 `위임 가능 점검` `되돌리기` 기준에 신호 1~3번의 사본을 둔다. 넷째 신호는 옮기지 않는다. 사본 바로 다음에 git-pr이 원본이며 원본을 고치면 함께 고친다는 문구를 두고, issue-work 러너가 사본과 원본 1~3번이 같은 글자인지 검사한다 (#168, [ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md)).
 
 ### git-review 대조
 
@@ -56,6 +57,7 @@ last_harvested: 2026-11-30
 - 영향 범위 대조를 빠진 것으로만 판정하는 이유(D15): 넓게 적은 것은 위험을 가리지 않는다.
 - 문서 조항은 러너가 닫힌 목록(SKILL.md 행 전체를 기대 행 배열과 diff)과 배열에 기대지 않는 의미 앵커(값 3종, 신호 4개, 사본 일치, 템플릿 형식)로 함께 검사한다. 문장이 결정과 같은 뜻인지는 교차 감사가 본다.
 - 2026-12-03 #156에서 일부 변경: `리스크·주의사항` 첫 두 줄 다음 셋째 줄에 `배포 후 확인`을 두어 이슈 본문 `## 배포 후 확인` 항목을 옮기고, 다른 위험은 넷째 줄부터 적게 했다. 여섯째 항목을 두지 않은 이유는 이 ADR의 D8과 같다. 3단계 승인 요약은 두 줄 그대로이고, git-review 대조는 `되돌리기:`·`영향 범위:` 줄을 이름으로 찾으므로 바뀌지 않는다. 상세는 [ADR 0034](./0034-ac-judgment-timing-and-post-deploy-check.md).
+- 2026-12-13 #168에서 일부 변경: issue-work `--create`가 위임 가능 기준의 `되돌리기`를 판정하려고 신호 1~3번을 쓰게 되어, 신호 목록의 사본이 git-review와 issue-work 두 곳이 되었다. issue-work는 git-pr 설치 여부에 기대지 않고 설치본은 다른 스킬 파일을 읽지 못하므로 사본을 둔다([ADR 0002](./0002-skill-independence-intentional-duplication.md)). 쓰지 않는 넷째 신호는 동기화할 곳만 늘려 옮기지 않았다. 상세는 [ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md).
 - 계획 감사는 Google 모델로 2회 받았다. 발견 7건 가운데 4건을 보정했고, 다중 이슈 PR의 기록 형식(F-4)과 불일치·확인 불가 동시 성립(F-7)은 원장 [K-0063](../../70_ledger/active/K-0063-review-merge-risk-multi-issue-format-absent.md)·[K-0064](../../70_ledger/active/K-0064-review-mismatch-na-precedence-absent.md)로 수용했다. 2차에서 적합(PASS)이었다.
 
 </details>
@@ -88,7 +90,7 @@ last_harvested: 2026-11-30
 - 규칙 본문: [`git-pr/SKILL.md`](../../../git-pr/SKILL.md), [`git-pr/templates/pr-body-template.md`](../../../git-pr/templates/pr-body-template.md), [`git-review/SKILL.md`](../../../git-review/SKILL.md), [`git-review/templates/review-result-template.md`](../../../git-review/templates/review-result-template.md)
 - 검사: [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh), [`git-review/tests/run-tests.sh`](../../../git-review/tests/run-tests.sh)
 - 명세: [PR 제출(git-pr) 요건](../../40_domain/specs/git-pr-submission.md), [리뷰(git-review) 결과 산출 요건](../../40_domain/specs/git-review-output.md)
-- 일부 변경: [Issue #156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [ADR 0034](./0034-ac-judgment-timing-and-post-deploy-check.md)
+- 일부 변경: [Issue #156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [ADR 0034](./0034-ac-judgment-timing-and-post-deploy-check.md), [Issue #168](https://github.com/scroogy-dev/scroogy-agent-skills/issues/168), [ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md)
 - 관련 결정: [ADR 0002 스킬 독립성과 의도적 복제](./0002-skill-independence-intentional-duplication.md), [ADR 0011 git-pr 제출과 승인 게이트](./0011-git-pr-submission-and-approval-gate.md), [ADR 0014 역피라미드와 판정 산출](./0014-inverted-pyramid-and-verdict-derivation.md), [ADR 0026 완료의 정의를 이슈·spec·PR로 잇기](./0026-acceptance-criteria-across-issue-spec-pr.md)
 
 </details>
