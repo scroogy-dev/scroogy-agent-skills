@@ -1673,6 +1673,167 @@ assert_rule check_title_ref '파일 이름 번호' 'PR 제목 이슈 참조 표�
 F="$TR_FILE" awk 'index($0, ENVIRON["F"]) { held = $0; next } { print } END { print ""; print held }' "$SKILL" > "$TR/s-file-moved.md"
 assert_rule check_title_ref '파일 이름 번호' 'PR 제목 이슈 참조 표기: 파일 이름 번호 문장의 메시지 작성 단계 밖 이동 격추' "$TR/s-file-moved.md"
 
+# --- 위임 경로 제출 (issue #169) -----------------------------------------------------------
+#
+# issue-work 위임 경로 이슈의 드래프트 PR만 메시지 승인 질의 없이 제출하고 그 밖의 PR은 승인을 받는다(AC9).
+# 위임 경로 PR의 판정(두 조건의 닫힌 목록)·이슈 문서 찾기·질의 처리는 `## PR 제출` 머리(1단계 앞)에 두고,
+# 1~4단계에는 그 단계에서 달라지는 것만 `- **위임 경로**: ` 행 하나로 둔다. 4단계 원장 해소 기재·임시 파일 정리에는
+# 그 항목 아래 `  - **위임 경로**: ` 하위 행을 하나씩 둔다. 승인 게이트를 생략하지 않는다는 문장(description·개요·
+# 3단계·`--draft`·실행 절차 7)에는 예외 문구를 둔다. 문구는 자리(머리·단계·항목) 범위 안에서만 센다.
+
+DS="$TMP/delegate-submit"
+mkdir -p "$DS"
+
+DP_INTRO_HEAD='- **위임 경로 PR**: '
+DP_INTRO_TEXT=('issue-work 위임 경로로 진행한 이슈의 PR은 아래 두 조건을 모두 채울 때만 위임 경로 PR로 봅니다'
+               '하나라도 채우지 못하면 위임 경로 PR이 아니고 지금처럼 승인을 받습니다'
+               'git-pr은 issue-work를 호출하지 않고 이슈 문서만 읽습니다')
+DP_COND_NAMES='같은 저장소 이슈|모든 이슈가 위임|'
+DP_COND_SUB=('  - 같은 저장소 이슈: |PR이 다루는 이슈가 모두 같은 저장소 이슈(`#n`)입니다'
+             '  - 같은 저장소 이슈: |다른 저장소 이슈(`소유자/저장소#n`·이슈 URL)가 하나라도 있으면 위임 경로 PR이 아닙니다'
+             '  - 모든 이슈가 위임: |이슈마다 summary `진행 경로` 줄 값이 `위임`입니다'
+             '  - 모든 이슈가 위임: |통합 배포에서 위임이 아닌 이슈가 하나라도 섞이면 위임 경로 PR이 아닙니다')
+DP_DOC_HEAD='- **이슈 문서 찾기**: '
+DP_DOC_TEXT=('`.ai/90_issues/archive/issue-<번호>/`에서 먼저 찾고, 없으면 `.ai/90_issues/active/issue-<번호>/`에서 찾습니다'
+             'summary를 찾지 못하면 위임 경로 PR이 아닙니다')
+DP_ASK_HEAD='- **위임 경로 PR의 질의**: '
+DP_ASK_TEXT=('값을 정하지 못해 묻는 질의(베이스 브랜치 감지 실패, 같은 저장소 판정 불가, 포크 저장소)와 4단계의 중단 뒤 별도 승인은 그대로 거칩니다'
+             '승인 질의 없이 제출하는 PR은 위임 경로 PR의 드래프트 PR뿐입니다')
+DP_STEP_HEAD='- **위임 경로**: '
+DP_S1=('위임 경로 PR은 유형을 묻지 않고 드래프트로 정합니다'
+       '작성자가 정식 PR을 명시해 요청하면 위임 경로 PR로 보지 않고 3단계 승인을 받습니다')
+DP_S2=('위임 경로 PR은 미커밋 변경이 있어도 묻지 않고 미커밋 변경을 제외하고 진행합니다')
+DP_S3=('위임 경로 PR은 이 단계의 승인 질의 없이 제출합니다' '제시 내용은 질의 대신 보고로 남깁니다'
+       '원격 head가 로컬과 다를 때(미게시·로컬 앞섬)의 push와 대상 원격은 위임 승인에 포함합니다')
+DP_S4=('위임 경로 PR도 대상 저장소 재확인과 SHA 확인을 그대로 합니다'
+       '원격이 갈라져 강제 push가 필요하거나 확인이 실패하면 생성을 중단하고 상태를 알린 뒤 별도 승인을 받습니다'
+       '이 중단은 git-pr의 별도 승인으로 끝나며 issue-work 위임 경로의 중단 뒤 절차는 적용하지 않습니다')
+DP_SUB_HEAD='  - **위임 경로**: '
+DP_LEDGER_HEAD='- **원장 해소 기재는 보고 다음입니다.**'
+DP_LEDGER=('위임 경로 PR은 원장 해소 기재를 하지 않습니다' '문서 동기화 점검에서 종결을 승인받은 항목이 없기 때문입니다')
+DP_TMPF_HEAD='- **임시 파일 정리는 마지막입니다.**'
+DP_TMPF=('위임 경로 PR은 삭제를 묻지 않고 보존합니다')
+DP_GATE_DESC='issue-work 위임 경로 이슈의 드래프트 PR만 예외'
+DP_GATE_OV='예외는 issue-work 위임 경로로 진행한 이슈의 드래프트 PR뿐이며'
+DP_GATE_S3_LINE='**승인 게이트는 유형·옵션과 무관하게 생략할 수 없습니다.**'
+DP_GATE_S3='예외는 아래 `위임 경로` 항목뿐입니다'
+DP_GATE_DRAFT='위임 경로 PR의 예외는 옵션과 무관하게 "PR 제출"의 `위임 경로 PR`을 따릅니다'
+DP_GATE_RUN='위임 경로 PR은 승인 질의 없이 생성한다'
+
+# dp_intro <SKILL.md> → `## PR 제출` 다음 행부터 첫 `### ` 앞까지
+dp_intro() { awk '/^## PR 제출$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
+# dp_step <SKILL.md> <번호> → `## PR 제출`의 `### <번호>. ` 소절
+dp_step() { awk -v h="### $2. " 'index($0, h) == 1 { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
+# dp_sec <SKILL.md> <제목 행> → 그 제목 행 다음부터 다음 `## `·`### ` 앞까지
+dp_sec() { awk -v h="$2" '$0 == h { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
+# dp_span <행 머리> → 표준 입력에서 그 머리 행부터, 빈 줄을 건너뛰며 머리보다 깊이 들여쓴 행까지
+dp_span() {
+  awk -v l="$1" 'BEGIN { match(l, /^ */); d = RLENGTH }
+    index($0, l) == 1 { s = 1; print; next }
+    s { if ($0 == "") { print; next } match($0, /^ */); if (RLENGTH > d) print; else s = 0 }'
+}
+# dp_count <내용> <행 머리> → 그 머리로 시작하는 행 수
+dp_count() { printf '%s\n' "$1" | awk -v l="$2" 'index($0, l) == 1 { n++ } END { print n + 0 }'; }
+# dp_need <내용> <판정> <자리> <문구…> → 없는 문구를 판정 이름으로 시작하는 한 줄씩 출력
+dp_need() {
+  local c="$1" j="$2" w="$3" p
+  shift 3
+  for p in "$@"; do printf '%s\n' "$c" | grep -F -- "$p" > /dev/null || echo "$j: ${w}에 [$p] 없음"; done
+}
+# dp_one <내용> <판정> <자리> <행 머리> → 그 머리 행이 1개가 아니면 위반 1줄
+dp_one() {
+  local n
+  n=$(dp_count "$1" "$4")
+  [ "$n" -eq 1 ] || echo "$2: ${3}의 [$4] 행 ${n}개 (기대 1개)"
+}
+
+# check_dlg_submit <SKILL.md> → 위반 항목을 판정 이름으로 시작하는 한 줄씩 출력 (0건이면 통과)
+check_dlg_submit() {
+  local f="$1" intro it got e n sec
+  intro=$(dp_intro "$f")
+  dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_INTRO_HEAD"
+  dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_DOC_HEAD"
+  dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_ASK_HEAD"
+  it=$(printf '%s\n' "$intro" | dp_span "$DP_INTRO_HEAD")
+  dp_need "$it" '위임 판정' '위임 경로 PR 항목' "${DP_INTRO_TEXT[@]}"
+  got=$(printf '%s\n' "$it" | awk 'NR > 1 && /^ +- / { l = $0; sub(/^ +- /, "", l); sub(/: .*/, "", l); printf "%s|", l }')
+  [ "$got" = "$DP_COND_NAMES" ] || echo "위임 판정: 조건 목록 [$got]"
+  for e in "${DP_COND_SUB[@]}"; do
+    dp_need "$(printf '%s\n' "$it" | dp_span "${e%%|*}")" '위임 판정' "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+  dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_DOC_HEAD")" '위임 판정' '이슈 문서 찾기 항목' "${DP_DOC_TEXT[@]}"
+  dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_ASK_HEAD")" '위임 판정' '위임 경로 PR의 질의 항목' "${DP_ASK_TEXT[@]}"
+  for n in 1 2 3 4; do
+    sec=$(dp_step "$f" "$n")
+    dp_one "$sec" '단계 예외' "${n}단계" "$DP_STEP_HEAD"
+    it=$(printf '%s\n' "$sec" | dp_span "$DP_STEP_HEAD")
+    case "$n" in
+      (1) dp_need "$it" '단계 예외' '1단계 위임 경로 행' "${DP_S1[@]}" ;;
+      (2) dp_need "$it" '단계 예외' '2단계 위임 경로 행' "${DP_S2[@]}" ;;
+      (3) dp_need "$it" '단계 예외' '3단계 위임 경로 행' "${DP_S3[@]}" ;;
+      (4) dp_need "$it" '단계 예외' '4단계 위임 경로 행' "${DP_S4[@]}" ;;
+    esac
+  done
+  sec=$(dp_step "$f" 4)
+  it=$(printf '%s\n' "$sec" | dp_span "$DP_LEDGER_HEAD")
+  dp_one "$it" '단계 예외' '4단계 원장 해소 기재' "$DP_SUB_HEAD"
+  dp_need "$(printf '%s\n' "$it" | dp_span "$DP_SUB_HEAD")" '단계 예외' '원장 해소 기재의 위임 경로 행' "${DP_LEDGER[@]}"
+  it=$(printf '%s\n' "$sec" | dp_span "$DP_TMPF_HEAD")
+  dp_one "$it" '단계 예외' '4단계 임시 파일 정리' "$DP_SUB_HEAD"
+  dp_need "$(printf '%s\n' "$it" | dp_span "$DP_SUB_HEAD")" '단계 예외' '임시 파일 정리의 위임 경로 행' "${DP_TMPF[@]}"
+  dp_need "$(grep -E '^description: ' "$f")" '게이트 예외' 'description' "$DP_GATE_DESC"
+  dp_need "$(dp_sec "$f" '## 개요')" '게이트 예외' '개요' "$DP_GATE_OV"
+  dp_need "$(dp_step "$f" 3 | grep -F -- "$DP_GATE_S3_LINE")" '게이트 예외' '3단계 생략 불가 행' "$DP_GATE_S3"
+  dp_need "$(dp_sec "$f" '### `--draft`')" '게이트 예외' '--draft 옵션' "$DP_GATE_DRAFT"
+  dp_need "$(dp_sec "$f" '## 실행 절차' | grep -E '^7\. ')" '게이트 예외' '실행 절차 7' "$DP_GATE_RUN"
+}
+
+# dp_move <파일> <행 머리> <몇 번째> → 그 머리의 몇 번째 항목(더 깊이 들여쓴 이어지는 행 포함)을 파일 끝으로 옮긴 사본
+dp_move() {
+  awk -v l="$2" -v k="$3" 'BEGIN { match(l, /^ */); d = RLENGTH }
+    index($0, l) == 1 { c++; if (c == k) { s = 1; buf = $0 "\n"; next } }
+    s { match($0, /^ */); if ($0 != "" && RLENGTH > d) { buf = buf $0 "\n"; next } s = 0 }
+    { print } END { printf "\n%s", buf }' "$1"
+}
+# dp_case <판정> <설명> <사본> → 사본이 원본과 다를 때만 격추를 확인한다 (같으면 변형이 빗나간 것)
+dp_case() {
+  if cmp -s "$SKILL" "$3"; then ng "위임 경로 제출: $2 (변형이 원본과 같음)"; return; fi
+  assert_rule check_dlg_submit "$1" "위임 경로 제출: $2" "$3"
+}
+
+assert_rule check_dlg_submit pass '위임 경로 제출: 실제 SKILL.md 통과' "$SKILL"
+
+for h in "$DP_INTRO_HEAD" "$DP_DOC_HEAD" "$DP_ASK_HEAD"; do
+  dp_move "$SKILL" "$h" 1 > "$DS/mv.md"
+  dp_case '위임 판정' "[$h] 항목의 PR 제출 머리 밖 이동 격추" "$DS/mv.md"
+done
+for n in 1 2 3 4; do
+  dp_move "$SKILL" "$DP_STEP_HEAD" "$n" > "$DS/mv.md"
+  dp_case '단계 예외' "${n}번째 [$DP_STEP_HEAD] 행의 단계 밖 이동 격추" "$DS/mv.md"
+done
+for n in 1 2; do
+  dp_move "$SKILL" "$DP_SUB_HEAD" "$n" > "$DS/mv.md"
+  dp_case '단계 예외' "${n}번째 [$DP_SUB_HEAD] 하위 행의 항목 밖 이동 격추" "$DS/mv.md"
+done
+awk '{ print } index($0, "  - 모든 이슈가 위임: ") == 1 { print "  - 라벨: 이슈에 `agent-ready` 라벨이 있습니다." }' "$SKILL" > "$DS/cond-extra.md"
+dp_case '위임 판정' '조건 목록에 셋째 조건 추가 격추' "$DS/cond-extra.md"
+awk 'index($0, "  - 같은 저장소 이슈: ") == 1 { held = $0; next } { print } index($0, "  - 모든 이슈가 위임: ") == 1 && held != "" { print held; held = "" }' \
+  "$SKILL" > "$DS/cond-swap.md"
+dp_case '위임 판정' '조건 목록 순서 바꿈 격추' "$DS/cond-swap.md"
+
+for p in "${DP_INTRO_TEXT[@]}" "${DP_DOC_TEXT[@]}" "${DP_ASK_TEXT[@]}"; do
+  drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '위임 판정' "[$p] 삭제 격추" "$DS/drop.md"
+done
+for e in "${DP_COND_SUB[@]}"; do
+  drop_literal "$SKILL" "${e#*|}" > "$DS/drop.md"; dp_case '위임 판정' "[${e#*|}] 삭제 격추" "$DS/drop.md"
+done
+for p in "${DP_S1[@]}" "${DP_S2[@]}" "${DP_S3[@]}" "${DP_S4[@]}" "${DP_LEDGER[@]}" "${DP_TMPF[@]}"; do
+  drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '단계 예외' "[$p] 삭제 격추" "$DS/drop.md"
+done
+for p in "$DP_GATE_DESC" "$DP_GATE_OV" "$DP_GATE_S3" "$DP_GATE_DRAFT" "$DP_GATE_RUN"; do
+  drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '게이트 예외' "[$p] 삭제 격추" "$DS/drop.md"
+done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
