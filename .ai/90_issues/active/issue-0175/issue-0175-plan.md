@@ -28,9 +28,9 @@
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `번호 계승: 단어 안 F-<숫자>만 있는 리포트` | - |  |
-| AC2 | [D] | - | `[ "$(issue-audit/scripts/next-finding-number.sh .ai/90_issues/archive/issue-0147/issue-0147-plan-audit-report-1.md)" = 5 ]` (repo 루트) | 기존 판정 |  |
-| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `번호 계승: 표 칸·백틱·줄 첫머리 번호와 단어 안 F-<숫자> 혼재` | - |  |
+| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `번호 계승: 단어 안 F-<숫자>만 있는 리포트` | - | 위임 실행 cb1ec01 |
+| AC2 | [D] | - | `[ "$(issue-audit/scripts/next-finding-number.sh .ai/90_issues/archive/issue-0147/issue-0147-plan-audit-report-1.md)" = 5 ]` (repo 루트) | 기존 판정 | 위임 실행 cb1ec01 |
+| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `번호 계승: 표 칸·백틱·줄 첫머리 번호와 단어 안 F-<숫자> 혼재` | - | 위임 실행 cb1ec01 |
 
 ---
 
