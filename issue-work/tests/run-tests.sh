@@ -5160,6 +5160,165 @@ assert_structure check_label_create "$sandbox/lc-force.md"   fail "라벨 생성
 assert_structure check_label_create "$sandbox/lc-color.md"   fail "라벨 생성: 생성 명령 행의 --color 추가 격추"
 drop_cases check_label_create '라벨 생성' "$LC_HEAD" "${LC_APPROVE[@]}" "${LC_REGISTER[@]}"
 
+# --- 위임 경로: 경로 선택·기록·승인 범위 (issue #169) ---------------------------------
+#
+# 위임 경로의 규칙은 SKILL.md `## 이슈 완료 시` 바로 뒤의 `## 위임 경로` 절 한 곳에 둔다(plan `설계 결정` 시스템 구성).
+# 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고, 문구는 그 항목 범위(코드 블록과 하위 항목 포함) 안에서만 센다.
+# 다른 절로 옮긴 항목과 문구는 세지 않는다.
+# 라벨이 붙은 이슈에 위임 경로를 권장하고 라벨이 없으면 권장하지 않는다(AC1). 라벨 조회 명령 행은 파일 전체에 1개이고
+# 들여쓰기를 뺀 글자 전체가 DLR_CMD와 같다. "새 이슈 시작 시" 1단계 앞에 경로 선택을 가리키는 항목 1개를 둔다.
+# 사용자가 경로를 정하고 정한 경로는 summary 템플릿 `## 모델 기록`의 첫 `### Task ` 앞 `진행 경로` 줄 1개에 남는다(AC2).
+# 위임 승인은 드래프트 PR까지 다시 묻지 않는 승인이고 커밋·push를 포함하며, `--resume`은 위임 경로면 묻지 않고 이어 간다(AC3).
+
+DL_HEAD_SEL='- **경로 선택**: '
+DL_HEAD_REC='- **경로 기록**: '
+DL_HEAD_SCOPE='- **승인 범위**: '
+DL_HEAD_RESUME='- **재개**: '
+DL_SUB_REPO='  - **대상 저장소**: '
+DL_SUB_FAIL='  - **조회 실패**: '
+DL_SUB_LABEL='  - **라벨과 승인**: '
+DL_START_HEAD='- **위임 경로**: '
+DLR_CMD="gh issue view '<앞자리 0 제거한 이슈 번호>' --repo '<대상 저장소>' --json labels -q '.labels[].name'"
+DLR_SEL=('"새 이슈 시작 시" 3단계 전에 이슈의 라벨을 아래 명령으로 조회한다'
+         '대소문자를 구분하지 않고 `agent-ready`와 같은 줄이 있으면 위임 경로를 권장하고' '없으면 권장하지 않는다')
+DLR_REPO=('`--create`의 승인 단계에 적은 대상 저장소 규칙으로 정한다' '대상 저장소와 이슈 번호는 작은따옴표로 감싸고')
+DLR_FAIL=('라벨을 조회하지 못하면 권장하지 않고 그 사실을 알린 뒤 경로를 묻는다'
+          '`gh`가 없거나 인증되지 않았으면 GitHub MCP의 이슈 조회 도구로 폴백하며'
+          '대상 저장소가 `github.com`일 때만 폴백한다'
+          '`gh`가 있고 인증된 상태에서 조회가 실패하면 폴백하지 않고 조회 실패로 다룬다')
+DLR_LABEL=('라벨은 권장의 근거일 뿐 승인을 갈음하지 않는다' '라벨을 붙일 권한이 있는 누구나 PR 제출을 승인한 셈이 되기 때문이다')
+DLR_START=('3단계 전에 `## 위임 경로`의 경로 선택을 한다')
+DLC_SEL=('경로는 사용자가 정하고 권장과 다른 경로로 정할 수 있다' 'AI가 스스로 경로를 고르지 않는다')
+DLC_REC=('정한 경로는 summary `진행 경로` 줄에 `위임`이나 `기존`으로 적는다' '이 줄은 3-2에서 summary를 만들 때 적는다'
+         '그 전에 세션이 끊기면 `--resume`은 `진행 경로` 줄이 없으므로 기존 경로처럼 진행 여부를 묻는다')
+DLC_TPL_HEAD='- **진행 경로**: '
+DLC_TPL_VALS=('`위임`' '`기존`' '`기존(위임 중단: <사유>)`')
+DLS_SCOPE=('위임 경로를 승인하면 그 승인이 드래프트 PR 제출까지의 승인이 된다'
+           '드래프트 PR을 만들 때까지 사용자에게 승인을 다시 묻지 않는다'
+           '커밋과 작업 브랜치 push도 이 승인에 포함한다'
+           '승인 질의 없이 제출하는 PR은 위임 경로 이슈의 드래프트 PR뿐이다')
+DLS_RESUME=('`--resume`은 summary `진행 경로`가 `위임`이면 상황을 보고한 뒤 진행 여부를 묻지 않고 이어 간다')
+DLS_RESUME_STEP=('summary `진행 경로`가 `위임`이면 `## 위임 경로`의 재개를 따른다')
+
+# dl_section <파일> → `## 위임 경로` 절
+dl_section() { h2_section "$1" '위임 경로'; }
+
+# dl_item <파일> <행 머리> → `## 위임 경로` 절에서 그 머리의 항목 범위(코드 블록·하위 항목 포함)
+dl_item() { dl_section "$1" | item_span "$2"; }
+
+# check_dlg_place <파일> → `## 위임 경로` 절이 1개이고 `## 이슈 완료 시` 바로 뒤에 있다 (0건이면 통과)
+check_dlg_place() {
+  local got
+  got="$(grep -c '^## 위임 경로$' "$1")"
+  [ "$got" -eq 1 ] || echo "## 위임 경로 제목 ${got}개 (기대 1개)"
+  got="$(grep -E '^## ' "$1" | sed 's/^## //' | tr '\n' '|')"
+  case "$got" in
+    (*'|이슈 완료 시|위임 경로|'*) ;;
+    (*) echo '## 위임 경로의 자리가 ## 이슈 완료 시 바로 뒤가 아님' ;;
+  esac
+}
+
+# check_dlg_recommend <파일> → 경로 선택 항목의 권장·조회 명령·조회 실패·라벨과 승인, 새 이슈 시작 시 첫머리 (0건이면 통과)
+check_dlg_recommend() {
+  local sec it
+  check_dlg_place "$1"
+  sec="$(dl_section "$1")"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_SEL"
+  it="$(dl_item "$1" "$DL_HEAD_SEL")"
+  need_all "$it" '경로 선택 항목' "${DLR_SEL[@]}" "$DLR_CMD"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_REPO"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_FAIL"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_LABEL"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_REPO")"  '대상 저장소 하위 항목' "${DLR_REPO[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_FAIL")"  '조회 실패 하위 항목' "${DLR_FAIL[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_LABEL")" '라벨과 승인 하위 항목' "${DLR_LABEL[@]}"
+  grep -F -- '--json labels' "$1" | sed 's/^ *//' | DC="$DLR_CMD" awk '
+    $0 == ENVIRON["DC"] { n++; next } { print "기대와 글자가 다른 라벨 조회 명령 행: " $0 }
+    END { if (n != 1) print "라벨 조회 명령 행 전체 글자 일치 " n + 0 "개 (기대 1개)" }'
+  it="$(start_section "$1" | awk '/^1\. / { exit } { print }')"
+  need_one "$it" '새 이슈 시작 시 1단계 앞' "$DL_START_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_START_HEAD")" '새 이슈 시작 시 위임 경로 항목' "${DLR_START[@]}"
+}
+
+# check_dlg_record <파일> → 사용자 결정 문구와 경로 기록 항목 (0건이면 통과)
+check_dlg_record() {
+  need_all "$(dl_item "$1" "$DL_HEAD_SEL")" '경로 선택 항목' "${DLC_SEL[@]}"
+  need_one "$(dl_section "$1")" '위임 경로 절' "$DL_HEAD_REC"
+  need_all "$(dl_item "$1" "$DL_HEAD_REC")" '경로 기록 항목' "${DLC_REC[@]}"
+}
+
+# check_dlg_record_tpl <summary 템플릿> → `## 모델 기록`의 첫 `### Task ` 앞 `진행 경로` 줄 1개와 값 셋 (0건이면 통과)
+check_dlg_record_tpl() {
+  local l v n
+  n="$(grep -cF -- "$DLC_TPL_HEAD" "$1")"
+  [ "$n" -eq 1 ] || echo "summary 템플릿의 진행 경로 줄 ${n}개 (기대 1개)"
+  l="$(awk '/^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit } s' "$1" | grep -F -- "$DLC_TPL_HEAD")"
+  [ -n "$l" ] || { echo '모델 기록의 첫 ### Task 앞에 진행 경로 줄 없음'; return; }
+  for v in "${DLC_TPL_VALS[@]}"; do
+    printf '%s\n' "$l" | grep -qF -- "$v" || echo "진행 경로 줄에 값 [$v] 안내 없음"
+  done
+}
+
+# check_dlg_scope <파일> → 승인 범위·재개 항목과 `--resume` 4단계 (0건이면 통과)
+check_dlg_scope() {
+  local sec
+  sec="$(dl_section "$1")"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_SCOPE"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_RESUME"
+  need_all "$(dl_item "$1" "$DL_HEAD_SCOPE")"  '승인 범위 항목' "${DLS_SCOPE[@]}"
+  need_all "$(dl_item "$1" "$DL_HEAD_RESUME")" '재개 항목' "${DLS_RESUME[@]}"
+  need_all "$(opt_step "$1" '--resume' 4)" '--resume 4단계' "${DLS_RESUME_STEP[@]}"
+}
+
+# 절 이동: `## 위임 경로` 절 전체를 파일 끝으로 옮긴다.
+awk '/^## 위임 경로$/ { s = 1 } s && /^## / && !/^## 위임 경로$/ { s = 0 } s { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' \
+  "$SKILL" > "$sandbox/dl-sec-end.md"
+move_item "$DL_HEAD_SEL" '## 이슈 완료 시' > "$sandbox/dl-sel-out.md"
+move_item "$DL_HEAD_REC" '## 이슈 완료 시' > "$sandbox/dl-rec-out.md"
+move_item "$DL_HEAD_SCOPE" '## 이슈 완료 시' > "$sandbox/dl-scope-out.md"
+move_item "$DL_HEAD_RESUME" '## 이슈 완료 시' > "$sandbox/dl-resume-out.md"
+move_item "$DL_START_HEAD" '## 진행 루프' > "$sandbox/dl-start-out.md"
+DC="$DLR_CMD" awk '{ if (index($0, ENVIRON["DC"])) sub(/--json labels/, "--json labels,title"); print }' "$SKILL" > "$sandbox/dl-cmd-arg.md"
+DC="$DLR_CMD" awk '{ print } index($0, ENVIRON["DC"]) { print }' "$SKILL" > "$sandbox/dl-cmd-dup.md"
+for v in dl-sec-end dl-sel-out dl-rec-out dl-scope-out dl-resume-out dl-start-out dl-cmd-arg dl-cmd-dup; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 사전 점검: $v"
+done
+
+assert_structure check_dlg_recommend "$SKILL"                  pass "위임 경로 권장: 실제 SKILL.md 통과"
+assert_structure check_dlg_recommend "$sandbox/dl-sec-end.md"  fail "위임 경로 권장: 위임 경로 절의 파일 끝 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-sel-out.md"  fail "위임 경로 권장: 경로 선택 항목의 다른 절 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-start-out.md" fail "위임 경로 권장: 새 이슈 시작 시 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-arg.md"  fail "위임 경로 권장: 라벨 조회 명령 행의 인자 변경 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-dup.md"  fail "위임 경로 권장: 라벨 조회 명령 행 중복 격추"
+drop_cases check_dlg_recommend '위임 경로 권장' "$DL_HEAD_SEL" "$DL_SUB_REPO" "$DL_SUB_FAIL" "$DL_SUB_LABEL" "$DL_START_HEAD" \
+  "${DLR_SEL[@]}" "${DLR_REPO[@]}" "${DLR_FAIL[@]}" "${DLR_LABEL[@]}" "${DLR_START[@]}"
+
+assert_structure check_dlg_record "$SKILL"                 pass "위임 경로 기록: 실제 SKILL.md 통과"
+assert_structure check_dlg_record "$sandbox/dl-rec-out.md" fail "위임 경로 기록: 경로 기록 항목의 다른 절 이동 격추"
+drop_cases check_dlg_record '위임 경로 기록' "$DL_HEAD_REC" "${DLC_SEL[@]}" "${DLC_REC[@]}"
+
+awk -v h="$DLC_TPL_HEAD" 'index($0, h) != 1' "$SUMMARY_TPL" > "$sandbox/dl-tpl-del.md"
+awk -v h="$DLC_TPL_HEAD" 'index($0, h) == 1 { buf = $0; next } { print } /^### Task / && buf != "" && !d { print buf; d = 1 }' \
+  "$SUMMARY_TPL" > "$sandbox/dl-tpl-task.md"
+awk -v h="$DLC_TPL_HEAD" '{ print } index($0, h) == 1 { print }' "$SUMMARY_TPL" > "$sandbox/dl-tpl-dup.md"
+for v in dl-tpl-del dl-tpl-task dl-tpl-dup; do
+  variant_differs "$SUMMARY_TPL" "$sandbox/$v.md" "위임 경로 기록 템플릿 사전 점검: $v"
+done
+assert_structure check_dlg_record_tpl "$SUMMARY_TPL"             pass "위임 경로 기록: 실제 summary 템플릿 통과"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-del.md"  fail "위임 경로 기록: 진행 경로 줄 삭제 격추"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-task.md" fail "위임 경로 기록: 진행 경로 줄의 Task 블록 이동 격추"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-dup.md"  fail "위임 경로 기록: 진행 경로 줄 중복 격추"
+for v in "${DLC_TPL_VALS[@]}"; do
+  drop_literal "$SUMMARY_TPL" "$v" > "$sandbox/dl-tpl-val.md"
+  assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-val.md" fail "위임 경로 기록: 진행 경로 값 [$v] 삭제 격추"
+done
+
+assert_structure check_dlg_scope "$SKILL"                    pass "위임 경로 승인 범위: 실제 SKILL.md 통과"
+assert_structure check_dlg_scope "$sandbox/dl-scope-out.md"  fail "위임 경로 승인 범위: 승인 범위 항목의 다른 절 이동 격추"
+assert_structure check_dlg_scope "$sandbox/dl-resume-out.md" fail "위임 경로 승인 범위: 재개 항목의 다른 절 이동 격추"
+drop_cases check_dlg_scope '위임 경로 승인 범위' "$DL_HEAD_SCOPE" "$DL_HEAD_RESUME" \
+  "${DLS_SCOPE[@]}" "${DLS_RESUME[@]}" "${DLS_RESUME_STEP[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
