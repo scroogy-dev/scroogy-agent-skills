@@ -518,6 +518,16 @@ EOF
 assert_next 1 '번호 계승: 단어 안 F-<숫자>만 있는 리포트' "$sandbox/r5-word.md"
 assert_next 4 '번호 계승: 표 칸·백틱·줄 첫머리 번호와 단어 안 F-<숫자> 혼재' "$sandbox/r6-mixed.md"
 
+# 줄 첫머리 번호만 있는 리포트 — 다른 자리의 번호가 최대값을 가리지 않게 단독으로 둔다.
+cat > "$sandbox/r8-leading.md" <<'EOF'
+# Issue #99 감사 리포트
+
+> 실행 환경: UTF-8
+F-1 줄 첫머리의 발견
+EOF
+
+assert_next 2 '번호 계승: 줄 첫머리 번호 단독' "$sandbox/r8-leading.md"
+
 # 앞 글자 판정의 영숫자는 ASCII 영문자·숫자다. 한글 바로 뒤의 번호는 로케일과 무관하게 읽는다.
 # UTF-8 로케일의 [[:alnum:]] 은 한글을 포함하므로, 로케일을 고정하지 않으면 C 와 결과가 갈린다.
 cat > "$sandbox/r7-hangul.md" <<'EOF'
