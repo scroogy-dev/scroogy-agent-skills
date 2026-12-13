@@ -492,6 +492,60 @@ a="$("$NEXTNUM" "$sandbox/r1.md" "$sandbox/r3-baseline.md")"
 b="$("$NEXTNUM" "$sandbox/r3-baseline.md" "$sandbox/r1.md")"
 [ "$a" = "$b" ] && ok "번호 계승: 인자 순서 무관 ($a)" || ng "번호 계승: 인자 순서로 결과가 갈림 [$a] vs [$b]"
 
+# 단어 안의 F-<숫자>(앞 글자가 영숫자·_·-)는 발견 번호가 아니다. UTF-8 의 F-8 을 읽으면 번호가 건너뛴다.
+cat > "$sandbox/r5-word.md" <<'EOF'
+# Issue #99 계획 감사 리포트
+
+- 로케일: `LC_ALL=en_US.UTF-8`, 인코딩 UTF-8
+- 식별자 X_F-3, 경로 조각 X-F-3
+EOF
+
+# 발견 번호 자리(표 칸·백틱 안·줄 첫머리)는 단어 안 F-<숫자>와 섞여도 그대로 읽는다.
+# 발견 번호를 8 미만으로 두어, UTF-8 의 F-8 을 읽으면 기대값과 달라지게 한다.
+cat > "$sandbox/r6-mixed.md" <<'EOF'
+# Issue #99 감사 리포트
+
+> 실행 환경: UTF-8
+
+| # | 발견 | 등급 |
+|---|------|------|
+| F-2 | 표 칸의 발견 | 낮음(LOW) |
+
+- 백틱 안 발견: `F-3`
+F-1 줄 첫머리의 발견
+EOF
+
+assert_next 1 '번호 계승: 단어 안 F-<숫자>만 있는 리포트' "$sandbox/r5-word.md"
+assert_next 4 '번호 계승: 표 칸·백틱·줄 첫머리 번호와 단어 안 F-<숫자> 혼재' "$sandbox/r6-mixed.md"
+
+# 줄 첫머리 번호만 있는 리포트 — 다른 자리의 번호가 최대값을 가리지 않게 단독으로 둔다.
+cat > "$sandbox/r8-leading.md" <<'EOF'
+# Issue #99 감사 리포트
+
+> 실행 환경: UTF-8
+F-1 줄 첫머리의 발견
+EOF
+
+assert_next 2 '번호 계승: 줄 첫머리 번호 단독' "$sandbox/r8-leading.md"
+
+# 앞 글자 판정의 영숫자는 ASCII 영문자·숫자다. 한글 바로 뒤의 번호는 로케일과 무관하게 읽는다.
+# UTF-8 로케일의 [[:alnum:]] 은 한글을 포함하므로, 로케일을 고정하지 않으면 C 와 결과가 갈린다.
+cat > "$sandbox/r7-hangul.md" <<'EOF'
+# Issue #99 감사 리포트
+
+- 인코딩 UTF-8, 한글에 붙은 번호: 발견F-3
+EOF
+has_en_us=0
+locale -a 2>/dev/null | grep -iE '^en_US\.utf-?8$' > /dev/null && has_en_us=1
+for loc in C en_US.UTF-8; do
+  if [ "$loc" != C ] && [ "$has_en_us" -ne 1 ]; then
+    ok "번호 계승: 한글 바로 뒤 번호 ($loc 없음, 건너뜀)"; continue
+  fi
+  got="$(LC_ALL="$loc" "$NEXTNUM" "$sandbox/r7-hangul.md" 2>&1)"
+  if [ "$got" = 4 ]; then ok "번호 계승: 한글 바로 뒤 번호 ($loc) → 4"
+  else ng "번호 계승: 한글 바로 뒤 번호 ($loc) 기대 [4], 실제 [$got]"; fi
+done
+
 # 템플릿 자리표시자를 실제 번호로 오인하지 않는다.
 assert_next 1 '번호 계승: 템플릿 자리표시자(F-n) 무시' "$HERE/../templates/issue-audit-report-template.md"
 
