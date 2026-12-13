@@ -5566,6 +5566,87 @@ drop_cases check_dlg_comment '위임 경로 이슈 댓글' "$DW_CMT_HEAD" "${DW_
 assert_structure check_dlg_comment_plan "$TEMPLATE" pass "위임 경로 이슈 댓글: 실제 plan 템플릿 통과"
 tpl_drop_cases check_dlg_comment_plan '위임 경로 이슈 댓글 plan' "$TEMPLATE" "${DW_TPL_STEP5[@]}"
 
+# --- 위임 경로: 중단 (issue #169) ---------------------------------------------------------
+#
+# 중단 조건 넷 가운데 하나가 생기면 위임 경로를 멈추고 사유를 보고하며, 그 뒤로는 기존 경로의 승인 단계를 다시 거친다(AC8).
+# 다른 항목이 중단 조건을 첫째·둘째·넷째로 가리키므로 하위 항목 이름을 순서까지 닫힌 목록으로 견준다.
+# AC 판정 실패로 멈추는 시점은 완료 확인과 Task N 전체 회귀 둘이다(spec D9). 구체화는 멈추지 않고 확장·완화는 멈춘다(spec D14).
+# 중단 뒤에는 이미 건너뛴 3-1·6단계만 곧바로 다시 거치고 아직 이르지 않은 단계는 기존 순서대로 거친다(spec D10).
+
+DS_STOP_HEAD='- **중단 조건**: '
+DS_STOP_TEXT=('위임 경로는 아래 넷 가운데 하나가 생기면 멈추고 어느 조건인지와 그 근거를 사유로 사용자에게 보고한다'
+              '중단 조건은 이 넷이 전부다')
+DS_STOP_NAMES='결정 필요|판정 실패|되돌리기 기준|외부 쓰기|'
+DS_STOP_SUB=('  - 결정 필요: |이슈 본문에 없는 결정이나 요구사항이 필요해진다'
+             '  - 판정 실패: |AC 판정이 실패한 채 남는다'
+             '  - 판정 실패: |남았는지는 `AC 판정 실패`로 정한다'
+             '  - 되돌리기 기준: |diff가 되돌리기 기준(저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경)에 걸린다'
+             '  - 외부 쓰기: |드래프트 PR 밖의 외부 쓰기가 필요해진다')
+DS_FAIL_HEAD='- **AC 판정 실패**: '
+DS_FAIL_TEXT=('AC 판정이 실패하면 구현 AI가 고친 뒤 다시 판정할 수 있다' '재시도 횟수 같은 수치 기준은 두지 않는다'
+              '아래 둘 가운데 하나면 `중단 조건`의 둘째로 멈춘다')
+DS_FAIL_NAMES='완료 확인|Task N 전체 회귀|'
+DS_FAIL_SUB=('  - 완료 확인: |구현 AI가 더 고치지 않기로 하고, 실패가 남은 채 완료 확인에 이른다'
+             '  - Task N 전체 회귀: |Task N 전체 회귀가 실패한다')
+DS_SPEC_HEAD='- **구체화 결정**: '
+DS_SPEC_TEXT=('`## 작업 진행 중`의 변경 통제에서 구체화로 분류한 변경은 질의 없이 반영하고 멈추지 않는다'
+              'spec `변경 이력`에 적고' 'PR 본문의 리뷰어 확인 요청에 올린다'
+              '확장·완화로 분류한 변경은 `중단 조건`의 첫째로 멈춘다')
+DS_AFTER_HEAD='- **중단 뒤**: '
+DS_AFTER_TEXT=('중단 보고를 마친 뒤 summary `진행 경로` 줄을 `기존(위임 중단: <사유>)`로 바꾸고 기존 경로로 이어 간다'
+               '그 뒤로는 기존 경로의 승인 단계를 다시 거친다')
+DS_AFTER_NAMES='이미 건너뛴 단계|아직 이르지 않은 단계|'
+DS_AFTER_SUB=('  - 이미 건너뛴 단계: |위임 경로가 이미 건너뛴 단계 가운데 3-1 요구사항 승인과 6단계 이슈 본문 갱신 질의는 곧바로 다시 거친다'
+              '  - 이미 건너뛴 단계: |summary `이슈 본문 갱신` 줄의 `생략` 값은 다시 거친 결과로 바꾼다'
+              '  - 이미 건너뛴 단계: |이미 건너뛴 계획 감사 질의는 다시 묻지 않는다'
+              '  - 아직 이르지 않은 단계: |기존 경로 순서대로 거친다'
+              '  - 아직 이르지 않은 단계: |계획 감사 질의에 아직 이르지 않았으면 5단계에서 묻는다'
+              '  - 아직 이르지 않은 단계: |교차 감사와 완료 확인은 진행 루프 순서대로 진행한다')
+
+# ds_subs <항목 범위> <자리 이름> <기대 이름 목록> <머리|문구…> → 하위 항목 이름의 닫힌 목록과 하위 항목별 문구
+ds_subs() {
+  local it="$1" w="$2" want="$3" got e
+  shift 3
+  got="$(printf '%s\n' "$it" | item_names)"
+  [ "$got" = "$want" ] || echo "${w} 하위 목록 [$got]"
+  for e in "$@"; do
+    need_all "$(printf '%s\n' "$it" | item_block "${e%%|*}")" "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+}
+
+# check_dlg_stop <파일> → 중단 조건·AC 판정 실패·구체화 결정·중단 뒤 항목 (0건이면 통과)
+check_dlg_stop() {
+  dw_need "$1" "$DS_STOP_HEAD" '중단 조건 항목' "${DS_STOP_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_STOP_HEAD")" '중단 조건' "$DS_STOP_NAMES" "${DS_STOP_SUB[@]}"
+  dw_need "$1" "$DS_FAIL_HEAD" 'AC 판정 실패 항목' "${DS_FAIL_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_FAIL_HEAD")" 'AC 판정 실패' "$DS_FAIL_NAMES" "${DS_FAIL_SUB[@]}"
+  dw_need "$1" "$DS_SPEC_HEAD" '구체화 결정 항목' "${DS_SPEC_TEXT[@]}"
+  dw_need "$1" "$DS_AFTER_HEAD" '중단 뒤 항목' "${DS_AFTER_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_AFTER_HEAD")" '중단 뒤' "$DS_AFTER_NAMES" "${DS_AFTER_SUB[@]}"
+}
+
+DS_HEADS=("$DS_STOP_HEAD" "$DS_FAIL_HEAD" "$DS_SPEC_HEAD" "$DS_AFTER_HEAD")
+for ((i = 0; i < ${#DS_HEADS[@]}; i++)); do
+  move_item "${DS_HEADS[$i]}" '## 이슈 완료 시' > "$sandbox/ds-out-$i.md"
+  variant_differs "$SKILL" "$sandbox/ds-out-$i.md" "위임 경로 중단 사전 점검: [${DS_HEADS[$i]}] 다른 절 이동"
+done
+awk '{ print } index($0, "  - 외부 쓰기: ") == 1 { print "  - 작업량 초과: 바꾼 파일이 많아진다." }' "$SKILL" > "$sandbox/ds-stop-extra.md"
+awk 'index($0, "  - 결정 필요: ") == 1 { buf = $0; next } { print } index($0, "  - 판정 실패: ") == 1 && buf != "" { print buf; buf = "" }' \
+  "$SKILL" > "$sandbox/ds-stop-swap.md"
+awk '{ print } index($0, "  - Task N 전체 회귀: ") == 1 { print "  - 재시도 초과: 세 번 고쳐도 실패한다." }' "$SKILL" > "$sandbox/ds-fail-extra.md"
+for v in ds-stop-extra ds-stop-swap ds-fail-extra; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 중단 사전 점검: $v"; done
+
+assert_structure check_dlg_stop "$SKILL"                    pass "위임 경로 중단: 실제 SKILL.md 통과"
+assert_structure check_dlg_stop "$sandbox/ds-stop-extra.md" fail "위임 경로 중단: 중단 조건 목록에 다섯째 항목 추가 격추"
+assert_structure check_dlg_stop "$sandbox/ds-stop-swap.md"  fail "위임 경로 중단: 중단 조건 첫째·둘째 순서 바꿈 격추"
+assert_structure check_dlg_stop "$sandbox/ds-fail-extra.md" fail "위임 경로 중단: AC 판정 실패 시점 목록에 항목 추가 격추"
+for i in 0 1 2 3; do
+  assert_structure check_dlg_stop "$sandbox/ds-out-$i.md" fail "위임 경로 중단: [${DS_HEADS[$i]}] 항목의 다른 절 이동 격추"
+done
+drop_cases check_dlg_stop '위임 경로 중단' "${DS_HEADS[@]}" \
+  "${DS_STOP_TEXT[@]}" "${DS_FAIL_TEXT[@]}" "${DS_SPEC_TEXT[@]}" "${DS_AFTER_TEXT[@]}"
+for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
