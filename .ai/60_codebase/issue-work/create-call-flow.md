@@ -74,6 +74,9 @@ sequenceDiagram
             opt 라벨 생성 승인
                 SK->>GH: label create agent-ready --repo --description
                 GH-->>SK: 생성 결과 또는 오류
+                break 라벨 생성 실패
+                    Note over SK: 이슈를 등록하지 않고 오류 보고, 초안 파일 보존
+                end
             end
             SK->>GH: issue create --repo --title --body-file (라벨을 붙이면 --label agent-ready)
             GH-->>SK: 이슈 URL 또는 오류
@@ -81,7 +84,7 @@ sequenceDiagram
             SK->>MCP: 이슈 생성 (owner·repo·제목·본문 승인값, 라벨 없음)
             MCP-->>SK: 이슈 번호 또는 오류
         end
-        alt 라벨 생성 실패 또는 이슈 생성 실패
+        alt 이슈 생성 실패
             Note over SK: 재시도 없이 오류 보고, 초안 파일 보존
         else 생성 성공
             Note over SK: 6. 번호·URL 보고
