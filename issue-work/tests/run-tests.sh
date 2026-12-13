@@ -4898,6 +4898,268 @@ assert_structure check_scope_body_tpl "$BODY_TPL"             pass "AC 범위 �
 assert_structure check_scope_body_tpl "$sandbox/sb-in-scope.md" fail "AC 범위 안내: 안내 줄의 범위 섹션 이동 격추"
 tpl_drop_cases check_scope_body_tpl 'AC 범위 안내: 이슈 본문 템플릿' "$BODY_TPL" "${SCOPE_BODY[@]}"
 
+# --- 위임 가능 점검 (issue #168) ---------------------------------------------------
+#
+# `--create` 요약 제시는 위임 가능 기준 넷마다 충족 여부를 보고하고, 넷을 모두 채운 이슈에 `agent-ready` 라벨을 권장한다(AC1).
+# 요약 제시 단계 범위에서 `위임 가능 점검` 항목 1개를 보고, 그 항목 블록에서 본문 문구와 기준 넷의 하위 항목을 센다.
+# 기준마다 내용 문구는 그 하위 항목 블록 안에서만 센다. 다른 기준의 하위 항목으로 옮긴 문구는 세지 않는다.
+# `되돌리기` 하위의 9칸 번호 행 3개는 git-pr `리스크·주의사항`의 6칸 신호 번호 행 1~3과 들여쓰기를 뺀 글자로 같다(D5).
+
+DG_PR_SKILL="$HERE/../../git-pr/SKILL.md"
+DG_HEAD='     - **위임 가능 점검**: '
+DG_OPEN='       - **열린 결정 없음**: '
+DG_CMD='       - **명령으로 판정**: '
+DG_REV='       - **되돌리기**: '
+DG_WRITE='       - **외부 쓰기는 드래프트 PR 하나**: '
+DG_TEXT=('위임 가능 기준 넷마다 충족 여부를 보고하고' '넷을 모두 채운 이슈에 `agent-ready` 라벨을 권장한다'
+         '작업량은 기준이 아니며 수치 기준을 두지 않는다' '기준은 권장의 근거이고')
+DG_OPEN_TEXT=('이슈 본문 `검토 필요`가 `없음`이다')
+DG_CMD_TEXT=('모든 AC가 결정적 판정(테스트나 명령)으로 판정된다')
+DG_REV_TEXT=('원복이 어려운 변경의 신호 가운데 저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경에 해당하지 않는다'
+             '설치·배포된 산출물 신호만 해당하는 이슈는 기준을 채운 것으로 본다'
+             '이 세 신호는 git-pr `SKILL.md` `리스크·주의사항`에 있는 신호 목록의 1~3번 사본이다. 원본을 고치면 함께 고친다')
+DG_WRITE_TEXT=('운영 환경 호출이나 이슈 본문 수정이 필요하지 않다')
+
+# dg_block <파일> → `--create` 요약 제시 단계 범위의 `위임 가능 점검` 항목 블록
+dg_block() { group_skill_create_summary "$1" | item_block "$DG_HEAD"; }
+
+# dg_sub <항목 블록> <하위 항목 머리> <문구…> → 하위 항목이 1개가 아니거나 그 블록에 없는 문구를 한 줄씩 출력
+dg_sub() {
+  local blk="$1" h="$2"
+  shift 2
+  need_one "$blk" '위임 가능 점검 항목' "$h"
+  need_all "$(printf '%s\n' "$blk" | item_block "$h")" "[${h#       - }] 하위 항목" "$@"
+}
+
+# check_delegate_report <파일> → 위임 가능 점검 항목과 기준 넷 (0건이면 통과)
+check_delegate_report() {
+  local blk
+  need_one "$(group_skill_create_summary "$1")" '--create 요약 제시' "$DG_HEAD"
+  blk="$(dg_block "$1")"
+  need_all "$blk" '위임 가능 점검 항목' "${DG_TEXT[@]}"
+  dg_sub "$blk" "$DG_OPEN" "${DG_OPEN_TEXT[@]}"
+  dg_sub "$blk" "$DG_CMD" "${DG_CMD_TEXT[@]}"
+  dg_sub "$blk" "$DG_REV" "${DG_REV_TEXT[@]}"
+  dg_sub "$blk" "$DG_WRITE" "${DG_WRITE_TEXT[@]}"
+}
+
+# dg_pr_signals <git-pr SKILL.md> → 이슈 섹션 설명의 `리스크·주의사항` 항목에서 6칸 신호 번호 행을 들여쓰기를 빼고
+dg_pr_signals() {
+  awk '/^### Issue: #\[이슈번호\]/ { f = 1; next } f && /^#### 1\. 비즈니스 관점$/ { exit } f' "$1" \
+    | item_block '- **리스크·주의사항**: ' | grep -E '^      [0-9]+\. ' | sed -E 's/^ +//'
+}
+
+# check_delegate_signals <issue-work SKILL.md> → `되돌리기` 하위 행이 9칸 번호 행 3개이고 git-pr 신호 1~3과 같다 (0건이면 통과)
+# 원본은 DG_PR_SKILL 이다. 원본 신호 행이 4개가 아니면 사본 대조의 기준이 흔들리므로 위반으로 낸다.
+check_delegate_signals() {
+  local rest mine theirs n
+  theirs="$(dg_pr_signals "$DG_PR_SKILL")"
+  n="$(printf '%s' "$theirs" | grep -c .)"
+  [ "$n" -eq 4 ] || echo "git-pr 신호 번호 행 ${n}개 (기대 4개)"
+  rest="$(dg_block "$1" | item_block "$DG_REV" | sed 1d)"
+  n="$(printf '%s' "$rest" | grep -c .)"
+  [ "$n" -eq 3 ] || echo "되돌리기 하위 행 ${n}개 (기대 9칸 신호 번호 행 3개)"
+  printf '%s\n' "$rest" | grep -vE '^         [0-9]+\. [^ ]' | grep . | sed 's/^/되돌리기 하위의 9칸 번호 행이 아닌 행: /'
+  mine="$(printf '%s\n' "$rest" | sed -E 's/^ +//')"
+  [ "$mine" = "$(printf '%s\n' "$theirs" | head -3)" ] || echo '신호 사본: git-pr 신호 1~3과 다름'
+}
+
+move_item "$DG_HEAD" '@@없는 행@@' > "$sandbox/dg-no-item.md"
+move_item "$DG_HEAD" '  5. **등록**' > "$sandbox/dg-approval.md"
+sub_literal "$SKILL" '데이터 변환·삭제' '데이터 변환' > "$sandbox/dg-sig-word.md"
+awk '{ print } index($0, "         3. ") == 1 { print "         4. 머지 뒤 저장소 밖에 사본이 남는 변경 (설치·배포된 산출물)" }' \
+  "$SKILL" > "$sandbox/dg-sig-fourth.md"
+for v in dg-no-item dg-approval dg-sig-word dg-sig-fourth; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 가능 점검 사전 점검: $v"
+done
+
+assert_structure check_delegate_report "$SKILL"                  pass "위임 가능 점검: 실제 SKILL.md 통과"
+assert_structure check_delegate_report "$sandbox/dg-no-item.md"  fail "위임 가능 점검: 항목 삭제 격추"
+assert_structure check_delegate_report "$sandbox/dg-approval.md" fail "위임 가능 점검: 항목의 승인 단계 이동 격추"
+drop_cases check_delegate_report '위임 가능 점검' "${DG_TEXT[@]}" \
+  "$DG_OPEN" "$DG_CMD" "$DG_REV" "$DG_WRITE" \
+  "${DG_OPEN_TEXT[@]}" "${DG_CMD_TEXT[@]}" "${DG_REV_TEXT[@]}" "${DG_WRITE_TEXT[@]}"
+
+assert_structure check_delegate_signals "$SKILL"                    pass "위임 기준 신호 사본: 실제 두 SKILL.md 통과"
+assert_structure check_delegate_signals "$sandbox/dg-sig-word.md"   fail "위임 기준 신호 사본: 사본 신호 한 낱말 변경 격추"
+assert_structure check_delegate_signals "$sandbox/dg-sig-fourth.md" fail "위임 기준 신호 사본: 사본에 넷째 신호 행 추가 격추"
+
+# --- 라벨 결정과 등록 (issue #168) ---------------------------------------------------
+#
+# 라벨을 붙일지는 승인에서 사용자가 정하고 권장과 다르게 정할 수 있다(AC2).
+# 등록 명령은 붙이기로 정한 이슈에 `--label 'agent-ready'`를 붙이고 붙이지 않기로 정한 이슈에는 붙이지 않는다(AC3).
+# 승인 단계 범위의 첫 행에서 승인 대상 문구를, `라벨` 항목 블록에서 결정 문구를 센다.
+# 등록 단계 범위에서 라벨 있는 명령 행 1개, 라벨 없는 명령 행 1개, 그 밖의 `gh issue create --` 행 0개를 보고 문구를 센다.
+# 등록 단계의 bash 코드 블록(펜스 행 사이)마다 `gh issue create --` 행은 1개 이하다. 블록을 통째로 실행해도
+# 승인한 등록이 한 번만 일어나게 하기 위해서다(최종 감사 1차 F-1).
+# MCP로는 라벨 없는 이슈만 등록하므로 등록 단계 범위에 MCP 라벨 입력 문구(`라벨 입력에`)는 0건이다(D6, 최종 감사 1차 F-2).
+# 등록 단계의 `gh issue create --` 행은 들여쓰기를 뺀 글자 전체가 `LR_CMDS`의 두 행과 하나씩 같고 그 밖의 행은 0개다.
+# 인자를 더한 변형을 금지 인자 하나씩 찾지 않고 명령 행 전수로 잡기 위해서다(최종 감사 1차 F-3).
+
+# cr_step <파일> <단계 이름> → `--create` 절에서 `  <n>. **<단계 이름>**` 행부터 다음 번호 단계 전까지
+cr_step() {
+  awk '/^### `--create`$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1" \
+    | awk -v h="**$2**" 'match($0, /^  [0-9]+\. /) { if (s) exit; if (index(substr($0, RLENGTH + 1), h) == 1) s = 1 } s'
+}
+
+LD_HEAD='     - **라벨**: '
+LD_FIRST=('승인 대상은 제목, 초안 파일, 대상 저장소, 라벨 여부다')
+LD_TEXT=('라벨을 붙일지는 사용자가 정한다' '요약 제시의 권장과 다르게 붙이거나 붙이지 않기로 정할 수 있고'
+         '기준에 못 미친 이슈에도 붙일 수 있다')
+LR_LABEL="--label 'agent-ready'"
+LR_TEXT=('승인한 제목·초안 파일·대상 저장소·라벨 여부를 그대로 써서'
+         "라벨을 붙이기로 정한 이슈는 \`--label 'agent-ready'\`를 붙여 등록하고"
+         '붙이지 않기로 정한 이슈는 `--label` 없이 등록한다'
+         'MCP로는 라벨을 붙이지 않기로 정한 이슈만 등록하고 이슈 생성 도구에 라벨을 넘기지 않는다')
+LR_CMDS=("gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md' --label 'agent-ready'"
+         "gh issue create --repo '<대상 저장소>' --title '<제목>' --body-file '.ai/99_workspace/issue-create-body.md'")
+
+# check_label_decision <파일> → 승인 단계의 승인 대상 문구와 `라벨` 항목 (0건이면 통과)
+check_label_decision() {
+  local st
+  st="$(cr_step "$1" '승인')"
+  if [ -z "$st" ]; then echo '--create 승인 단계 범위 없음'; return; fi
+  need_all "$(printf '%s\n' "$st" | head -1)" '승인 단계 첫 행' "${LD_FIRST[@]}"
+  need_one "$st" '--create 승인' "$LD_HEAD"
+  need_all "$(printf '%s\n' "$st" | item_block "$LD_HEAD")" '라벨 항목' "${LD_TEXT[@]}"
+}
+
+# check_label_register <파일> → 등록 단계의 라벨 있는·없는 명령 행과 그 전체 글자, 문구 (0건이면 통과)
+check_label_register() {
+  local st cmds n
+  st="$(cr_step "$1" '등록')"
+  if [ -z "$st" ]; then echo '--create 등록 단계 범위 없음'; return; fi
+  cmds="$(printf '%s\n' "$st" | grep -F -- 'gh issue create --')"
+  n="$(printf '%s\n' "$cmds" | grep -cF -- "$LR_LABEL")"
+  [ "$n" -eq 1 ] || echo "등록 단계의 [$LR_LABEL] 명령 행 ${n}개 (기대 1개)"
+  n="$(printf '%s\n' "$cmds" | grep . | grep -cvF -- '--label')"
+  [ "$n" -eq 1 ] || echo "등록 단계의 --label 없는 명령 행 ${n}개 (기대 1개)"
+  printf '%s\n' "$cmds" | grep -F -- '--label' | grep -vF -- "$LR_LABEL" | sed 's/^/등록 단계의 그 밖의 명령 행: /'
+  printf '%s\n' "$cmds" | sed 's/^ *//' | LA="${LR_CMDS[0]}" LB="${LR_CMDS[1]}" awk '
+    $0 == "" { next }
+    $0 == ENVIRON["LA"] { a++; next }
+    $0 == ENVIRON["LB"] { b++; next }
+    { print "등록 단계의 기대와 글자가 다른 명령 행: " $0 }
+    END { if (a != 1) print "등록 단계의 라벨 있는 명령 행 전체 글자 일치 " a + 0 "개 (기대 1개)"
+          if (b != 1) print "등록 단계의 라벨 없는 명령 행 전체 글자 일치 " b + 0 "개 (기대 1개)" }'
+  printf '%s\n' "$st" | awk '/^ *```/ { if (f) { if (n > 1) print "등록 단계의 코드 블록 하나에 등록 명령 행 " n "개 (기대 1개 이하)"; f = 0 }
+    else { f = 1; n = 0 } next } f && index($0, "gh issue create --") { n++ }'
+  printf '%s\n' "$st" | grep -F -- '라벨 입력에' | sed 's/^/등록 단계의 MCP 라벨 입력 문구 행: /'
+  need_all "$st" '--create 등록 단계' "${LR_TEXT[@]}"
+}
+
+move_item "$LD_HEAD" '  4. **승인**' > "$sandbox/ld-summary.md"
+awk '!(index($0, "gh issue create --") && index($0, "--label")) ' "$SKILL" > "$sandbox/lr-no-labeled.md"
+awk '!(index($0, "gh issue create --") && !index($0, "--label")) ' "$SKILL" > "$sandbox/lr-no-plain.md"
+LR_LABEL="$LR_LABEL" awk '{ if (index($0, "gh issue create --") && (i = index($0, " " ENVIRON["LR_LABEL"])))
+  $0 = substr($0, 1, i - 1) substr($0, i + 1 + length(ENVIRON["LR_LABEL"])); print }' "$SKILL" > "$sandbox/lr-drop-arg.md"
+# 두 등록 명령 코드 블록을 하나로 합친다: 첫 등록 명령 행 뒤의 닫는 펜스부터 다음 여는 펜스까지 지운다.
+awk '{ l[NR] = $0 } END {
+  for (i = 1; i <= NR; i++) if (index(l[i], "gh issue create --")) { I = i; break }
+  for (b = I + 1; I && b <= NR && l[b] !~ /^ *```$/; b++) ;
+  for (o = b + 1; I && o <= NR && l[o] !~ /^ *```/; o++) ;
+  for (i = 1; i <= NR; i++) if (!(I && o <= NR && i >= b && i <= o)) print l[i]
+}' "$SKILL" > "$sandbox/lr-merge.md"
+awk '{ if (index($0, "gh issue create --") && index($0, "--label '\''agent-ready'\''")) $0 = $0 " --label '\''other'\''"; print }' \
+  "$SKILL" > "$sandbox/lr-extra-label.md"
+awk '{ if (index($0, "gh issue create --") && !index($0, "--label")) $0 = $0 " --milestone '\''v1'\''"; print }' \
+  "$SKILL" > "$sandbox/lr-extra-milestone.md"
+for v in ld-summary lr-no-labeled lr-no-plain lr-drop-arg lr-merge lr-extra-label lr-extra-milestone; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "라벨 결정·등록 사전 점검: $v"
+done
+
+assert_structure check_label_decision "$SKILL"                  pass "라벨 결정: 실제 SKILL.md 통과"
+assert_structure check_label_decision "$sandbox/ld-summary.md"  fail "라벨 결정: 라벨 항목의 요약 제시 단계 이동 격추"
+drop_cases check_label_decision '라벨 결정' "${LD_FIRST[@]}" "$LD_HEAD" "${LD_TEXT[@]}"
+
+assert_structure check_label_register "$SKILL"                     pass "라벨 등록: 실제 SKILL.md 통과"
+assert_structure check_label_register "$sandbox/lr-no-labeled.md" fail "라벨 등록: 라벨 있는 명령 행 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-no-plain.md"   fail "라벨 등록: 라벨 없는 명령 행 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-drop-arg.md"   fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 삭제 격추"
+assert_structure check_label_register "$sandbox/lr-merge.md"      fail "라벨 등록: 두 등록 명령 코드 블록 합치기 격추"
+assert_structure check_label_register "$sandbox/lr-extra-label.md"     fail "라벨 등록: 라벨 있는 명령 행의 --label 인자 추가 격추"
+assert_structure check_label_register "$sandbox/lr-extra-milestone.md" fail "라벨 등록: 라벨 없는 명령 행의 --milestone 인자 추가 격추"
+drop_cases check_label_register '라벨 등록' "${LR_TEXT[@]}"
+
+# --- 라벨 생성 (issue #168) -----------------------------------------------------------
+#
+# 대상 저장소에 `agent-ready` 라벨이 없으면 승인 없이 라벨을 만들지 않고, 승인하면 라벨을 만든 뒤 이슈를 등록한다(AC4).
+# 승인 단계 범위의 `라벨 생성` 항목(아래에 조회 명령 코드 블록이 있다)에서 조회 명령 행과 승인 순서·조회 실패·MCP 문구를,
+# 등록 단계 범위에서 생성 명령 행과 생성 실패 문구를 센다. 등록 단계 안에서 생성 명령 행이 첫 등록 명령 행보다 앞이고,
+# 파일 전체의 `gh label create` 행에 `--force`가 없어야 한다(D11: 이미 있는 라벨의 설명과 색을 덮어쓰지 않는다).
+# `gh`를 쓸 수 없으면 라벨 유무를 조회하지 않으므로 승인 단계 범위에 MCP 라벨 조회 문구(`라벨 조회 도구`)는 0건이다(D6).
+# 파일 전체의 `gh label create ` 행은 들여쓰기를 뺀 글자 전체가 `LC_REGISTER`의 생성 명령 행과 같다.
+# `--color` 같은 인자를 더한 변형도 잡기 위해서다(D8, 최종 감사 1차 F-3).
+
+# item_span <행 머리> → 표준 입력에서 그 머리로 시작하는 행부터, 빈 줄을 건너뛰며 들여쓰기가 머리보다 깊은 행
+# item_block 은 빈 줄에서 멈추므로 아래에 코드 블록(앞뒤 빈 줄)이 있는 항목은 이 함수로 읽는다.
+item_span() {
+  awk -v l="$1" 'BEGIN { match(l, /^ */); d = RLENGTH }
+    index($0, l) == 1 { s = 1; print; next }
+    s { if ($0 == "") { print; next } match($0, /^ */); if (RLENGTH > d) print; else s = 0 }'
+}
+
+LC_HEAD='     - **라벨 생성**: '
+LC_APPROVE=("gh label list --repo '<대상 저장소>' --search 'agent-ready' --json name -q '.[].name'"
+            '대소문자를 구분하지 않고 `agent-ready`와 같은 줄이 있으면 라벨이 있는 것으로 본다'
+            '라벨이 없고 라벨을 붙이기로 정하면 라벨 생성도 승인 대상에 넣는다' '승인 없이 라벨을 만들지 않는다'
+            '승인 답에서 라벨을 붙이기로 바꿨는데 라벨이 없으면 라벨 생성을 넣어 승인을 다시 묻는다'
+            '라벨이 이미 있으면 만들지 않고 설명과 색을 바꾸지 않는다'
+            '조회하지 못하면 그 사실을 알리고 라벨을 붙이기로 정한 이슈는 등록하지 않는다'
+            '붙이지 않기로 정한 이슈의 등록은 막지 않는다'
+            '`gh`를 쓸 수 없으면 라벨 유무를 조회하지 않는다'
+            '라벨을 붙이기로 정했으면 라벨 유무와 관계없이 MCP로 등록하지 않고'
+            '그 사실을 알린 뒤 라벨 없이 등록할지 다시 승인받는다'
+            'MCP에는 라벨을 만드는 도구가 없고, MCP 이슈 생성 도구는 라벨을 붙일 권한이 없으면 라벨을 뺀 채 이슈를 만들기 때문이다')
+LC_REGISTER=('라벨 생성을 승인했으면 등록 명령 전에 아래 명령으로 라벨을 만든다'
+             "gh label create 'agent-ready' --repo '<대상 저장소>' --description '에이전트가 끝까지 처리할 수 있는 이슈'"
+             '라벨을 만들지 못하면 이슈를 등록하지 않고 오류를 보고하며, 초안 파일은 남긴다')
+
+# check_label_create <파일> → 승인 단계의 라벨 생성 항목, 등록 단계의 생성 명령과 순서, --force 없음, 생성 명령 행 전체 글자 (0건이면 통과)
+check_label_create() {
+  local ap rg lc ic
+  ap="$(cr_step "$1" '승인')"
+  rg="$(cr_step "$1" '등록')"
+  need_one "$ap" '--create 승인' "$LC_HEAD"
+  need_all "$(printf '%s\n' "$ap" | item_span "$LC_HEAD")" '라벨 생성 항목' "${LC_APPROVE[@]}"
+  printf '%s\n' "$ap" | grep -F -- '라벨 조회 도구' | sed 's/^/승인 단계의 MCP 라벨 조회 문구 행: /'
+  need_all "$rg" '--create 등록 단계' "${LC_REGISTER[@]}"
+  lc="$(printf '%s\n' "$rg" | grep -nF -- 'gh label create ' | head -1 | cut -d: -f1)"
+  ic="$(printf '%s\n' "$rg" | grep -nF -- 'gh issue create --' | head -1 | cut -d: -f1)"
+  if [ -z "$lc" ] || [ -z "$ic" ]; then echo '등록 단계에 생성 명령 행이나 등록 명령 행 없음'
+  elif [ "$lc" -gt "$ic" ]; then echo "등록 단계의 생성 명령 행(${lc}행)이 첫 등록 명령 행(${ic}행)보다 뒤"; fi
+  grep -nF -- 'gh label create ' "$1" | grep -F -- '--force' | sed 's/^/--force 를 쓴 생성 명령 행: /'
+  grep -nF -- 'gh label create ' "$1" | LC="${LC_REGISTER[1]}" awk '{ i = index($0, ":"); t = substr($0, i + 1)
+    sub(/^ */, "", t); if (t != ENVIRON["LC"]) print "기대와 글자가 다른 생성 명령 행: " $0 }'
+}
+
+# 생성 명령 코드 블록(펜스 포함)을 그 뒤 첫 등록 명령 코드 블록의 닫는 펜스 다음으로 옮긴다.
+awk '{ l[NR] = $0 } END {
+  for (i = 1; i <= NR; i++) if (!L && index(l[i], "gh label create '\''")) L = i
+  if (L) {
+    for (a = L; a > 1 && l[a] !~ /^ *```/; a--) ;
+    for (b = L + 1; b < NR && l[b] !~ /^ *```$/; b++) ;
+    for (i = b + 1; i <= NR; i++) if (index(l[i], "gh issue create --")) { I = i; break }
+    for (c = I; I && c < NR && l[c] !~ /^ *```$/; c++) ;
+  }
+  for (i = 1; i <= NR; i++) {
+    if (L && I && i >= a && i <= b) continue
+    print l[i]
+    if (L && I && i == c) { print ""; for (j = a; j <= b; j++) print l[j] }
+  }
+}' "$SKILL" > "$sandbox/lc-reverse.md"
+awk '{ if (index($0, "gh label create '\''")) $0 = $0 " --force"; print }' "$SKILL" > "$sandbox/lc-force.md"
+awk '{ if (index($0, "gh label create '\''")) $0 = $0 " --color '\''FF0000'\''"; print }' "$SKILL" > "$sandbox/lc-color.md"
+for v in lc-reverse lc-force lc-color; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "라벨 생성 사전 점검: $v"
+done
+
+assert_structure check_label_create "$SKILL"                 pass "라벨 생성: 실제 SKILL.md 통과"
+assert_structure check_label_create "$sandbox/lc-reverse.md" fail "라벨 생성: 생성 명령 코드 블록의 등록 명령 뒤 이동 격추"
+assert_structure check_label_create "$sandbox/lc-force.md"   fail "라벨 생성: 생성 명령 행의 --force 추가 격추"
+assert_structure check_label_create "$sandbox/lc-color.md"   fail "라벨 생성: 생성 명령 행의 --color 추가 격추"
+drop_cases check_label_create '라벨 생성' "$LC_HEAD" "${LC_APPROVE[@]}" "${LC_REGISTER[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
