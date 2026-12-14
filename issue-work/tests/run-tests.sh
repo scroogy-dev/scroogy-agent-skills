@@ -5467,6 +5467,16 @@ check_dlg_skip_wf() {
   need_all "$(printf '%s\n' "$b" | grep -F -- "${DW_WF_TEXT[0]}")" '위임 경로 단락' "${DW_WF_TEXT[@]:1}"
 }
 
+# 3회차(최종 감사 2차 F-11, 계획 감사 6차 F-16): workflow 템플릿 `## 이슈 완료 시` 1·3단계에도 SKILL.md와 같은 위임 경로 문장을 두고,
+# 템플릿에는 `## 위임 경로` 절이 없으므로 참조 앞에 출처(`issue-work SKILL.md `)를 밝힌다.
+DW_WF_SRC='issue-work SKILL.md `## 위임 경로`의 '
+
+# check_dlg_done_wf <workflow 템플릿> → `## 이슈 완료 시` 1단계의 위임 경로 생략 기록 예외 문장 (0건이면 통과)
+check_dlg_done_wf() { need_all "$(dw_done_step "$1" 1)" '이슈 완료 시 1단계' "${DW_PTR_DONE1[@]}" "$DW_WF_SRC"; }
+
+# check_dlg_skip_wf_done <workflow 템플릿> → `## 이슈 완료 시` 3단계의 원장 해소 기재·보류 항목 질의 생략 문장 (0건이면 통과)
+check_dlg_skip_wf_done() { need_all "$(dw_done_step "$1" 3)" '이슈 완료 시 3단계' "${DW_PTR_LEDGER[@]}" "$DW_WF_SRC"; }
+
 # check_dlg_done <파일> → 교차 감사 생략 항목과 구현 검증·이슈 완료 시 1단계의 문장 (0건이면 통과)
 check_dlg_done() {
   local it
@@ -5546,10 +5556,14 @@ WL="$DW_WF_LINE" awk -v h="${DW_WF_TEXT[0]}" 'index($0, h) == 1 { next } { print
 variant_differs "$WORKFLOW_TPL_DW" "$sandbox/dw-wf-top.md" "위임 경로 생략 workflow 사전 점검: dw-wf-top"
 assert_structure check_dlg_skip_wf "$sandbox/dw-wf-top.md" fail "위임 경로 생략: workflow 위임 경로 단락의 단계 목록 앞 이동 격추"
 tpl_drop_cases check_dlg_skip_wf '위임 경로 생략 workflow' "$WORKFLOW_TPL_DW" "${DW_WF_TEXT[@]}"
+assert_structure check_dlg_skip_wf_done "$WORKFLOW_TPL_DW" pass "위임 경로 생략: 실제 workflow 템플릿 통과 (이슈 완료 시 3단계)"
+tpl_drop_cases check_dlg_skip_wf_done '위임 경로 생략 workflow 이슈 완료 시' "$WORKFLOW_TPL_DW" "${DW_PTR_LEDGER[@]}" "$DW_WF_SRC"
 
 assert_structure check_dlg_done "$SKILL" pass "위임 경로 완료 조건: 실제 SKILL.md 통과"
 assert_structure check_dlg_done "$sandbox/dw-out-5.md" fail "위임 경로 완료 조건: 교차 감사 생략 항목의 다른 절 이동 격추"
 drop_cases check_dlg_done '위임 경로 완료 조건' "$DW_AUDIT_HEAD" "${DW_AUDIT_TEXT[@]}" "${DW_PTR_VERIFY[@]}" "${DW_PTR_DONE1[@]}"
+assert_structure check_dlg_done_wf "$WORKFLOW_TPL_DW" pass "위임 경로 완료 조건: 실제 workflow 템플릿 통과 (이슈 완료 시 1단계)"
+tpl_drop_cases check_dlg_done_wf '위임 경로 완료 조건 workflow' "$WORKFLOW_TPL_DW" "${DW_PTR_DONE1[@]}" "$DW_WF_SRC"
 assert_structure check_dlg_done_tpl "$SUMMARY_TPL" pass "위임 경로 완료 조건: 실제 summary 템플릿 통과"
 tpl_drop_cases check_dlg_done_tpl '위임 경로 완료 조건 템플릿' "$SUMMARY_TPL" "${DW_TPL_AUDIT[@]}"
 assert_structure check_dlg_done_plan "$TEMPLATE" pass "위임 경로 완료 조건: 실제 plan 템플릿 통과"
