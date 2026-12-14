@@ -1734,6 +1734,11 @@ DP_ISSUE_TEXT=('같은 저장소 이슈(`#n`)이고 summary `진행 경로` 줄 
                '승인·질의 생략은 위임 경로 PR에만 적용합니다')
 DP_RUN_COND=('이슈마다 plan `테스트 계획`에 줄이 하나 이상 있고 모든 줄의 `확인` 칸이 `위임 실행 <짧은 SHA>`여야 합니다'
              'AC 판정이 실패한 채 git-pr을 따로 실행해도 승인 질의 없이 제출하지 않기 위해서입니다')
+# 3회차(최종 감사 2차 F-9·F-10, 계획 감사 6차 F-17): AC별 줄 조건과 위임 기록의 유효 범위. 기존 배열은 그대로 둔다.
+DP_RUN_AC=('spec 완료의 정의의 AC마다 그 AC의 줄이 하나 이상 있어야 합니다'
+           'spec을 찾지 못하거나 AC 행이 없으면 위임 경로 PR이 아닙니다')
+DP_DOC_SCOPE=('찾은 summary 파일이 그 판정에서 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있지 않으면 `진행 경로` 값을 읽지 않고 위임이 아닌 것으로 봅니다'
+              '이 범위는 위임 경로 PR 판정과 `위임 경로 이슈`에 똑같이 적용합니다')
 
 # dp_intro <SKILL.md> → `## PR 제출` 다음 행부터 첫 `### ` 앞까지
 dp_intro() { awk '/^## PR 제출$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
@@ -1780,7 +1785,9 @@ check_dlg_submit() {
   done
   dp_need "$it" '위임 판정' '위임 경로 PR 항목' "${DP_TIMING[@]}"
   dp_need "$(printf '%s\n' "$it" | dp_span "$DP_RUN_HEAD")" '위임 판정' "[$DP_RUN_HEAD] 하위 항목" "${DP_RUN_COND[@]}"
+  dp_need "$(printf '%s\n' "$it" | dp_span "$DP_RUN_HEAD")" '위임 판정' "[$DP_RUN_HEAD] 하위 항목" "${DP_RUN_AC[@]}"
   dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_DOC_HEAD")" '위임 판정' '이슈 문서 찾기 항목' "${DP_DOC_TEXT[@]}"
+  dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_DOC_HEAD")" '위임 판정' '이슈 문서 찾기 항목' "${DP_DOC_SCOPE[@]}"
   dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_ASK_HEAD")" '위임 판정' '위임 경로 PR의 질의 항목' "${DP_ASK_TEXT[@]}"
   for n in 1 2 3 4; do
     sec=$(dp_step "$f" "$n")
@@ -1846,7 +1853,7 @@ done
 for e in "${DP_COND_SUB[@]}"; do
   drop_literal "$SKILL" "${e#*|}" > "$DS/drop.md"; dp_case '위임 판정' "[${e#*|}] 삭제 격추" "$DS/drop.md"
 done
-for p in "${DP_TIMING[@]}" "${DP_RUN_COND[@]}" "${DP_ISSUE_TEXT[@]}"; do
+for p in "${DP_TIMING[@]}" "${DP_RUN_COND[@]}" "${DP_ISSUE_TEXT[@]}" "${DP_RUN_AC[@]}" "${DP_DOC_SCOPE[@]}"; do
   drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '위임 판정' "[$p] 삭제 격추" "$DS/drop.md"
 done
 for p in "${DP_S1[@]}" "${DP_S2[@]}" "${DP_S3[@]}" "${DP_S4[@]}" "${DP_LEDGER[@]}" "${DP_TMPF[@]}"; do
