@@ -109,7 +109,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0089](active/K-0089-issue-work-create-label-state-not-rechecked.md) | issue-work `--create` 라벨 생성을 승인한 뒤 라벨 유무가 바뀌어도 실행 직전에 다시 확인하지 않는다 | known issue | 낮음(LOW) | 수용 | `issue-work/SKILL.md` `--create` 승인 단계 `라벨 생성` 항목의 조회 시점이나 등록 단계의 라벨 생성·등록 순서를 바꿀 때, 또는 승인과 실행 사이에 라벨 유무가 바뀌어 등록이 중단된 사례가 나올 때 |
 | [K-0090](active/K-0090-issue-work-label-create-check-not-pinned.md) | issue-work 러너의 라벨 생성 검사가 조회 실패 조건과 생성 명령 행 개수를 고정하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/tests/run-tests.sh`의 `check_label_create`·`LC_APPROVE`를 바꿀 때, `issue-work/SKILL.md` `--create` 승인 단계 `라벨 생성` 항목의 조회 명령·조회 실패 문장이나 등록 단계의 생성 명령을 바꿀 때, 또는 라벨 절 명령 행 검사가 놓친 변형이 다시 감사에서 지적될 때 |
 | [K-0091](active/K-0091-issue-work-resume-delegation-after-clear.md) | issue-work `--clear` 뒤 PR 생성 전에 세션이 끊기면 `--resume`이 위임 경로 기록을 찾지 못한다 | known issue | 낮음(LOW) | 수용 | issue-work `--resume`의 읽기 대상이나 `--clear`의 archive 이관 시점을 바꿀 때, 또는 `--clear` 뒤 세션이 끊겨 PR을 만들지 못한 채 위임 경로 이슈가 남은 사례가 나올 때 |
-| [K-0092](active/K-0092-git-pr-delegation-timing-sha-sentence-no-kill-case.md) | git-pr 러너의 위임 경로 제출 검사가 판정 시점과 저장소·SHA 보관 문장의 삭제를 잡지 못한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/tests/run-tests.sh`의 `check_dlg_submit`을 바꿀 때, `git-pr/SKILL.md` `## PR 제출`의 위임 경로 판정 시점이나 3단계 `위임 경로` 항목의 저장소·SHA 보관 문장을 바꿀 때, 또는 위임 경로 제출 규칙이 검사 없이 되돌려진 사례가 나올 때 |
+| [K-0092](active/K-0092-git-pr-delegation-timing-sha-sentence-no-kill-case.md) | git-pr 러너의 위임 경로 제출 검사가 판정 시점과 저장소·SHA 보관 문장의 삭제를 잡지 못한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/SKILL.md` 3단계 `위임 경로` 항목의 저장소·SHA 보관 문장이나 3단계의 불변 값 보관 일반 규칙을 바꿀 때, 또는 위임 경로 제출 규칙이 검사 없이 되돌려진 사례가 나올 때 |
 
 ## 수명 주기
 
