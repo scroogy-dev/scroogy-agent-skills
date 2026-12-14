@@ -5608,6 +5608,8 @@ DS_AFTER_SUB=('  - 이미 건너뛴 단계: |위임 경로가 이미 건너뛴 �
               '  - 아직 이르지 않은 단계: |기존 경로 순서대로 거친다'
               '  - 아직 이르지 않은 단계: |계획 감사 질의에 아직 이르지 않았으면 5단계에서 묻는다'
               '  - 아직 이르지 않은 단계: |교차 감사와 완료 확인은 진행 루프 순서대로 진행한다')
+# 2회차(최종 감사 1차 F-5): summary를 만들기 전(3-2 전)의 중단. 하위 항목 이름 목록은 그대로 둔다.
+DS_AFTER_PRE=('  - 아직 이르지 않은 단계: |summary를 만들기 전(3-2 전)에 멈추면 3-2에서 summary를 만들 때 `진행 경로` 줄에 처음부터 `기존(위임 중단: <사유>)`를 적는다')
 
 # ds_subs <항목 범위> <자리 이름> <기대 이름 목록> <머리|문구…> → 하위 항목 이름의 닫힌 목록과 하위 항목별 문구
 ds_subs() {
@@ -5628,7 +5630,7 @@ check_dlg_stop() {
   ds_subs "$(dl_item "$1" "$DS_FAIL_HEAD")" 'AC 판정 실패' "$DS_FAIL_NAMES" "${DS_FAIL_SUB[@]}"
   dw_need "$1" "$DS_SPEC_HEAD" '구체화 결정 항목' "${DS_SPEC_TEXT[@]}"
   dw_need "$1" "$DS_AFTER_HEAD" '중단 뒤 항목' "${DS_AFTER_TEXT[@]}"
-  ds_subs "$(dl_item "$1" "$DS_AFTER_HEAD")" '중단 뒤' "$DS_AFTER_NAMES" "${DS_AFTER_SUB[@]}"
+  ds_subs "$(dl_item "$1" "$DS_AFTER_HEAD")" '중단 뒤' "$DS_AFTER_NAMES" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"
 }
 
 DS_HEADS=("$DS_STOP_HEAD" "$DS_FAIL_HEAD" "$DS_SPEC_HEAD" "$DS_AFTER_HEAD")
@@ -5651,7 +5653,7 @@ for i in 0 1 2 3; do
 done
 drop_cases check_dlg_stop '위임 경로 중단' "${DS_HEADS[@]}" \
   "${DS_STOP_TEXT[@]}" "${DS_FAIL_TEXT[@]}" "${DS_SPEC_TEXT[@]}" "${DS_AFTER_TEXT[@]}"
-for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
+for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
