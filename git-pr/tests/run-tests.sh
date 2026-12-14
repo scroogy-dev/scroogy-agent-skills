@@ -1720,6 +1720,14 @@ DP_GATE_S3_LINE='**승인 게이트는 유형·옵션과 무관하게 생략할 
 DP_GATE_S3='예외는 아래 `위임 경로` 항목뿐입니다'
 DP_GATE_DRAFT='위임 경로 PR의 예외는 옵션과 무관하게 "PR 제출"의 `위임 경로 PR`을 따릅니다'
 DP_GATE_RUN='위임 경로 PR은 승인 질의 없이 생성한다'
+# 2회차(최종 감사 1차 F-1·F-2, 계획 감사 4차 F-12·F-14): 판정 시점 문장 넷과 AC 판정 실행 조건. 조건 이름 목록은 그대로 둔다.
+DP_TIMING=('판정은 1단계 전에 하며, '
+           '이슈 목록을 처음 만들 때(2단계에서 기준을 고정한 뒤, 1단계에서 정한 베이스로 목록이 1단계 전과 달라진 경우 포함)와 다시 만들 때(2단계를 다시 하거나 3단계에서 베이스·소스 브랜치가 바뀔 때)마다 다시 판정합니다'
+           '다시 한 판정에서 위임 경로 PR이 아니게 되면 1단계 유형 확인과 3단계 승인을 거칩니다'
+           '한 번 위임 경로 PR이 아니라고 판정한 PR은 다시 판정해도 위임 경로 PR로 바꾸지 않고 끝까지 승인을 받습니다')
+DP_RUN_HEAD='  - 모든 이슈가 위임: '
+DP_RUN_COND=('이슈마다 plan `테스트 계획`에 줄이 하나 이상 있고 모든 줄의 `확인` 칸이 `위임 실행 <짧은 SHA>`여야 합니다'
+             'AC 판정이 실패한 채 git-pr을 따로 실행해도 승인 질의 없이 제출하지 않기 위해서입니다')
 
 # dp_intro <SKILL.md> → `## PR 제출` 다음 행부터 첫 `### ` 앞까지
 dp_intro() { awk '/^## PR 제출$/ { f = 1; next } f && /^#{2,3} / { exit } f' "$1"; }
@@ -1762,6 +1770,8 @@ check_dlg_submit() {
   for e in "${DP_COND_SUB[@]}"; do
     dp_need "$(printf '%s\n' "$it" | dp_span "${e%%|*}")" '위임 판정' "[${e%%|*}] 하위 항목" "${e#*|}"
   done
+  dp_need "$it" '위임 판정' '위임 경로 PR 항목' "${DP_TIMING[@]}"
+  dp_need "$(printf '%s\n' "$it" | dp_span "$DP_RUN_HEAD")" '위임 판정' "[$DP_RUN_HEAD] 하위 항목" "${DP_RUN_COND[@]}"
   dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_DOC_HEAD")" '위임 판정' '이슈 문서 찾기 항목' "${DP_DOC_TEXT[@]}"
   dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_ASK_HEAD")" '위임 판정' '위임 경로 PR의 질의 항목' "${DP_ASK_TEXT[@]}"
   for n in 1 2 3 4; do
@@ -1827,6 +1837,9 @@ for p in "${DP_INTRO_TEXT[@]}" "${DP_DOC_TEXT[@]}" "${DP_ASK_TEXT[@]}"; do
 done
 for e in "${DP_COND_SUB[@]}"; do
   drop_literal "$SKILL" "${e#*|}" > "$DS/drop.md"; dp_case '위임 판정' "[${e#*|}] 삭제 격추" "$DS/drop.md"
+done
+for p in "${DP_TIMING[@]}" "${DP_RUN_COND[@]}"; do
+  drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '위임 판정' "[$p] 삭제 격추" "$DS/drop.md"
 done
 for p in "${DP_S1[@]}" "${DP_S2[@]}" "${DP_S3[@]}" "${DP_S4[@]}" "${DP_LEDGER[@]}" "${DP_TMPF[@]}"; do
   drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '단계 예외' "[$p] 삭제 격추" "$DS/drop.md"
