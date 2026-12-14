@@ -1,6 +1,6 @@
 # AI-CONTEXT.md
 
-> last updated: 2026-11-25
+> last updated: 2026-12-14
 > SSoT: 소스 코드. 이 파일은 안내도일 뿐 진실의 원천이 아니다.
 
 이 파일은 AI 어시스턴트를 위한 프로젝트 가이드입니다.
@@ -131,7 +131,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 | `context-harvest` | 소스코드 바깥의 What+Why를 수집·증류하여 `30_contract/`, `40_domain/`, `50_adr/` 문서 생성 |
 | `context-save` | 대화 맥락을 `.ai/99_workspace/notes/`에 임시 저장 (세션 간 맥락 전달용) |
 | `git-commit` | Conventional Commits 규칙에 따른 커밋 메시지 작성 |
-| `git-pr` | PR 제목/메시지 작성 (첫 화면의 리뷰어 확인 요청·되돌리기·영향 범위·배포 후 확인·완료의 정의(AC) 대조, 비즈니스+테크 관점) 후 승인 게이트를 거쳐 정식/드래프트 PR 생성 |
+| `git-pr` | PR 제목/메시지 작성 (첫 화면의 리뷰어 확인 요청·되돌리기·영향 범위·배포 후 확인·완료의 정의(AC) 대조, 비즈니스+테크 관점) 후 승인 게이트를 거쳐 정식/드래프트 PR 생성 (issue-work 위임 경로 이슈의 드래프트 PR만 승인 질의 없이 제출) |
 | `git-pr-feedback` | PR 리뷰 코멘트를 수집·분류하고 항목별 의견 제시 후 사용자 선택에 따라 답글 게시·코드 변경·원장 등재로 대응 |
 | `git-qa` | 배포 대상 PR에서 repo별 QA 체크리스트 생성 |
 | `git-review` | 비즈니스/테크 리뷰 수행 |
@@ -139,7 +139,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 | `git-review-quiz` | PR 변경의 배경·목적·변경 설명을 먼저 정리하고 비즈니스·테크 문항을 만들어 대화형으로 풀거나 PR 댓글로 게시 (대상별 로컬 md·HTML 산출, 문항별 변경 위치 표시, 힌트·정답 접기) |
 | `install-skills` | repo의 skill을 5개 AI 도구 경로에 선택 설치 (self-install형, `--all`/`--clear`/`--self`) |
 | `issue-audit` | 이슈 스펙(완료의 정의·결정 사항) 대비 구현을 독립 감사인 관점에서 검증(최종 감사). `--plan`은 구현 전 spec·plan을 이슈 본문(완료의 정의 AC 포함)·`.ai` 문서에 대조하는 계획 감사 |
-| `issue-work` | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우 |
+| `issue-work` | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우. `agent-ready` 이슈는 시작할 때 한 번 승인받아 드래프트 PR까지 진행하는 위임 경로 |
 | `readme-sync` | 프로젝트를 분석하여 README.md 생성 또는 최신화 (init/update 모드, individual/business 프로파일) |
 
 ---

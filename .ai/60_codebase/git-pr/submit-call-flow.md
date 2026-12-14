@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-08
-source_hash: 255cdf5
+last_synced: 2026-12-14
+source_hash: 2f5208c
 status: current
 ---
 
@@ -8,36 +8,44 @@ status: current
 
 ## What
 
-PR 제목·본문을 파일로 쓰고, 유형 확인과 승인 게이트를 거쳐 push·PR 생성까지 한다. 승인받은 저장소·SHA를 불변값으로 보관해 생성 직전마다 재확인한다.
+PR 제목·본문을 파일로 쓰고, 유형 확인과 승인 게이트를 거쳐 push·PR 생성까지 한다. 승인받은 저장소·SHA를 불변값으로 보관해 생성 직전마다 재확인한다. issue-work 위임 경로로 진행한 이슈만 담은 드래프트 PR(위임 경로 PR)은 유형 확인·미커밋 변경·메시지 승인·임시 파일 삭제를 묻지 않고 제출하며, 가드는 그대로 거친다.
 
 ## How
 
 ```
 git-pr/SKILL.md `## PR 제출`
+├── 위임 경로 PR 판정                   # 1단계 전, 이슈 목록을 처음 만들 때와 다시 만들 때(2단계 재수행, 3단계 베이스·소스 변경)마다. 아니게 되면 1단계 유형 확인·3단계 승인, 한 번 아니면 끝까지 승인. git-pr은 issue-work를 호출하지 않고 이슈 문서만 읽음
+│   ├── 같은 저장소 이슈                # 모두 `#n`, 다른 저장소 이슈가 하나라도 있으면 아님
+│   ├── 모든 이슈가 위임                # 이슈마다 summary `진행 경로`가 `위임`, plan `테스트 계획` 줄이 하나 이상이고 모든 `확인` 칸이 `위임 실행 <짧은 SHA>`, spec AC마다 그 AC의 줄이 하나 이상(spec이나 AC 행이 없으면 아님)
+│   ├── 이슈 문서 찾기                  # .ai/90_issues/archive/issue-<번호>/ 먼저, 없으면 active/. summary가 없거나 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있지 않으면 위임 아님(판정과 위임 경로 이슈에 똑같이)
+│   └── 위임 경로 이슈                  # 같은 저장소 이슈이고 `진행 경로`가 `위임`. 이슈 섹션 본문 규칙 넷은 위임 경로 PR이 아니어도 이슈마다 적용, 승인·질의 생략은 위임 경로 PR에만
 ├── 1. PR 유형 확인                     # 정식 기본, 기본값도 확인 응답 필수 (--draft 면 이 질의만 생략)
 │   ├── 베이스 브랜치 자동 감지         # 원격 기본 브랜치
-│   └── scripts/verify-submit.sh --normalize <URL>   # 베이스·소스 저장소 대조, 포크면 제출 미지원 (메시지만 작성 여부 질의)
-├── 2. 메시지 작성                      # 기준 SHA 고정, 미커밋 변경 있으면 커밋·제외 질의, 이후 PR 제목 → PR 메시지 구조 → 문서 동기화 점검 순
+│   ├── scripts/verify-submit.sh --normalize <URL>   # 베이스·소스 저장소 대조, 포크면 제출 미지원 (메시지만 작성 여부 질의)
+│   └── 위임 경로                       # 묻지 않고 드래프트. 정식 PR을 명시하면 위임 경로 PR이 아니고 3단계 승인. 값을 정하지 못해 묻는 질의(베이스 감지 실패, 같은 저장소 판정 불가, 포크)는 그대로
+├── 2. 메시지 작성                      # 기준 SHA 고정, 미커밋 변경 있으면 커밋·제외 질의(위임 경로는 묻지 않고 제외), 이후 PR 제목 → PR 메시지 구조 → 문서 동기화 점검 순
 │   ├── scripts/validate-title.sh --title '<제목>' | <제목 파일>   # exit 0/1/2. 제목 끝 이슈 토큰은 `#n`이나 `소유자/저장소#n`(섞어 나열 가능, 호스트가 다른 이슈도 이 형식)
 │   ├── templates/pr-body-template.md   # 이슈 목록 → 이슈별 첫 화면 5항목(접기 밖, 없으면 `없음`) + 접기 안 헤더 5개(없으면 `없음`)
 │   │   ├── 이슈 참조 표기              # 이슈 목록·이슈 헤더·제목 공통. 이슈의 저장소와 베이스 저장소를 `호스트/소유자/저장소`로 맞춰 대소문자 구분 없이 견줌 → 같으면 `#n`, 호스트만 같으면 `소유자/저장소#n`, 호스트가 다르면 이슈 URL, 판정 불가면 다른 저장소 표기, 베이스를 모르면 받은 형식 그대로
 │   │   ├── 첫 화면                     # 목적·범위 → 리뷰어 확인 요청(질문) → 리스크·주의사항 → 완료의 정의 대조(`충족 n/m (충족 아닌 AC와 상태)`) → 이번 PR에서 하지 않는 것
+│   │   │   └── 위임 경로 이슈          # 목적·범위 첫 줄 `위임 경로: 교차 감사를 생략한 위임 이슈 (…)`, 리뷰어 확인 요청에 spec `변경 이력`의 `구체화` 행마다 질문, 이번 PR에서 하지 않는 것에 `건너뛴 원장 등재`·`건너뛴 원장 해소 기재`·`건너뛴 문서 동기화 반영` 세 줄(위임 경로 PR이 아니면 뒤 둘은 `없음`, 원장 등재는 spec 제외 `보류` 가운데 같은 출처·대상 항목만 뺌, issue-work 중복 판정 사본)
 │   │   ├── 리스크·주의사항             # 목록 첫 세 줄은 이슈마다 `되돌리기`·`영향 범위`·`배포 후 확인`(이 순서, 항상), 다른 위험은 넷째 줄부터
 │   │   │   ├── 되돌리기                # 머지 뒤 revert 원복 여부. 신호 네 가지(데이터 변경·저장소 밖 결과·공개 계약·밖에 남는 사본, git-review에 사본) 없으면 `revert로 원복`, 조치를 적을 수 있으면 `추가 조치 필요 (신호·조치)`, 하나라도 없으면 `원복 불가 (신호·조치 없음)`
 │   │   │   ├── 영향 범위               # 바뀐 것과 읽거나 호출하는 쪽 한 단계 `(읽는 쪽: …)`, 없으면 `읽는 쪽: 없음`
 │   │   │   └── 배포 후 확인            # 이슈 본문 `## 배포 후 확인` 항목을 `; `로 이어 한 줄, 없거나 `없음`이거나 섹션이 없으면 `없음`, 읽지 못하면 `조회 실패 (이슈 본문을 직접 확인)`
 │   │   │       └── gh issue view '<이슈 번호>' --repo '<저장소>' --json body -q .body > <임시 파일>   # 종료 코드 0이 아니면 조회 실패. 저장소는 참조의 저장소, `#n`이면 베이스 저장소. gh 없음·미인증이면 github.com일 때만 MCP 폴백
 │   │   ├── 완료의 정의 대조            # 대조 목록은 spec 완료의 정의 AC 행(본문 AC 유무와 무관, spec이 없으면 이슈 본문 AC 행, 둘 다 없으면 `없음`, 행 끝 `(R<n>)` 제외). 최종 감사 리포트 `### 완료의 정의(DoD) 대조` 표(99_workspace를 먼저 찾고 없으면 90_issues/archive/issue-<번호>/, 회차 번호가 붙은 파일은 안 씀)의 첫 열 AC 번호로 이음(번호가 같은 행이 하나가 아니면 판정 없음). 이관(plan `테스트 계획`의 `확인` 칸이 `이관`) → 미검증(리포트 행의 AC 문장이 spec AC 문장과 다르면 포함) 순으로 보고 그 밖은 리포트 판정 그대로, spec 체크박스는 근거로 안 씀
+│   │   │   ├── 위임 경로 대조 근거     # 위임 경로 이슈는 그 AC 줄이 하나 이상이고 모두 `위임 실행 <짧은 SHA>`면 상태 순서보다 먼저 `충족`, 근거 열에 테스트와 SHA(PR head와 맞추지 않음)
 │   │   │   └── 실행 증거               # 대조 목록이 비어 요약 줄이 `없음`인 PR만. 접기 안 대조 표 자리에 대화·작업 기록에 있는 실행 결과만 옮김(실행하지 않음) `| 명령 | 결과 | 실행 커밋 |`, 기준 SHA와 다르면 `(기준 SHA와 다름)`, 확인 불가는 `미확인`, 기록 없으면 `실행 기록 없음`
 │   │   ├── 접기 안                     # 완료의 정의 대조 표(`| AC | 상태 | 근거 |`, 근거는 plan `테스트 계획`의 테스트와 감사 판정, 못 보는 항목은 누가 보는지·확인 날짜, 이관 AC는 넘긴 원장 항목·이슈 번호와 표지 뒤 확인 날짜) → 전후 예시(동작 차이 없으면 `없음`) → 배경 → 1. 비즈니스 관점 → 2. 테크 관점
 │   │   └── 테크 관점                   # 구현 요약 → 호출 흐름 → 실패 경로(없으면 `없음`) → 참고사항
 │   │       └── 호출 흐름               # 색인 대신 SSoT 직접 확인(AI-CONTEXT 선언, 선언이 없으면 소스 코드로 보고 AI-CONTEXT가 있을 때만 1줄 알림), 기능별 트리 → 작성 대상 기준 3행 해당 시 바로 다음 mermaid (소제목 없음, `## 시퀀스 다이어그램 작성 규칙`)
-│   ├── 문서 동기화 점검                # README·AI-CONTEXT·60_codebase 갱신 권고만, 실행 여부 질의
+│   ├── 문서 동기화 점검                # README·AI-CONTEXT·60_codebase 갱신 권고만, 실행 여부 질의. 위임 경로 PR은 묻지 않고 권고를 PR 끝 블록에 남기고, 점검 뒤 건너뛴 목록 줄을 채움
 │   │   └── 원장 대조                   # .ai/70_ledger/index.md active/ 항목의 재검토 조건·원인 vs diff → 재검토 이력·종결 권고, 승인분만 반영, 해소는 4단계로
 │   │       └── 승격 이관               # 이슈 생성 별도 승인 → 승격(이슈 #N) → archive/ → index 항목 목록 → 4단계 원장 해소 기재의 들어오는 링크 갱신
 │   └── 산출: .ai/99_workspace/pr-<이슈>-title.md·pr-<이슈>-body.md   # 1회만 쓰고 이후 파일 참조. 다른 저장소 이슈도 파일 이름에는 번호만
-├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·이슈별 되돌리기·영향 범위 두 줄 그대로·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격
-└── 4. PR 생성                         # 아래 확인·push 네 명령은 줄 끝 && 체인, 앞 확인이 실패하면 뒤 명령을 실행하지 않음
+├── 3. 최종 제시 및 승인 (생략 불가)     # 제목 전문, 본문 경로+요약(이슈 목록·리뷰어 확인 요청·리스크·이슈별 되돌리기·영향 범위 두 줄 그대로·미충족 완료 항목·결정사항), 대상 저장소·베이스·소스·SHA·동기화 상태·유형, push 여부·원격. 예외는 위임 경로 PR뿐: 질의 없이 보고로 남기고 push·대상 원격은 위임 승인에 포함, 저장소·SHA는 그대로 불변 보관
+└── 4. PR 생성                         # 아래 확인·push 네 명령은 줄 끝 && 체인, 앞 확인이 실패하면 뒤 명령을 실행하지 않음. 위임 경로 PR도 같은 확인을 하고, 강제 push가 필요하거나 확인이 실패하면 중단·보고 뒤 git-pr의 별도 승인
     ├── verify-submit.sh --remote <원격> --repo <승인 저장소>          # fetch·push URL이 모두 승인 저장소와 같고 push URL 1개일 때만, 정규화 실패 행은 URL 원문 없이 종류·기대 형식
     ├── verify-submit.sh --branch <소스> --expect <SHA>              # 로컬 head 재확인
     ├── git push -u <원격> <소스>                                     # 승인받은 경우만
@@ -45,10 +53,10 @@ git-pr/SKILL.md `## PR 제출`
     ├── gh pr create [--draft] --repo --base --head --title "$(cat …)" --body-file   # 확인과 생성 사이에 다른 동작 금지
     │   └── 폴백: GitHub MCP create_pull_request (github.com 한정, 승인값 전부 명시)
     ├── gh pr view <번호> --json headRefOid                            # 생성 후 승인 SHA 대조
-    ├── 원장 해소 기재                                                  # 종결 승인 항목만: 해소(PR #<번호>) → archive/ → index → 들어오는 링크 갱신, 커밋·push 별도 승인
+    ├── 원장 해소 기재                                                  # 종결 승인 항목만: 해소(PR #<번호>) → archive/ → index → 들어오는 링크 갱신, 커밋·push 별도 승인. 위임 경로 PR은 하지 않음
     │   └── 들어오는 링크 갱신                                          # index 갱신 뒤·커밋과 push 앞, 옮긴 항목을 가리키는 .ai/ 링크(같은 디렉토리 원장 링크 포함, 90_issues/archive/ 제외)를 새 경로로
     │       └── scripts/check-ledger-links.sh '.ai'                     # 끊긴 원장 링크 1행씩·exit 1, 이동과 무관한 기존 끊김은 목록으로 알리고 질의
-    └── 임시 파일 삭제 질의                                            # 대조 통과·보고 뒤에만
+    └── 임시 파일 삭제 질의                                            # 대조 통과·보고 뒤에만. 위임 경로 PR은 묻지 않고 보존
 ```
 
 ### 시퀀스 다이어그램
@@ -63,7 +71,8 @@ sequenceDiagram
     participant MCP as GitHub MCP
     participant CL as check-ledger-links.sh
 
-    Note over SK: 1단계 PR 유형 확인 (--draft면 질의 생략)
+    Note over SK: 위임 경로 PR 판정 (같은 저장소 이슈, 모든 이슈의 진행 경로가 위임, AC마다 위임 실행 줄, diff 안의 summary만 읽음)
+    Note over SK: 1단계 PR 유형 확인 (--draft면 질의 생략, 위임 경로 PR은 묻지 않고 드래프트)
     SK->>GIT: 원격 기본 브랜치, 베이스·소스 원격 URL 조회
     GIT-->>SK: 베이스 브랜치, 원격 URL
     SK->>VS: --normalize 베이스·소스 원격 URL
@@ -88,7 +97,7 @@ sequenceDiagram
     Note over SK: 3단계 최종 제시 및 승인 (생략 불가, 요약에 리뷰어 확인 요청·이슈별 되돌리기와 영향 범위·미충족 완료 항목)
     alt 거절
         Note over SK: 제출 없이 종료, 제목·본문 파일 경로 안내
-    else 승인 (대상 저장소·SHA 불변 보관)
+    else 승인, 또는 위임 경로 PR이라 질의 없이 보고 (대상 저장소·SHA 불변 보관)
         SK->>VS: --remote 승인한 원격 --repo 승인 저장소
         VS->>GIT: remote get-url (fetch URL, push URL 전체)
         GIT-->>VS: 현재 URL
@@ -110,13 +119,13 @@ sequenceDiagram
         end
         SK->>GH: pr view PR 번호 --json headRefOid
         GH-->>SK: head SHA (승인 SHA와 대조)
-        opt head SHA 일치, 종결 승인 항목 있음
+        opt head SHA 일치, 종결 승인 항목 있음 (위임 경로 PR은 없음)
             Note over SK: 해소(PR 번호) 기재 → archive/ 이관 → index 갱신 → 들어오는 링크 갱신
             SK->>CL: '.ai'
             CL-->>SK: exit 0 무출력 / 1 끊긴 링크 1행씩
             Note over SK: 커밋·push는 별도 승인
         end
-        Note over SK: 대조 통과·보고 뒤 임시 파일 삭제 질의
+        Note over SK: 대조 통과·보고 뒤 임시 파일 삭제 질의 (위임 경로 PR은 묻지 않고 보존)
     end
 ```
 
@@ -132,6 +141,7 @@ sequenceDiagram
 - 정책: [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md)(git-pr·git-pr-feedback·git-review-quiz·issue-work --clear 공통). 제출까지 확장한 결정과 유형 확인·승인 게이트 필수화는 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md).
 - 계약: [GitHub 연동 수단](../../30_contract/github-integration.md)(gh 기본·MCP 폴백 github.com 한정, `refs/heads/` 완전 ref, 동적 인자 인용). 명세: [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)(절차, 문서 동기화 점검 표).
 - 원장 대조와 PR 생성 후 해소 기재(PR 번호를 알 때만 확정)는 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md). 원장 항목을 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md).
+- 위임 경로 PR만 승인 질의 없이 제출하는 예외, 판정 조건과 재판정 시점, 위임 기록의 유효 범위, 위임 경로 이슈의 본문 규칙 넷은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 기본 브랜치를 베이스로 두면 지난 위임 기록으로 승인 없이 제출되는 한계는 원장 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)(수용).
 - 제목·본문을 파일에 1회만 쓰고 삭제 질의를 SHA 대조 뒤에 두는 정리 시점(A+B)은 [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md).
 - 테크 관점 호출 흐름의 트리 다음에 시퀀스 다이어그램을 두는 결정과 `## 시퀀스 다이어그램 작성 규칙` 사본 유지(원본 code-map)는 [ADR 0025](../../50_adr/active/0025-sequence-diagram-extended-to-git-pr-and-review-context.md). 사본 대조가 라벨·리터럴만 보는 한계는 원장 [K-0019](../../70_ledger/active/K-0019-seq-copy-literal-check-misses-meaning-change.md)(수용).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).

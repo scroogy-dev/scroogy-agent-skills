@@ -2,14 +2,14 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/29
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-14
 ---
 
 # ADR: 교차모델 audit 실행 주체와 리포트 보정 게이트
 
 ## 결정
 
-- 교차모델 `issue-audit`(교차 감사)은 진행 루프의 구현 검증 단계에서 받는다. 사용자가 직접, 구현 모델과 다른 벤더(Non-Anthropic 포함) 모델로 수동 수행하고 구현 AI는 실행하지 않는다. plan의 마지막 고정 Task(Task N)는 마무리이며 교차 감사를 받지 않는다 (#145).
+- 교차모델 `issue-audit`(교차 감사)은 진행 루프의 구현 검증 단계에서 받는다. 사용자가 직접, 구현 모델과 다른 벤더(Non-Anthropic 포함) 모델로 수동 수행하고 구현 AI는 실행하지 않는다. plan의 마지막 고정 Task(Task N)는 마무리이며 교차 감사를 받지 않는다 (#145). issue-work 위임 경로는 교차 감사를 받지 않고 summary `최종 audit 모델` 행에 적은 `생략` 기록으로 완료 조건을 채운다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 - audit 벤더 비교 기준은 구현 모델이다. summary Task별 `수행 모델`에 나열된 벤더 전부와 달라야 한다. 설계 모델은 비교 대상이 아니다.
 - 모델 기록은 "벤더, 모델명 (모델 ID)" 형식으로 통일한다. audit 리포트 상단에도 `> 감사 모델:` 메타 줄을 두어 summary의 audit 모델 칸과 교차 대조할 수 있게 한다 (#26, #104).
 - 리포트 검토는 issue-work `--response`로 한다. 피드백만 먼저 제시하고 항목 단위로 승인받으며, 승인 없는 자동 보정은 금지다 (#31). 최종 감사 리포트에서는 결정만 받고 소스를 고치지 않으며, 반영으로 정한 발견은 다음 회차의 계획 수립에서 plan에 Task로 더해 고친다. 계획 감사 리포트의 승인분은 spec·plan에 바로 반영한다 (#145).
@@ -34,6 +34,7 @@ last_harvested: 2026-09-09
 - 부분 충족(PARTIAL) 반복으로 감사가 종결되지 않는 문제(#64 push 승인 게이트 완전성)를 막기 위해 종료 기준을 유한 체크리스트 6항목으로 고정했다.
 - 2026-11-25 #145에서 일부 변경: 교차 감사의 자리를 Task N에서 구현 검증 단계로 옮기고 `--response`의 최종 감사 처리를 결정만 받는 단계로 바꿨다. 보정이 Task N 안에서 되풀이되어 한 Task 블록에 쌓였고(17차 감사 사례), 계획으로 돌아갈 자리가 없었다. 지표는 발견을 고치는 일이 다른 Task가 되면서 "가장 직접 수정된 주 Task" 기준이 맞지 않아 발견이 나온 Task 기준으로 고쳤다. 수행 주체, 벤더 비교 기준, 피드백 먼저, 순서 게이트는 그대로다 ([ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)).
 
+- 2026-12-14 #169에서 일부 변경: issue-work 위임 경로를 교차 감사의 예외로 두었다. 위임 경로는 모든 AC 판정을 실행해 통과한 커밋을 기록하고 사용자의 드래프트 PR 점검이 감사 자리를 맡는다. 다른 벤더 모델 실행을 사용자가 직접 해야 해 위임 경로가 멈추기 때문이다. 기존 경로의 수행 주체·벤더 비교·`--response` 게이트는 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 </details>
 
 ## 대안
@@ -62,5 +63,6 @@ last_harvested: 2026-09-09
 - [Issue #104 모델 기록 형식에 모델 ID 병기 도입](https://github.com/scroogy-dev/scroogy-agent-skills/issues/104)
 - [PR #44 리뷰 코멘트 (지표 누적·귀속 규칙)](https://github.com/scroogy-dev/scroogy-agent-skills/pull/44)
 - 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)
+- 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 
 </details>

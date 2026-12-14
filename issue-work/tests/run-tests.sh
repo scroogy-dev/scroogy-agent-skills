@@ -746,6 +746,8 @@ check_deferred_ledger() {
          if (!index(blk, "**수용 사유**와 **재검토 조건**은 필수")) print "수용 사유·재검토 조건 필수 문구 없음"
          if (!index(blk, "보류 항목 하나씩 판정한다")) print "보류 항목 단위 중복 판정 문구 없음"
          if (!index(blk, "보류 A만 등재된 상태면 B는 질의하고, A·B가 모두 등재됐으면 둘 다 건너뛴다")) print "중복 판정 예시 문구 없음"
+         if (!index(blk, "git-pr `SKILL.md` `이번 PR에서 하지 않는 것`의 위임 경로 `원장 등재` 대상에 이 규칙의 사본이 있다")) print "중복 판정의 git-pr 사본 위치 문구 없음"
+         if (!index(blk, "한쪽을 고치면 다른 쪽도 함께 고친다")) print "중복 판정의 동기화 안내 문구 없음"
          if (m != 1) print "--clear 4단계의 보류 항목 원장 등재 질의 문장 " m + 0 "개 (기대 1개)"
        }' "$1"
 }
@@ -758,6 +760,8 @@ drop_literal "$SKILL" '**수용 사유**와 **재검토 조건**은 필수' > "$
 drop_literal "$SKILL" '보류 항목 하나씩 판정한다' > "$sandbox/dl-no-unit.md"
 drop_literal "$SKILL" '보류 A만 등재된 상태면 B는 질의하고, A·B가 모두 등재됐으면 둘 다 건너뛴다' > "$sandbox/dl-no-example.md"
 awk '!index($0, "같은 3단계의 **보류 항목 원장 등재 질의**")' "$SKILL" > "$sandbox/dl-no-clear.md"
+drop_literal "$SKILL" 'git-pr `SKILL.md` `이번 PR에서 하지 않는 것`의 위임 경로 `원장 등재` 대상에 이 규칙의 사본이 있다' > "$sandbox/dl-no-copy.md"
+drop_literal "$SKILL" '한쪽을 고치면 다른 쪽도 함께 고친다' > "$sandbox/dl-no-sync.md"
 
 assert_structure check_deferred_ledger "$SKILL"                      pass "보류 등재: 실제 SKILL.md 이슈 완료 시·--clear 4단계 통과"
 assert_structure check_deferred_ledger "$sandbox/dl-del.md"          fail "보류 등재: 이슈 완료 시 절의 보류·원장·등재 행 삭제 격추"
@@ -768,6 +772,8 @@ assert_structure check_deferred_ledger "$sandbox/dl-no-required.md"  fail "보�
 assert_structure check_deferred_ledger "$sandbox/dl-no-unit.md"      fail "보류 등재: 보류 항목 단위 중복 판정 문구 삭제 격추"
 assert_structure check_deferred_ledger "$sandbox/dl-no-example.md"   fail "보류 등재: 중복 판정 예시 삭제 격추"
 assert_structure check_deferred_ledger "$sandbox/dl-no-clear.md"     fail "보류 등재: --clear 4단계 연결 문장 삭제 격추"
+assert_structure check_deferred_ledger "$sandbox/dl-no-copy.md"      fail "보류 등재: 중복 판정의 git-pr 사본 위치 문장 삭제 격추"
+assert_structure check_deferred_ledger "$sandbox/dl-no-sync.md"      fail "보류 등재: 중복 판정의 동기화 안내 문장 삭제 격추"
 
 # --- `--clear` 완료 확인 (check-clear.sh --completion) ---------------------------
 
@@ -5159,6 +5165,532 @@ assert_structure check_label_create "$sandbox/lc-reverse.md" fail "라벨 생성
 assert_structure check_label_create "$sandbox/lc-force.md"   fail "라벨 생성: 생성 명령 행의 --force 추가 격추"
 assert_structure check_label_create "$sandbox/lc-color.md"   fail "라벨 생성: 생성 명령 행의 --color 추가 격추"
 drop_cases check_label_create '라벨 생성' "$LC_HEAD" "${LC_APPROVE[@]}" "${LC_REGISTER[@]}"
+
+# --- 위임 경로: 경로 선택·기록·승인 범위 (issue #169) ---------------------------------
+#
+# 위임 경로의 규칙은 SKILL.md `## 이슈 완료 시` 바로 뒤의 `## 위임 경로` 절 한 곳에 둔다(plan `설계 결정` 시스템 구성).
+# 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고, 문구는 그 항목 범위(코드 블록과 하위 항목 포함) 안에서만 센다.
+# 다른 절로 옮긴 항목과 문구는 세지 않는다.
+# 라벨이 붙은 이슈에 위임 경로를 권장하고 라벨이 없으면 권장하지 않는다(AC1). 라벨 조회 명령 행은 파일 전체에 1개이고
+# 들여쓰기를 뺀 글자 전체가 DLR_CMD와 같다. "새 이슈 시작 시" 1단계 앞에 경로 선택을 가리키는 항목 1개를 둔다.
+# 사용자가 경로를 정하고 정한 경로는 summary 템플릿 `## 모델 기록`의 첫 `### Task ` 앞 `진행 경로` 줄 1개에 남는다(AC2).
+# 위임 승인은 드래프트 PR까지 다시 묻지 않는 승인이고 커밋·push를 포함하며, `--resume`은 위임 경로면 묻지 않고 이어 간다(AC3).
+
+DL_HEAD_SEL='- **경로 선택**: '
+DL_HEAD_REC='- **경로 기록**: '
+DL_HEAD_SCOPE='- **승인 범위**: '
+DL_HEAD_RESUME='- **재개**: '
+DL_SUB_REPO='  - **대상 저장소**: '
+DL_SUB_FAIL='  - **조회 실패**: '
+DL_SUB_LABEL='  - **라벨과 승인**: '
+DL_START_HEAD='- **위임 경로**: '
+DLR_CMD="gh issue view '<앞자리 0 제거한 이슈 번호>' --repo '<대상 저장소>' --json labels -q '.labels[].name'"
+DLR_SEL=('"새 이슈 시작 시" 3단계 전에 이슈의 라벨을 아래 명령으로 조회한다'
+         '대소문자를 구분하지 않고 `agent-ready`와 같은 줄이 있으면 위임 경로를 권장하고' '없으면 권장하지 않는다')
+DLR_REPO=('`--create`의 승인 단계에 적은 대상 저장소 규칙으로 정한다' '대상 저장소와 이슈 번호는 작은따옴표로 감싸고')
+DLR_FAIL=('라벨을 조회하지 못하면 권장하지 않고 그 사실을 알린 뒤 경로를 묻는다'
+          '`gh`가 없거나 인증되지 않았으면 GitHub MCP의 이슈 조회 도구로 폴백하며'
+          '대상 저장소가 `github.com`일 때만 폴백한다'
+          '`gh`가 있고 인증된 상태에서 조회가 실패하면 폴백하지 않고 조회 실패로 다룬다')
+DLR_LABEL=('라벨은 권장의 근거일 뿐 승인을 갈음하지 않는다' '라벨을 붙일 권한이 있는 누구나 PR 제출을 승인한 셈이 되기 때문이다')
+DLR_START=('3단계 전에 `## 위임 경로`의 경로 선택을 한다')
+DLC_SEL=('경로는 사용자가 정하고 권장과 다른 경로로 정할 수 있다' 'AI가 스스로 경로를 고르지 않는다')
+DLC_REC=('정한 경로는 summary `진행 경로` 줄에 `위임`이나 `기존`으로 적는다' '이 줄은 3-2에서 summary를 만들 때 적는다'
+         '그 전에 세션이 끊기면 `--resume`은 `진행 경로` 줄이 없으므로 기존 경로처럼 진행 여부를 묻는다')
+DLC_TPL_HEAD='- **진행 경로**: '
+DLC_TPL_VALS=('`위임`' '`기존`' '`기존(위임 중단: <사유>)`')
+DLS_SCOPE=('위임 경로를 승인하면 그 승인이 드래프트 PR 제출까지의 승인이 된다'
+           '드래프트 PR을 만들 때까지 사용자에게 승인을 다시 묻지 않는다'
+           '커밋과 작업 브랜치 push도 이 승인에 포함한다'
+           '승인 질의 없이 제출하는 PR은 위임 경로 이슈의 드래프트 PR뿐이다')
+DLS_RESUME=('`--resume`은 summary `진행 경로`가 `위임`이면 상황을 보고한 뒤 진행 여부를 묻지 않고 이어 간다')
+DLS_RESUME_STEP=('summary `진행 경로`가 `위임`이면 `## 위임 경로`의 재개를 따른다')
+
+# dl_section <파일> → `## 위임 경로` 절
+dl_section() { h2_section "$1" '위임 경로'; }
+
+# dl_item <파일> <행 머리> → `## 위임 경로` 절에서 그 머리의 항목 범위(코드 블록·하위 항목 포함)
+dl_item() { dl_section "$1" | item_span "$2"; }
+
+# check_dlg_place <파일> → `## 위임 경로` 절이 1개이고 `## 이슈 완료 시` 바로 뒤에 있다 (0건이면 통과)
+check_dlg_place() {
+  local got
+  got="$(grep -c '^## 위임 경로$' "$1")"
+  [ "$got" -eq 1 ] || echo "## 위임 경로 제목 ${got}개 (기대 1개)"
+  got="$(grep -E '^## ' "$1" | sed 's/^## //' | tr '\n' '|')"
+  case "$got" in
+    (*'|이슈 완료 시|위임 경로|'*) ;;
+    (*) echo '## 위임 경로의 자리가 ## 이슈 완료 시 바로 뒤가 아님' ;;
+  esac
+}
+
+# check_dlg_recommend <파일> → 경로 선택 항목의 권장·조회 명령·조회 실패·라벨과 승인, 새 이슈 시작 시 첫머리 (0건이면 통과)
+check_dlg_recommend() {
+  local sec it
+  check_dlg_place "$1"
+  sec="$(dl_section "$1")"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_SEL"
+  it="$(dl_item "$1" "$DL_HEAD_SEL")"
+  need_all "$it" '경로 선택 항목' "${DLR_SEL[@]}" "$DLR_CMD"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_REPO"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_FAIL"
+  need_one "$it" '경로 선택 항목' "$DL_SUB_LABEL"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_REPO")"  '대상 저장소 하위 항목' "${DLR_REPO[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_FAIL")"  '조회 실패 하위 항목' "${DLR_FAIL[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_LABEL")" '라벨과 승인 하위 항목' "${DLR_LABEL[@]}"
+  grep -F -- '--json labels' "$1" | sed 's/^ *//' | DC="$DLR_CMD" awk '
+    $0 == ENVIRON["DC"] { n++; next } { print "기대와 글자가 다른 라벨 조회 명령 행: " $0 }
+    END { if (n != 1) print "라벨 조회 명령 행 전체 글자 일치 " n + 0 "개 (기대 1개)" }'
+  it="$(start_section "$1" | awk '/^1\. / { exit } { print }')"
+  need_one "$it" '새 이슈 시작 시 1단계 앞' "$DL_START_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$DL_START_HEAD")" '새 이슈 시작 시 위임 경로 항목' "${DLR_START[@]}"
+}
+
+# check_dlg_record <파일> → 사용자 결정 문구와 경로 기록 항목 (0건이면 통과)
+check_dlg_record() {
+  need_all "$(dl_item "$1" "$DL_HEAD_SEL")" '경로 선택 항목' "${DLC_SEL[@]}"
+  need_one "$(dl_section "$1")" '위임 경로 절' "$DL_HEAD_REC"
+  need_all "$(dl_item "$1" "$DL_HEAD_REC")" '경로 기록 항목' "${DLC_REC[@]}"
+}
+
+# check_dlg_record_tpl <summary 템플릿> → `## 모델 기록`의 첫 `### Task ` 앞 `진행 경로` 줄 1개와 값 셋 (0건이면 통과)
+check_dlg_record_tpl() {
+  local l v n
+  n="$(grep -cF -- "$DLC_TPL_HEAD" "$1")"
+  [ "$n" -eq 1 ] || echo "summary 템플릿의 진행 경로 줄 ${n}개 (기대 1개)"
+  l="$(awk '/^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit } s' "$1" | grep -F -- "$DLC_TPL_HEAD")"
+  [ -n "$l" ] || { echo '모델 기록의 첫 ### Task 앞에 진행 경로 줄 없음'; return; }
+  for v in "${DLC_TPL_VALS[@]}"; do
+    printf '%s\n' "$l" | grep -qF -- "$v" || echo "진행 경로 줄에 값 [$v] 안내 없음"
+  done
+}
+
+# check_dlg_scope <파일> → 승인 범위·재개 항목과 `--resume` 4단계 (0건이면 통과)
+check_dlg_scope() {
+  local sec
+  sec="$(dl_section "$1")"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_SCOPE"
+  need_one "$sec" '위임 경로 절' "$DL_HEAD_RESUME"
+  need_all "$(dl_item "$1" "$DL_HEAD_SCOPE")"  '승인 범위 항목' "${DLS_SCOPE[@]}"
+  need_all "$(dl_item "$1" "$DL_HEAD_RESUME")" '재개 항목' "${DLS_RESUME[@]}"
+  need_all "$(opt_step "$1" '--resume' 4)" '--resume 4단계' "${DLS_RESUME_STEP[@]}"
+}
+
+# 절 이동: `## 위임 경로` 절 전체를 파일 끝으로 옮긴다.
+awk '/^## 위임 경로$/ { s = 1 } s && /^## / && !/^## 위임 경로$/ { s = 0 } s { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' \
+  "$SKILL" > "$sandbox/dl-sec-end.md"
+move_item "$DL_HEAD_SEL" '## 이슈 완료 시' > "$sandbox/dl-sel-out.md"
+move_item "$DL_HEAD_REC" '## 이슈 완료 시' > "$sandbox/dl-rec-out.md"
+move_item "$DL_HEAD_SCOPE" '## 이슈 완료 시' > "$sandbox/dl-scope-out.md"
+move_item "$DL_HEAD_RESUME" '## 이슈 완료 시' > "$sandbox/dl-resume-out.md"
+move_item "$DL_START_HEAD" '## 진행 루프' > "$sandbox/dl-start-out.md"
+DC="$DLR_CMD" awk '{ if (index($0, ENVIRON["DC"])) sub(/--json labels/, "--json labels,title"); print }' "$SKILL" > "$sandbox/dl-cmd-arg.md"
+DC="$DLR_CMD" awk '{ print } index($0, ENVIRON["DC"]) { print }' "$SKILL" > "$sandbox/dl-cmd-dup.md"
+for v in dl-sec-end dl-sel-out dl-rec-out dl-scope-out dl-resume-out dl-start-out dl-cmd-arg dl-cmd-dup; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 사전 점검: $v"
+done
+
+assert_structure check_dlg_recommend "$SKILL"                  pass "위임 경로 권장: 실제 SKILL.md 통과"
+assert_structure check_dlg_recommend "$sandbox/dl-sec-end.md"  fail "위임 경로 권장: 위임 경로 절의 파일 끝 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-sel-out.md"  fail "위임 경로 권장: 경로 선택 항목의 다른 절 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-start-out.md" fail "위임 경로 권장: 새 이슈 시작 시 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-arg.md"  fail "위임 경로 권장: 라벨 조회 명령 행의 인자 변경 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-dup.md"  fail "위임 경로 권장: 라벨 조회 명령 행 중복 격추"
+drop_cases check_dlg_recommend '위임 경로 권장' "$DL_HEAD_SEL" "$DL_SUB_REPO" "$DL_SUB_FAIL" "$DL_SUB_LABEL" "$DL_START_HEAD" \
+  "${DLR_SEL[@]}" "${DLR_REPO[@]}" "${DLR_FAIL[@]}" "${DLR_LABEL[@]}" "${DLR_START[@]}"
+
+assert_structure check_dlg_record "$SKILL"                 pass "위임 경로 기록: 실제 SKILL.md 통과"
+assert_structure check_dlg_record "$sandbox/dl-rec-out.md" fail "위임 경로 기록: 경로 기록 항목의 다른 절 이동 격추"
+drop_cases check_dlg_record '위임 경로 기록' "$DL_HEAD_REC" "${DLC_SEL[@]}" "${DLC_REC[@]}"
+
+awk -v h="$DLC_TPL_HEAD" 'index($0, h) != 1' "$SUMMARY_TPL" > "$sandbox/dl-tpl-del.md"
+awk -v h="$DLC_TPL_HEAD" 'index($0, h) == 1 { buf = $0; next } { print } /^### Task / && buf != "" && !d { print buf; d = 1 }' \
+  "$SUMMARY_TPL" > "$sandbox/dl-tpl-task.md"
+awk -v h="$DLC_TPL_HEAD" '{ print } index($0, h) == 1 { print }' "$SUMMARY_TPL" > "$sandbox/dl-tpl-dup.md"
+for v in dl-tpl-del dl-tpl-task dl-tpl-dup; do
+  variant_differs "$SUMMARY_TPL" "$sandbox/$v.md" "위임 경로 기록 템플릿 사전 점검: $v"
+done
+assert_structure check_dlg_record_tpl "$SUMMARY_TPL"             pass "위임 경로 기록: 실제 summary 템플릿 통과"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-del.md"  fail "위임 경로 기록: 진행 경로 줄 삭제 격추"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-task.md" fail "위임 경로 기록: 진행 경로 줄의 Task 블록 이동 격추"
+assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-dup.md"  fail "위임 경로 기록: 진행 경로 줄 중복 격추"
+for v in "${DLC_TPL_VALS[@]}"; do
+  drop_literal "$SUMMARY_TPL" "$v" > "$sandbox/dl-tpl-val.md"
+  assert_structure check_dlg_record_tpl "$sandbox/dl-tpl-val.md" fail "위임 경로 기록: 진행 경로 값 [$v] 삭제 격추"
+done
+
+assert_structure check_dlg_scope "$SKILL"                    pass "위임 경로 승인 범위: 실제 SKILL.md 통과"
+assert_structure check_dlg_scope "$sandbox/dl-scope-out.md"  fail "위임 경로 승인 범위: 승인 범위 항목의 다른 절 이동 격추"
+assert_structure check_dlg_scope "$sandbox/dl-resume-out.md" fail "위임 경로 승인 범위: 재개 항목의 다른 절 이동 격추"
+drop_cases check_dlg_scope '위임 경로 승인 범위' "$DL_HEAD_SCOPE" "$DL_HEAD_RESUME" \
+  "${DLS_SCOPE[@]}" "${DLS_RESUME[@]}" "${DLS_RESUME_STEP[@]}"
+
+# --- 위임 경로: 생략·완료 조건·AC 판정·이슈 댓글 (issue #169) ---------------------------
+#
+# 위임 경로는 사용자 질의 단계 넷을 건너뛰고 summary `생략한 단계` 줄에 적는다(AC4). 넷과 이름 없는 질의의 기본값은
+# `## 위임 경로` 절의 하위 목록이고, 하위 항목 이름을 전부 이어 붙여 닫힌 목록으로 견준다.
+# 교차 감사를 받지 않고 `최종 audit 모델` 행의 `생략` 기록으로 완료 조건을 채운다(AC5).
+# 모든 AC의 판정을 실행해 `위임 실행 <짧은 SHA>`로 적고, 통과하지 못하면 드래프트 PR을 만들지 않는다(AC6).
+# 이슈 댓글을 등록하지 않고 초안 파일을 archive에 남긴다(AC7).
+# 다른 절에는 `## 위임 경로`를 가리키는 문장만 두며, 그 문장은 자리(소절·단계·항목) 범위 안에서만 센다.
+
+WORKFLOW_TPL_DW="$HERE/../templates/issue-workflow-template.md"
+DW_SKIP_HEAD='- **생략 단계**: '
+DW_SKIP_TEXT=('위임 경로는 아래 넷을 사용자에게 묻지 않고 건너뛴다' '건너뛴 단계는 summary `생략한 단계` 줄에 `<단계>(생략)`으로 적는다'
+              '생략 단계는 이 넷이 전부다')
+DW_SKIP_NAMES='요구사항 승인|계획 감사 질의|이슈 본문 갱신 질의|완료 확인의 결정|'
+DW_SKIP_REQ=('"새 이슈 시작 시" 3-1의 승인을 받지 않고 3-2로 간다' '라벨을 붙일 때 이슈 본문을 승인했고 `검토 필요`가 `없음`인 이슈이기 때문이다')
+DW_SKIP_AUDIT=('5단계를 묻지 않고 건너뜀으로 처리한다' 'summary `계획 audit 모델` 행과 `계획 감사` 줄에 `생략`을 적는다')
+DW_SKIP_BODY=('6단계를 묻지 않고 거절과 같게 이슈 본문을 바꾸지 않으며 spec의 AC를 기준으로 둔다'
+              'summary `이슈 본문 갱신` 줄에는 대상이면 `생략 · <AC 번호>`를, 대상이 아니면 `대상 아님`을 적는다')
+DW_SKIP_DONE=('사용자에게 묻지 않고 아래 `완료 확인의 결정`으로 정한다')
+DW_KEEP_HEAD='- **그대로 하는 단계**: '
+DW_KEEP_TEXT=('3-1 질문 단계, 계획 종료 게이트, Task 0은 그대로 수행한다' '사용자에게 물을 것이 나오면 `중단 조건`의 첫째로 처리하고'
+              '문서에 적기만 하면 되는 결정은 멈추지 않고 이어 간다' '이슈 본문에 근거가 없는 요구사항이 필요해지는 것도 `중단 조건`의 첫째다')
+DW_ASK_HEAD='- **이름 없는 질의**: '
+DW_ASK_TEXT=('생략 단계 넷에 이름이 나오지 않은 질의는 묻지 않고 아래 기본값으로 처리한다'
+             'summary `생략한 단계` 줄에 `<단계>(<처리 값>)`를 `, `로 이어 적는다' '기본값은 되돌리기 쉬운 쪽이다')
+DW_ASK_NAMES='커밋과 작업 브랜치 push|원장 함께 해소 후보|판정 수단|보류 항목 원장 등재, 원장 해소 기재, git-pr 문서 동기화 반영|`--clear`의 99_workspace 정리|git-pr 유형 확인|git-pr 임시 파일 삭제 질의|배포 후 확인 후보|'
+DW_ASK_SUB=('  - 커밋과 작업 브랜치 push: |`승인 범위`대로 위임 승인에 포함한다'
+            '  - 원장 함께 해소 후보: |포함하지 않는다. 원인 파일을 바꾸면 git-pr 원장 대조가 PR 본문의 건너뛴 목록에 올린다'
+            '  - 판정 수단: |권장대로 정한다'
+            '  - 보류 항목 원장 등재, 원장 해소 기재, git-pr 문서 동기화 반영: |하지 않고 PR 본문의 건너뛴 목록에 적는다'
+            '  - `--clear`의 99_workspace 정리: |`이슈 댓글과 정리`대로 한다'
+            '  - git-pr 유형 확인: |드래프트로 정한다'
+            '  - git-pr 임시 파일 삭제 질의: |묻지 않고 보존한다'
+            '  - 배포 후 확인 후보: |생기면 이슈 본문 수정이 필요하므로 `중단 조건`의 넷째로 멈춘다')
+DW_DECIDE_HEAD='- **완료 확인의 결정**: '
+DW_DECIDE_TEXT=('모든 일반 Task가 완료되고 `테스트 계획`의 모든 줄이 실행 결과로 통과하면 summary `루프 기록`의 `결정`에 `마무리`를 적는다'
+                '그 밖이면 `AC 판정 실패`를 따른다'
+                '`테스트 계획`에 `[QD]`·`[ND]` 줄이 필요해지면 명령으로 판정할 수 없는 AC가 생긴 것이라 `중단 조건`의 첫째로 멈춘다')
+DW_ENTRY_HEAD='- **Task N 진입**: '
+DW_ENTRY_TEXT=('`구현 검증 커밋`이 비어 있어 `### 마무리`의 `들어가기 전 판별`이 늘 바뀐 것으로 걸리므로 이 판별을 하지 않는다'
+               '마지막 판정 뒤의 변경은 Task N 전체 회귀가 `테스트 계획`의 모든 줄을 다시 실행해 본다')
+DW_PTR_HEAD='- **위임 경로**: '
+DW_PTR_DONE=('위임 경로는 권장과 질의 없이 `결정`을 정한다' '`## 위임 경로`의 `완료 확인의 결정`을 따른다')
+DW_PTR_FINISH=('위임 경로는 이 판별을 하지 않고 `## 위임 경로`의 `Task N 진입`을 따른다')
+DW_PTR_LEDGER=('위임 경로는 이 단계의 원장 해소 기재와 보류 항목 질의를 하지 않는다' '`## 위임 경로`의 `이름 없는 질의`를 따른다')
+DW_TPL_SKIP='- **생략한 단계**: '
+DW_TPL_SKIP_VAL=('`<단계>(<처리 값>)`' '`, `')
+DW_TPL_BODY=('`생략 · <AC 번호>`')
+DW_WF_TEXT=('위임 경로: ' '요구사항 승인, 계획 감사 질의, 이슈 본문 갱신 질의, 완료 확인의 결정을 건너뛰고' '교차 감사를 받지 않고'
+            '`위임 실행 <짧은 SHA>`' 'issue-work SKILL.md `## 위임 경로`')
+DW_AUDIT_HEAD='- **교차 감사 생략**: '
+DW_AUDIT_TEXT=('위임 경로는 교차 감사를 받지 않고 사용자의 드래프트 PR 점검이 그 자리를 맡는다'
+               'summary `최종 audit 모델` 행에는 완료 확인에서 `결정`에 `마무리`를 적을 때 모델 칸과 effort 칸에 `생략`을 적는다'
+               '이 생략 기록으로 이슈 완료 조건을 채운다' '그 전에 위임 경로를 멈추면 비워 둔 채 기존 경로대로 교차 감사를 받는다'
+               '완료 확인 뒤 Task N 전체 회귀가 실패해 멈추면 적어 둔 `생략`을 비우고'
+               '`루프 기록`은 `### 마무리`의 `구현을 고칠 때`를 따라 다음 회차 행을 더한다'
+               'plan Task N의 교차 벤더 `[QD]` 두 줄은 이 생략 기록으로 채운 것으로 본다')
+DW_PTR_VERIFY=('위임 경로는 교차 감사를 받지 않는다' '`## 위임 경로`의 `교차 감사 생략`을 따른다')
+DW_PTR_DONE1=('위임 경로는 `최종 audit 모델` 행에 적은 `생략` 기록으로 이 조건을 채운다' '`## 위임 경로`의 `교차 감사 생략`을 따른다')
+DW_TPL_AUDIT=('위임 경로는 완료 확인에서 `마무리`를 적을 때 `생략`' '위임 경로는 `생략`')
+DW_TPL_QD='위임 경로는 summary `최종 audit 모델` 행의 `생략` 기록으로 위 두 `[QD]` 줄을 채운 것으로 본다'
+DW_JUDGE_HEAD='- **AC 판정 기록**: '
+DW_JUDGE_TEXT=('위임 경로는 모든 AC의 판정을 실행해 결과를 plan `테스트 계획`의 `확인` 칸에 `위임 실행 <짧은 SHA>`로 적는다'
+               'SHA는 그 줄이 통과한 실행의 커밋이다' '감사 회차 대신 이 값이 PR의 완료의 정의 대조 근거가 된다'
+               '통과하지 못한 AC가 있으면 드래프트 PR을 만들지 않는다')
+DW_TPL_CONFIRM=('위임 경로는 `[D]` 줄에 그 줄이 통과한 실행의 커밋을 `위임 실행 <짧은 SHA>`로 적는다')
+DW_TPL_STEP3=('위임 경로는 `테스트 계획`의 그 AC 줄이 모두 `위임 실행`인 AC를 체크한다')
+DW_TPL_STEP6=('위임 경로의 드래프트 PR은 승인 질의 없이 제출한다')
+DW_CMT_HEAD='- **이슈 댓글과 정리**: '
+DW_CMT_TEXT=('`--clear` 3단계에서 이슈 댓글을 등록하지 않고 댓글 초안 파일을 남긴다'
+             '외부 쓰기를 드래프트 PR 하나로 두기 위해서이고, 작업 요약은 PR 본문에 들어간다'
+             '`--clear` 5단계는 파일을 지우지 않는다'
+             '파일명에 이 이슈 번호가 든 파일(`issue-<번호>-*`, `pr-<앞자리 0 제거한 번호>-*`)만 `archive/issue-<번호>/`로 옮기고'
+             '`.gitkeep`·`notes/`와 그 밖의 파일은 그 자리에 둔다' '댓글 초안 파일도 이 이슈 번호가 든 파일이라 archive에 남는다')
+DW_PTR_CLEAR3=('위임 경로는 이슈 댓글 등록을 묻지 않고 등록하지 않으며 초안 파일을 남긴다' '`## 위임 경로`의 `이슈 댓글과 정리`를 따른다')
+DW_PTR_CLEAR5=('위임 경로는 파일을 지우지 않고 이 이슈 번호가 든 파일만 옮긴다' '`## 위임 경로`의 `이슈 댓글과 정리`를 따른다')
+DW_TPL_STEP5=('위임 경로는 이슈 댓글을 등록하지 않는다')
+# PR #177 리뷰: git-pr 위임 경로는 미커밋 변경을 제외하므로 `--clear` 뒤 git-pr 전에 Task N 변경을 커밋한다.
+DW_FIN_HEAD='- **마무리 커밋**: '
+DW_FIN_TEXT=('Task N에서 `--clear`를 마친 뒤 git-pr을 부르기 전에 Task N에서 바꾼 파일을 위임 승인으로 커밋한다'
+             '색인, 충족 AC 체크, repo 고유 마무리, `--clear`의 summary 갱신과 archive 이관이 이 커밋에 든다'
+             '바꾼 파일만 지정해 stage하고 작업 트리 전체를 담지 않는다'
+             'git-pr 위임 경로는 미커밋 변경을 묻지 않고 제외하며, 커밋한 diff에 archive의 summary가 없으면 위임 경로 PR로 보지 않기 때문이다')
+DW_PTR_PR=('위임 경로는 git-pr을 부르기 전에 `## 위임 경로`의 `마무리 커밋`을 따른다')
+DW_TPL_STEP6_FIN=('위임 경로는 `--clear` 뒤 Task N에서 바꾼 파일을 커밋한 다음 git-pr을 부른다')
+
+# dw_need <파일> <행 머리> <자리 이름> <문구…> → `## 위임 경로` 절에 그 항목이 1개이고 문구가 그 항목 범위에 있다
+dw_need() {
+  local f="$1" h="$2" w="$3"
+  shift 3
+  need_one "$(dl_section "$f")" '위임 경로 절' "$h"
+  need_all "$(dl_item "$f" "$h")" "$w" "$@"
+}
+
+# dw_done_step <파일> <번호> → `## 이슈 완료 시`의 그 번호 단계 (다음 번호 단계 전까지)
+dw_done_step() { h2_section "$1" '이슈 완료 시' | awk -v n="$2. " 'index($0, n) == 1 { s = 1; print; next } s && /^[0-9]+\. / { exit } s'; }
+
+# dw_tn_step <plan 템플릿> <단계 이름> → Task N 작업 내용에서 `  <n>. **<이름>**` 행
+dw_tn_step() { awk '/^### Task N/ { s = 1 } s' "$1" | awk -v h="**$2**" '/^  [0-9]+\. / && index($0, h)'; }
+
+# check_dlg_skip <파일> → 생략 단계 넷·그대로 하는 단계·이름 없는 질의·완료 확인의 결정·Task N 진입과 다른 절의 문장 (0건이면 통과)
+check_dlg_skip() {
+  local it got e
+  dw_need "$1" "$DW_SKIP_HEAD" '생략 단계 항목' "${DW_SKIP_TEXT[@]}"
+  it="$(dl_item "$1" "$DW_SKIP_HEAD")"
+  got="$(printf '%s\n' "$it" | item_names)"
+  [ "$got" = "$DW_SKIP_NAMES" ] || echo "생략 단계 목록 [$got]"
+  need_all "$(printf '%s\n' "$it" | item_block '  - 요구사항 승인: ')"      '요구사항 승인' "${DW_SKIP_REQ[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - 계획 감사 질의: ')"     '계획 감사 질의' "${DW_SKIP_AUDIT[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - 이슈 본문 갱신 질의: ')" '이슈 본문 갱신 질의' "${DW_SKIP_BODY[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - 완료 확인의 결정: ')"   '완료 확인의 결정 하위' "${DW_SKIP_DONE[@]}"
+  dw_need "$1" "$DW_KEEP_HEAD" '그대로 하는 단계 항목' "${DW_KEEP_TEXT[@]}"
+  dw_need "$1" "$DW_ASK_HEAD" '이름 없는 질의 항목' "${DW_ASK_TEXT[@]}"
+  it="$(dl_item "$1" "$DW_ASK_HEAD")"
+  got="$(printf '%s\n' "$it" | item_names)"
+  [ "$got" = "$DW_ASK_NAMES" ] || echo "이름 없는 질의 목록 [$got]"
+  for e in "${DW_ASK_SUB[@]}"; do
+    need_all "$(printf '%s\n' "$it" | item_block "${e%%|*}")" "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+  dw_need "$1" "$DW_DECIDE_HEAD" '완료 확인의 결정 항목' "${DW_DECIDE_TEXT[@]}"
+  dw_need "$1" "$DW_ENTRY_HEAD" 'Task N 진입 항목' "${DW_ENTRY_TEXT[@]}"
+  it="$(loop_part "$1" '완료 확인')"
+  need_one "$it" '완료 확인' "$DW_PTR_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$DW_PTR_HEAD")" '완료 확인의 위임 경로 항목' "${DW_PTR_DONE[@]}"
+  need_all "$(loop_part "$1" '마무리' | item_block '- **들어가기 전 판별**: ')" '들어가기 전 판별' "${DW_PTR_FINISH[@]}"
+  need_all "$(dw_done_step "$1" 3)" '이슈 완료 시 3단계' "${DW_PTR_LEDGER[@]}"
+  need_all "$(opt_step "$1" --clear 4)" '--clear 4단계' "${DW_PTR_LEDGER[@]}"
+}
+
+# check_dlg_skip_tpl <summary 템플릿> → `생략한 단계` 줄 1개와 값 형식, `이슈 본문 갱신` 줄의 `생략` 값 (0건이면 통과)
+check_dlg_skip_tpl() {
+  local m n
+  m="$(awk '/^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit } s' "$1")"
+  n="$(grep -cF -- "$DW_TPL_SKIP" "$1")"
+  [ "$n" -eq 1 ] || echo "summary 템플릿의 생략한 단계 줄 ${n}개 (기대 1개)"
+  need_one "$m" '모델 기록' "$DW_TPL_SKIP"
+  need_all "$(printf '%s\n' "$m" | grep -F -- "$DW_TPL_SKIP")" '생략한 단계 줄' "${DW_TPL_SKIP_VAL[@]}"
+  need_all "$(printf '%s\n' "$m" | grep -F -- '- **이슈 본문 갱신**: ')" '이슈 본문 갱신 줄' "${DW_TPL_BODY[@]}"
+}
+
+# check_dlg_skip_wf <workflow 템플릿> → `## 진행 루프`의 단계 목록 뒤 위임 경로 단락 1개 (0건이면 통과)
+check_dlg_skip_wf() {
+  local b
+  b="$(loop_section "$1")"
+  printf '%s\n' "$b" | awk -v h="${DW_WF_TEXT[0]}" '/^5\. \*\*/ { five = NR } index($0, h) == 1 { n++; at = NR }
+    END { if (n != 1) print "진행 루프의 위임 경로 단락 " n + 0 "개 (기대 1개)"
+          else if (!(five && at > five)) print "위임 경로 단락이 단계 목록 뒤가 아님" }'
+  need_all "$(printf '%s\n' "$b" | grep -F -- "${DW_WF_TEXT[0]}")" '위임 경로 단락' "${DW_WF_TEXT[@]:1}"
+}
+
+# 3회차(최종 감사 2차 F-11, 계획 감사 6차 F-16): workflow 템플릿 `## 이슈 완료 시` 1·3단계에도 SKILL.md와 같은 위임 경로 문장을 두고,
+# 템플릿에는 `## 위임 경로` 절이 없으므로 참조 앞에 출처(`issue-work SKILL.md `)를 밝힌다.
+DW_WF_SRC='issue-work SKILL.md `## 위임 경로`의 '
+
+# check_dlg_done_wf <workflow 템플릿> → `## 이슈 완료 시` 1단계의 위임 경로 생략 기록 예외 문장 (0건이면 통과)
+check_dlg_done_wf() { need_all "$(dw_done_step "$1" 1)" '이슈 완료 시 1단계' "${DW_PTR_DONE1[@]}" "$DW_WF_SRC"; }
+
+# check_dlg_skip_wf_done <workflow 템플릿> → `## 이슈 완료 시` 3단계의 원장 해소 기재·보류 항목 질의 생략 문장 (0건이면 통과)
+check_dlg_skip_wf_done() { need_all "$(dw_done_step "$1" 3)" '이슈 완료 시 3단계' "${DW_PTR_LEDGER[@]}" "$DW_WF_SRC"; }
+
+# check_dlg_done <파일> → 교차 감사 생략 항목과 구현 검증·이슈 완료 시 1단계의 문장 (0건이면 통과)
+check_dlg_done() {
+  local it
+  dw_need "$1" "$DW_AUDIT_HEAD" '교차 감사 생략 항목' "${DW_AUDIT_TEXT[@]}"
+  it="$(loop_part "$1" '구현 검증')"
+  need_one "$it" '구현 검증' "$DW_PTR_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$DW_PTR_HEAD")" '구현 검증의 위임 경로 항목' "${DW_PTR_VERIFY[@]}"
+  need_all "$(dw_done_step "$1" 1)" '이슈 완료 시 1단계' "${DW_PTR_DONE1[@]}"
+}
+
+# check_dlg_done_tpl <summary 템플릿> → `최종 audit 모델` 행의 위임 경로 `생략` 안내 (0건이면 통과)
+check_dlg_done_tpl() {
+  need_all "$(grep -F -- '| 최종 audit 모델 |' "$1")" '최종 audit 모델 행' "${DW_TPL_AUDIT[@]}"
+}
+
+# check_dlg_done_plan <plan 템플릿> → Task N의 두 번째 `[QD]` 줄 뒤 위임 경로 대체 문장 1개 (0건이면 통과)
+check_dlg_done_plan() {
+  awk '/^### Task N/ { s = 1 } s' "$1" | QD="$DW_TPL_QD" awk '/^  - \[QD\] / { q++; last = NR } index($0, ENVIRON["QD"]) { n++; at = NR }
+    END { if (n != 1) print "Task N의 위임 경로 [QD] 대체 문장 " n + 0 "개 (기대 1개)"
+          else if (!(q == 2 && at > last)) print "위임 경로 [QD] 대체 문장이 두 [QD] 줄 뒤가 아님" }'
+}
+
+# check_dlg_judge <파일> → AC 판정 기록 항목 (0건이면 통과)
+check_dlg_judge() { dw_need "$1" "$DW_JUDGE_HEAD" 'AC 판정 기록 항목' "${DW_JUDGE_TEXT[@]}"; }
+
+# check_dlg_judge_plan <plan 템플릿> → `테스트 계획`의 확인 주석과 Task N 충족 AC 체크·PR 단계의 위임 경로 문장 (0건이면 통과)
+check_dlg_judge_plan() {
+  need_all "$(h2_section "$1" '테스트 계획')" '테스트 계획 섹션' "${DW_TPL_CONFIRM[@]}"
+  need_all "$(dw_tn_step "$1" '충족 AC 체크')" 'Task N 충족 AC 체크' "${DW_TPL_STEP3[@]}"
+  need_all "$(dw_tn_step "$1" 'PR')" 'Task N PR' "${DW_TPL_STEP6[@]}"
+}
+
+# check_dlg_comment <파일> → 이슈 댓글과 정리 항목과 `--clear` 3·5단계의 문장 (0건이면 통과)
+check_dlg_comment() {
+  dw_need "$1" "$DW_CMT_HEAD" '이슈 댓글과 정리 항목' "${DW_CMT_TEXT[@]}"
+  need_all "$(opt_step "$1" --clear 3)" '--clear 3단계' "${DW_PTR_CLEAR3[@]}"
+  need_all "$(opt_step "$1" --clear 5)" '--clear 5단계' "${DW_PTR_CLEAR5[@]}"
+}
+
+# check_dlg_comment_plan <plan 템플릿> → Task N `--clear` 단계의 위임 경로 문장 (0건이면 통과)
+check_dlg_comment_plan() { need_all "$(dw_tn_step "$1" '--clear')" 'Task N --clear' "${DW_TPL_STEP5[@]}"; }
+
+# check_dlg_fin_commit <파일> → 마무리 커밋 항목과 `### 마무리` PR 항목의 문장 (0건이면 통과)
+check_dlg_fin_commit() {
+  dw_need "$1" "$DW_FIN_HEAD" '마무리 커밋 항목' "${DW_FIN_TEXT[@]}"
+  need_all "$(loop_part "$1" '마무리' | item_block '- **PR**: ')" '마무리의 PR 항목' "${DW_PTR_PR[@]}"
+}
+
+# check_dlg_fin_commit_plan <plan 템플릿> → Task N PR 단계의 위임 경로 커밋 문장 (0건이면 통과)
+check_dlg_fin_commit_plan() { need_all "$(dw_tn_step "$1" 'PR')" 'Task N PR' "${DW_TPL_STEP6_FIN[@]}"; }
+
+# 항목 이동 변형은 DW_HEADS 의 번호로 파일을 나눈다: 0~4 생략, 5 교차 감사 생략, 6 AC 판정 기록, 7 이슈 댓글과 정리, 8 마무리 커밋.
+DW_HEADS=("$DW_SKIP_HEAD" "$DW_KEEP_HEAD" "$DW_ASK_HEAD" "$DW_DECIDE_HEAD" "$DW_ENTRY_HEAD" "$DW_AUDIT_HEAD" "$DW_JUDGE_HEAD" "$DW_CMT_HEAD" "$DW_FIN_HEAD")
+for ((i = 0; i < ${#DW_HEADS[@]}; i++)); do
+  move_item "${DW_HEADS[$i]}" '## 이슈 완료 시' > "$sandbox/dw-out-$i.md"
+  variant_differs "$SKILL" "$sandbox/dw-out-$i.md" "위임 경로 진행 사전 점검: [${DW_HEADS[$i]}] 다른 절 이동"
+done
+awk -v h="$DW_SKIP_HEAD" '{ print } index($0, "  - 완료 확인의 결정: ") == 1 && p { print "  - 교차 감사: 받지 않는다." } index($0, h) == 1 { p = 1 }' \
+  "$SKILL" > "$sandbox/dw-skip-extra.md"
+awk '{ print } index($0, "  - 배포 후 확인 후보: ") == 1 { print "  - 이슈 댓글 등록: 등록하지 않는다." }' "$SKILL" > "$sandbox/dw-ask-extra.md"
+for v in dw-skip-extra dw-ask-extra; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 진행 사전 점검: $v"; done
+
+assert_structure check_dlg_skip "$SKILL"                    pass "위임 경로 생략: 실제 SKILL.md 통과"
+assert_structure check_dlg_skip "$sandbox/dw-skip-extra.md" fail "위임 경로 생략: 생략 단계 목록에 다섯째 항목 추가 격추"
+assert_structure check_dlg_skip "$sandbox/dw-ask-extra.md"  fail "위임 경로 생략: 이름 없는 질의 목록에 항목 추가 격추"
+for i in 0 1 2 3 4; do
+  assert_structure check_dlg_skip "$sandbox/dw-out-$i.md" fail "위임 경로 생략: [${DW_HEADS[$i]}] 항목의 다른 절 이동 격추"
+done
+drop_cases check_dlg_skip '위임 경로 생략' "$DW_SKIP_HEAD" "$DW_KEEP_HEAD" "$DW_ASK_HEAD" "$DW_DECIDE_HEAD" "$DW_ENTRY_HEAD" \
+  "${DW_SKIP_TEXT[@]}" "${DW_SKIP_REQ[@]}" "${DW_SKIP_AUDIT[@]}" "${DW_SKIP_BODY[@]}" "${DW_SKIP_DONE[@]}" \
+  "${DW_KEEP_TEXT[@]}" "${DW_ASK_TEXT[@]}" "${DW_DECIDE_TEXT[@]}" "${DW_ENTRY_TEXT[@]}" \
+  "${DW_PTR_DONE[@]}" "${DW_PTR_FINISH[@]}" "${DW_PTR_LEDGER[@]}"
+for e in "${DW_ASK_SUB[@]}"; do drop_cases check_dlg_skip '위임 경로 생략' "${e#*|}"; done
+
+assert_structure check_dlg_skip_tpl "$SUMMARY_TPL" pass "위임 경로 생략: 실제 summary 템플릿 통과"
+awk -v h="$DW_TPL_SKIP" 'index($0, h) == 1 { buf = $0; next } { print } /^### Task / && buf != "" && !d { print buf; d = 1 }' \
+  "$SUMMARY_TPL" > "$sandbox/dw-tpl-task.md"
+variant_differs "$SUMMARY_TPL" "$sandbox/dw-tpl-task.md" "위임 경로 생략 템플릿 사전 점검: dw-tpl-task"
+assert_structure check_dlg_skip_tpl "$sandbox/dw-tpl-task.md" fail "위임 경로 생략: 생략한 단계 줄의 Task 블록 이동 격추"
+tpl_drop_cases check_dlg_skip_tpl '위임 경로 생략 템플릿' "$SUMMARY_TPL" "$DW_TPL_SKIP" "${DW_TPL_SKIP_VAL[@]}" "${DW_TPL_BODY[@]}"
+
+assert_structure check_dlg_skip_wf "$WORKFLOW_TPL_DW" pass "위임 경로 생략: 실제 workflow 템플릿 통과"
+DW_WF_LINE="$(grep -F -- "${DW_WF_TEXT[0]}" "$WORKFLOW_TPL_DW" | head -1)"
+WL="$DW_WF_LINE" awk -v h="${DW_WF_TEXT[0]}" 'index($0, h) == 1 { next } { print } /^## 진행 루프$/ { print ""; print ENVIRON["WL"] }' \
+  "$WORKFLOW_TPL_DW" > "$sandbox/dw-wf-top.md"
+variant_differs "$WORKFLOW_TPL_DW" "$sandbox/dw-wf-top.md" "위임 경로 생략 workflow 사전 점검: dw-wf-top"
+assert_structure check_dlg_skip_wf "$sandbox/dw-wf-top.md" fail "위임 경로 생략: workflow 위임 경로 단락의 단계 목록 앞 이동 격추"
+tpl_drop_cases check_dlg_skip_wf '위임 경로 생략 workflow' "$WORKFLOW_TPL_DW" "${DW_WF_TEXT[@]}"
+assert_structure check_dlg_skip_wf_done "$WORKFLOW_TPL_DW" pass "위임 경로 생략: 실제 workflow 템플릿 통과 (이슈 완료 시 3단계)"
+tpl_drop_cases check_dlg_skip_wf_done '위임 경로 생략 workflow 이슈 완료 시' "$WORKFLOW_TPL_DW" "${DW_PTR_LEDGER[@]}" "$DW_WF_SRC"
+
+assert_structure check_dlg_done "$SKILL" pass "위임 경로 완료 조건: 실제 SKILL.md 통과"
+assert_structure check_dlg_done "$sandbox/dw-out-5.md" fail "위임 경로 완료 조건: 교차 감사 생략 항목의 다른 절 이동 격추"
+drop_cases check_dlg_done '위임 경로 완료 조건' "$DW_AUDIT_HEAD" "${DW_AUDIT_TEXT[@]}" "${DW_PTR_VERIFY[@]}" "${DW_PTR_DONE1[@]}"
+assert_structure check_dlg_done_wf "$WORKFLOW_TPL_DW" pass "위임 경로 완료 조건: 실제 workflow 템플릿 통과 (이슈 완료 시 1단계)"
+tpl_drop_cases check_dlg_done_wf '위임 경로 완료 조건 workflow' "$WORKFLOW_TPL_DW" "${DW_PTR_DONE1[@]}" "$DW_WF_SRC"
+assert_structure check_dlg_done_tpl "$SUMMARY_TPL" pass "위임 경로 완료 조건: 실제 summary 템플릿 통과"
+tpl_drop_cases check_dlg_done_tpl '위임 경로 완료 조건 템플릿' "$SUMMARY_TPL" "${DW_TPL_AUDIT[@]}"
+assert_structure check_dlg_done_plan "$TEMPLATE" pass "위임 경로 완료 조건: 실제 plan 템플릿 통과"
+QD="$DW_TPL_QD" awk '{ l[NR] = $0 } END { for (i = 1; i <= NR; i++) if (index(l[i], ENVIRON["QD"])) m = i
+  for (i = 1; i <= NR; i++) { if (i == m) continue; if (m && l[i] ~ /^  - \[QD\] / && !d) { print l[m]; d = 1 } print l[i] } }' \
+  "$TEMPLATE" > "$sandbox/dw-qd-before.md"
+variant_differs "$TEMPLATE" "$sandbox/dw-qd-before.md" "위임 경로 완료 조건 plan 사전 점검: dw-qd-before"
+assert_structure check_dlg_done_plan "$sandbox/dw-qd-before.md" fail "위임 경로 완료 조건: [QD] 대체 문장의 [QD] 줄 앞 이동 격추"
+tpl_drop_cases check_dlg_done_plan '위임 경로 완료 조건 plan' "$TEMPLATE" "$DW_TPL_QD"
+
+assert_structure check_dlg_judge "$SKILL" pass "위임 경로 AC 판정: 실제 SKILL.md 통과"
+assert_structure check_dlg_judge "$sandbox/dw-out-6.md" fail "위임 경로 AC 판정: AC 판정 기록 항목의 다른 절 이동 격추"
+drop_cases check_dlg_judge '위임 경로 AC 판정' "$DW_JUDGE_HEAD" "${DW_JUDGE_TEXT[@]}"
+assert_structure check_dlg_judge_plan "$TEMPLATE" pass "위임 경로 AC 판정: 실제 plan 템플릿 통과"
+tpl_drop_cases check_dlg_judge_plan '위임 경로 AC 판정 plan' "$TEMPLATE" "${DW_TPL_CONFIRM[@]}" "${DW_TPL_STEP3[@]}" "${DW_TPL_STEP6[@]}"
+
+assert_structure check_dlg_comment "$SKILL" pass "위임 경로 이슈 댓글: 실제 SKILL.md 통과"
+assert_structure check_dlg_comment "$sandbox/dw-out-7.md" fail "위임 경로 이슈 댓글: 이슈 댓글과 정리 항목의 다른 절 이동 격추"
+drop_cases check_dlg_comment '위임 경로 이슈 댓글' "$DW_CMT_HEAD" "${DW_CMT_TEXT[@]}" "${DW_PTR_CLEAR3[@]}" "${DW_PTR_CLEAR5[@]}"
+assert_structure check_dlg_comment_plan "$TEMPLATE" pass "위임 경로 이슈 댓글: 실제 plan 템플릿 통과"
+tpl_drop_cases check_dlg_comment_plan '위임 경로 이슈 댓글 plan' "$TEMPLATE" "${DW_TPL_STEP5[@]}"
+
+assert_structure check_dlg_fin_commit "$SKILL" pass "위임 경로 마무리 커밋: 실제 SKILL.md 통과"
+assert_structure check_dlg_fin_commit "$sandbox/dw-out-8.md" fail "위임 경로 마무리 커밋: 마무리 커밋 항목의 다른 절 이동 격추"
+drop_cases check_dlg_fin_commit '위임 경로 마무리 커밋' "$DW_FIN_HEAD" "${DW_FIN_TEXT[@]}" "${DW_PTR_PR[@]}"
+assert_structure check_dlg_fin_commit_plan "$TEMPLATE" pass "위임 경로 마무리 커밋: 실제 plan 템플릿 통과"
+tpl_drop_cases check_dlg_fin_commit_plan '위임 경로 마무리 커밋 plan' "$TEMPLATE" "${DW_TPL_STEP6_FIN[@]}"
+
+# --- 위임 경로: 중단 (issue #169) ---------------------------------------------------------
+#
+# 중단 조건 넷 가운데 하나가 생기면 위임 경로를 멈추고 사유를 보고하며, 그 뒤로는 기존 경로의 승인 단계를 다시 거친다(AC8).
+# 다른 항목이 중단 조건을 첫째·둘째·넷째로 가리키므로 하위 항목 이름을 순서까지 닫힌 목록으로 견준다.
+# AC 판정 실패로 멈추는 시점은 완료 확인과 Task N 전체 회귀 둘이다(spec D9). 구체화는 멈추지 않고 확장·완화는 멈춘다(spec D14).
+# 중단 뒤에는 이미 건너뛴 3-1·6단계만 곧바로 다시 거치고 아직 이르지 않은 단계는 기존 순서대로 거친다(spec D10).
+
+DS_STOP_HEAD='- **중단 조건**: '
+DS_STOP_TEXT=('위임 경로는 아래 넷 가운데 하나가 생기면 멈추고 어느 조건인지와 그 근거를 사유로 사용자에게 보고한다'
+              '중단 조건은 이 넷이 전부다')
+DS_STOP_NAMES='결정 필요|판정 실패|되돌리기 기준|외부 쓰기|'
+DS_STOP_SUB=('  - 결정 필요: |이슈 본문에 없는 결정이나 요구사항이 필요해진다'
+             '  - 판정 실패: |AC 판정이 실패한 채 남는다'
+             '  - 판정 실패: |남았는지는 `AC 판정 실패`로 정한다'
+             '  - 되돌리기 기준: |diff가 되돌리기 기준(저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경)에 걸린다'
+             '  - 외부 쓰기: |드래프트 PR 밖의 외부 쓰기가 필요해진다')
+DS_FAIL_HEAD='- **AC 판정 실패**: '
+DS_FAIL_TEXT=('AC 판정이 실패하면 구현 AI가 고친 뒤 다시 판정할 수 있다' '재시도 횟수 같은 수치 기준은 두지 않는다'
+              '아래 둘 가운데 하나면 `중단 조건`의 둘째로 멈춘다')
+DS_FAIL_NAMES='완료 확인|Task N 전체 회귀|'
+DS_FAIL_SUB=('  - 완료 확인: |구현 AI가 더 고치지 않기로 하고, 실패가 남은 채 완료 확인에 이른다'
+             '  - Task N 전체 회귀: |Task N 전체 회귀가 실패한다')
+DS_SPEC_HEAD='- **구체화 결정**: '
+DS_SPEC_TEXT=('`## 작업 진행 중`의 변경 통제에서 구체화로 분류한 변경은 질의 없이 반영하고 멈추지 않는다'
+              'spec `변경 이력`에 적고' 'PR 본문의 리뷰어 확인 요청에 올린다'
+              '확장·완화로 분류한 변경은 `중단 조건`의 첫째로 멈춘다')
+DS_AFTER_HEAD='- **중단 뒤**: '
+DS_AFTER_TEXT=('중단 보고를 마친 뒤 summary `진행 경로` 줄을 `기존(위임 중단: <사유>)`로 바꾸고 기존 경로로 이어 간다'
+               '그 뒤로는 기존 경로의 승인 단계를 다시 거친다')
+DS_AFTER_NAMES='이미 건너뛴 단계|아직 이르지 않은 단계|'
+DS_AFTER_SUB=('  - 이미 건너뛴 단계: |위임 경로가 이미 건너뛴 단계 가운데 3-1 요구사항 승인과 6단계 이슈 본문 갱신 질의는 곧바로 다시 거친다'
+              '  - 이미 건너뛴 단계: |summary `이슈 본문 갱신` 줄의 `생략` 값은 다시 거친 결과로 바꾼다'
+              '  - 이미 건너뛴 단계: |이미 건너뛴 계획 감사 질의는 다시 묻지 않는다'
+              '  - 아직 이르지 않은 단계: |기존 경로 순서대로 거친다'
+              '  - 아직 이르지 않은 단계: |계획 감사 질의에 아직 이르지 않았으면 5단계에서 묻는다'
+              '  - 아직 이르지 않은 단계: |교차 감사와 완료 확인은 진행 루프 순서대로 진행한다')
+# 2회차(최종 감사 1차 F-5): summary를 만들기 전(3-2 전)의 중단. 하위 항목 이름 목록은 그대로 둔다.
+DS_AFTER_PRE=('  - 아직 이르지 않은 단계: |summary를 만들기 전(3-2 전)에 멈추면 3-2에서 summary를 만들 때 `진행 경로` 줄에 처음부터 `기존(위임 중단: <사유>)`를 적는다')
+
+# ds_subs <항목 범위> <자리 이름> <기대 이름 목록> <머리|문구…> → 하위 항목 이름의 닫힌 목록과 하위 항목별 문구
+ds_subs() {
+  local it="$1" w="$2" want="$3" got e
+  shift 3
+  got="$(printf '%s\n' "$it" | item_names)"
+  [ "$got" = "$want" ] || echo "${w} 하위 목록 [$got]"
+  for e in "$@"; do
+    need_all "$(printf '%s\n' "$it" | item_block "${e%%|*}")" "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+}
+
+# check_dlg_stop <파일> → 중단 조건·AC 판정 실패·구체화 결정·중단 뒤 항목 (0건이면 통과)
+check_dlg_stop() {
+  dw_need "$1" "$DS_STOP_HEAD" '중단 조건 항목' "${DS_STOP_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_STOP_HEAD")" '중단 조건' "$DS_STOP_NAMES" "${DS_STOP_SUB[@]}"
+  dw_need "$1" "$DS_FAIL_HEAD" 'AC 판정 실패 항목' "${DS_FAIL_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_FAIL_HEAD")" 'AC 판정 실패' "$DS_FAIL_NAMES" "${DS_FAIL_SUB[@]}"
+  dw_need "$1" "$DS_SPEC_HEAD" '구체화 결정 항목' "${DS_SPEC_TEXT[@]}"
+  dw_need "$1" "$DS_AFTER_HEAD" '중단 뒤 항목' "${DS_AFTER_TEXT[@]}"
+  ds_subs "$(dl_item "$1" "$DS_AFTER_HEAD")" '중단 뒤' "$DS_AFTER_NAMES" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"
+}
+
+DS_HEADS=("$DS_STOP_HEAD" "$DS_FAIL_HEAD" "$DS_SPEC_HEAD" "$DS_AFTER_HEAD")
+for ((i = 0; i < ${#DS_HEADS[@]}; i++)); do
+  move_item "${DS_HEADS[$i]}" '## 이슈 완료 시' > "$sandbox/ds-out-$i.md"
+  variant_differs "$SKILL" "$sandbox/ds-out-$i.md" "위임 경로 중단 사전 점검: [${DS_HEADS[$i]}] 다른 절 이동"
+done
+awk '{ print } index($0, "  - 외부 쓰기: ") == 1 { print "  - 작업량 초과: 바꾼 파일이 많아진다." }' "$SKILL" > "$sandbox/ds-stop-extra.md"
+awk 'index($0, "  - 결정 필요: ") == 1 { buf = $0; next } { print } index($0, "  - 판정 실패: ") == 1 && buf != "" { print buf; buf = "" }' \
+  "$SKILL" > "$sandbox/ds-stop-swap.md"
+awk '{ print } index($0, "  - Task N 전체 회귀: ") == 1 { print "  - 재시도 초과: 세 번 고쳐도 실패한다." }' "$SKILL" > "$sandbox/ds-fail-extra.md"
+for v in ds-stop-extra ds-stop-swap ds-fail-extra; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 중단 사전 점검: $v"; done
+
+assert_structure check_dlg_stop "$SKILL"                    pass "위임 경로 중단: 실제 SKILL.md 통과"
+assert_structure check_dlg_stop "$sandbox/ds-stop-extra.md" fail "위임 경로 중단: 중단 조건 목록에 다섯째 항목 추가 격추"
+assert_structure check_dlg_stop "$sandbox/ds-stop-swap.md"  fail "위임 경로 중단: 중단 조건 첫째·둘째 순서 바꿈 격추"
+assert_structure check_dlg_stop "$sandbox/ds-fail-extra.md" fail "위임 경로 중단: AC 판정 실패 시점 목록에 항목 추가 격추"
+for i in 0 1 2 3; do
+  assert_structure check_dlg_stop "$sandbox/ds-out-$i.md" fail "위임 경로 중단: [${DS_HEADS[$i]}] 항목의 다른 절 이동 격추"
+done
+drop_cases check_dlg_stop '위임 경로 중단' "${DS_HEADS[@]}" \
+  "${DS_STOP_TEXT[@]}" "${DS_FAIL_TEXT[@]}" "${DS_SPEC_TEXT[@]}" "${DS_AFTER_TEXT[@]}"
+for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

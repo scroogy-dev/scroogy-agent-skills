@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/58
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-14
 ---
 
 # ADR: git-pr의 PR 제출 확장과 승인 게이트
@@ -10,7 +10,7 @@ last_harvested: 2026-09-09
 ## 결정
 
 - git-pr은 메시지 작성에서 PR 제출까지 수행한다. 옵션이 없으면 PR 유형(정식/드래프트)을 반드시 확인하고, 최종 제목·본문·대상을 제시해 작성자 승인을 받은 뒤에만 해당 유형으로 생성한다.
-- 승인 게이트는 유형·옵션과 무관하게 생략할 수 없다. 거절하면 제출 없이 최종 제목·본문 파일만 남아 기존 "텍스트만" 용도를 대체한다.
+- 승인 게이트는 유형·옵션과 무관하게 생략할 수 없다. 예외는 issue-work 위임 경로 PR(같은 저장소 이슈만 담고 모든 이슈가 위임이며 모든 AC 판정이 통과한 드래프트 PR)뿐이며, 시작할 때 받은 위임 승인이 제출 승인을 겸한다. 이때도 대상 저장소·SHA 불변 보관과 재대조는 그대로 한다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)). 거절하면 제출 없이 최종 제목·본문 파일만 남아 기존 "텍스트만" 용도를 대체한다.
 - `--draft`는 유형 확인 질의만 생략하고 드래프트로 확정한다. 이후 절차는 기본 동작과 같다.
 - 생성 수단은 `gh pr create` 기본, GitHub MCP `create_pull_request` 폴백(`github.com` 한정). 베이스는 원격 기본 브랜치 자동 감지. `--repo`·`--head`는 생략하지 않는다.
 - 승인 SHA를 불변 보관하고 생성 후 head SHA를 대조한다. push 전 저장소를 재확인하고, 저장소 판정은 원격 URL 정규화로 한다(`verify-submit.sh`).
@@ -28,6 +28,7 @@ last_harvested: 2026-09-09
 - 교차모델 audit 6회 발견 20건이 `--head` 고정, 셸 인자 전달 규칙, 원격 URL 정규화, 승인 SHA 대조, `refs/heads/` 완전 ref 조회, MCP host 한정 등을 추가했다. 권장 2건(`git push -u <URL>`의 upstream 오염, 작은따옴표 포함 값 인용 불가 전제)은 반례 실측으로 축소했다.
 - PR은 브랜치 diff 전체를 쥔 시점이라 문서 영향 판단 근거가 가장 좋고, 통합 배포에서도 PR당 1회로 집계된다. 무거운 문서 스킬 diff가 PR을 오염시키므로 자동 재생성은 하지 않는다 (#17).
 
+- 2026-12-14 #169에서 일부 변경: 승인 게이트에 issue-work 위임 경로 PR 예외를 두었다. 사용자가 이슈를 시작할 때 위임 경로를 승인하면 그 승인이 드래프트 PR 제출까지 이어진다. 정식 PR과 위임이 아닌 이슈가 섞인 PR은 지금처럼 승인을 받는다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 </details>
 
 ## 대안
@@ -49,5 +50,6 @@ last_harvested: 2026-09-09
 
 - [Issue #17 git-pr 문서 동기화 점검 단계 추가](https://github.com/scroogy-dev/scroogy-agent-skills/issues/17)
 - [Issue #58 git-pr PR 제출까지 확장 (유형 확인·승인 게이트 필수화)](https://github.com/scroogy-dev/scroogy-agent-skills/issues/58)
+- 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 
 </details>
