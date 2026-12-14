@@ -5402,6 +5402,14 @@ DW_CMT_TEXT=('`--clear` 3단계에서 이슈 댓글을 등록하지 않고 댓�
 DW_PTR_CLEAR3=('위임 경로는 이슈 댓글 등록을 묻지 않고 등록하지 않으며 초안 파일을 남긴다' '`## 위임 경로`의 `이슈 댓글과 정리`를 따른다')
 DW_PTR_CLEAR5=('위임 경로는 파일을 지우지 않고 이 이슈 번호가 든 파일만 옮긴다' '`## 위임 경로`의 `이슈 댓글과 정리`를 따른다')
 DW_TPL_STEP5=('위임 경로는 이슈 댓글을 등록하지 않는다')
+# PR #177 리뷰: git-pr 위임 경로는 미커밋 변경을 제외하므로 `--clear` 뒤 git-pr 전에 Task N 변경을 커밋한다.
+DW_FIN_HEAD='- **마무리 커밋**: '
+DW_FIN_TEXT=('Task N에서 `--clear`를 마친 뒤 git-pr을 부르기 전에 Task N에서 바꾼 파일을 위임 승인으로 커밋한다'
+             '색인, 충족 AC 체크, repo 고유 마무리, `--clear`의 summary 갱신과 archive 이관이 이 커밋에 든다'
+             '바꾼 파일만 지정해 stage하고 작업 트리 전체를 담지 않는다'
+             'git-pr 위임 경로는 미커밋 변경을 묻지 않고 제외하며, 커밋한 diff에 archive의 summary가 없으면 위임 경로 PR로 보지 않기 때문이다')
+DW_PTR_PR=('위임 경로는 git-pr을 부르기 전에 `## 위임 경로`의 `마무리 커밋`을 따른다')
+DW_TPL_STEP6_FIN=('위임 경로는 `--clear` 뒤 Task N에서 바꾼 파일을 커밋한 다음 git-pr을 부른다')
 
 # dw_need <파일> <행 머리> <자리 이름> <문구…> → `## 위임 경로` 절에 그 항목이 1개이고 문구가 그 항목 범위에 있다
 dw_need() {
@@ -5519,8 +5527,17 @@ check_dlg_comment() {
 # check_dlg_comment_plan <plan 템플릿> → Task N `--clear` 단계의 위임 경로 문장 (0건이면 통과)
 check_dlg_comment_plan() { need_all "$(dw_tn_step "$1" '--clear')" 'Task N --clear' "${DW_TPL_STEP5[@]}"; }
 
-# 항목 이동 변형은 DW_HEADS 의 번호로 파일을 나눈다: 0~4 생략, 5 교차 감사 생략, 6 AC 판정 기록, 7 이슈 댓글과 정리.
-DW_HEADS=("$DW_SKIP_HEAD" "$DW_KEEP_HEAD" "$DW_ASK_HEAD" "$DW_DECIDE_HEAD" "$DW_ENTRY_HEAD" "$DW_AUDIT_HEAD" "$DW_JUDGE_HEAD" "$DW_CMT_HEAD")
+# check_dlg_fin_commit <파일> → 마무리 커밋 항목과 `### 마무리` PR 항목의 문장 (0건이면 통과)
+check_dlg_fin_commit() {
+  dw_need "$1" "$DW_FIN_HEAD" '마무리 커밋 항목' "${DW_FIN_TEXT[@]}"
+  need_all "$(loop_part "$1" '마무리' | item_block '- **PR**: ')" '마무리의 PR 항목' "${DW_PTR_PR[@]}"
+}
+
+# check_dlg_fin_commit_plan <plan 템플릿> → Task N PR 단계의 위임 경로 커밋 문장 (0건이면 통과)
+check_dlg_fin_commit_plan() { need_all "$(dw_tn_step "$1" 'PR')" 'Task N PR' "${DW_TPL_STEP6_FIN[@]}"; }
+
+# 항목 이동 변형은 DW_HEADS 의 번호로 파일을 나눈다: 0~4 생략, 5 교차 감사 생략, 6 AC 판정 기록, 7 이슈 댓글과 정리, 8 마무리 커밋.
+DW_HEADS=("$DW_SKIP_HEAD" "$DW_KEEP_HEAD" "$DW_ASK_HEAD" "$DW_DECIDE_HEAD" "$DW_ENTRY_HEAD" "$DW_AUDIT_HEAD" "$DW_JUDGE_HEAD" "$DW_CMT_HEAD" "$DW_FIN_HEAD")
 for ((i = 0; i < ${#DW_HEADS[@]}; i++)); do
   move_item "${DW_HEADS[$i]}" '## 이슈 완료 시' > "$sandbox/dw-out-$i.md"
   variant_differs "$SKILL" "$sandbox/dw-out-$i.md" "위임 경로 진행 사전 점검: [${DW_HEADS[$i]}] 다른 절 이동"
@@ -5585,6 +5602,12 @@ assert_structure check_dlg_comment "$sandbox/dw-out-7.md" fail "위임 경로 �
 drop_cases check_dlg_comment '위임 경로 이슈 댓글' "$DW_CMT_HEAD" "${DW_CMT_TEXT[@]}" "${DW_PTR_CLEAR3[@]}" "${DW_PTR_CLEAR5[@]}"
 assert_structure check_dlg_comment_plan "$TEMPLATE" pass "위임 경로 이슈 댓글: 실제 plan 템플릿 통과"
 tpl_drop_cases check_dlg_comment_plan '위임 경로 이슈 댓글 plan' "$TEMPLATE" "${DW_TPL_STEP5[@]}"
+
+assert_structure check_dlg_fin_commit "$SKILL" pass "위임 경로 마무리 커밋: 실제 SKILL.md 통과"
+assert_structure check_dlg_fin_commit "$sandbox/dw-out-8.md" fail "위임 경로 마무리 커밋: 마무리 커밋 항목의 다른 절 이동 격추"
+drop_cases check_dlg_fin_commit '위임 경로 마무리 커밋' "$DW_FIN_HEAD" "${DW_FIN_TEXT[@]}" "${DW_PTR_PR[@]}"
+assert_structure check_dlg_fin_commit_plan "$TEMPLATE" pass "위임 경로 마무리 커밋: 실제 plan 템플릿 통과"
+tpl_drop_cases check_dlg_fin_commit_plan '위임 경로 마무리 커밋 plan' "$TEMPLATE" "${DW_TPL_STEP6_FIN[@]}"
 
 # --- 위임 경로: 중단 (issue #169) ---------------------------------------------------------
 #
