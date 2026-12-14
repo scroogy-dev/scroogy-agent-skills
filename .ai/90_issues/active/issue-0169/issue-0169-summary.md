@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 10 (workflow 템플릿 이슈 완료 시의 위임 경로 예외, 계획 6차 F-16의 `issue-work SKILL.md` 출처 표기 포함)
+> ▶️ 다음 작업: 3회차 구현 검증 — Task 9·10 완료로 구현이 바뀌어, 사용자가 구현 모델과 다른 벤더 모델로 `issue-audit` 교차 감사(최종 3차) 실행
 
 ## 모델 기록
 
@@ -83,7 +83,7 @@
 - **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
 - **수행 effort**: high
 - **audit 발견**: 1건
-- **보정 반영**: 0건
+- **보정 반영**: 1건
 - **재시도**: 0회
 - **테스트**: e3a4dd6 · 실패 10건(`위임 경로 생략`(SKILL.md·summary 템플릿·workflow 템플릿)·`위임 경로 완료 조건`(SKILL.md·summary 템플릿·plan 템플릿)·`위임 경로 AC 판정`(SKILL.md·plan 템플릿)·`위임 경로 이슈 댓글`(SKILL.md·plan 템플릿)의 실제 파일 통과 케이스)
 - **대응 발견**: -
@@ -199,16 +199,16 @@
 
 ### Task 10: workflow 템플릿 이슈 완료 시의 위임 경로 예외
 
-- **결과**:
-- **수행 모델**:
-- **수행 effort**:
+- **결과**: 완료
+- **수행 모델**: Anthropic, Claude Opus 5.5 (claude-opus-5-5)
+- **수행 effort**: high
 - **audit 발견**: 0건
 - **보정 반영**: 0건
 - **재시도**: 0회
-- **테스트**:
+- **테스트**: ab7b6bb · 실패 8건(`실제 workflow 템플릿 통과` 1단계·3단계 2건과 새 문장의 삭제 사전 점검 6건)
 - **대응 발견**: F-11
-- **수행 내용 요약**:
-- **특이 사항**:
+- **수행 내용 요약**: `issue-work/templates/issue-workflow-template.md` `## 이슈 완료 시` 1단계에 위임 경로의 `생략` 기록 예외 하위 항목을, 3단계에 원장 해소 기재·보류 항목 질의를 하지 않는다는 `위임 경로` 하위 항목을 더함(f55d585). 두 문장의 절 참조 앞에 `issue-work SKILL.md `를 붙여 출처를 밝힘(계획 6차 F-16). issue-work 러너 1797건·issue-audit 460건·git-pr 428건 통과
+- **특이 사항**: 검사는 새 함수 `check_dlg_done_wf`·`check_dlg_skip_wf_done`로 더하고 기존 `DW_PTR_DONE1`·`DW_PTR_LEDGER`를 그대로 씀. F-16 결정대로 출처 접두어(`DW_WF_SRC`)도 검사와 삭제 격추에 넣음. 기존 문장과 `**대신 채우지 않는다.**`는 그대로 둠. `.ai/90_issues/active/issue-workflow.md`는 템플릿 사본이라 고치지 않음
 
 ---
 
