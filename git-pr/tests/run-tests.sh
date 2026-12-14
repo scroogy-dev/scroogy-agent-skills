@@ -1328,7 +1328,7 @@ DOD_WANT=$(cat <<'EOF'
     1. `이관`: 원장 등재나 새 이슈로 넘긴 AC
     2. `미검증`: 최종 감사 리포트가 없거나(최종 감사 전 드래프트 PR 포함), 리포트에 판정이 없거나, 리포트 행의 AC 문장이 대조 목록의 AC 문장과 다르거나, 판정이 판정 불가(N/A)인 AC
     3. 그 밖의 AC는 리포트 판정을 그대로 옮깁니다. 충족(PASS)은 `충족`, 부분 충족(PARTIAL)은 `부분 충족`, 미충족(FAIL)은 `미충족`입니다.
-  - 위임 경로 대조 근거: 위임 경로 PR은 최종 감사 리포트가 없습니다. plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다.
+  - 위임 경로 대조 근거: 위임 경로 PR은 최종 감사 리포트가 없습니다. plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다. 위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다.
   - 상태를 가르는 기록: `이관`은 plan `테스트 계획`에서 그 AC 줄의 `확인` 칸에 `이관`으로 시작하는 값이 적힌 AC입니다(issue-work 완료 확인이 적습니다). 리포트 행의 AC 문장은 `완료의 정의 항목` 칸이고, 대조 목록의 AC 문장은 spec AC 행에서 `AC<n>: ` 뒤부터 행 끝 `(R<n>)` 앞까지입니다. 두 문장은 앞뒤 공백을 빼고 글자 그대로 견주며, 표 칸의 `\|`는 `|`로 읽습니다. 체크 표시나 `확인` 칸만 바뀐 AC는 문장이 같아 리포트 판정을 그대로 씁니다.
   - 근거 열에는 plan `테스트 계획`이 그 AC에 적은 테스트와 최종 감사 리포트 판정을 적습니다. `테스트로 못 보는 항목`에 있는 줄은 누가 보는지를 적고, 사용자가 확인한 줄은 확인 날짜도 적습니다. `이관` AC는 표지의 원장 항목이나 이슈 번호를 적고, 표지 뒤에 남긴 날짜도 확인 날짜로 옮깁니다.
   - 실행 증거: 대조 목록이 비어 `없음`을 적은 PR은 첫 화면 요약 줄을 `없음` 그대로 두고, 접기 안 `완료의 정의 대조 표` 자리에 실행한 테스트 명령과 결과를 적습니다.
@@ -1726,6 +1726,12 @@ DP_TIMING=('판정은 1단계 전에 하며, '
            '다시 한 판정에서 위임 경로 PR이 아니게 되면 1단계 유형 확인과 3단계 승인을 거칩니다'
            '한 번 위임 경로 PR이 아니라고 판정한 PR은 다시 판정해도 위임 경로 PR로 바꾸지 않고 끝까지 승인을 받습니다')
 DP_RUN_HEAD='  - 모든 이슈가 위임: '
+# 2회차(최종 감사 1차 F-3, 계획 감사 4차 F-13): PR 본문 규칙은 위임 경로 이슈 단위, 승인 생략은 위임 경로 PR. 정의는 이 묶음만 검사한다.
+DP_ISSUE_HEAD='- **위임 경로 이슈**: '
+DP_ISSUE_TEXT=('같은 저장소 이슈(`#n`)이고 summary `진행 경로` 줄 값이 `위임`인 이슈입니다'
+               '이슈 섹션 본문 규칙(목적·범위의 위임 안내, 리뷰어 확인 요청의 구체화 결정, 완료의 정의 대조의 위임 경로 대조 근거, 이번 PR에서 하지 않는 것의 건너뛴 목록)은 위임 경로 이슈마다 그 이슈 섹션에 적용합니다'
+               '위임이 아닌 이슈와 함께 올리거나 정식 PR을 명시해 위임 경로 PR이 아니어도 같습니다'
+               '승인·질의 생략은 위임 경로 PR에만 적용합니다')
 DP_RUN_COND=('이슈마다 plan `테스트 계획`에 줄이 하나 이상 있고 모든 줄의 `확인` 칸이 `위임 실행 <짧은 SHA>`여야 합니다'
              'AC 판정이 실패한 채 git-pr을 따로 실행해도 승인 질의 없이 제출하지 않기 위해서입니다')
 
@@ -1763,6 +1769,8 @@ check_dlg_submit() {
   dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_INTRO_HEAD"
   dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_DOC_HEAD"
   dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_ASK_HEAD"
+  dp_one "$intro" '위임 판정' 'PR 제출 머리' "$DP_ISSUE_HEAD"
+  dp_need "$(printf '%s\n' "$intro" | dp_span "$DP_ISSUE_HEAD")" '위임 판정' '위임 경로 이슈 항목' "${DP_ISSUE_TEXT[@]}"
   it=$(printf '%s\n' "$intro" | dp_span "$DP_INTRO_HEAD")
   dp_need "$it" '위임 판정' '위임 경로 PR 항목' "${DP_INTRO_TEXT[@]}"
   got=$(printf '%s\n' "$it" | awk 'NR > 1 && /^ +- / { l = $0; sub(/^ +- /, "", l); sub(/: .*/, "", l); printf "%s|", l }')
@@ -1814,7 +1822,7 @@ dp_case() {
 
 assert_rule check_dlg_submit pass '위임 경로 제출: 실제 SKILL.md 통과' "$SKILL"
 
-for h in "$DP_INTRO_HEAD" "$DP_DOC_HEAD" "$DP_ASK_HEAD"; do
+for h in "$DP_INTRO_HEAD" "$DP_DOC_HEAD" "$DP_ASK_HEAD" "$DP_ISSUE_HEAD"; do
   dp_move "$SKILL" "$h" 1 > "$DS/mv.md"
   dp_case '위임 판정' "[$h] 항목의 PR 제출 머리 밖 이동 격추" "$DS/mv.md"
 done
@@ -1838,7 +1846,7 @@ done
 for e in "${DP_COND_SUB[@]}"; do
   drop_literal "$SKILL" "${e#*|}" > "$DS/drop.md"; dp_case '위임 판정' "[${e#*|}] 삭제 격추" "$DS/drop.md"
 done
-for p in "${DP_TIMING[@]}" "${DP_RUN_COND[@]}"; do
+for p in "${DP_TIMING[@]}" "${DP_RUN_COND[@]}" "${DP_ISSUE_TEXT[@]}"; do
   drop_literal "$SKILL" "$p" > "$DS/drop.md"; dp_case '위임 판정' "[$p] 삭제 격추" "$DS/drop.md"
 done
 for p in "${DP_S1[@]}" "${DP_S2[@]}" "${DP_S3[@]}" "${DP_S4[@]}" "${DP_LEDGER[@]}" "${DP_TMPF[@]}"; do
@@ -1890,6 +1898,19 @@ DB_REVIEW=('위임 경로 PR은 질의 없이 반영한 구체화 결정을 확�
            '출처는 spec `## 변경 이력`에서 분류가 `구체화`로 시작하는 행이고'
            '행마다 그 결정을 그대로 둬도 되는지 묻는 질문 하나를 씁니다')
 
+# 2회차(최종 감사 1차 F-3·F-6, 계획 감사 4차 F-15): 위임 경로 PR이 아닌 PR의 위임 경로 이슈에도 같은 규칙을 적용한다는 문장,
+# 그때 건너뛴 원장 해소 기재·문서 동기화 반영은 `없음`, 원장 등재의 중복 판정 규칙과 issue-work 원본 위치·동기화 안내.
+DB_DOD_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다')
+DB_PURPOSE_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈("PR 제출"의 `위임 경로 이슈`)의 이슈 섹션에는 같은 줄을 적습니다')
+DB_REVIEW_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 이슈 섹션에는 같게 올립니다')
+DB_SKIP_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 이슈 섹션에는 같은 세 줄을 적습니다'
+               '위임 경로 PR이 아니면 문서 동기화 점검이 질의하므로 원장 해소 기재와 문서 동기화 반영은 `없음`을 적습니다')
+DB_LEDGER_HEAD='    - 원장 등재: '
+DB_LEDGER_DUP=('중복 판정은 보류 항목마다 합니다'
+               '이슈 번호(원장 항목 `출처`의 `이슈 #N`)는 `.ai/70_ledger/active/`·`archive/`를 검색하는 범위로만 쓰고'
+               '검색한 항목 가운데 그 보류 항목과 같은 대상(제목·내용)을 기록한 항목이 있을 때 그 보류 항목만 뺍니다'
+               '이 규칙은 issue-work `SKILL.md` `## 이슈 완료 시` 3단계 `중복 판정`의 사본이며, 원본을 고치면 함께 고칩니다')
+
 # db_sub <SKILL.md> <첫 화면 항목 머리> <하위 머리> → 이슈 섹션 설명에서 그 항목 아래 그 하위 항목 범위
 db_sub() { issue_sec "$1" | item_of "$2" | item_of "$3"; }
 
@@ -1902,6 +1923,7 @@ check_db_dod() {
   printf '%s\n' "$blk" | H="$DB_DOD_HEAD" awk '/^    3\. / { t = NR } index($0, ENVIRON["H"]) == 1 { at = NR }
     END { if (at && !(t && at > t)) print "대조 근거: 위임 경로 대조 근거가 상태 번호 목록 뒤가 아님" }'
   dp_need "$(printf '%s\n' "$blk" | item_of "$DB_DOD_HEAD")" '대조 근거' '위임 경로 대조 근거' "${DB_DOD[@]}"
+  dp_need "$(printf '%s\n' "$blk" | item_of "$DB_DOD_HEAD")" '대조 근거' '위임 경로 대조 근거' "${DB_DOD_ISSUE[@]}"
   n=$(dp_count "$(dp_intro "$1")" "$DP_DOC_HEAD")
   [ "$n" -eq 1 ] || echo "대조 근거: PR 제출 머리의 [$DP_DOC_HEAD] 행 ${n}개 (기대 1개)"
 }
@@ -1912,6 +1934,7 @@ check_db_purpose() {
   n=$(dp_count "$(issue_sec "$1" | item_of "$DB_PURPOSE_HEAD")" "$DB_SUB")
   [ "$n" -eq 1 ] || echo "첫 화면: 목적·범위의 [$DB_SUB] 행 ${n}개 (기대 1개)"
   dp_need "$(db_sub "$1" "$DB_PURPOSE_HEAD" "$DB_SUB")" '첫 화면' '목적·범위의 위임 경로' "${DB_PURPOSE[@]}"
+  dp_need "$(db_sub "$1" "$DB_PURPOSE_HEAD" "$DB_SUB")" '첫 화면' '목적·범위의 위임 경로' "${DB_PURPOSE_ISSUE[@]}"
 }
 
 # check_db_skip <SKILL.md> → 이번 PR에서 하지 않는 것 아래 위임 경로 하위 항목과 대상 셋, 문서 동기화 점검의 행 (0건이면 통과)
@@ -1921,6 +1944,8 @@ check_db_skip() {
   [ "$n" -eq 1 ] || echo "건너뛴 목록: 이번 PR에서 하지 않는 것의 [$DB_SUB] 행 ${n}개 (기대 1개)"
   it=$(db_sub "$1" "$DB_SKIP_HEAD" "$DB_SUB")
   dp_need "$it" '건너뛴 목록' '이번 PR에서 하지 않는 것의 위임 경로' "${DB_SKIP[@]}"
+  dp_need "$(printf '%s\n' "$it" | head -1)" '건너뛴 목록' '이번 PR에서 하지 않는 것의 위임 경로 행' "${DB_SKIP_ISSUE[@]}"
+  dp_need "$(printf '%s\n' "$it" | item_of "$DB_LEDGER_HEAD")" '건너뛴 목록' "[$DB_LEDGER_HEAD] 대상" "${DB_LEDGER_DUP[@]}"
   got=$(printf '%s\n' "$it" | awk 'NR > 1 && /^    - / { l = $0; sub(/^ +- /, "", l); sub(/: .*/, "", l); printf "%s|", l }')
   [ "$got" = "$DB_SKIP_NAMES" ] || echo "건너뛴 목록: 대상 목록 [$got]"
   for e in "${DB_SKIP_SUB[@]}"; do
@@ -1938,6 +1963,7 @@ check_db_review() {
   n=$(dp_count "$(issue_sec "$1" | item_of "$DB_REVIEW_HEAD")" "$DB_SUB")
   [ "$n" -eq 1 ] || echo "구체화 확인: 리뷰어 확인 요청의 [$DB_SUB] 행 ${n}개 (기대 1개)"
   dp_need "$(db_sub "$1" "$DB_REVIEW_HEAD" "$DB_SUB")" '구체화 확인' '리뷰어 확인 요청의 위임 경로' "${DB_REVIEW[@]}"
+  dp_need "$(db_sub "$1" "$DB_REVIEW_HEAD" "$DB_SUB")" '구체화 확인' '리뷰어 확인 요청의 위임 경로' "${DB_REVIEW_ISSUE[@]}"
 }
 
 # db_case <검사 함수> <판정> <묶음> <설명> <사본> → 사본이 원본과 다를 때만 격추를 확인한다
@@ -1972,7 +1998,7 @@ db_move "$SKILL" "$DOD_L" '  - AC 상태는 ' > "$DB/dod-before.md"
 db_case check_db_dod '대조 근거' '위임 경로 대조 근거' '상태 번호 목록 앞 이동 격추' "$DB/dod-before.md"
 db_move "$SKILL" "$DOD_L" "$DB_SKIP_HEAD" > "$DB/dod-out.md"
 db_case check_db_dod '대조 근거' '위임 경로 대조 근거' '완료의 정의 대조 밖 이동 격추' "$DB/dod-out.md"
-for p in "${DB_DOD[@]}"; do
+for p in "${DB_DOD[@]}" "${DB_DOD_ISSUE[@]}"; do
   drop_literal "$SKILL" "$p" > "$DB/drop.md"; db_case check_db_dod '대조 근거' '위임 경로 대조 근거' "[$p] 삭제 격추" "$DB/drop.md"
 done
 H="$DP_DOC_HEAD" awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$DB/no-doc.md"
@@ -1981,12 +2007,12 @@ db_case check_db_dod '대조 근거' '위임 경로 대조 근거' '이슈 문�
 # 첫 화면·구체화 확인: 하위 항목을 다른 첫 화면 항목으로 옮기기, 문구 삭제.
 db_move "$SKILL" "$(db_first "$SKILL" "$DB_PURPOSE_HEAD")" '- **리스크·주의사항**: ' > "$DB/purpose-out.md"
 db_case check_db_purpose '첫 화면' '위임 경로 첫 화면' '목적·범위의 위임 경로 행을 리스크·주의사항으로 이동 격추' "$DB/purpose-out.md"
-for p in "${DB_PURPOSE[@]}"; do
+for p in "${DB_PURPOSE[@]}" "${DB_PURPOSE_ISSUE[@]}"; do
   drop_literal "$SKILL" "$p" > "$DB/drop.md"; db_case check_db_purpose '첫 화면' '위임 경로 첫 화면' "[$p] 삭제 격추" "$DB/drop.md"
 done
 db_move "$SKILL" "$(db_first "$SKILL" "$DB_REVIEW_HEAD")" '- **리스크·주의사항**: ' > "$DB/review-out.md"
 db_case check_db_review '구체화 확인' '위임 경로 구체화 확인' '리뷰어 확인 요청의 위임 경로 행을 리스크·주의사항으로 이동 격추' "$DB/review-out.md"
-for p in "${DB_REVIEW[@]}"; do
+for p in "${DB_REVIEW[@]}" "${DB_REVIEW_ISSUE[@]}"; do
   drop_literal "$SKILL" "$p" > "$DB/drop.md"; db_case check_db_review '구체화 확인' '위임 경로 구체화 확인' "[$p] 삭제 격추" "$DB/drop.md"
 done
 
@@ -2001,7 +2027,7 @@ db_case check_db_skip '건너뛴 목록' '위임 경로 건너뛴 목록' '이�
 S="$(awk '/^## 문서 동기화 점검/ { f = 1; next } f && /^## / { exit } f' "$SKILL" | grep -F -- "$DB_SYNC_HEAD" | head -1)" \
   awk '$0 == ENVIRON["S"] { next } { print } END { print ""; print ENVIRON["S"] }' "$SKILL" > "$DB/sync-out.md"
 db_case check_db_skip '건너뛴 목록' '위임 경로 건너뛴 목록' '문서 동기화 점검의 위임 경로 행을 절 밖으로 이동 격추' "$DB/sync-out.md"
-for p in "${DB_SKIP[@]}" "${DB_SYNC[@]}"; do
+for p in "${DB_SKIP[@]}" "${DB_SYNC[@]}" "${DB_SKIP_ISSUE[@]}" "${DB_LEDGER_DUP[@]}"; do
   drop_literal "$SKILL" "$p" > "$DB/drop.md"; db_case check_db_skip '건너뛴 목록' '위임 경로 건너뛴 목록' "[$p] 삭제 격추" "$DB/drop.md"
 done
 for e in "${DB_SKIP_SUB[@]}"; do

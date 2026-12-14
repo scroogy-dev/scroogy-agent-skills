@@ -746,6 +746,8 @@ check_deferred_ledger() {
          if (!index(blk, "**수용 사유**와 **재검토 조건**은 필수")) print "수용 사유·재검토 조건 필수 문구 없음"
          if (!index(blk, "보류 항목 하나씩 판정한다")) print "보류 항목 단위 중복 판정 문구 없음"
          if (!index(blk, "보류 A만 등재된 상태면 B는 질의하고, A·B가 모두 등재됐으면 둘 다 건너뛴다")) print "중복 판정 예시 문구 없음"
+         if (!index(blk, "git-pr `SKILL.md` `이번 PR에서 하지 않는 것`의 위임 경로 `원장 등재` 대상에 이 규칙의 사본이 있다")) print "중복 판정의 git-pr 사본 위치 문구 없음"
+         if (!index(blk, "한쪽을 고치면 다른 쪽도 함께 고친다")) print "중복 판정의 동기화 안내 문구 없음"
          if (m != 1) print "--clear 4단계의 보류 항목 원장 등재 질의 문장 " m + 0 "개 (기대 1개)"
        }' "$1"
 }
@@ -758,6 +760,8 @@ drop_literal "$SKILL" '**수용 사유**와 **재검토 조건**은 필수' > "$
 drop_literal "$SKILL" '보류 항목 하나씩 판정한다' > "$sandbox/dl-no-unit.md"
 drop_literal "$SKILL" '보류 A만 등재된 상태면 B는 질의하고, A·B가 모두 등재됐으면 둘 다 건너뛴다' > "$sandbox/dl-no-example.md"
 awk '!index($0, "같은 3단계의 **보류 항목 원장 등재 질의**")' "$SKILL" > "$sandbox/dl-no-clear.md"
+drop_literal "$SKILL" 'git-pr `SKILL.md` `이번 PR에서 하지 않는 것`의 위임 경로 `원장 등재` 대상에 이 규칙의 사본이 있다' > "$sandbox/dl-no-copy.md"
+drop_literal "$SKILL" '한쪽을 고치면 다른 쪽도 함께 고친다' > "$sandbox/dl-no-sync.md"
 
 assert_structure check_deferred_ledger "$SKILL"                      pass "보류 등재: 실제 SKILL.md 이슈 완료 시·--clear 4단계 통과"
 assert_structure check_deferred_ledger "$sandbox/dl-del.md"          fail "보류 등재: 이슈 완료 시 절의 보류·원장·등재 행 삭제 격추"
@@ -768,6 +772,8 @@ assert_structure check_deferred_ledger "$sandbox/dl-no-required.md"  fail "보�
 assert_structure check_deferred_ledger "$sandbox/dl-no-unit.md"      fail "보류 등재: 보류 항목 단위 중복 판정 문구 삭제 격추"
 assert_structure check_deferred_ledger "$sandbox/dl-no-example.md"   fail "보류 등재: 중복 판정 예시 삭제 격추"
 assert_structure check_deferred_ledger "$sandbox/dl-no-clear.md"     fail "보류 등재: --clear 4단계 연결 문장 삭제 격추"
+assert_structure check_deferred_ledger "$sandbox/dl-no-copy.md"      fail "보류 등재: 중복 판정의 git-pr 사본 위치 문장 삭제 격추"
+assert_structure check_deferred_ledger "$sandbox/dl-no-sync.md"      fail "보류 등재: 중복 판정의 동기화 안내 문장 삭제 격추"
 
 # --- `--clear` 완료 확인 (check-clear.sh --completion) ---------------------------
 
