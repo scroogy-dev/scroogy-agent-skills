@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/167
 related_jira:
-last_harvested: 2026-12-12
+last_harvested: 2026-12-14
 ---
 
 # ADR: AC 판정 수단은 AI가 권장하고 사용자가 정해 테스트 계획과 감사 기준을 그 결정에 한정하는 결정
@@ -15,7 +15,7 @@ last_harvested: 2026-12-12
 
 - 판정 수단의 값은 `기존 판정`과 `새 테스트` 둘이 전부다. 명령으로 판정하지 못하는 AC는 판정 수단을 정하지 않고 `테스트로 못 보는 항목`의 지금 규칙을 따른다 (D9).
 - 권장 기준은 하나다. 이미 있는 결정적 판정(기존 테스트나 명령)이 변경 전에 실패하고 변경 뒤에 통과하면 `기존 판정`으로 그 판정 한 줄을, 그렇지 않으면 `새 테스트`를 권장한다. 작업 종류(버전 올림 등)를 열거하지 않고, `테스트를 먼저 쓰지 않는 Task`의 예외 목록 넷과 그 검사는 그대로 둔다 (D1, D4).
-- 판정 수단은 AI가 권장하고 사용자가 정한다. 결정 시점은 3-1 요구사항 승인 요청이며 새 게이트를 두지 않는다. 승인 요청에 목표·포함·제외와 함께 AC마다 권장과 이유 한 줄을 보여 주고, 사용자가 따로 정하지 않고 승인하면 권장대로 정한 것으로 본다 (D2, D3, D12).
+- 판정 수단은 AI가 권장하고 사용자가 정한다. 결정 시점은 3-1 요구사항 승인 요청이며 새 게이트를 두지 않는다. 승인 요청에 목표·포함·제외와 함께 AC마다 권장과 이유 한 줄을 보여 주고, 사용자가 따로 정하지 않고 승인하면 권장대로 정한 것으로 본다 (D2, D3, D12). issue-work 위임 경로는 3-1 승인을 받지 않으므로 권장대로 정한다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 - 권장 단위는 이슈 본문의 AC가 있으면 AC, 이슈 본문의 AC가 대응하지 않는 R은 R이다. 3-2에서 그 R에 쓴 AC는 R의 판정 수단을 이어받는다 (D7).
 - 3-2는 결정을 spec `결정 사항`에 `- D<n> 판정 수단(사용자 결정): AC<n> 기존 판정(<명령이나 테스트>), AC<m> 새 테스트` 한 행으로 적는다. 권장대로 승인한 AC까지 모두 적는다 (D10, D11).
 - 6단계에서 AC 번호가 겹쳐 spec이 직접 쓴 AC에 다음 번호를 주면, 이 행의 AC 번호도 따라 바꾸고 판정 수단 값은 바꾸지 않는다.
@@ -56,6 +56,7 @@ last_harvested: 2026-12-12
 - 계획 감사는 Google 모델로 3회 받았고 3차에서 적합(PASS)이었다. 최종 감사는 OpenAI 모델로 2회 받았고 2차에서 적합(PASS)이었다. 3-1에서 승인한 본문 밖 R의 AC가 관점 5에서 과잉 설계로 보고될 수 있는 경계(최종 1차 F-2)는 원장 [K-0084](../../70_ledger/active/K-0084-plan-audit-view5-flags-approved-extra-r-ac.md)로, 러너가 기존 테스트 층 규칙 문구를 검사하지 않는 점(최종 2차 F-4)은 [K-0085](../../70_ledger/active/K-0085-issue-work-runner-misses-existing-test-layer-rule.md)로 수용했다.
 - 기존 ADR과의 관계: [ADR 0016](./0016-spec-requirements-layer-and-plan-audit.md)의 승인 요청 제시 항목, [ADR 0019](./0019-test-perspectives-and-task-level-placement.md)의 단위 먼저·실패 확인 기록·관점 5 기준, [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md)의 이슈 본문 템플릿 안내와 `--create` 요약 제시 점검, [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)의 테스트 계획·테스트 먼저 순서·계획 감사 관점 2를 일부 변경했다.
 
+- 2026-12-14 #169에서 일부 변경: 위임 경로는 판정 수단을 권장대로 정해 `판정 수단(사용자 결정)` 행에 적는다. 나머지 결정은 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 </details>
 
 ## 대안
@@ -86,5 +87,6 @@ last_harvested: 2026-12-12
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh), [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh)
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md)
 - 관련 결정: [ADR 0003 검증 레벨](./0003-verification-levels-and-determinization.md), [ADR 0016 요구사항 층과 계획 감사](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019 테스트 관점과 Task별 배치](./0019-test-perspectives-and-task-level-placement.md), [ADR 0026 완료의 정의를 이슈·spec·PR로 잇기](./0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031 진행 루프](./0031-issue-work-loop-and-one-sentence-requirements.md)
+- 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 
 </details>

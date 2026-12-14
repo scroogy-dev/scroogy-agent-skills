@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/100
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-14
 ---
 
 # ADR: 스펙 요구사항 층 신설과 계획 단계 승인·감사
@@ -19,7 +19,7 @@ last_harvested: 2026-09-09
 - issue-audit 3단계 명칭은 "경계 검증"이며 대조 원천은 요구사항의 제외 목록이다.
 - 새 이슈 시작 절차를 승인 전(목표·요구사항·연관 문서 후보)과 승인 후(완료의 정의·결정 사항·plan·summary)로 나눈다. 승인 요청은 spec 경로와 목표 한 줄·포함·제외 목록·판정 수단 권장만 제시한다. 목록은 spec의 묶음대로 나눠 보여 주고 R은 한 문장 그대로 보여 준다 (#140, #145). 판정 수단 권장은 AC마다(이슈 본문의 AC가 대응하지 않는 R은 R마다) 이유 한 줄과 함께 보여 주고, 사용자가 승인하면서 정한다 (#167, [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)). 이슈 본문에 근거 없는 요구사항은 따로 표시해 확정·제외를 질의한다. 요구사항 승인 게이트는 모든 이슈에 적용한다.
 - issue-audit `--plan` 모드로 구현 전 spec·plan을 GitHub 이슈 본문과 `.ai` 문서(30/40/50/70) 대비 감사한다. 1단계는 요구사항 대조와 DoD 대조 두 표다. 2단계 관점은 추적성(헬퍼 `check-plan.sh`의 `--trace`·`--ac`), 테스트 계획, 범위, 모호성, 과잉 설계(`[QD]`)다. 가짜 `[D]` 사전 판별과 `(회귀 방지 항목)` 표시는 두지 않는다 (#145).
-- 계획 감사와 계획 보정(`--response`)은 세트이며 사용자가 이슈마다 한 번 기본값 없이 선택한다. 건너뛰면 summary에 `생략`을 적는다. 수행·건너뜀 모두 "새 이슈 시작 시" 6단계 이슈 본문 갱신 질의를 거쳐 Task 0으로 간다(ADR 0026). 수행 주체·교차모델 원칙은 구현 감사와 같고 기준 모델만 계획 작성 모델이다.
+- 계획 감사와 계획 보정(`--response`)은 세트이며 사용자가 이슈마다 한 번 기본값 없이 선택한다. 건너뛰면 summary에 `생략`을 적는다. 수행·건너뜀 모두 "새 이슈 시작 시" 6단계 이슈 본문 갱신 질의를 거쳐 Task 0으로 간다(ADR 0026). issue-work 위임 경로는 요구사항 승인을 받지 않고 계획 감사 질의를 건너뜀으로 처리한다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)). 수행 주체·교차모델 원칙은 구현 감사와 같고 기준 모델만 계획 작성 모델이다.
   - 수행으로 정한 이슈는 지난 계획 검증 뒤에 AC·요구사항, `설계 결정`, `테스트 계획`(`확인` 칸 제외) 가운데 하나가 바뀌면 다시 받고(6단계나 Task 0에서 바뀐 것도 같으며 일반 Task를 시작하기 전에 받는다), 기존 AC 안에서 발견을 고치는 Task를 더한 것만으로는 받지 않는다 (#145).
 - 단계 어휘는 계획 수립 → 계획 검증 → 구현 → 구현 검증 → 완료 확인이며, 감사는 계획 감사와 최종 감사로 부른다 (#145). summary `모델 기록`은 계획 모델·계획 audit 모델·구현 모델·최종 audit 모델 4행이며, 계획 감사 건수는 Task 지표·보정률에 넣지 않는다.
 
@@ -48,6 +48,7 @@ last_harvested: 2026-09-09
   - 가짜 `[D]` 사전 판별은 테스트 먼저 Task의 실패 확인이 대신한다. `(회귀 방지 항목)` 표시는 이 판별의 예외 표기라 함께 없앴다.
 - 2026-12-12 #167에서 일부 변경: 승인 요청의 제시 항목에 판정 수단 권장을 더했다. 판정 수단을 정하는 새 게이트를 두지 않으려고 3-1 승인이 판정 수단의 결정을 겸하게 했다. 나머지 결정은 유효하다 ([ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)).
 
+- 2026-12-14 #169에서 일부 변경: 위임 경로는 3-1 요구사항 승인과 5단계 계획 감사 질의를 묻지 않는다. 라벨을 붙일 때 이슈 본문을 승인했고 `검토 필요`가 `없음`인 이슈이기 때문이다. 중단하면 요구사항 승인을 곧바로 다시 거친다. 기존 경로의 결정은 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 </details>
 
 ## 대안
@@ -74,5 +75,6 @@ last_harvested: 2026-09-09
 - [Issue #130 이슈 등록 옵션(--create)과 완료의 정의를 이슈·spec·PR로 잇기](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130)
 - [Issue #140 요구사항이 5개 이상이면 spec·이슈 본문·승인 요청에서 포함은 내용별·제외는 사유별로 묶기](https://github.com/scroogy-dev/scroogy-agent-skills/issues/140)
 - 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md), [Issue #167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)
+- 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 
 </details>
