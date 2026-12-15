@@ -111,6 +111,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0091](active/K-0091-issue-work-resume-delegation-after-clear.md) | issue-work `--clear` 뒤 PR 생성 전에 세션이 끊기면 `--resume`이 위임 경로 기록을 찾지 못한다 | known issue | 낮음(LOW) | 수용 | issue-work `--resume`의 읽기 대상이나 `--clear`의 archive 이관 시점을 바꿀 때, 또는 `--clear` 뒤 세션이 끊겨 PR을 만들지 못한 채 위임 경로 이슈가 남은 사례가 나올 때 |
 | [K-0092](active/K-0092-git-pr-delegation-timing-sha-sentence-no-kill-case.md) | git-pr 러너의 위임 경로 제출 검사가 저장소·SHA 보관 문장의 삭제를 잡지 못한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/SKILL.md` 3단계 `위임 경로` 항목의 저장소·SHA 보관 문장이나 3단계의 불변 값 보관 일반 규칙을 바꿀 때, 또는 위임 경로 제출 규칙이 검사 없이 되돌려진 사례가 나올 때 |
 | [K-0093](active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md) | 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 지난 위임 기록으로 승인 없이 제출된다 | known issue | 중간(MEDIUM) | 수용 | `git-pr/SKILL.md` `## PR 제출`의 위임 경로 PR 판정 조건이나 `이슈 문서 찾기`의 위임 기록 유효 범위를 실질적으로 바꿀 때, 또는 머지 전에 분기한 브랜치가 지난 위임 기록으로 승인 없이 제출되거나 충족이 적힌 사례가 나올 때 |
+| [K-0094](active/K-0094-issue-work-runner-misses-summary-fix-title-rule.md) | issue-work 러너가 summary 템플릿의 `대응 발견` 제목 기록 안내를 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/templates/issue-summary-template.md`의 `대응 발견` 안내 두 문장이나 `issue-work/SKILL.md` `--response` 2단계 `일반 발견으로 바꾼 결함` 항목을 바꿀 때, 또는 번호 없는 결함을 고친 Task의 `대응 발견`에 결함 제목이 빠진 summary가 실제로 나올 때 |
 
 ## 수명 주기
 

@@ -50,13 +50,13 @@
 |----|------|----|--------|---------------------|------|
 | AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - |  |
 | AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 리포트 템플릿 통과`와 표 칸·상세 줄 삭제 격추 | - |  |
-| AC2 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 계획 감사` 조항의 문구별 삭제 격추 | - |  |
-| AC3 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `결속 기본값: 실제 SKILL.md 통과`와 표 행별 변형 격추 | - |  |
-| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `등급별 처리: 중간(MEDIUM)의 결속 조건`(SKILL.md 표와 `--treatment` 출력) | - |  |
-| AC4 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `묶음 승인: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추 | - |  |
-| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추, git-review 정의 대조 | - |  |
-| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 리포트 템플릿 통과`와 섹션·요약 줄 변형 격추 | - |  |
-| AC6 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `변경 전 결함 질의: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - |  |
+| AC2 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 계획 감사` 조항의 문구별 삭제 격추 | - | 최종 1차 |
+| AC3 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `결속 기본값: 실제 SKILL.md 통과`와 표 행별 변형 격추 | - | 최종 1차 |
+| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `등급별 처리: 중간(MEDIUM)의 결속 조건`(SKILL.md 표와 `--treatment` 출력) | - | 최종 1차 |
+| AC4 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `묶음 승인: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추 | - | 최종 1차 |
+| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추, git-review 정의 대조 | - | 최종 1차 |
+| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 리포트 템플릿 통과`와 섹션·요약 줄 변형 격추 | - | 최종 1차 |
+| AC6 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `변경 전 결함 질의: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - | 최종 1차 |
 
 ---
 
@@ -147,6 +147,21 @@
   3. 4단계에 2단계 항목의 승인 질의를 마친 뒤 결함마다 원장에 올릴지 묻는 항목을 더한다. 기본값을 두지 않는다. 지난 감사에서 올리지 않기로 한 결함도 다시 나오면 다시 묻는다(D17).
   4. 5단계에 승인한 결함만 같은 단계의 원장 등재 형식으로 올리고, `F-` 번호가 없으므로 `출처`는 `이슈 #N (최종 감사 <n>차, 변경 전부터 있던 결함)`으로 적고, `audit 발견`·`보정 반영`·`종류별 발견`에 세지 않는다는 항목을 더한다.
   - **통과 확인**: `bash issue-work/tests/run-tests.sh` 0 실패를 보고 구현 커밋을 만든다.
+
+---
+
+### Task 5: spec 파일이 없는 최종 감사의 결속 표기
+
+- [ ] 완료
+- **목표**: 이슈 본문만으로 최종 감사할 때 번호가 없는 항목에 결속된 발견을 문장 인용으로 적게 한다(최종 감사 1차 F-1, D19).
+- **대상 요구사항**: R1
+- **테스트 먼저**:
+  - `issue-audit/tests/run-tests.sh`: `스펙 결속` 케이스의 문구 목록에 결속 대상, 표기, 인용한 문장의 취급을 더하고, 리포트 템플릿 검사에 값 주석의 인용 안내와 그 삭제 격추를 더한다.
+  - **실패 확인**: `bash issue-audit/tests/run-tests.sh`에서 위 테스트가 실패하는 것을 보고 테스트 커밋을 만든다.
+- **구현**:
+  1. `issue-audit/SKILL.md` `#### 발견 기록 규칙`의 `**스펙 결속**` 항목에 spec 파일 없이 이슈 본문으로 감사할 때의 결속 대상과 표기(D19)를 더한다.
+  2. `issue-audit/templates/issue-audit-report-template.md`의 스펙 결속 값 주석에 같은 안내를 더한다.
+  - **통과 확인**: `bash issue-audit/tests/run-tests.sh` 0 실패를 보고 구현 커밋을 만든다.
 
 ---
 
