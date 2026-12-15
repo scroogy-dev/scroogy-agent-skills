@@ -2279,6 +2279,35 @@ assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포�
 swap "$REPORT_TPL" "$sandbox/pr.md" '**<등급> <제목>**' '**F-<번호> <등급> <제목>**'
 assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포트 템플릿 섹션의 F- 번호 부여 격추'
 
+# --- 중간(MEDIUM)의 결속 조건 (issue #170) ---------------------------------------------
+# 처리 기준 표가 원본이고 `--treatment`와 issue-work `--response`가 이 조건을 따른다(AC3). 표와 헬퍼 출력의 일치는 위
+# `등급별 처리`가 보고, 여기서는 조건의 문구와 묶음 승인을 함께 적은 자리를 본다.
+TREAT_MEDIUM='스펙 결속이 `없음`이면 원장(`.ai/70_ledger/`) 이관, 그 밖은 `--response` 승인 게이트에서 사용자 판단'
+TREAT_CLAUSES="중간 행@$TREAT_MEDIUM
+처리 기준@등급과 스펙 결속은 \`issue-work\` \`--response\` 승인 게이트의 **기본 제시값**을 정할 뿐이며
+처리 기준@실행은 여전히 항목별 승인이나 묶음 승인 뒤다
+판정 산출@\`issue-work\` \`--response\`의 항목별 승인이나 묶음 승인이 정한다"
+
+# treat_parts <파일> → `<자리>\t<행>`
+treat_parts() {
+  awk '
+    /^##/ { h = $0 }
+    h == "#### 등급별 기본 처리 기준" { print "처리 기준\t" $0 }
+    h == "#### 등급별 기본 처리 기준" && /^\| 중간\(MEDIUM\) \|/ { print "중간 행\t" $0 }
+    h == "#### 판정 산출" { print "판정 산출\t" $0 }
+  ' "$1"
+}
+check_treat() { clause_misses treat_parts "$TREAT_CLAUSES" "$1"; }
+
+assert_clause check_treat "$SKILL" pass '등급별 처리: 중간(MEDIUM)의 결속 조건, 실제 SKILL.md 통과'
+drop_clauses check_treat "$TREAT_CLAUSES" '등급별 처리: 중간(MEDIUM)의 결속 조건'
+got="$("$CLASSIFY" --treatment '중간(MEDIUM)' 2>&1)"
+if [ "$got" = "$TREAT_MEDIUM" ]; then
+  ok '등급별 처리: 중간(MEDIUM)의 결속 조건, --treatment 출력'
+else
+  ng "등급별 처리: 중간(MEDIUM)의 결속 조건, --treatment 출력 [$got]"
+fi
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

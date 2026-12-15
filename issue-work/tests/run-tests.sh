@@ -5692,6 +5692,97 @@ drop_cases check_dlg_stop '위임 경로 중단' "${DS_HEADS[@]}" \
   "${DS_STOP_TEXT[@]}" "${DS_FAIL_TEXT[@]}" "${DS_SPEC_TEXT[@]}" "${DS_AFTER_TEXT[@]}"
 for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
 
+# --- `--response`의 결속 없는 중간 발견 (issue #170) ----------------------------------
+# 스펙 결속이 `없음`인 중간(MEDIUM) 발견은 원장 이관이 기본값이고(AC3) 한 묶음으로 승인받는다(AC4). 결속 판정은 감사인이 적고
+# 사용자만 바꾼다. 구현 AI가 바꾸거나 빈 칸을 채울 수 있으면 자기 구현에 대한 지적을 원장으로 돌릴 수 있다.
+# 기본값 표는 등급·처리 방향 두 칸을 행 순서까지 견준다. 행이 빠지거나 합쳐지면 중간(MEDIUM) 발견의 기본값이 갈린다.
+
+BD_ROWS='높음(HIGH)|반영
+중간(MEDIUM), 스펙 결속이 `없음`|이관
+중간(MEDIUM), 스펙 결속이 있거나 칸이 없거나 비어 있음|기본값 없음
+낮음(LOW)|이관
+정보(INFO)|보류'
+BD_OPINION_HEAD='     - **스펙 결속 의견**: '
+BD_OPINION=('리포트의 스펙 결속 값에 대한 의견과 근거만 적고 값을 바꾸지 않는다' '스펙 결속 판정은 사용자만 바꾼다'
+            '칸이 없거나 비어 있어도 구현 AI가 대신 채우지 않는다')
+BD_COL_HEAD='     - **스펙 결속 칸**: '
+BD_COL=('처리 방향 표에 `스펙 결속` 칸을 두고 2단계 발견마다 리포트의 값을 그대로 옮긴다'
+        '1단계 발견과 리포트에 값이 없는 발견은 `-`를 적는다')
+
+# bd_rows <파일> → `등급별 기본 제시값` 표의 본문 행을 `<등급>|<처리 방향>`으로
+bd_rows() {
+  opt_section "$1" --response | awk -F'|' '
+    index($0, "**등급별 기본 제시값**") == 1 { f = 1; next }
+    f && /^\|/ { n++; if (n > 2) { a = $2; b = $3; gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", b); print a "|" b } next }
+    f && n { exit }'
+}
+
+# check_bind_default <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_bind_default() {
+  local b got
+  got="$(bd_rows "$1")"
+  [ "$got" = "$BD_ROWS" ] || echo "기본 제시값 표 [$(printf '%s' "$got" | tr '\n' '/')]"
+  b="$(opt_step "$1" --response 2)"
+  need_one "$b" '--response 2단계' "$BD_OPINION_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$BD_OPINION_HEAD")" '스펙 결속 의견' "${BD_OPINION[@]}"
+  b="$(opt_step "$1" --response 3)"
+  need_one "$b" '--response 3단계' "$BD_COL_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$BD_COL_HEAD")" '스펙 결속 칸' "${BD_COL[@]}"
+}
+
+assert_structure check_bind_default "$SKILL" pass "결속 기본값: 실제 SKILL.md 통과"
+drop_cases check_bind_default '결속 기본값' "$BD_OPINION_HEAD" "${BD_OPINION[@]}" "$BD_COL_HEAD" "${BD_COL[@]}"
+while IFS='|' read -r g d; do
+  drop_row "| $g | $d |" > "$sandbox/bd-row.md"
+  variant_differs "$SKILL" "$sandbox/bd-row.md" "결속 기본값 사전 점검: [$g] 행 삭제"
+  assert_structure check_bind_default "$sandbox/bd-row.md" fail "결속 기본값: [$g] 행 삭제 격추"
+  case "$d" in 이관) to='기본값 없음' ;; *) to='이관' ;; esac
+  swap_literal "$SKILL" "| $g | $d |" "| $g | $to |" > "$sandbox/bd-row.md"
+  variant_differs "$SKILL" "$sandbox/bd-row.md" "결속 기본값 사전 점검: [$g] 처리 방향을 [$to]으로 변경"
+  assert_structure check_bind_default "$sandbox/bd-row.md" fail "결속 기본값: [$g] 처리 방향을 [$to]으로 바꾼 표 격추"
+done <<< "$BD_ROWS"
+move_item "$BD_OPINION_HEAD" '  4. **항목별 승인 질의**' > "$sandbox/bd-op.md"
+move_item "$BD_COL_HEAD" '  5. **승인분만 반영**' > "$sandbox/bd-col.md"
+for v in bd-op bd-col; do variant_differs "$SKILL" "$sandbox/$v.md" "결속 기본값 사전 점검: $v"; done
+assert_structure check_bind_default "$sandbox/bd-op.md"  fail "결속 기본값: 스펙 결속 의견의 3단계 이동 격추"
+assert_structure check_bind_default "$sandbox/bd-col.md" fail "결속 기본값: 스펙 결속 칸의 4단계 이동 격추"
+
+BU_INTRO='스펙 결속이 `없음`인 중간(MEDIUM) 발견만 항목별 승인 대신 4단계의 묶음 승인으로 한 번에 승인받는다'
+BU_STEP='스펙 결속이 `없음`인 중간(MEDIUM) 발견은 예외로 아래 묶음 승인을 따른다'
+BU_HEAD='     - **묶음 승인**: '
+BU_TEXT=('2단계에서 정한 등급이 중간(MEDIUM)이고 스펙 결속이 `없음`인 2단계 발견을 한 표로 보여 주고 원장 이관을 한 번에 승인받는다')
+BU_NAMES='**병합한 항목**|**순서**|**항목별 변경**|**전체 거절**|'
+BU_SUB=('       - **병합한 항목**: |2단계에서 1단계 발견으로 병합한 항목은 묶음에 넣지 않는다'
+        '       - **순서**: |순서 게이트를 지난 뒤 다른 2단계 발견보다 먼저 묻는다'
+        '       - **순서**: |묶음에서 뺀 항목과 나머지 2단계 발견은 이어서 항목별로 묻는다'
+        '       - **항목별 변경**: |사용자는 묶음 안에서도 항목별로 처리 방향이나 스펙 결속을 바꿀 수 있다'
+        '       - **항목별 변경**: |처리 방향을 바꾼 항목은 묶음에서 빼고 바꾼 방향을 따른다'
+        '       - **항목별 변경**: |스펙 결속을 바꾼 항목은 묶음에서 빼고 스펙 결속이 있는 중간(MEDIUM)으로 항목별로 묻는다'
+        '       - **전체 거절**: |묶음 전체를 거절하면 그 안의 발견을 항목별로 묻는다')
+
+# check_bundle <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_bundle() {
+  local b it
+  need_all "$(opt_section "$1" --response | awk '/^- \*\*/ { exit } { print }')" '--response 첫 문단' "$BU_INTRO"
+  b="$(opt_step "$1" --response 4)"
+  need_all "$(printf '%s\n' "$b" | awk 'NR == 1')" '--response 4단계 첫 행' "$BU_STEP"
+  need_one "$b" '--response 4단계' "$BU_HEAD"
+  it="$(printf '%s\n' "$b" | item_block "$BU_HEAD")"
+  need_all "$it" '묶음 승인' "${BU_TEXT[@]}"
+  ds_subs "$it" '묶음 승인' "$BU_NAMES" "${BU_SUB[@]}"
+}
+
+assert_structure check_bundle "$SKILL" pass "묶음 승인: 실제 SKILL.md 통과"
+drop_cases check_bundle '묶음 승인' "$BU_INTRO" "$BU_STEP" "$BU_HEAD" "${BU_TEXT[@]}"
+for e in "${BU_SUB[@]}"; do drop_cases check_bundle '묶음 승인' "${e#*|}"; done
+move_item "$BU_HEAD" '  4. **항목별 승인 질의**' > "$sandbox/bu-step3.md"
+move_item "$BU_HEAD" '**등급별 기본 제시값**' > "$sandbox/bu-step5.md"
+move_item '       - **전체 거절**: ' '     - **기본 제시값의 성격**: ' > "$sandbox/bu-sub.md"
+for v in bu-step3 bu-step5 bu-sub; do variant_differs "$SKILL" "$sandbox/$v.md" "묶음 승인 사전 점검: $v"; done
+assert_structure check_bundle "$sandbox/bu-step3.md" fail "묶음 승인: 항목의 3단계 이동 격추"
+assert_structure check_bundle "$sandbox/bu-step5.md" fail "묶음 승인: 항목의 5단계 뒤 이동 격추"
+assert_structure check_bundle "$sandbox/bu-sub.md"   fail "묶음 승인: 전체 거절의 묶음 밖 이동 격추"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
