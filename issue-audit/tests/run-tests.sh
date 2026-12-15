@@ -1976,6 +1976,140 @@ EOF
 changed "$SKILL" "$sandbox/po5.md" '계획 관점 5 문구 이동'
 assert_clause check_audit_clause "$sandbox/po5.md" fail '새 구조 감사 조항: 계획 관점 5 문구의 관점 4 이동 격추'
 
+# --- 스펙 결속 (issue #170) -----------------------------------------------------------
+# 두 감사는 2단계 발견마다 결속된 번호나 `없음`을 적는다(AC1·AC2). issue-work `--response`가 이 칸으로 중간(MEDIUM) 발견의
+# 기본값을 정하므로, 결속의 뜻과 판단이 서지 않을 때의 처리가 빠지면 같은 발견의 처리 방향이 감사마다 갈린다.
+# 문구는 서술어 끝까지 적어 허용으로 약화한 문장을 통과시키지 않는다.
+
+# clause_misses <자리 함수> <자리@문구 목록> <파일> → 그 자리에 없는 문구를 한 줄씩 출력
+clause_misses() {
+  local parts p w
+  parts="$("$1" "$3")"
+  while IFS='@' read -r p w; do
+    printf '%s\n' "$parts" | P="$p" W="$w" LC_ALL=C awk -F'\t' 'BEGIN { p = ENVIRON["P"]; w = ENVIRON["W"] } $1 == p && index($0, w) { f = 1 } END { exit !f }' \
+      || echo "${p}에 [${w}] 없음"
+  done <<< "$2"
+}
+
+# drop_clauses <검사 함수> <자리@문구 목록> <라벨> → 문구를 하나씩 지운 사본에서 바로 그 위반이 나오는지 본다
+drop_clauses() {
+  local p w out i=0
+  while IFS='@' read -r p w; do
+    i=$((i + 1))
+    drop_literal "$SKILL" "$w" > "$sandbox/dcl.md"
+    out="$("$1" "$sandbox/dcl.md")"
+    if grep -qF -- "$w" "$SKILL" && grep -qxF -- "${p}에 [${w}] 없음" <<< "$out"; then
+      ok "$3: ${p} 문구(${i}번) 삭제 격추"
+    else
+      ng "$3: ${p} 문구(${i}번) 삭제 격추 — [${w}]"
+    fi
+  done <<< "$2"
+}
+
+BIND_CLAUSES='스펙 결속@2단계 발견마다 결속된 spec의 R·AC·D 번호나 `없음`을 적는다
+스펙 결속@번호가 여러 개면 `, `로 잇는다
+스펙 결속@발견을 고치지 않으면 그 번호가 요구한 결과가 성립하지 않거나, 그 결과를 판정할 수 없거나, 그 결정과 어긋나는 경우다
+스펙 결속@같은 파일이나 같은 기능을 다룬다는 이유만으로는 결속으로 보지 않는다
+스펙 결속@판단이 서지 않으면 `없음` 대신 관련된 번호를 적는다
+스펙 결속@영향 축·발생확률 축의 판정과 등급을 바꾸지 않는다
+계획 감사@스펙 결속의 대상은 이슈 본문의 포함 항목, AC, `정한 것`이다
+계획 감사@AC는 AC 번호로 적는다
+계획 감사@포함 항목과 `정한 것`은 그것을 옮긴 spec의 R·D 번호로 적는다
+계획 감사@spec에 옮겨지지 않은 항목은 이슈 본문의 문장을 인용한다
+계획 감사@결속된 항목이 없으면 `없음`을 적는다'
+
+# bind_parts <파일> → `<자리>\t<행>`
+bind_parts() {
+  awk '
+    function put(p) { print p "\t" $0 }
+    /^## /   { h3 = ""; h4 = ""; it = ""; pl = "" }
+    /^### /  { h3 = $0; h4 = ""; it = ""; pl = "" }
+    /^#### / { h4 = $0; it = "" }
+    /^\*\*/  { pl = $0; it = "" }
+    /^- \*\*/ || /^[0-9]+\. / { it = $0 }
+    h3 ~ /^### 2단계: 비판적 검증/ && h4 == "#### 발견 기록 규칙" && it ~ /^- \*\*스펙 결속\*\*/ { put("스펙 결속") }
+    h3 ~ /^### `--plan`/ && pl ~ /^\*\*2단계 / && it == "" { put("계획 감사") }
+  ' "$1"
+}
+
+# rule_line <파일> <항목 머리> → 발견 기록 규칙에서 그 항목이 놓인 행 번호 (없으면 빈 값)
+rule_line() {
+  W="$2" awk 'BEGIN { w = ENVIRON["W"] } /^##/ { f = ($0 == "#### 발견 기록 규칙") } f && index($0, w) == 1 { print NR; exit }' "$1"
+}
+
+# rule_order <파일> <항목 머리…> → 발견 기록 규칙의 항목이 적은 순서대로 놓이지 않았으면 위반을 출력
+rule_order() {
+  local f="$1" prev=0 n h
+  shift
+  for h in "$@"; do
+    n="$(rule_line "$f" "$h")"
+    if [ -z "$n" ]; then echo "발견 기록 규칙에 [$h] 항목 없음"; return; fi
+    if [ "$n" -le "$prev" ]; then echo "발견 기록 규칙의 [$h] 순서 아님"; return; fi
+    prev="$n"
+  done
+}
+
+# move_rule <항목 머리> <앵커 행 머리> → 발견 기록 규칙의 항목을 앵커 행 앞으로 옮긴 사본을 표준 출력으로
+move_rule() {
+  W="$1" A="$2" awk 'BEGIN { w = ENVIRON["W"]; a = ENVIRON["A"] }
+    { line[NR] = $0 }
+    index($0, w) == 1 { m = 1; held = held $0 "\n"; cut[NR] = 1; next }
+    m && /^  / { held = held $0 "\n"; cut[NR] = 1; next }
+    { m = 0 }
+    END { for (n = 1; n <= NR; n++) { if (!d && !cut[n] && index(line[n], a) == 1) { printf "%s", held; d = 1 } if (!cut[n]) print line[n] } }' "$SKILL"
+}
+
+# check_binding <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_binding() {
+  clause_misses bind_parts "$BIND_CLAUSES" "$1"
+  rule_order "$1" '- **기등재 대조' '- **스펙 결속**' '- **발견 번호 계승**'
+}
+
+assert_clause check_binding "$SKILL" pass '스펙 결속: 실제 SKILL.md 통과'
+drop_clauses check_binding "$BIND_CLAUSES" '스펙 결속'
+move_rule '- **스펙 결속**' '- **계보 표기**' > "$sandbox/bd.md"
+changed "$SKILL" "$sandbox/bd.md" '스펙 결속 항목의 발견 번호 계승 뒤 이동'
+assert_clause check_binding "$sandbox/bd.md" fail '스펙 결속: 항목의 발견 번호 계승 뒤 이동 격추'
+move_rule '- **스펙 결속**' '#### 상태 산출' > "$sandbox/bd.md"
+changed "$SKILL" "$sandbox/bd.md" '스펙 결속 항목의 3단계 이동'
+assert_clause check_binding "$sandbox/bd.md" fail '스펙 결속: 항목의 3단계 이동 격추'
+awk '/^스펙 결속의 대상은 / { held = $0; next } /^\*\*결과 기록\*\*/ && held { print held; print "" } { print }' "$SKILL" > "$sandbox/bd.md"
+changed "$SKILL" "$sandbox/bd.md" '스펙 결속: 계획 감사 조항의 결과 기록 이동'
+assert_clause check_binding "$sandbox/bd.md" fail '스펙 결속: 계획 감사 조항의 결과 기록 이동 격추'
+
+# check_binding_report <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_binding_report() {
+  LC_ALL=C awk '
+    /^## / { s = $0 } /^### / { h = $0 } /^#### / { h = $0 }
+    s !~ /^## 2단계: 비판적 검증/ { next }
+    h == "### 발견 사항" && $0 == "| # | 위험도 | 영향 | 발생확률 | 카테고리 | 스펙 결속 | 계보 | 설명 | 관련 파일 |" { t++; cols = gsub(/\|/, "|") }
+    h == "### 발견 사항" && /^\|-/ { sep = gsub(/\|/, "|") }
+    h == "### 발견 사항" && /^\| F-<번호> / { row = gsub(/\|/, "|") }
+    h == "### 발견 사항" && /^<!-- 스펙 결속: 최종 감사는 결속된 R·AC·D 번호나 `없음`, 계획 감사는 결속된 이슈 본문 항목이나 `없음`을 적는다/ { c++ }
+    h ~ /^#### F-<번호>: / && /^- \*\*/ { if ($0 ~ /^- \*\*스펙 결속\*\*:/) { d++; dl = ++n } else { ++n; if ($0 ~ /^- \*\*계보\*\*:/) gl = n } }
+    END {
+      if (t != 1) print "발견 사항 표 머리 " t + 0 "개 (기대 1개)"
+      if (cols != sep || cols != row) print "발견 사항 표의 칸 수가 머리·구분선·예시 행에서 다름"
+      if (c != 1) print "스펙 결속 값 주석 " c + 0 "개 (기대 1개)"
+      if (d != 1) print "상세 분석의 스펙 결속 줄 " d + 0 "개 (기대 1개)"
+      if (dl + 1 != gl) print "상세 분석의 스펙 결속 줄이 계보 줄 바로 앞이 아님"
+    }
+  ' "$1"
+}
+
+assert_clause check_binding_report "$REPORT_TPL" pass '스펙 결속: 실제 리포트 템플릿 통과'
+swap "$REPORT_TPL" "$sandbox/br.md" ' 스펙 결속 | 계보 |' ' 계보 |'
+assert_clause check_binding_report "$sandbox/br.md" fail '스펙 결속: 리포트 템플릿의 표 칸 삭제 격추'
+awk '!/^<!-- 스펙 결속: /' "$REPORT_TPL" > "$sandbox/br.md"
+changed "$REPORT_TPL" "$sandbox/br.md" '스펙 결속 값 주석 삭제'
+assert_clause check_binding_report "$sandbox/br.md" fail '스펙 결속: 리포트 템플릿의 값 주석 삭제 격추'
+awk '!/^- \*\*스펙 결속\*\*:/' "$REPORT_TPL" > "$sandbox/br.md"
+changed "$REPORT_TPL" "$sandbox/br.md" '상세 분석의 스펙 결속 줄 삭제'
+assert_clause check_binding_report "$sandbox/br.md" fail '스펙 결속: 리포트 템플릿의 상세 줄 삭제 격추'
+awk '/^- \*\*스펙 결속\*\*:/ { held = $0; next } { print } /^### 이전 발견 추적$/ { print held }' "$REPORT_TPL" > "$sandbox/br.md"
+changed "$REPORT_TPL" "$sandbox/br.md" '상세 분석의 스펙 결속 줄 이동'
+assert_clause check_binding_report "$sandbox/br.md" fail '스펙 결속: 리포트 템플릿의 상세 줄 이동 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
