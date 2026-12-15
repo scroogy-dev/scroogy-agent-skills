@@ -2110,6 +2110,175 @@ awk '/^- \*\*스펙 결속\*\*:/ { held = $0; next } { print } /^### 이전 발�
 changed "$REPORT_TPL" "$sandbox/br.md" '상세 분석의 스펙 결속 줄 이동'
 assert_clause check_binding_report "$sandbox/br.md" fail '스펙 결속: 리포트 템플릿의 상세 줄 이동 격추'
 
+# --- 변경 전부터 있던 결함 (issue #170) -----------------------------------------------
+# 최종 감사는 변경 전부터 있던 결함을 별도 섹션에 적고 건수·상태·판정에 넣지 않는다(AC5). 정의는 git-review 가 원본이라
+# 두 파일에 같이 있어야 하는 구절을 대조한다. 스킬마다 어미가 달라 구절은 어미 앞까지 적는다.
+# 스펙에 결속된 결함과 이전 발견·원장 항목을 이어받은 결함까지 빼면 이슈가 고치기로 한 결함이 판정에서 사라진다.
+PRE_CLAUSES='발견 기록@변경 전에도 같은 결함이 있었고, 이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 경우다
+발견 기록@결함이 있는 줄이 diff의 추가·수정 줄이 아니면 변경 전부터 있던 것으로 본다
+발견 기록@변경 전부터 있었는지는 이슈의 구현 diff 전체로 보고, 지난 감사 뒤의 diff로 보지 않는다
+발견 기록@`git-review/SKILL.md` `### 변경 전부터 있던 결함`의 사본이다
+발견 기록@추가 줄이어도 내용 변경 없이 옮기기만 한 줄은 추가 줄로 보지 않는다
+발견 기록@이번 변경이 결함을 드러내거나 악화시키면 일반 발견으로 올린다
+발견 기록@어느 쪽인지 판단이 서지 않을 때도 일반 발견으로 올린다
+발견 기록@스펙 결속이 `없음`이 아닌 결함은 일반 발견으로 올린다
+발견 기록@계보가 `신규`가 아닌 결함(이전 발견의 잔여·재발, 원장 항목의 재제기·재발)도 일반 발견으로 올린다
+발견 기록@리포트의 `## 변경 전부터 있던 결함` 섹션에 적고 카테고리 건수·상태·판정 산출에 넣지 않는다
+발견 기록@`F-` 번호를 붙이지 않고 발견 사항 표에도 넣지 않는다
+발견 기록@헬퍼로 산출하되 텍스트로만 적고 이모지를 붙이지 않는다
+상태 산출@변경 전부터 있던 결함은 `--status`에 넘기는 위험도 목록에 넣지 않는다
+판정 산출@변경 전부터 있던 결함은 상태 산출에 들어가지 않으므로 판정에도 들어가지 않는다
+결과 기록@→ 1단계 → 2단계 → 변경 전부터 있던 결함(최종 감사만)이다
+결과 기록@2단계 뒤의 `## 변경 전부터 있던 결함` 섹션에 적고, 없으면 `발견 없음` 한 줄을 둔다
+출력 요약@- 변경 전부터 있던 결함: N건 (판정 산출 제외)
+출력 요약@`변경 전부터 있던 결함` 줄은 최종 감사에만 둔다
+계획 감사 2단계@변경 전부터 있던 결함은 구현 diff로 가리는 규칙이라 계획 감사에 적용하지 않는다
+계획 감사 2단계@리포트에 `## 변경 전부터 있던 결함` 섹션과 요약 줄을 두지 않는다
+계획 감사 결과 기록@대화창 요약 형식은 `변경 전부터 있던 결함` 줄을 두지 않는 점과 상세 리포트 경로만 다르다'
+
+# git-review 원본과 이 스킬의 사본에 같이 있어야 하는 정의 구절
+PRE_DEF='변경 전에도 같은 결함이 있었고, 이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 경우
+결함이 있는 줄이 diff의 추가·수정 줄이 아니면 변경 전부터 있던 것으로
+추가 줄이어도 내용 변경 없이 옮기기만 한 줄은 추가 줄로 보지 않
+연속한 줄 묶음(블록)이 그대로 다른 위치로 옮겨졌고, diff의 삭제 쪽 블록에도 같은 결함이 있던 경우
+추가 줄과 같은 문자열이 같은 diff의 삭제 줄에 있다는 사실은 옮긴 블록 후보를 찾는 단서로만
+문자열만 같고 다른 함수·다른 문맥에 새로 쓴 줄은 추가 줄이며
+변경 전 파일을 따로 읽지 않
+이번 변경이 결함을 드러내거나 악화시키면 일반
+어느 쪽인지 판단이 서지 않을 때도 일반
+카테고리 건수·상태·판정 산출에 넣지 않
+텍스트로만 적고 이모지를 붙이지 않'
+
+# pre_parts <파일> → `<자리>\t<행>`. 출력 요약의 코드 블록에 제목 모양의 행이 있어 코드 블록 안에서는 자리를 바꾸지 않는다.
+pre_parts() {
+  awk '
+    function put(p) { print p "\t" $0 }
+    /^```/ { c = !c }
+    !c && /^## /   { h2 = $0; h3 = ""; h4 = ""; it = ""; pl = "" }
+    !c && /^### /  { h3 = $0; h4 = ""; it = ""; pl = "" }
+    !c && /^#### / { h4 = $0; it = "" }
+    !c && /^\*\*/  { pl = $0 }
+    !c && /^- \*\*/ { it = $0 }
+    h3 ~ /^### 2단계: 비판적 검증/ && h4 == "#### 발견 기록 규칙" && it ~ /^- \*\*변경 전부터 있던 결함 \(최종 감사\)\*\*/ { put("발견 기록") }
+    h3 == "### 3단계: 결과 기록" && h4 == ""              { put("결과 기록") }
+    h3 == "### 3단계: 결과 기록" && h4 == "#### 상태 산출" { put("상태 산출") }
+    h3 == "### 3단계: 결과 기록" && h4 == "#### 판정 산출" { put("판정 산출") }
+    h2 == "## 출력 요약 형식"                             { put("출력 요약") }
+    h3 ~ /^### `--plan`/ && pl ~ /^\*\*2단계 /            { put("계획 감사 2단계") }
+    h3 ~ /^### `--plan`/ && pl ~ /^\*\*결과 기록\*\*/     { put("계획 감사 결과 기록") }
+  ' "$1"
+}
+
+# check_preexisting <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_preexisting() {
+  clause_misses pre_parts "$PRE_CLAUSES" "$1"
+  rule_order "$1" '- **기등재 대조' '- **스펙 결속**' '- **변경 전부터 있던 결함 (최종 감사)**' '- **발견 번호 계승**'
+}
+
+# move_line <파일> <옮길 행 머리> <앵커 행 머리> → 행 하나를 앵커 행 앞으로 옮긴 사본을 표준 출력으로 (앵커가 뒤에 있을 때)
+move_line() {
+  W="$2" A="$3" awk 'BEGIN { w = ENVIRON["W"]; a = ENVIRON["A"] } !m && index($0, w) == 1 { held = $0; m = 1; next } m == 1 && index($0, a) == 1 { print held; print ""; m = 2 } { print }' "$1"
+}
+
+assert_clause check_preexisting "$SKILL" pass '변경 전 결함: 실제 SKILL.md 통과'
+drop_clauses check_preexisting "$PRE_CLAUSES" '변경 전 결함'
+for a in '- **스펙 결속**' '- **계보 표기**' '#### 상태 산출'; do
+  move_rule '- **변경 전부터 있던 결함 (최종 감사)**' "$a" > "$sandbox/pe.md"
+  changed "$SKILL" "$sandbox/pe.md" "변경 전 결함 항목의 [$a] 앞 이동"
+  assert_clause check_preexisting "$sandbox/pe.md" fail "변경 전 결함: 항목의 [$a] 앞 이동 격추"
+done
+while IFS='@' read -r w a; do
+  move_line "$SKILL" "$w" "$a" > "$sandbox/pe.md"
+  changed "$SKILL" "$sandbox/pe.md" "[$w] 이동"
+  assert_clause check_preexisting "$sandbox/pe.md" fail "변경 전 결함: [$w] 행의 [$a] 앞 이동 격추"
+done <<'EOF'
+변경 전부터 있던 결함은 `--status`에@#### 판정 산출
+변경 전부터 있던 결함은 상태 산출에@## 산출물 접기 기준
+변경 전부터 있던 결함은 구현 diff로@**결과 기록**
+EOF
+
+# def_misses <자리 본문> → 정의 구절 가운데 없는 것을 한 줄씩 출력
+def_misses() {
+  local w
+  while IFS= read -r w; do
+    case "$1" in *"$w"*) ;; *) echo "정의 구절 [$w] 없음" ;; esac
+  done <<< "$PRE_DEF"
+}
+audit_def() { pre_parts "$1" | LC_ALL=C awk -F'\t' '$1 == "발견 기록"'; }
+review_def() { LC_ALL=C awk '/^##/ { f = ($0 == "### 변경 전부터 있던 결함") } f' "$1"; }
+check_audit_def() { def_misses "$(audit_def "$1")"; }
+check_review_def() {
+  local b
+  b="$(review_def "$1")"
+  def_misses "$b"
+  case "$b" in *'issue-audit이 정의를 복사해 사용하므로 한쪽 변경 시 함께 동기화'*) ;; *) echo '동기화 문장 없음' ;; esac
+}
+
+assert_clause check_audit_def "$SKILL" pass '변경 전 결함: git-review 정의의 사본 통과'
+if [ -f "$REVIEW_SKILL" ]; then
+  assert_clause check_review_def "$REVIEW_SKILL" pass '변경 전 결함: git-review 원본의 정의와 동기화 문장 통과'
+  drop_literal "$REVIEW_SKILL" 'issue-audit이 정의를 복사해 사용하므로' > "$sandbox/gr.md"
+  changed "$REVIEW_SKILL" "$sandbox/gr.md" 'git-review 동기화 문장 삭제'
+  assert_clause check_review_def "$sandbox/gr.md" fail '변경 전 결함: git-review 동기화 문장 삭제 격추'
+fi
+i=0
+while IFS= read -r w; do
+  i=$((i + 1))
+  drop_literal "$SKILL" "$w" > "$sandbox/pd.md"
+  changed "$SKILL" "$sandbox/pd.md" "사본의 정의 구절(${i}번) 삭제"
+  assert_clause check_audit_def "$sandbox/pd.md" fail "변경 전 결함: 사본의 정의 구절(${i}번) 삭제 격추"
+  if [ -f "$REVIEW_SKILL" ]; then
+    drop_literal "$REVIEW_SKILL" "$w" > "$sandbox/gr.md"
+    changed "$REVIEW_SKILL" "$sandbox/gr.md" "원본의 정의 구절(${i}번) 삭제"
+    assert_clause check_review_def "$sandbox/gr.md" fail "변경 전 결함: 원본의 정의 구절(${i}번) 삭제 격추"
+  fi
+done <<< "$PRE_DEF"
+
+# check_pre_report <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_pre_report() {
+  LC_ALL=C awk '
+    /^## / { s = $0; o = o $0 "|" }
+    s == "## 요약" && $0 == "- 변경 전부터 있던 결함: N건 (판정 산출 제외)" { a++ }
+    s == "## 요약" && /^<!-- 최종 감사에만 둡니다\(`--plan`은 이 줄과 맨 뒤의 `## 변경 전부터 있던 결함` 섹션을 삭제\)/ { b++ }
+    s == "## 변경 전부터 있던 결함" {
+      if (index($0, "카테고리 건수·상태·판정 산출에 넣지 않습니다")) c++
+      if (index($0, "이모지를 붙이지 않습니다")) e++
+      if (index($0, "없으면 \"발견 없음\" 한 줄만 둡니다")) n++
+      if ($0 == "**<등급> <제목>**") t++
+      if ($0 == "<summary>근거 펼치기</summary>") g++
+      if (/F-</) f++
+    }
+    END {
+      if (o != "## 종합 의견|## 요약|## 1단계: 적합성 검증 (Compliance Check)|## 2단계: 비판적 검증 (Critical Review)|## 변경 전부터 있던 결함|") print "## 제목이 고정한 5개·순서와 다름 [" o "]"
+      if (a != 1) print "요약의 변경 전부터 있던 결함 줄 " a + 0 "개 (기대 1개)"
+      if (b != 1) print "요약 줄의 --plan 삭제 안내 " b + 0 "개 (기대 1개)"
+      if (c != 1) print "섹션의 산출 제외 안내 " c + 0 "개 (기대 1개)"
+      if (e != 1) print "섹션의 이모지 미표기 안내 " e + 0 "개 (기대 1개)"
+      if (n != 1) print "섹션의 발견 없음 안내 " n + 0 "개 (기대 1개)"
+      if (t != 1) print "섹션의 등급·제목 줄 " t + 0 "개 (기대 1개)"
+      if (g != 1) print "섹션의 근거 접기 " g + 0 "개 (기대 1개)"
+      if (f) print "섹션에 F- 번호 " f "개"
+    }
+  ' "$1"
+}
+
+assert_clause check_pre_report "$REPORT_TPL" pass '변경 전 결함: 실제 리포트 템플릿 통과'
+for w in '- 변경 전부터 있던 결함: N건 (판정 산출 제외)' '맨 뒤의 `## 변경 전부터 있던 결함` 섹션을 삭제' '카테고리 건수·상태·판정 산출에 넣지 않습니다' '이모지를 붙이지 않습니다' '없으면 "발견 없음" 한 줄만 둡니다' '**<등급> <제목>**' '<summary>근거 펼치기</summary>'; do
+  drop_literal "$REPORT_TPL" "$w" > "$sandbox/pr.md"
+  changed "$REPORT_TPL" "$sandbox/pr.md" "$w"
+  assert_clause check_pre_report "$sandbox/pr.md" fail "변경 전 결함: 리포트 템플릿의 [${w}] 삭제 격추"
+done
+drop "$REPORT_TPL" "$sandbox/pr.md" '## 변경 전부터 있던 결함'
+assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포트 템플릿의 섹션 제목 삭제 격추'
+LC_ALL=C awk '$0 == "## 변경 전부터 있던 결함" { m = 1 } m { held = held $0 "\n"; next } { line[++n] = $0 } END { for (k = 1; k <= n; k++) { if (line[k] ~ /^## 1단계: /) printf "%s", held; print line[k] } }' "$REPORT_TPL" > "$sandbox/pr.md"
+changed "$REPORT_TPL" "$sandbox/pr.md" '리포트 템플릿 섹션의 1단계 앞 이동'
+assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포트 템플릿 섹션의 1단계 앞 이동 격추'
+move_line "$REPORT_TPL" '- 변경 전부터 있던 결함: N건' '### 발견 사항' > "$sandbox/pr.md"
+changed "$REPORT_TPL" "$sandbox/pr.md" '리포트 템플릿 요약 줄의 2단계 이동'
+assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포트 템플릿 요약 줄의 2단계 이동 격추'
+swap "$REPORT_TPL" "$sandbox/pr.md" '**<등급> <제목>**' '**F-<번호> <등급> <제목>**'
+assert_clause check_pre_report "$sandbox/pr.md" fail '변경 전 결함: 리포트 템플릿 섹션의 F- 번호 부여 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
