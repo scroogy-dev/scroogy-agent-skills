@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-12
-source_hash: f298b13
+last_synced: 2026-12-15
+source_hash: 506e1ba
 status: current
 ---
 
@@ -31,11 +31,13 @@ issue-audit/SKILL.md (기본 모드: 최종 감사)
 │   ├── 확인 관점                # 버그·보안·성능 판정 목록(git-review와 같음), doc 카테고리에는 쓰지 않음
 │   ├── 인용 위치 재확인·실패 시나리오   # 기등재 대조 전에 성립 확인(확인 못 하면 `(확인 필요)`), 버그·보안·성능 발견은 실패 시나리오 한 줄
 │   ├── scripts/classify-risk.sh --impact <축> --likelihood <축>   # 등급, 감사인이 직접 고르지 않음
-│   ├── scripts/classify-risk.sh --treatment <위험도>    # 등급별 기본 처리 (LOW 는 .ai/70_ledger/ 이관)
+│   ├── scripts/classify-risk.sh --treatment <위험도>    # 등급별 기본 처리 (LOW 는 .ai/70_ledger/ 이관, MEDIUM 은 스펙 결속이 `없음`이면 이관·그 밖은 사용자 판단). 입력은 등급뿐이라 결속 조건은 문구로만 냄
+│   ├── 스펙 결속                # 발견마다 결속된 R·AC·D 번호나 `없음`, 등급은 바꾸지 않음. spec 파일이 없으면 이슈 본문의 AC 번호나 번호 없는 항목의 문장 인용, 판단이 서지 않으면 관련 번호
+│   ├── 변경 전부터 있던 결함    # 결속 `없음`·계보 `신규`이고 이슈의 구현 diff 전체가 결함에 닿는 경로를 만들거나 넓히지 않은 것만. F- 번호 없이 별도 섹션, --status 목록과 카테고리 건수에서 뺌
 │   └── scripts/next-finding-number.sh <리포트 글롭>     # F- 번호 이슈 단위 계승
 └── 3단계: 결과 기록
     ├── templates/issue-audit-report-template.md     # 원본 문서 선언이면 카테고리 행·2단계 집계 줄 이름만 doc 카테고리로
-    ├── scripts/classify-risk.sh --status [<위험도>…] / --verdict <상태> <상태>   # 2단계 상태·종합 판정 한 줄
+    ├── scripts/classify-risk.sh --status [<위험도>…] / --verdict <상태> <상태>   # 2단계 상태(변경 전부터 있던 결함 제외)·종합 판정 한 줄
     └── .ai/99_workspace/issue-<번호>-audit-report.md   # 직전 회차는 -<회차>.md 로 회전, 모델은 "벤더, 모델명 (모델 ID)"(확인 불가면 (-)), effort 는 별도 줄에 도구 표기 그대로
 ```
 
@@ -58,10 +60,11 @@ sequenceDiagram
         CR-->>SK: 위험도 등급
         SK->>CR: --treatment 위험도
         CR-->>SK: 등급별 기본 처리
+        SK->>SK: 스펙 결속 기록(R·AC·D 번호나 없음), 변경 전부터 있던 결함이면 별도 섹션으로 분리
     end
     SK->>NF: 보존된 리포트 글롭 issue-번호-audit-report*.md
     NF-->>SK: 다음 발견 번호
-    SK->>CR: --status 위험도 목록
+    SK->>CR: --status 위험도 목록 (변경 전부터 있던 결함 제외)
     CR-->>SK: 2단계 상태
     SK->>CR: --verdict 1단계 상태 2단계 상태
     CR-->>SK: 판정 한 줄
@@ -76,11 +79,11 @@ sequenceDiagram
 
 ## Why
 
-- 근거는 `issue-audit/SKILL.md` `## 역할 원칙`(구현자 선의 해석 금지), `#### 위험도 분류`(영향×발생확률 매트릭스), `#### 발견 기록 규칙`(원장 기등재 대조, 번호 계승), `#### 상태 산출`·`#### 판정 산출`에 있다.
-- 원장 [K-0002](../../70_ledger/active/K-0002-audit-axis-tiebreak-absent.md): 축의 경계 판정 우선 규칙 부재(수용).
+- 근거는 `issue-audit/SKILL.md` `## 역할 원칙`(구현자 선의 해석 금지), `#### 위험도 분류`(영향×발생확률 매트릭스), `#### 발견 기록 규칙`(원장 기등재 대조, 스펙 결속, 변경 전부터 있던 결함, 번호 계승), `#### 상태 산출`·`#### 판정 산출`에 있다.
+- 원장 [K-0002](../../70_ledger/active/K-0002-audit-axis-tiebreak-absent.md): 축의 경계 판정 우선 규칙 부재(수용). [K-0095](../../70_ledger/active/K-0095-next-finding-number-reads-cited-finding-number.md): `next-finding-number.sh`가 본문에 인용한 다른 이슈의 발견 번호까지 읽어 다음 번호가 건너뛴다(수용).
 - 사용자가 구현 모델과 다른 벤더 모델로 직접 수행하고 구현 AI가 자동 실행·종료하지 않는 원칙, 전체 재감사 유지, 종료 기준 유한 체크리스트는 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md).
 - 명세: [이슈 감사 요건](../../40_domain/specs/issue-audit.md)(0~3단계 요건, 번호 계승·계보, 리포트 구조·회차 보존).
-- 매트릭스·등급별 처리는 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 기등재 대조·상태 행렬은 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), 역피라미드·상태·판정 산출은 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). 카테고리 7종과 doc 카테고리 7종은 git-review 원본의 사본이다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). doc 프로파일의 SSoT를 원본 문서로 둔 결정은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
+- 매트릭스·등급별 처리는 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 기등재 대조·상태 행렬은 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), 역피라미드·상태·판정 산출과 변경 전부터 있던 결함의 산출 제외(#170)는 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). 카테고리 7종과 doc 카테고리 7종, 변경 전부터 있던 결함의 정의는 git-review 원본의 사본이다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). doc 프로파일의 SSoT를 원본 문서로 둔 결정은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
 - 1단계의 두 대조 표, `테스트 계획`의 줄로 판정하는 DoD 대조, `결정 사항`을 1단계 판정의 근거로 삼는 결정은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). 관점 5의 Task별 테스트 기준은 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 `[D]` 줄 실행의 실행 셸·판정 불가(N/A)는 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md). 선언을 찾지 못했을 때의 알림은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md) 일부 변경(#122).
 - 관점 5가 판정 수단 결정을 기준으로 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md). 헬퍼 분리 판단은 [architecture.md 디자인 원칙](../../10_rules/architecture.md).

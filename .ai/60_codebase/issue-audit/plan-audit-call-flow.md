@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-12
-source_hash: f298b13
+last_synced: 2026-12-15
+source_hash: 506e1ba
 status: current
 ---
 
@@ -28,6 +28,8 @@ issue-audit/SKILL.md `### --plan`
 │   ├── 범위 [QD]                 # spec `결정 사항`·plan `테스트 계획`이 이슈 AC를 완화(오류 상황 제외·조건 약화·AC 삭제·제외 이동)하거나 확장(AC에 없는 결과, 본문 AC가 이미 대응하는 R에 더한 AC)하는지. `--ac` 출력과 두 번 세지 않음, `대조 불가`면 AC 대조 건너뜀
 │   └── 모호성·과잉 설계 [QD]     # 모호성은 `결정 사항`·`설계 결정`에 빠진 결정(이슈 본문 `정한 것` 포함)도 봄. 과잉 설계는 판정 수단 결정이나 AC가 요구하지 않는 `테스트 계획` 줄과 이슈 본문 포함 항목에 대응하지 않는 AC도 봄(관점 3이 확장으로 적은 결함은 다시 세지 않음)
 ├── 공통 규칙                     # classify-risk.sh 등급·처리·상태·판정, 원장 대조, next-finding-number.sh 는 최종 감사와 동일
+│   ├── 스펙 결속                 # 대상은 이슈 본문 포함 항목·AC·`정한 것`. AC 번호나 그것을 옮긴 spec R·D 번호, 옮겨지지 않았으면 본문 문장 인용, 없으면 `없음`
+│   └── 변경 전부터 있던 결함     # 구현 diff가 없어 적용하지 않음, 리포트 섹션과 요약 줄도 두지 않음
 └── 결과 기록                     # .ai/99_workspace/issue-<번호>-plan-audit-report.md, 회차 보존·--clear 이관 동일, F- 번호 축은 최종 감사와 분리, 감사 모델·effort 줄 값은 summary 계획 audit 모델 행에 사용자가 기록
 ```
 
@@ -104,6 +106,7 @@ sequenceDiagram
         CR-->>SK: 위험도 등급
         SK->>CR: --treatment 위험도
         CR-->>SK: 등급별 기본 처리
+        SK->>SK: 스펙 결속 기록(이슈 본문 항목이나 없음)
     end
     SK->>NF: 보존된 리포트 글롭 issue-번호-plan-audit-report*.md
     NF-->>SK: 다음 발견 번호(최종 감사와 축 분리)
@@ -125,4 +128,5 @@ sequenceDiagram
 - 관점 2 `판정 시점`(운영 배포 뒤에만 판정되는 AC를 발견으로 보고)은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
 - 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 관점 2의 층 표 기준은 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md).
 - 관점 2가 판정 수단 결정을 기준으로 보고 관점 5가 결정이나 AC가 요구하지 않는 줄과 포함 항목에 대응하지 않는 AC를 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md). 3-1에서 승인한 본문 밖 R의 AC가 관점 5에서 과잉 설계로 보고될 수 있는 경계는 원장 [K-0084](../../70_ledger/active/K-0084-plan-audit-view5-flags-approved-extra-r-ac.md)(수용).
+- 발견의 스펙 결속과 중간(MEDIUM) 기본 처리의 결속 조건(#170)은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).

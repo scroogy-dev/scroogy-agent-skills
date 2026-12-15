@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/62
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-15
 ---
 
 # ADR: 위험도 산정 매트릭스와 등급별 처리 기준
@@ -18,7 +18,8 @@ last_harvested: 2026-09-09
 | 기술 품질 의견 | 낮음(LOW) | 정보(INFO) |
 
 - 보안·데이터 손실 결함은 영향 축 `스펙·기능 달성 차단`에 매핑한다. 특수 조건에서만 실현되면 중간(MEDIUM)이 된다.
-- 등급별 기본 처리: 높음은 보정 필수·재검증, 중간은 `--response` 승인 게이트에서 사용자 판단, 낮음은 원장 이관, 정보는 기록만. 재감사 신규 발견에도 같은 기준을 적용한다.
+- 등급별 기본 처리: 높음은 보정 필수·재검증, 중간은 스펙 결속이 `없음`이면 원장 이관, 그 밖은 `--response` 승인 게이트에서 사용자 판단(#170), 낮음은 원장 이관, 정보는 기록만. 재감사 신규 발견에도 같은 기준을 적용한다.
+- 스펙 결속: issue-audit의 2단계 발견마다 결속된 R·AC·D 번호(계획 감사는 이슈 본문 항목)나 `없음`을 적는다. 등급과 별개의 칸이라 축 판정과 등급을 바꾸지 않고 기본 처리에만 쓴다. 높음(HIGH)은 결속과 무관하게 반영이 기본값이다. 결속 칸이 없거나 비어 있으면 중간(MEDIUM)은 기본값 없이 묻는다 (#170).
 - 1단계 적합성의 미충족·부분 충족은 매트릭스 대상이 아니다.
 - 산출은 헬퍼 `classify-risk.sh`가 담당한다. 원본은 `issue-audit`이고 `git-review`가 같은 표를 복사해 쓴다. git-review에서는 등급을 우선순위 표시·수용 판단 근거로만 쓰고 등급별 처리·원장 연동은 두지 않는다.
 - 리뷰 포인트에는 등급과 축 판정을 함께 병기한다.
@@ -35,6 +36,7 @@ last_harvested: 2026-09-09
 - 다른 평가 스킬은 대상이 아니다. git-pr-feedback은 조치 관점의 의견 유형이 이미 있고, git-qa는 체크리스트라 등급이 불필요하며, pi-scan은 이미 노출된 정보를 평가해 발생확률 축이 성립하지 않는다.
 - 축 값이 겹치거나 증거가 부족할 때의 우선 규칙 부재는 원장 K-0002로 수용했다.
 - DoD 문구가 축 판정 재량(정성 평가라 제거 불가)과 등급 선택 재량(매트릭스로 제거됨)을 묶어 요구해 달성 불가능했고, "등급을 직접 선택하지 않고 축·매트릭스로 산출한다"로 좁혀 `[D]`로 승격했다.
+- 2026-12-15 #170에서 일부 변경: 중간(MEDIUM)의 기본 처리에 스펙 결속 조건을 더했다. 이슈 목표에서 벗어난 중간 발견도 기본값 없이 올라와 항목마다 판단해야 했다. 높음(HIGH)에는 스펙이 요구하지 않은 보안·데이터 손실 결함이 들어 결속 조건을 두지 않았다. 결속은 발견을 고치지 않으면 그 번호가 요구한 결과가 성립하지 않거나 판정할 수 없거나 그 결정과 어긋나는 경우이고, 판단이 서지 않으면 관련 번호를 적어 항목별 검토에서 빠지지 않게 했다.
 
 </details>
 
@@ -43,6 +45,7 @@ last_harvested: 2026-09-09
 <details>
 <summary>상세 펼치기</summary>
 
+- 스펙 결속을 매트릭스의 축으로 추가(#170): 스펙과 무관한 보안·데이터 손실 결함의 등급이 내려갈 수 있어 등급과 분리했다.
 - 등급 산정을 감사인 재량으로 유지하고 필드만 추가: 모델별 등급 편차가 남아 처리 기준 일관성이 무너져 배제.
 - delta 재검증: [ADR 0004](0004-cross-model-audit-and-response-gate.md) 참조.
 - 참조 링크로 매트릭스 공유: 스킬 독립성 원칙상 불가 ([ADR 0002](0002-skill-independence-intentional-duplication.md)).
@@ -56,5 +59,6 @@ last_harvested: 2026-09-09
 
 - [Issue #62 issue-audit 심각도 체계 개선 (2축·발생확률·등급별 처리)](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62)
 - [Issue #72 git-review 위험도 등급 체계 도입](https://github.com/scroogy-dev/scroogy-agent-skills/issues/72)
+- 일부 변경: [Issue #170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
 
 </details>

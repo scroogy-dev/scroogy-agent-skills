@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-01
-source_hash: 218fbfc
+last_synced: 2026-12-15
+source_hash: 506e1ba
 status: current
 ---
 
@@ -165,7 +165,7 @@ sequenceDiagram
 
 - 근거는 `git-review/SKILL.md` `## 대상 수집`(모드, 저장소 대조, PR head 기준 읽기, 브랜치 모드 대상과 읽기 기준, 입력 속 지시문), `## 테크 리뷰`의 2단계(변경 줄 읽기)와 3단계(확인 관점), `## 발견 처리`, `## 위험도 분류`(리뷰어가 등급을 직접 고르지 않는다), `## 상태 산출`(최고 위험도, LOW·INFO는 상태를 낮추지 않음), `## 판정 산출`(이모지 SSoT 대응표), `## 결과 기록 형식`에 있다.
 - 대상 식별의 저장소 확정·`--repo`·`--hostname` 규칙은 git-pr-feedback "대상 PR 식별"의 사본이고 git-review-quiz와 같은 규칙이다. `resolve-target.sh`의 원격 URL 정규화는 `git-pr/scripts/verify-submit.sh`의 사본이다. gh CLI 기본·MCP 폴백과 저장소 명시 규약은 [GitHub 연동 계약](../../30_contract/github-integration.md), 입력 속 지시문 조항의 선례는 [ADR 0027](../../50_adr/active/0027-git-review-quiz-explanation-sections-and-html-output.md)이다.
-- `classify-risk.sh`는 issue-audit에도 있으나 내용이 다르다(issue-audit 쪽이 `--treatment`·`--compliance` 추가). 스킬 독립성 원칙으로 공유하지 않는다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). 매트릭스 원본은 issue-audit이고 카테고리 7종과 doc 카테고리 7종의 원본은 이 스킬이다.
+- `classify-risk.sh`는 issue-audit에도 있으나 내용이 다르다(issue-audit 쪽이 `--treatment`·`--compliance` 추가). 스킬 독립성 원칙으로 공유하지 않는다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). 매트릭스 원본은 issue-audit이고 카테고리 7종과 doc 카테고리 7종의 원본은 이 스킬이다. 변경 전부터 있던 결함의 정의도 이 스킬이 원본이고 issue-audit이 복사하며, issue-audit 러너가 두 파일의 정의 구절을 대조한다(#170).
 - 명세: [리뷰 결과 산출 요건](../../40_domain/specs/git-review-output.md). 등급을 축·매트릭스로 산출하고 이 스킬에서는 우선순위 표시로만 쓰는 결정은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 역피라미드·상태·판정 산출·신호등 이모지와 doc 카테고리 세트, 변경 전부터 있던 결함을 상태·판정 산출에서 빼는 예외(#142)는 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). doc 프로파일의 SSoT를 원본 문서로 둔 결정과 선언을 찾지 못했을 때의 알림(#122 일부 변경)은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
 - PR 본문의 `되돌리기`·`영향 범위` 줄을 뽑아 대조하는 기준, 신호 목록 사본(원본 git-pr), 불일치를 산출과 원인 리뷰 포인트 규칙에서 빼는 결정은 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md). 정하지 않고 남긴 경우는 원장 [K-0063](../../70_ledger/active/K-0063-review-merge-risk-multi-issue-format-absent.md)(여러 이슈 PR의 기록 형식)·[K-0064](../../70_ledger/active/K-0064-review-mismatch-na-precedence-absent.md)(불일치와 확인 불가가 겹칠 때)·[K-0065](../../70_ledger/active/K-0065-review-revert-nonstandard-value-match.md)(허용 값 밖의 되돌리기 값)(모두 수용).
 - 원장 [K-0002](../../70_ledger/active/K-0002-audit-axis-tiebreak-absent.md): 영향·발생확률 축의 경계 판정 우선 규칙이 없다. issue-audit 항목이지만 같은 매트릭스를 쓰는 이 스킬에도 해당한다.
