@@ -48,15 +48,15 @@
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - |  |
-| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 리포트 템플릿 통과`와 표 칸·상세 줄 삭제 격추 | - |  |
-| AC2 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 계획 감사` 조항의 문구별 삭제 격추 | - | 최종 1차 |
-| AC3 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `결속 기본값: 실제 SKILL.md 통과`와 표 행별 변형 격추 | - | 최종 1차 |
-| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `등급별 처리: 중간(MEDIUM)의 결속 조건`(SKILL.md 표와 `--treatment` 출력) | - | 최종 1차 |
-| AC4 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `묶음 승인: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추 | - | 최종 1차 |
-| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추, git-review 정의 대조 | - | 최종 1차 |
-| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 리포트 템플릿 통과`와 섹션·요약 줄 변형 격추 | - | 최종 1차 |
-| AC6 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `변경 전 결함 질의: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - | 최종 1차 |
+| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - | 최종 2차 |
+| AC1 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 실제 리포트 템플릿 통과`와 표 칸·상세 줄 삭제 격추 | - | 최종 2차 |
+| AC2 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `스펙 결속: 계획 감사` 조항의 문구별 삭제 격추 | - | 최종 2차 |
+| AC3 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `결속 기본값: 실제 SKILL.md 통과`와 표 행별 변형 격추 | - | 최종 2차 |
+| AC3 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `등급별 처리: 중간(MEDIUM)의 결속 조건`(SKILL.md 표와 `--treatment` 출력) | - | 최종 2차 |
+| AC4 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `묶음 승인: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추 | - | 최종 2차 |
+| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 SKILL.md 통과`와 문구별 삭제·자리 이동 격추, git-review 정의 대조 | - | 최종 2차 |
+| AC5 | [D] | 단위 | `issue-audit/tests/run-tests.sh`: `변경 전 결함: 실제 리포트 템플릿 통과`와 섹션·요약 줄 변형 격추 | - | 최종 2차 |
+| AC6 | [D] | 단위 | `issue-work/tests/run-tests.sh`: `변경 전 결함 질의: 실제 SKILL.md 통과`와 문구별 삭제 격추 | - | 최종 2차 |
 
 ---
 
