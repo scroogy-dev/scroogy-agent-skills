@@ -13,7 +13,7 @@
 | 계획 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) | high |
 | 계획 audit 모델 | Google, Gemini 4 Neon (-) | High |
 | 구현 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) | high |
-| 최종 audit 모델 |  |  |
+| 최종 audit 모델 | OpenAI, GPT-6.3 (gpt-6.3-astra) | high |
 
 - **계획 감사**: 수행 · 발견 4건 · 보정 3건
 - **이슈 본문 갱신**: 대상 아님
