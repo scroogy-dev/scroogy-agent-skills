@@ -228,7 +228,8 @@ check_response() {
   printf '%s\n' "$s2"  | grep -q '2단계 발견'          || echo "2단계 범위에 '2단계 발견' 없음"
   printf '%s\n' "$s3"  | grep -q '상단'                || echo "3단계 범위에 '상단' 없음"
   printf '%s\n' "$s3"  | grep -q '미해소'              || echo "3단계 범위에 '미해소' 없음"
-  printf '%s\n' "$s45" | grep -q '순서 게이트'         || echo "4~5단계 범위에 '순서 게이트' 없음"
+  # 번호 행만 본다 — 4단계의 묶음 승인 항목에도 같은 말이 있어, 단계 본문에서 게이트가 사라져도 통과한다 (issue #170).
+  printf '%s\n' "$s45" | grep '^  [45]\. ' | grep '순서 게이트' > /dev/null || echo "4~5단계 범위에 '순서 게이트' 없음"
   printf '%s\n' "$sec" | grep -q '항목 단위로'         || echo "절 전체에 '항목 단위로' 없음"
   printf '%s\n' "$sec" | grep -q '자동 보정하지 않는다' || echo "절 전체에 '자동 보정하지 않는다' 없음"
   # 5단계는 결정만 받는다 — 소스를 고치는 시점은 다음 회차의 구현이고, 지표는 발견이 나온 Task 에 센다 (issue #145).
@@ -5691,6 +5692,158 @@ done
 drop_cases check_dlg_stop '위임 경로 중단' "${DS_HEADS[@]}" \
   "${DS_STOP_TEXT[@]}" "${DS_FAIL_TEXT[@]}" "${DS_SPEC_TEXT[@]}" "${DS_AFTER_TEXT[@]}"
 for e in "${DS_STOP_SUB[@]}" "${DS_FAIL_SUB[@]}" "${DS_AFTER_SUB[@]}" "${DS_AFTER_PRE[@]}"; do drop_cases check_dlg_stop '위임 경로 중단' "${e#*|}"; done
+
+# --- `--response`의 결속 없는 중간 발견 (issue #170) ----------------------------------
+# 스펙 결속이 `없음`인 중간(MEDIUM) 발견은 원장 이관이 기본값이고(AC3) 한 묶음으로 승인받는다(AC4). 결속 판정은 감사인이 적고
+# 사용자만 바꾼다. 구현 AI가 바꾸거나 빈 칸을 채울 수 있으면 자기 구현에 대한 지적을 원장으로 돌릴 수 있다.
+# 기본값 표는 등급·처리 방향 두 칸을 행 순서까지 견준다. 행이 빠지거나 합쳐지면 중간(MEDIUM) 발견의 기본값이 갈린다.
+
+BD_ROWS='높음(HIGH)|반영
+중간(MEDIUM), 스펙 결속이 `없음`|이관
+중간(MEDIUM), 스펙 결속이 있거나 칸이 없거나 비어 있음|기본값 없음
+낮음(LOW)|이관
+정보(INFO)|보류'
+BD_OPINION_HEAD='     - **스펙 결속 의견**: '
+BD_OPINION=('리포트의 스펙 결속 값에 대한 의견과 근거만 적고 값을 바꾸지 않는다' '스펙 결속 판정은 사용자만 바꾼다'
+            '칸이 없거나 비어 있어도 구현 AI가 대신 채우지 않는다')
+BD_COL_HEAD='     - **스펙 결속 칸**: '
+BD_COL=('처리 방향 표에 `스펙 결속` 칸을 두고 2단계 발견마다 리포트의 값을 그대로 옮긴다'
+        '1단계 발견과 리포트에 값이 없는 발견은 `-`를 적는다')
+
+# bd_rows <파일> → `등급별 기본 제시값` 표의 본문 행을 `<등급>|<처리 방향>`으로
+bd_rows() {
+  opt_section "$1" --response | awk -F'|' '
+    index($0, "**등급별 기본 제시값**") == 1 { f = 1; next }
+    f && /^\|/ { n++; if (n > 2) { a = $2; b = $3; gsub(/^ +| +$/, "", a); gsub(/^ +| +$/, "", b); print a "|" b } next }
+    f && n { exit }'
+}
+
+# check_bind_default <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_bind_default() {
+  local b got
+  got="$(bd_rows "$1")"
+  [ "$got" = "$BD_ROWS" ] || echo "기본 제시값 표 [$(printf '%s' "$got" | tr '\n' '/')]"
+  b="$(opt_step "$1" --response 2)"
+  need_one "$b" '--response 2단계' "$BD_OPINION_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$BD_OPINION_HEAD")" '스펙 결속 의견' "${BD_OPINION[@]}"
+  b="$(opt_step "$1" --response 3)"
+  need_one "$b" '--response 3단계' "$BD_COL_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$BD_COL_HEAD")" '스펙 결속 칸' "${BD_COL[@]}"
+}
+
+assert_structure check_bind_default "$SKILL" pass "결속 기본값: 실제 SKILL.md 통과"
+drop_cases check_bind_default '결속 기본값' "$BD_OPINION_HEAD" "${BD_OPINION[@]}" "$BD_COL_HEAD" "${BD_COL[@]}"
+while IFS='|' read -r g d; do
+  drop_row "| $g | $d |" > "$sandbox/bd-row.md"
+  variant_differs "$SKILL" "$sandbox/bd-row.md" "결속 기본값 사전 점검: [$g] 행 삭제"
+  assert_structure check_bind_default "$sandbox/bd-row.md" fail "결속 기본값: [$g] 행 삭제 격추"
+  case "$d" in 이관) to='기본값 없음' ;; *) to='이관' ;; esac
+  swap_literal "$SKILL" "| $g | $d |" "| $g | $to |" > "$sandbox/bd-row.md"
+  variant_differs "$SKILL" "$sandbox/bd-row.md" "결속 기본값 사전 점검: [$g] 처리 방향을 [$to]으로 변경"
+  assert_structure check_bind_default "$sandbox/bd-row.md" fail "결속 기본값: [$g] 처리 방향을 [$to]으로 바꾼 표 격추"
+done <<< "$BD_ROWS"
+move_item "$BD_OPINION_HEAD" '  4. **항목별 승인 질의**' > "$sandbox/bd-op.md"
+move_item "$BD_COL_HEAD" '  5. **승인분만 반영**' > "$sandbox/bd-col.md"
+for v in bd-op bd-col; do variant_differs "$SKILL" "$sandbox/$v.md" "결속 기본값 사전 점검: $v"; done
+assert_structure check_bind_default "$sandbox/bd-op.md"  fail "결속 기본값: 스펙 결속 의견의 3단계 이동 격추"
+assert_structure check_bind_default "$sandbox/bd-col.md" fail "결속 기본값: 스펙 결속 칸의 4단계 이동 격추"
+
+BU_INTRO='스펙 결속이 `없음`인 중간(MEDIUM) 발견만 항목별 승인 대신 4단계의 묶음 승인으로 한 번에 승인받는다'
+BU_STEP='스펙 결속이 `없음`인 중간(MEDIUM) 발견은 예외로 아래 묶음 승인을 따른다'
+BU_HEAD='     - **묶음 승인**: '
+BU_TEXT=('2단계에서 정한 등급이 중간(MEDIUM)이고 스펙 결속이 `없음`인 2단계 발견을 한 표로 보여 주고 원장 이관을 한 번에 승인받는다')
+BU_NAMES='**병합한 항목**|**순서**|**항목별 변경**|**전체 거절**|'
+BU_SUB=('       - **병합한 항목**: |2단계에서 1단계 발견으로 병합한 항목은 묶음에 넣지 않는다'
+        '       - **순서**: |순서 게이트를 지난 뒤 다른 2단계 발견보다 먼저 묻는다'
+        '       - **순서**: |묶음에서 뺀 항목과 나머지 2단계 발견은 이어서 항목별로 묻는다'
+        '       - **항목별 변경**: |사용자는 묶음 안에서도 항목별로 처리 방향이나 스펙 결속을 바꿀 수 있다'
+        '       - **항목별 변경**: |처리 방향을 바꾼 항목은 묶음에서 빼고 바꾼 방향을 따른다'
+        '       - **항목별 변경**: |스펙 결속을 바꾼 항목은 묶음에서 빼고 스펙 결속이 있는 중간(MEDIUM)으로 항목별로 묻는다'
+        '       - **전체 거절**: |묶음 전체를 거절하면 그 안의 발견을 항목별로 묻는다')
+
+# check_bundle <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_bundle() {
+  local b it
+  need_all "$(opt_section "$1" --response | awk '/^- \*\*/ { exit } { print }')" '--response 첫 문단' "$BU_INTRO"
+  b="$(opt_step "$1" --response 4)"
+  need_all "$(printf '%s\n' "$b" | awk 'NR == 1')" '--response 4단계 첫 행' "$BU_STEP"
+  need_one "$b" '--response 4단계' "$BU_HEAD"
+  it="$(printf '%s\n' "$b" | item_block "$BU_HEAD")"
+  need_all "$it" '묶음 승인' "${BU_TEXT[@]}"
+  ds_subs "$it" '묶음 승인' "$BU_NAMES" "${BU_SUB[@]}"
+}
+
+assert_structure check_bundle "$SKILL" pass "묶음 승인: 실제 SKILL.md 통과"
+drop_cases check_bundle '묶음 승인' "$BU_INTRO" "$BU_STEP" "$BU_HEAD" "${BU_TEXT[@]}"
+for e in "${BU_SUB[@]}"; do drop_cases check_bundle '묶음 승인' "${e#*|}"; done
+move_item "$BU_HEAD" '  4. **항목별 승인 질의**' > "$sandbox/bu-step3.md"
+move_item "$BU_HEAD" '**등급별 기본 제시값**' > "$sandbox/bu-step5.md"
+move_item '       - **전체 거절**: ' '  5. **승인분만 반영**' > "$sandbox/bu-sub.md"
+for v in bu-step3 bu-step5 bu-sub; do variant_differs "$SKILL" "$sandbox/$v.md" "묶음 승인 사전 점검: $v"; done
+assert_structure check_bundle "$sandbox/bu-step3.md" fail "묶음 승인: 항목의 3단계 이동 격추"
+assert_structure check_bundle "$sandbox/bu-step5.md" fail "묶음 승인: 항목의 5단계 뒤 이동 격추"
+assert_structure check_bundle "$sandbox/bu-sub.md"   fail "묶음 승인: 전체 거절의 묶음 밖 이동 격추"
+
+# --- `--response`의 변경 전부터 있던 결함 질의 (issue #170) ----------------------------
+# 최종 감사 리포트의 `## 변경 전부터 있던 결함`은 산출과 지표에 들지 않으므로 결함마다 원장에 올릴지 묻고 승인한 것만 올린다(AC6).
+# 조항은 단계마다 항목 하나다. 다른 단계로 옮기면 질의 순서나 쓰기 시점이 바뀌므로 자리를 함께 본다.
+
+PQ_OPINION_HEAD='     - **변경 전부터 있던 결함 의견**: '
+PQ_OPINION=('최종 감사 리포트의 `## 변경 전부터 있던 결함` 항목마다 결함이 성립하는지와 분류가 맞는지에 대한 의견과 근거만 적고 분류를 바꾸지 않는다'
+            '분류는 사용자만 바꾼다')
+PQ_GENERAL_HEAD='       - **일반 발견으로 바꾼 결함**: '
+PQ_GENERAL=('사용자가 일반 발견으로 바꾼 결함은 원장 질의에서 빼고 처리 방향 표에 넣어 항목별로 묻는다'
+            '새 `F-` 번호를 붙이지 않고 고친 Task의 `대응 발견`에 결함 제목을 적는다' '`audit 발견`과 `보정 반영`에는 세지 않는다')
+PQ_TABLE_HEAD='     - **변경 전부터 있던 결함 표**: '
+PQ_TABLE=('처리 방향 표에 넣지 않고 따로 보여 준다')
+PQ_ASK_HEAD='     - **변경 전부터 있던 결함 질의**: '
+PQ_ASK=('2단계 발견의 승인 질의를 모두 마친 뒤 결함마다 원장에 올릴지 묻는다' '기본값을 두지 않는다'
+        '지난 감사에서 올리지 않기로 한 결함도 다시 나오면 다시 묻는다')
+PQ_LEDGER_HEAD='     - **변경 전부터 있던 결함 등재**: '
+PQ_LEDGER=('승인한 결함만 위 원장 등재 형식으로 올린다' '올리지 않기로 한 결함은 거절 기록을 남기지 않는다'
+           '`F-` 번호가 없으므로 `출처`는 `이슈 #N (최종 감사 <n>차, 변경 전부터 있던 결함)`으로 적는다'
+           '`audit 발견`·`보정 반영`·summary `종류별 발견`에 세지 않는다')
+
+# check_pre_ask <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_pre_ask() {
+  local b it
+  b="$(opt_step "$1" --response 2)"
+  need_one "$b" '--response 2단계' "$PQ_OPINION_HEAD"
+  it="$(printf '%s\n' "$b" | item_block "$PQ_OPINION_HEAD")"
+  need_all "$(printf '%s\n' "$it" | awk 'NR == 1')" '변경 전 결함 의견' "${PQ_OPINION[@]}"
+  need_one "$it" '변경 전 결함 의견' "$PQ_GENERAL_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$PQ_GENERAL_HEAD")" '일반 발견으로 바꾼 결함' "${PQ_GENERAL[@]}"
+  b="$(opt_step "$1" --response 3)"
+  need_one "$b" '--response 3단계' "$PQ_TABLE_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$PQ_TABLE_HEAD")" '변경 전 결함 표' "${PQ_TABLE[@]}"
+  b="$(opt_step "$1" --response 4)"
+  need_one "$b" '--response 4단계' "$PQ_ASK_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$PQ_ASK_HEAD")" '변경 전 결함 질의' "${PQ_ASK[@]}"
+  b="$(opt_step "$1" --response 5)"
+  need_one "$b" '--response 5단계' "$PQ_LEDGER_HEAD"
+  need_all "$(printf '%s\n' "$b" | item_block "$PQ_LEDGER_HEAD")" '변경 전 결함 등재' "${PQ_LEDGER[@]}"
+}
+
+assert_structure check_pre_ask "$SKILL" pass "변경 전 결함 질의: 실제 SKILL.md 통과"
+# 같은 구절이 다른 항목에도 있을 수 있어 항목 안에서만 지운다.
+for h in "$PQ_OPINION_HEAD" "$PQ_GENERAL_HEAD" "$PQ_TABLE_HEAD" "$PQ_ASK_HEAD" "$PQ_LEDGER_HEAD"; do
+  drop_cases check_pre_ask '변경 전 결함 질의' "$h"
+done
+cond_cases check_pre_ask '변경 전 결함 질의' "$SKILL" "$PQ_OPINION_HEAD" "${PQ_OPINION[@]}"
+cond_cases check_pre_ask '변경 전 결함 질의' "$SKILL" "$PQ_GENERAL_HEAD" "${PQ_GENERAL[@]}"
+cond_cases check_pre_ask '변경 전 결함 질의' "$SKILL" "$PQ_TABLE_HEAD" "${PQ_TABLE[@]}"
+cond_cases check_pre_ask '변경 전 결함 질의' "$SKILL" "$PQ_ASK_HEAD" "${PQ_ASK[@]}"
+cond_cases check_pre_ask '변경 전 결함 질의' "$SKILL" "$PQ_LEDGER_HEAD" "${PQ_LEDGER[@]}"
+while IFS='@' read -r h to n; do
+  move_item "     - **$h**: " "$to" > "$sandbox/pq-mv.md"
+  variant_differs "$SKILL" "$sandbox/pq-mv.md" "변경 전 결함 질의 사전 점검: [$h]의 $n 이동"
+  assert_structure check_pre_ask "$sandbox/pq-mv.md" fail "변경 전 결함 질의: [$h]의 $n 이동 격추"
+done <<'MOVES'
+변경 전부터 있던 결함 의견@  4. **항목별 승인 질의**@3단계
+변경 전부터 있던 결함 표@  5. **승인분만 반영**@4단계
+변경 전부터 있던 결함 질의@  4. **항목별 승인 질의**@3단계
+변경 전부터 있던 결함 등재@  5. **승인분만 반영**@4단계
+MOVES
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

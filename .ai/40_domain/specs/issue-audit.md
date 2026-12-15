@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/62
-last_harvested: 2026-09-09
+last_harvested: 2026-12-15
 ---
 
 # 이슈 감사(issue-audit) 요건
@@ -17,12 +17,19 @@ last_harvested: 2026-09-09
   - 줄이 여러 개인 AC: 실패한 줄이 있으면 미충족이다. 실패가 없고 실행하지 못한 `[D]` 줄이 있으면 판정 불가이고, 줄을 모두 합쳐도 AC 문장의 일부만 보면 부분 충족이다.
   - 결정 사항 대조: 행은 spec `결정 사항`의 D이고 구현이 그 결정대로인지 본다. `결정 사항`이 없는 spec은 DoD 대조만 둔다.
   - spec 파일이 없는 감사: 이슈 본문의 AC를 구현에 직접 대조하고, 본문에 AC가 없으면 포함 항목을 DoD 대조의 행으로 삼는다.
-- 2단계 비판적 검증: 발견마다 영향 축·발생확률 축 판정 → 매트릭스 등급, 카테고리 7종, 검증 관점(엣지케이스·암묵적 가정·부작용·스펙 모호성·누락된 검증), 계보, 발견별 완료 기준. 2단계 발견을 1단계 판정의 근거로 삼는 대상은 스펙의 요구사항·AC·`결정 사항`의 결정으로 한정한다 (#145). 누락된 검증은 기능을 바꾸는 구현 Task마다 테스트 커밋이 구현 커밋보다 앞에 있는지, summary의 `테스트` 기록이 있는지, 적은 테스트가 변경을 덮는지로 판정한다. 테스트 커밋으로 돌아가 실패를 다시 실행하지 않으며, 전체 테스트 통과만 적은 Task는 테스트가 없는 것으로 본다 (#145). spec `결정 사항`에 `판정 수단(사용자 결정)` 행이 있으면 AC마다 그 결정을 기준으로 본다. `기존 판정` AC의 Task에는 테스트 커밋 대신 summary `테스트`의 변경 전 실패 기록을 보고, 결정보다 테스트가 적다는 것을 발견으로 적지 않는다. 행에 없는 AC와 행이 없는 spec은 지금 기준대로 본다 (#167).
+- 2단계 비판적 검증: 발견마다 영향 축·발생확률 축 판정 → 매트릭스 등급, 카테고리 7종, 검증 관점(엣지케이스·암묵적 가정·부작용·스펙 모호성·누락된 검증), 스펙 결속, 계보, 발견별 완료 기준. 2단계 발견을 1단계 판정의 근거로 삼는 대상은 스펙의 요구사항·AC·`결정 사항`의 결정으로 한정한다 (#145). 누락된 검증은 기능을 바꾸는 구현 Task마다 테스트 커밋이 구현 커밋보다 앞에 있는지, summary의 `테스트` 기록이 있는지, 적은 테스트가 변경을 덮는지로 판정한다. 테스트 커밋으로 돌아가 실패를 다시 실행하지 않으며, 전체 테스트 통과만 적은 Task는 테스트가 없는 것으로 본다 (#145). spec `결정 사항`에 `판정 수단(사용자 결정)` 행이 있으면 AC마다 그 결정을 기준으로 본다. `기존 판정` AC의 Task에는 테스트 커밋 대신 summary `테스트`의 변경 전 실패 기록을 보고, 결정보다 테스트가 적다는 것을 발견으로 적지 않는다. 행에 없는 AC와 행이 없는 spec은 지금 기준대로 본다 (#167).
 - 코드 레벨 검증 (최종 감사, #145): 변경 파일마다 추가·수정 줄과 삭제 줄을 빠짐없이 읽고 버그·보안·성능을 git-review와 같은 확인 관점으로 본다. 발견은 기록 전에 인용 위치를 다시 읽어 성립을 확인하고, 버그·보안·성능 발견에는 실패 시나리오를 적는다. 읽은 파일 수와 읽지 않은 파일·사유는 리포트 요약에 적는다. 확인 관점과 실패 시나리오는 doc 카테고리 세트에 적용하지 않으며 계획 감사에는 모두 적용하지 않는다.
+- 스펙 결속 (#170): 2단계 발견마다 결속된 번호나 `없음`을 적는다. 발견을 고치지 않으면 그 번호가 요구한 결과가 성립하지 않거나 판정할 수 없거나 그 결정과 어긋나는 경우가 결속이다. 판단이 서지 않으면 관련 번호를 적고, 등급은 바꾸지 않는다.
+  - 최종 감사: spec의 R·AC·D 번호로 적는다. spec 파일 없이 감사하면 이슈 본문의 AC 번호를 적고, 번호가 없는 포함 항목과 `정한 것`은 문장을 인용한다.
+  - 계획 감사: 대상은 이슈 본문의 포함 항목·AC·`정한 것`이다. AC 번호나 그 항목을 옮긴 spec의 R·D 번호로 적고, 옮겨지지 않은 항목은 문장을 인용한다.
+- 등급별 기본 처리: 중간(MEDIUM)은 스펙 결속이 `없음`이면 원장 이관, 그 밖은 사용자 판단이다. 높음(HIGH)·낮음(LOW)·정보(INFO)는 결속과 무관하다. `classify-risk.sh --treatment`는 등급만 받아 이 조건을 문구로 낸다 (#170).
+- 변경 전부터 있던 결함 (최종 감사, #170): git-review와 같은 정의로 `## 변경 전부터 있던 결함` 섹션에 적고 카테고리 건수·2단계 상태·종합 판정에 넣지 않는다. `F-` 번호와 이모지를 붙이지 않는다.
+  - 일반 발견으로 올리는 경우: 스펙 결속이 `없음`이 아니거나, 계보가 `신규`가 아니거나, 이번 변경이 드러내거나 악화시켰거나, 판단이 서지 않는 결함이다.
+  - 변경 전부터 있었는지는 이슈의 구현 diff 전체로 보고 지난 감사 뒤의 diff로 보지 않는다. 계획 감사에는 적용하지 않는다.
 - 발견 번호 `F-n`은 이슈 단위로 연속 계승한다(`next-finding-number.sh`). 계보 표기: 신규 / `F-n 잔여` / `기등재 K-n 재제기` / `K-n 재발`.
 - 기등재 대조는 번호 부여 전에 한다. `active/수용`이고 재검토 조건 미충족이면 별도 섹션에 참조로만 적고 집계에서 제외한다. 위험도가 등재 시점보다 높아 보이거나 원장이 낡았으면 원장 갱신 권고로 유도한다.
 - 리포트 상단 메타에 `> 감사 모델: <벤더, 모델명 (모델 ID)>`(ID 확인 불가면 `(-)`), `> 감사 effort: <도구가 기록한 표기, 확인 불가면 ->`와 감사 회차를 적는다. `감사 effort` 줄 값은 summary `모델 기록` 표의 해당 audit 행 `effort` 열로 옮겨 적으며 벤더끼리 비교하지 않는다. 이전 회차 리포트는 `issue-<번호>-audit-report-<회차>.md`로 보존하고, archive 재감사 시 archive의 최신 리포트도 같은 규칙으로 회전한다.
-- 리포트 구조: `## 종합 의견`(첫 줄 판정) → `## 요약`(1단계 상태·2단계 상태·카테고리 집계·기등재 참조·이전 발견 닫힘/잔여) → 1단계 표 → 2단계 표·상세 → 기등재 참조·이전 발견 추적(접기). 판정·상태·이모지는 `classify-risk.sh`가 산출한다.
+- 리포트 구조: `## 종합 의견`(첫 줄 판정) → `## 요약`(1단계 상태·2단계 상태·카테고리 집계·기등재 참조·변경 전부터 있던 결함 건수·이전 발견 닫힘/잔여) → 1단계 표 → 2단계 표·상세 → 기등재 참조·이전 발견 추적(접기) → 변경 전부터 있던 결함(최종 감사만). 판정·상태·이모지는 `classify-risk.sh`가 산출한다.
 - 출력 요약(대화)은 판정 한 줄로 시작하고 판정 집계는 4종 전부 적는다. 대화 출력에는 접기를 쓰지 않는다.
 - `--plan` 모드: 대상은 active spec·plan, 대조 기준은 이슈 본문과 30/40/50/70 문서다. 리포트는 `issue-<번호>-plan-audit-report.md`이고 `F-` 번호 축은 최종 감사와 분리한다.
   - 1단계: 요구사항 대조(행은 이슈 본문의 포함·제외 항목과 `검토 필요` 항목. 제외 항목을 승인 근거 없이 포함 R로 옮겼으면 미충족, `검토 필요` 항목은 판정 불가)와 DoD 대조(행은 spec의 AC, 판정은 행 끝의 `(R<n>)` 기준) 두 표다. `AC 없는 R`은 AC 칸이 `-`인 미충족 행으로 더하고 결정 사항 대조 표는 두지 않는다 (#145).
@@ -44,7 +51,7 @@ last_harvested: 2026-09-09
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167)
+- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [#170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
 - [PR #44 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/44), [PR #49 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/49), [PR #65 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/65)
 
 </details>

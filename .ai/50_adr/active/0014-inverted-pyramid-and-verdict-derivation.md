@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/75
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-15
 ---
 
 # ADR: 평가 결과의 역피라미드 구조와 판정·상태 산출
@@ -19,7 +19,8 @@ last_harvested: 2026-09-09
 - 리뷰 포인트는 볼드 한 줄 `**<이모지> <등급> <제목>**` + 일반체 지적·권장 조치, 근거·축 판정은 항목별 접기다. 항목은 문단으로 둔다(리스트 안 접기는 렌더링이 깨진다). 카테고리 단위 접기는 없앴다.
 - 기등재 참조·이전 발견 추적 표는 접되 잔여·재제기 건수와 번호를 요약에 노출한다.
 - 이모지 정책: SKILL.md 설명 본문에는 쓰지 않고 산출물 값 명세에만 쓴다.
-- git-review는 변경 전부터 있던 결함(이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 결함)을 결과의 `## 변경 전부터 있던 결함` 섹션에 따로 적고 카테고리 건수·상태·판정 산출에 넣지 않는다. 위 상태·판정 산출의 예외이며, 등급은 헬퍼로 산출하되 이모지 없이 텍스트로만 적고 요약에는 건수만 적는다. issue-audit에는 이 예외를 두지 않는다 (#142).
+- git-review는 변경 전부터 있던 결함(이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 결함)을 결과의 `## 변경 전부터 있던 결함` 섹션에 따로 적고 카테고리 건수·상태·판정 산출에 넣지 않는다. 위 상태·판정 산출의 예외이며, 등급은 헬퍼로 산출하되 이모지 없이 텍스트로만 적고 요약에는 건수만 적는다. 정의의 원본은 git-review다 (#142).
+- issue-audit 최종 감사도 같은 정의와 산출 제외를 쓰고 사본으로 동기화한다. 스펙 결속이 `없음`이고 계보가 `신규`인 결함만 별도 섹션에 적으며, 결속된 결함과 이전 발견의 잔여·재발, 원장 항목의 재제기·재발은 일반 발견으로 산출에 넣는다. 변경 전부터 있었는지는 이슈의 구현 diff 전체로 본다. 구현 diff가 없는 계획 감사에는 적용하지 않는다 (#170).
 
 ## 근거
 
@@ -41,6 +42,9 @@ last_harvested: 2026-09-09
   - 이번 변경이 결함을 드러내거나 악화시키면(결함에 닿는 경로를 새로 만들거나 넓힌 경우) 일반 리뷰 포인트로 올린다. 판단이 서지 않을 때도 일반 리뷰 포인트로 올려, 이번 변경이 만든 결함이 이 예외로 산출에서 빠지지 않게 했다. 상세 규칙은 `git-review/SKILL.md` `## 발견 처리`가 SSoT다.
   - 등급에 이모지를 붙이지 않는 것은 이모지가 그 항목이 만드는 상태의 색이고, 이 결함은 상태를 만들지 않기 때문이다.
   - issue-audit 2단계에 같은 보강을 적용하는 일은 git-review에서 먼저 써 본 뒤 판단하기로 보류했다.
+- 2026-12-15 (#170) 보류했던 issue-audit 적용을 정했다.
+  - 결속된 결함을 빼지 않는 이유: 이슈가 고치기로 한 결함이 남아도 diff에 없는 줄이라는 이유로 2단계 판정에서 빠지기 때문이다.
+  - 지난 감사 뒤의 diff로 보지 않는 이유: 앞 회차의 구현이 만든 결함이 다음 감사에서 변경 전부터 있던 결함으로 빠지기 때문이다.
 
 </details>
 
@@ -66,6 +70,7 @@ last_harvested: 2026-09-09
 - [Issue #98 issue-audit 신호등 판정·항목별 판정·위험도 이모지](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98)
 - [Issue #118 doc 프로파일 운영 보강: 리뷰·감사·퀴즈 doc 카테고리 세트](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118)
 - [Issue #142 git-review: PR 링크로 리뷰 대상을 모으고 변경 줄을 빠짐없이 읽어 코드 레벨 검증을 보강한다](https://github.com/scroogy-dev/scroogy-agent-skills/issues/142)
+- 일부 변경: [Issue #170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
 - [PR #77 리뷰 코멘트](https://github.com/scroogy-dev/scroogy-agent-skills/pull/77), [PR #78 리뷰 코멘트](https://github.com/scroogy-dev/scroogy-agent-skills/pull/78)
 
 </details>

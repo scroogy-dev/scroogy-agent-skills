@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/96
-last_harvested: 2026-09-09
+last_harvested: 2026-12-15
 ---
 
 # 리뷰(git-review) 결과 산출 요건
@@ -26,7 +26,7 @@ last_harvested: 2026-09-09
   - 되돌리기·영향 범위: PR 모드에서 `리스크·주의사항`의 `되돌리기:`·`영향 범위:` 줄을 뽑아, 리뷰어 확인 요청과 완료의 정의 대조 사이에 `PR 본문 값`·`대조 결과`·`근거` 세 줄로 적는다. 되돌리기는 diff에서 신호 4개(git-pr 원본의 사본, 러너가 일치를 검사)를 찾아 견주고, 신호 유무나 적은 신호가 다르면 불일치다. `추가 조치 필요`와 `원복 불가`의 선택은 대조하지 않는다. 영향 범위는 바뀐 것과 읽는 쪽 한 단계 가운데 빠진 것이 있으면 불일치이고, 넓게 적은 것은 불일치로 보지 않는다. 줄이 없으면 그 부분에, 네 부분이 모두 없거나 `브랜치 모드`면 섹션에 `해당 없음`을 적는다. 불일치는 산출에 넣지 않고 원인 리뷰 포인트 규칙도 적용하지 않는다 (#152).
 - 코드 레벨 검증: 테크 리뷰 2단계(변경 줄 읽기)에서 변경 파일마다 추가·수정 줄과 삭제 줄을 빠짐없이 읽는다. SSoT 선언과 무관하게 수행한다. 읽지 않는 사유는 잠금 파일·생성 파일·바이너리·읽기 실패 넷이고, 요약의 `코드 레벨 검증` 줄에 읽은 파일 수와 읽지 않은 파일·사유를 적는다(두 수의 합은 검토 파일 수). 버그·보안·성능은 이 단계의 결과로 판정하며, 카테고리마다 확인 관점 목록을 쓴다(doc 카테고리 세트에는 쓰지 않음) (#142).
 - 발견 처리: 리뷰 포인트를 기록하기 전에 인용한 위치를 대상 수집의 읽기 기준으로 다시 읽어 성립을 확인한다. 확인하지 못한 발견은 제목 끝에 `(확인 필요)`를 붙이고 등급은 같은 방식으로 산출한다. 버그·보안·성능 리뷰 포인트는 근거 접기에 `실패 시나리오:` 한 줄을 둔다 (#142).
-- 변경 전부터 있던 결함: 이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 결함은 `## 변경 전부터 있던 결함` 섹션에 적고 카테고리 건수·상태·판정 산출에 넣지 않는다. 등급은 헬퍼로 산출해 이모지 없이 적는다. 이번 변경이 드러내거나 악화시키거나 판단이 서지 않으면 일반 리뷰 포인트로 올린다. 판정 산출의 예외이며 issue-audit에는 두지 않는다 (#142).
+- 변경 전부터 있던 결함: 이번 변경이 그 결함에 닿는 경로를 새로 만들거나 넓히지 않은 결함은 `## 변경 전부터 있던 결함` 섹션에 적고 카테고리 건수·상태·판정 산출에 넣지 않는다. 등급은 헬퍼로 산출해 이모지 없이 적는다. 이번 변경이 드러내거나 악화시키거나 판단이 서지 않으면 일반 리뷰 포인트로 올린다. 판정 산출의 예외다 (#142). 정의의 원본은 git-review이고 issue-audit 최종 감사가 사본을 쓴다 (#170).
 - 테크 리뷰는 카테고리 7종(기능, 아키텍처, 버그, 보안, 코드품질, 성능, 테스트)을 검증한다. 상호 독립이며 실행 방식은 지시하지 않는다. 프로젝트 고유 관점을 행으로 추가할 수 있으나 issue-audit 사본과 동기화해야 한다.
 - SSoT 선언이 `원본 문서`이면 doc 카테고리 세트(내용 정확성, 구조 정합, 모순·누락, 보안·민감정보, 가독성·일관성, 최신성, 근거 검증)를 쓰고, `소스 코드`이거나 선언이 없으면 위 7종을 쓴다. 개수 7과 순서가 같아 결과 템플릿의 카테고리 행 이름만 바뀐다. issue-audit·git-review-quiz가 같은 이름·순서로 복사한다 (#118).
 - 리뷰 포인트 등급은 영향×발생확률 매트릭스로 산출하고 축 판정을 병기한다. 계약·정책 위반은 영향 축 `스펙·기능 달성 차단`이다. 등급은 우선순위 표시·수용 판단 근거로만 쓴다.
@@ -50,7 +50,7 @@ last_harvested: 2026-09-09
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #13 (git-review-context 명시적 요청 제약)](https://github.com/scroogy-dev/scroogy-agent-skills/issues/13)
-- [Issue #72](https://github.com/scroogy-dev/scroogy-agent-skills/issues/72), [#75](https://github.com/scroogy-dev/scroogy-agent-skills/issues/75), [#96](https://github.com/scroogy-dev/scroogy-agent-skills/issues/96), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#142](https://github.com/scroogy-dev/scroogy-agent-skills/issues/142), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152)
+- [Issue #72](https://github.com/scroogy-dev/scroogy-agent-skills/issues/72), [#75](https://github.com/scroogy-dev/scroogy-agent-skills/issues/75), [#96](https://github.com/scroogy-dev/scroogy-agent-skills/issues/96), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#142](https://github.com/scroogy-dev/scroogy-agent-skills/issues/142), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152), [#170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
 - [PR #73 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/73), [PR #77 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/77)
 
 </details>

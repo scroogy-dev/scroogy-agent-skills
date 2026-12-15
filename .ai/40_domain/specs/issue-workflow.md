@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/100
-last_harvested: 2026-12-14
+last_harvested: 2026-12-15
 ---
 
 # 이슈 단위 작업 워크플로우(issue-work) 요건
@@ -79,6 +79,9 @@ last_harvested: 2026-12-14
     - 위임 가능 점검과 `agent-ready` 라벨 (#168): 요약 제시는 위임 가능 기준 넷(열린 결정 없음, 명령으로 판정, 되돌리기, 외부 쓰기는 드래프트 PR 하나)마다 충족 여부를 보고하고 넷을 모두 채운 이슈에 라벨을 권장한다. 되돌리기 기준은 git-pr 신호 목록 1~3번의 사본을 쓴다. 라벨을 붙일지는 승인에서 사용자가 정한다. 승인 전에 라벨 유무를 조회해, 라벨이 없고 붙이기로 정하면 라벨 생성도 승인 대상에 넣는다. 조회가 실패하거나 라벨 생성이 실패하면 라벨을 붙일 이슈는 등록하지 않는다. MCP 폴백으로는 라벨 없는 이슈만 등록하고, 라벨을 붙이기로 정했으면 라벨 없이 등록할지 다시 승인받는다.
   - `--workflow-only`(워크플로우 강제 복구), `--resume`(요약 보고 → 승인 시 진행, 루프 기록 마지막 행으로 회차와 단계를 알림)
   - `--response`(감사 리포트 검토 게이트, 최종·계획 리포트 자동 탐색): 최종 감사 리포트에서는 결정만 받고, 반영으로 정한 발견은 다음 회차의 계획 수립에서 plan에 Task로 더한다. 계획 감사 리포트의 승인분은 spec·plan에 바로 반영한다 (#145).
+    - 묶음 승인 (#170): 중간(MEDIUM)이고 스펙 결속이 `없음`인 2단계 발견은 원장 이관을 기본값으로 다른 2단계 발견보다 먼저 한 번에 승인받는다. 1단계 발견으로 병합한 항목은 넣지 않는다. 사용자가 처리 방향을 바꾼 항목은 그 방향을 따르고, 결속을 바꾼 항목과 전체를 거절한 묶음은 항목별로 묻는다.
+    - 스펙 결속 값은 사용자만 바꾼다. 결속 칸이 없거나 비어 있는 중간(MEDIUM)은 기본값 없이 항목별로 묻는다 (#170).
+    - 변경 전부터 있던 결함 (#170): 처리 방향 표와 따로 보여 주고, 2단계 질의를 마친 뒤 결함마다 원장에 올릴지 기본값 없이 묻는다. 승인한 것만 올리고 거절 기록은 남기지 않으며 지표와 `종류별 발견`에 세지 않는다. 사용자가 일반 발견으로 바꾸면 처리 방향 표에 넣고, 고친 Task의 `대응 발견`에 제목을 적는다.
   - `--clear`(정리): PR을 만들기 직전에 실행한다. 1단계는 계획 종료 게이트·Task 0·일반 Task의 체크박스와 루프 기록 마지막 행의 `결정`이 `마무리`인지를 보고 Task N의 미체크는 세지 않는다. 미완료 항목 없이 통과한 실행만 4단계에서 Task N의 완료와 `PR 대기(git-pr로 생성)`를 적는다 (#145).
 - 새 이슈 시작 시 `issue-workflow.md`가 템플릿과 다르면 자동 갱신한다.
 - 템플릿이 SSoT다. SKILL.md 본문은 절차 서술과 포인터만 두고, 템플릿 변경은 신규 이슈부터 적용하며 기존 active/archive 이슈에 소급하지 않는다. 옛 구조와 새 구조를 함께 읽는 규칙은 두지 않으므로 진행 중인 옛 구조 이슈는 마친 뒤에 재설치한다 (#145).
@@ -98,7 +101,7 @@ last_harvested: 2026-12-14
 | 이슈 본문 갱신 질의 | 계획 감사 처리 후, Task 0 전. 위임 경로는 생략 | 사용자 | #130, #169 |
 | 구현 시작 (Task 0) | 구현 첫 Task | 사람 | #43 |
 | 최종 감사 (교차 감사) | 구현 검증 단계. 지난 검증 뒤에 구현이 바뀌었을 때. 위임 경로는 받지 않음 | 사용자(타벤더 모델) | #25, #29, #145, #169 |
-| `--response` 순서 게이트 | 리포트 검토 시 | 사용자 항목별 승인 | #31, #52 |
+| `--response` 순서 게이트 | 리포트 검토 시 | 사용자 항목별 승인. 스펙 결속이 `없음`인 중간(MEDIUM)은 묶음 승인 | #31, #52, #170 |
 | 완료 확인 | 회차마다 구현 검증 뒤 | 사용자(AI는 권장만). 위임 경로는 모든 줄 통과로 AI가 정함 | #145, #169 |
 | 배포 후 확인 후보 질의 | 완료 확인에서 `마무리`로 정한 뒤, Task N 전 | 사용자 | #156 |
 | `--clear` | Task N에서 PR을 만들기 직전 | 사용자. 위임 경로는 이슈 댓글을 등록하지 않음 | #15, #21, #145, #169 |
@@ -106,7 +109,7 @@ last_harvested: 2026-12-14
 
 ## 산출물 구조를 읽는 스킬
 
-이슈 본문·spec·plan·summary·감사 리포트와 그것을 옮겨 적은 PR 본문의 구조를 바꿀 때 이 표로 영향을 확인한다. 마지막 확인은 2026-11-25(#145)이며, 스킬마다 SKILL.md·템플릿·스크립트·테스트를 검색해 읽었다. 2026-12-03(#156)에 이슈 본문 `## 배포 후 확인`을 더하며 이슈 본문을 읽는 행(git-pr·git-qa·git-review·issue-audit)을 다시 확인했다. 2026-12-12(#167)에 spec `결정 사항`의 `판정 수단(사용자 결정)` 행을 더하며 `결정 사항`을 읽는 스킬을 검색해 issue-work·issue-audit뿐임을 확인했다. 2026-12-14(#169)에 summary `진행 경로`·`생략한 단계` 줄과 plan `확인` 칸의 `위임 실행 <짧은 SHA>` 값을 더하며 summary와 `확인` 칸을 읽는 스킬을 검색해 git-pr·issue-audit·issue-work 행을 다시 확인했다.
+이슈 본문·spec·plan·summary·감사 리포트와 그것을 옮겨 적은 PR 본문의 구조를 바꿀 때 이 표로 영향을 확인한다. 마지막 확인은 2026-11-25(#145)이며, 스킬마다 SKILL.md·템플릿·스크립트·테스트를 검색해 읽었다. 2026-12-03(#156)에 이슈 본문 `## 배포 후 확인`을 더하며 이슈 본문을 읽는 행(git-pr·git-qa·git-review·issue-audit)을 다시 확인했다. 2026-12-12(#167)에 spec `결정 사항`의 `판정 수단(사용자 결정)` 행을 더하며 `결정 사항`을 읽는 스킬을 검색해 issue-work·issue-audit뿐임을 확인했다. 2026-12-14(#169)에 summary `진행 경로`·`생략한 단계` 줄과 plan `확인` 칸의 `위임 실행 <짧은 SHA>` 값을 더하며 summary와 `확인` 칸을 읽는 스킬을 검색해 git-pr·issue-audit·issue-work 행을 다시 확인했다. 2026-12-15(#170)에 감사 리포트에 `스펙 결속` 칸과 `## 변경 전부터 있던 결함` 섹션을 더하며 감사 리포트를 읽는 스킬을 검색했다. git-pr은 DoD 대조 표만 읽어 영향이 없고 issue-audit·issue-work만 바뀌었다.
 
 | 스킬 | 읽는 것 | 영향 | 처리 |
 |------|---------|------|------|
@@ -137,6 +140,6 @@ last_harvested: 2026-12-14
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #15](https://github.com/scroogy-dev/scroogy-agent-skills/issues/15), [#21](https://github.com/scroogy-dev/scroogy-agent-skills/issues/21), [#25](https://github.com/scroogy-dev/scroogy-agent-skills/issues/25), [#29](https://github.com/scroogy-dev/scroogy-agent-skills/issues/29), [#31](https://github.com/scroogy-dev/scroogy-agent-skills/issues/31), [#37](https://github.com/scroogy-dev/scroogy-agent-skills/issues/37), [#43](https://github.com/scroogy-dev/scroogy-agent-skills/issues/43), [#50](https://github.com/scroogy-dev/scroogy-agent-skills/issues/50), [#52](https://github.com/scroogy-dev/scroogy-agent-skills/issues/52), [#66](https://github.com/scroogy-dev/scroogy-agent-skills/issues/66), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#140](https://github.com/scroogy-dev/scroogy-agent-skills/issues/140), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [#169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169)
+- [Issue #15](https://github.com/scroogy-dev/scroogy-agent-skills/issues/15), [#21](https://github.com/scroogy-dev/scroogy-agent-skills/issues/21), [#25](https://github.com/scroogy-dev/scroogy-agent-skills/issues/25), [#29](https://github.com/scroogy-dev/scroogy-agent-skills/issues/29), [#31](https://github.com/scroogy-dev/scroogy-agent-skills/issues/31), [#37](https://github.com/scroogy-dev/scroogy-agent-skills/issues/37), [#43](https://github.com/scroogy-dev/scroogy-agent-skills/issues/43), [#50](https://github.com/scroogy-dev/scroogy-agent-skills/issues/50), [#52](https://github.com/scroogy-dev/scroogy-agent-skills/issues/52), [#66](https://github.com/scroogy-dev/scroogy-agent-skills/issues/66), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#118](https://github.com/scroogy-dev/scroogy-agent-skills/issues/118), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#140](https://github.com/scroogy-dev/scroogy-agent-skills/issues/140), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [#169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [#170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
 
 </details>
