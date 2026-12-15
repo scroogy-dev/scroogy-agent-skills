@@ -2192,8 +2192,8 @@ while IFS='@' read -r w a; do
   changed "$SKILL" "$sandbox/pe.md" "[$w] 이동"
   assert_clause check_preexisting "$sandbox/pe.md" fail "변경 전 결함: [$w] 행의 [$a] 앞 이동 격추"
 done <<'EOF'
-변경 전부터 있던 결함은 `--status`에@#### 판정 산출
-변경 전부터 있던 결함은 상태 산출에@## 산출물 접기 기준
+변경 전부터 있던 결함은 `--status`에@판정 3종의 의미는
+변경 전부터 있던 결함은 상태 산출에@`.ai/10_rules/writing-principles.md`가 있으면
 변경 전부터 있던 결함은 구현 diff로@**결과 기록**
 EOF
 
