@@ -86,7 +86,7 @@ matrix() {
 treatment() {
   case "$1" in
     '높음(HIGH)')   echo '보정 필수 → 재검증 대상' ;;
-    '중간(MEDIUM)') echo '`--response` 승인 게이트에서 사용자 판단' ;;
+    '중간(MEDIUM)') echo '스펙 결속이 `없음`이면 원장(`.ai/70_ledger/`) 이관, 그 밖은 `--response` 승인 게이트에서 사용자 판단' ;;
     '낮음(LOW)')    echo '원장(`.ai/70_ledger/`) 이관 — 수용 사유·재검토 조건 기재. 사용자가 명시 승격하지 않는 한 보정 루프에 넣지 않는다' ;;
     '정보(INFO)')   echo '기록만 — 리포트에 남기고 원장 등재는 선택' ;;
     *) return 1 ;;

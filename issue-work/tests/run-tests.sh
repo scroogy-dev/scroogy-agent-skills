@@ -228,7 +228,8 @@ check_response() {
   printf '%s\n' "$s2"  | grep -q '2단계 발견'          || echo "2단계 범위에 '2단계 발견' 없음"
   printf '%s\n' "$s3"  | grep -q '상단'                || echo "3단계 범위에 '상단' 없음"
   printf '%s\n' "$s3"  | grep -q '미해소'              || echo "3단계 범위에 '미해소' 없음"
-  printf '%s\n' "$s45" | grep -q '순서 게이트'         || echo "4~5단계 범위에 '순서 게이트' 없음"
+  # 번호 행만 본다 — 4단계의 묶음 승인 항목에도 같은 말이 있어, 단계 본문에서 게이트가 사라져도 통과한다 (issue #170).
+  printf '%s\n' "$s45" | grep '^  [45]\. ' | grep '순서 게이트' > /dev/null || echo "4~5단계 범위에 '순서 게이트' 없음"
   printf '%s\n' "$sec" | grep -q '항목 단위로'         || echo "절 전체에 '항목 단위로' 없음"
   printf '%s\n' "$sec" | grep -q '자동 보정하지 않는다' || echo "절 전체에 '자동 보정하지 않는다' 없음"
   # 5단계는 결정만 받는다 — 소스를 고치는 시점은 다음 회차의 구현이고, 지표는 발견이 나온 Task 에 센다 (issue #145).
@@ -5777,7 +5778,7 @@ drop_cases check_bundle '묶음 승인' "$BU_INTRO" "$BU_STEP" "$BU_HEAD" "${BU_
 for e in "${BU_SUB[@]}"; do drop_cases check_bundle '묶음 승인' "${e#*|}"; done
 move_item "$BU_HEAD" '  4. **항목별 승인 질의**' > "$sandbox/bu-step3.md"
 move_item "$BU_HEAD" '**등급별 기본 제시값**' > "$sandbox/bu-step5.md"
-move_item '       - **전체 거절**: ' '     - **기본 제시값의 성격**: ' > "$sandbox/bu-sub.md"
+move_item '       - **전체 거절**: ' '  5. **승인분만 반영**' > "$sandbox/bu-sub.md"
 for v in bu-step3 bu-step5 bu-sub; do variant_differs "$SKILL" "$sandbox/$v.md" "묶음 승인 사전 점검: $v"; done
 assert_structure check_bundle "$sandbox/bu-step3.md" fail "묶음 승인: 항목의 3단계 이동 격추"
 assert_structure check_bundle "$sandbox/bu-step5.md" fail "묶음 승인: 항목의 5단계 뒤 이동 격추"
