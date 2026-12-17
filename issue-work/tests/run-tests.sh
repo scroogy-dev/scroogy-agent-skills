@@ -5845,6 +5845,194 @@ done <<'MOVES'
 변경 전부터 있던 결함 등재@  5. **승인분만 반영**@4단계
 MOVES
 
+# --- 진행 방식: 검토·모델 후보·불가 조합·제시 (issue #178) ---------------------------------
+#
+# 진행 방식의 규칙은 SKILL.md `## 질문 단계`와 `## 새 이슈 시작 시` 사이의 `## 진행 방식` 절 한 곳에 둔다(plan `설계 결정` 시스템 구성).
+# 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(MD_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
+# 문구는 그 항목 범위(표와 하위 항목 포함) 안에서만 세고, 허용으로 약화한 문장을 놓치지 않게 어미까지 적는다(K-0071).
+
+MD_ITEMS='검토|구현 모델 후보|방식|실행할 수 없는 조합|제시|'
+MD_HEAD_REVIEW='- **검토**: '
+MD_HEAD_MODEL='- **구현 모델 후보**: '
+MD_HEAD_MODE='- **방식**: '
+MD_HEAD_LIMIT='- **실행할 수 없는 조합**: '
+MD_HEAD_SHOW='- **제시**: '
+
+# 추천 전에 읽는 것, 살피는 관점 넷, 방식을 정하지 않는 기준, 추천과 이유의 제시 (AC1, D1)
+MDR_TEXT=('추천하기 전에 이슈 본문과 관련 코드·테스트·문서·ADR·프로젝트 규칙의 최신 상태를 읽는다'
+          '점수 합계나 파일 수·줄 수·작업 유형으로 방식을 정하지 않는다')
+MDR_VIEWS='실패 비용|검증 용이성|암묵지|난이도와 모호함|'
+MDR_VIEW_TEXT=('데이터·외부 시스템·공개 계약에 미치는 영향과 운영에서만 확인할 수 있는 부분을 구별한다'
+               '결과를 테스트나 명령으로 확인할 수 있는지 본다'
+               '문서와 코드에 없는 지식의 양과 위치를 본다' '여러 시스템에 흩어진 근거와 사용자 결정이 필요한 부분을 구별한다'
+               '구현의 난이도와 정답이 하나로 정해지지 않는 정도를 본다')
+MDR_SHOW=('  - 추천: 진행 방식과 구현 모델을 함께 적는다' '  - 이유: 선택을 좌우한 이유만 간결하게 적는다')
+
+# 후보의 출처 셋, 역량의 근거, 구현 후보 기준의 판단, 전환 구분과 시점, 위임 중의 수동 전환 (AC2, D2, D12, D23, D32)
+MDM_TEXT=('후보는 아래 셋이 전부다' '판단 모델(추천하는 현재 모델)과 구현 모델은 달라도 된다')
+MDM_SRC='현재 모델|전환할 수 있는 모델|사용자가 언급한 모델|'
+MDM_SRC_TEXT=('지금 세션의 모델이다' '실행 환경에서 전환할 수 있다고 확인한 모델이다' '사용자가 후보로 이름을 든 모델이다')
+MDM_SUBS='역량의 근거|판단 기준|전환 구분|전환 시점|위임과 수동 전환|'
+MDM_SUB_TEXT=('역량의 근거@사용자가 문서에 적은 모델 등급이 있으면 그 등급을 따른다' '역량의 근거@모르는 역량은 `확인 필요`로 표시한다'
+              '역량의 근거@근거 없는 성능 서열을 두지 않는다'
+              '판단 기준@판단 모델과 구현 후보의 역량이나 권한이 다르면 구현 후보가 실제로 할 수 있는 작업과 검증을 기준으로 추천한다'
+              '판단 기준@현재 모델이 직접 수행하는 비용과 다른 후보로 바꿀 때의 인계·재시도·추가 검증 비용을 비교한다'
+              '전환 구분@사용자가 직접 바꾸는 수동 전환과 실행 환경이 지원하는 자동 전환을 구분해 알린다'
+              '전환 시점@즉시 수행(L0)은 파일을 고치기 전에, 나머지 방식은 Task 0 전에 전환한다'
+              '전환 시점@수동 전환이면 전환 방법과 이어서 실행할 명령을 안내하고 멈춘다'
+              '위임과 수동 전환@위임을 고르면서 수동 전환이 필요한 모델을 고르면 한 번 멈춘다고 선택 전에 알린다'
+              '위임과 수동 전환@이 멈춤은 `## 위임 경로`의 중단 조건으로 보지 않고 위임을 유지한다'
+              '위임과 수동 전환@전환 뒤 `--resume`하면 묻지 않고 이어 간다')
+# 특정 모델 이름이나 벤더별 전환 명령을 적지 않는다 (ADR 0005)
+MDM_BAN='claude|opus|sonnet|haiku|fable|gpt|codex|gemini|anthropic|openai|google|/model|--model'
+
+# 테스트 권한·감사 도구의 제약과 대안, 선택지에서 빼는 기준 (AC3, D20, D21)
+MDL_TEXT=('제약과 가능한 대안을 안내하고 실행할 수 없는 조합은 선택지에서 뺀다')
+MDL_SUBS='테스트 권한|감사 도구|위임의 방식|열린 결정|'
+MDL_SUB_TEXT=('구현 후보가 필수 검증을 실행할 권한이 없으면 그 후보를 고르는 조합을 뺀다' '권한을 주거나 실행할 수 있는 다른 후보로 바꾸는 대안을 안내한다'
+              '작성 모델과 다른 벤더 모델로 감사할 수 없으면 그 감사가 든 방식을 뺀다' '감사할 환경을 마련하거나 그 감사가 없는 방식을 고르는 대안을 안내한다'
+              '감사할 수 있는지 모르면 빼지 않고 `확인 필요`로 표시한다'
+              '위임은 자율 개발(L1)에서만 제안한다' '즉시 수행은 커밋과 PR 제출을 하지 않고, 나머지 두 방식은 사용자가 직접 감사를 실행해야 하기 때문이다'
+              '사용자 결정이 필요한 항목이 열려 있으면 위임을 뺀다' '답을 받아 열린 항목이 없어지면 위임을 다시 넣는다')
+
+# 제시 항목의 닫힌 목록과 L0~L3 표의 행과 열 (AC5, D6~D8, D10, D13)
+MDS_TEXT=('선택을 받기 전에 아래 여덟 항목을 보여 준다')
+MDS_NAMES='추천|이유|작성할 문서|수행·생략할 검증|직접 결정할 시점|위임할 행동|대안|옮겨질 active 이슈|'
+MDS_SUB_TEXT=('방식은 `구현 감사(L2)`처럼 이름 뒤에 등급을 적는다' '쓸 문서를 모두 적고, 쓰지 않으면 `없음`을 적는다'
+              '수행할 검증과 생략할 검증을 나눠 적는다' '사용자가 직접 정할 시점을 모두 적는다'
+              '위임하면 사용자에게 묻지 않고 할 행동을 적고, 위임하지 않으면 `없음`을 적는다' '고를 수 있는 다른 조합과 추천과 달라지는 점을 적는다'
+              '기록을 남기는 방식이면 `archive/`로 옮겨질 이슈 디렉토리를 적고, 없으면 `없음`을 적는다')
+MDT_TEXT=('아래 네 가지는 대표 조합이다' '검증과 승인에 필요한 근거를 갖추는 범위에서 산출물과 순서를 조정할 수 있다')
+MDT_HEAD='  | 방식 | 쓰는 경우 | 작성할 문서 | 검증 | 사용자가 정하는 시점 |'
+MDT_ROWS='즉시 수행(L0)|자율 개발(L1)|구현 감사(L2)|계획·구현 감사(L3)|'
+MDT_ROW_TEXT=('즉시 수행(L0) | 범위가 명확하고 실패 비용이 낮으며 결과를 쉽게 확인할 수 있다 | 없음 | 자체 검증 |'
+              '자율 개발(L1) | 추적과 재개에 필요한 기록을 남기고 모델이 계획과 구현 방법을 정한다 | spec, plan, summary | 자체 검증 |'
+              '| spec, plan, summary | 자체 검증, 독립 구현 감사 |' '| spec, plan, summary | 구현 전 독립 계획 감사, 자체 검증, 독립 구현 감사 |')
+
+# md_section <파일> → `## 진행 방식` 절
+md_section() { h2_section "$1" '진행 방식'; }
+
+# md_item <파일> <행 머리> → `## 진행 방식` 절에서 그 머리의 항목 범위(표·하위 항목 포함)
+md_item() { md_section "$1" | item_span "$2"; }
+
+# md_names → 표준 입력에서 `  - <이름>: ` 하위 항목 이름을 `|`로 이어 출력 (굵은 이름은 세지 않는다)
+md_names() { grep -E '^  - [^*]' | sed -E 's/^  - //; s/: .*//' | tr '\n' '|'; }
+
+# md_bold_names → 표준 입력에서 `  - **<이름>**: ` 하위 항목 이름을 `|`로 이어 출력
+md_bold_names() { grep -oE '^  - \*\*[^*]+\*\*: ' | sed -E 's/^  - \*\*//; s/\*\*: $//' | tr '\n' '|'; }
+
+# md_same <실제> <기대> <자리 이름> → 목록이 다르면 위반 1줄
+md_same() { [ "$1" = "$2" ] || echo "$3 [$1]"; }
+
+# check_md_place <파일> → 절 1개, 질문 단계와 새 이슈 시작 시 사이의 자리, 항목 이름과 순서 (0건이면 통과)
+check_md_place() {
+  local got
+  got="$(grep -c '^## 진행 방식$' "$1")"
+  [ "$got" -eq 1 ] || echo "## 진행 방식 제목 ${got}개 (기대 1개)"
+  got="$(grep -E '^## ' "$1" | sed 's/^## //' | tr '\n' '|')"
+  case "$got" in
+    (*'|질문 단계|진행 방식|새 이슈 시작 시|'*) ;;
+    (*) echo '## 진행 방식의 자리가 질문 단계와 새 이슈 시작 시 사이가 아님' ;;
+  esac
+  md_same "$(md_section "$1" | grep -oE '^- \*\*[^*]+\*\*: ' | sed -E 's/^- \*\*//; s/\*\*: $//' | tr '\n' '|')" "$MD_ITEMS" '진행 방식 항목 목록'
+}
+
+# check_md_review <파일> → 검토 항목과 제시 항목의 추천·이유 (0건이면 통과)
+check_md_review() {
+  local it
+  check_md_place "$1"
+  it="$(md_item "$1" "$MD_HEAD_REVIEW")"
+  need_all "$it" '검토 항목' "${MDR_TEXT[@]}" "${MDR_VIEW_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDR_VIEWS" '살피는 관점 목록'
+  need_all "$(md_item "$1" "$MD_HEAD_SHOW")" '제시 항목' "${MDR_SHOW[@]}"
+}
+
+# check_md_model <파일> → 구현 모델 후보 항목 (0건이면 통과)
+check_md_model() {
+  local it p
+  it="$(md_item "$1" "$MD_HEAD_MODEL")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '구현 모델 후보 첫 행' "${MDM_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDM_SRC" '후보의 출처 목록'
+  md_same "$(printf '%s\n' "$it" | md_bold_names)" "$MDM_SUBS" '구현 모델 후보 하위 항목 목록'
+  need_all "$it" '구현 모델 후보 항목' "${MDM_SRC_TEXT[@]}"
+  for p in "${MDM_SUB_TEXT[@]}"; do
+    need_all "$(printf '%s\n' "$it" | item_block "  - **${p%%@*}**: ")" "${p%%@*} 하위 항목" "${p#*@}"
+  done
+  md_section "$1" | grep -niE -- "$MDM_BAN" | cut -c1-90 | sed 's/^/진행 방식 절에 모델 이름이나 전환 명령: /'
+}
+
+# check_md_limit <파일> → 실행할 수 없는 조합 항목 (0건이면 통과)
+check_md_limit() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_LIMIT")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '실행할 수 없는 조합 첫 행' "${MDL_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDL_SUBS" '실행할 수 없는 조합 목록'
+  need_all "$it" '실행할 수 없는 조합 항목' "${MDL_SUB_TEXT[@]}"
+}
+
+# check_md_show <파일> → 제시 항목의 닫힌 목록과 방식 표 (0건이면 통과)
+check_md_show() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_SHOW")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '제시 첫 행' "${MDS_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDS_NAMES" '제시 항목 목록'
+  need_all "$it" '제시 항목' "${MDS_SUB_TEXT[@]}"
+  it="$(md_item "$1" "$MD_HEAD_MODE")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '방식 첫 행' "${MDT_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | grep '^  | ' | head -1)" "$MDT_HEAD" '방식 표 머리'
+  md_same "$(printf '%s\n' "$it" | grep '^  | ' | sed '1d; s/^  | //; s/ | .*//' | tr '\n' '|')" "$MDT_ROWS" '방식 표 행 목록'
+  # 칸 수: 5열이면 행마다 `|`가 6개다.
+  printf '%s\n' "$it" | grep '^  |' | awk -F'|' 'NF != 7 { print "방식 표의 칸 수가 다른 행: " $0 }'
+  need_all "$it" '방식 표' "${MDT_ROW_TEXT[@]}"
+}
+
+# 변형: 절 이동, 항목의 다른 절 이동, 항목 순서 교환, 목록 밖 항목 추가, 표의 행 삭제와 열 추가, 모델 이름 추가
+awk '/^## 진행 방식$/ { s = 1 } s && /^## / && !/^## 진행 방식$/ { s = 0 } s { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' \
+  "$SKILL" > "$sandbox/md-sec-end.md"
+move_item "$MD_HEAD_REVIEW" '## 진행 루프' > "$sandbox/md-review-out.md"
+move_item "$MD_HEAD_MODEL"  '## 진행 루프' > "$sandbox/md-model-out.md"
+move_item "$MD_HEAD_LIMIT"  '## 진행 루프' > "$sandbox/md-limit-out.md"
+move_item "$MD_HEAD_SHOW"   '## 진행 루프' > "$sandbox/md-show-out.md"
+move_item "$MD_HEAD_MODEL" "$MD_HEAD_REVIEW" > "$sandbox/md-swap.md"
+add_after "$MD_HEAD_LIMIT" '- **점수**: 관점마다 점수를 매긴다.' > "$sandbox/md-extra-item.md"
+add_after '  - 검증 용이성: ' '  - 파일 수: 바뀌는 파일 수를 본다.' > "$sandbox/md-extra-view.md"
+add_after '  - 사용자가 언급한 모델: ' '  - 목록 파일의 모델: 후보 목록 파일에 적은 모델이다.' > "$sandbox/md-extra-src.md"
+add_after '  - 사용자가 언급한 모델: ' '  - **예시**: Opus로 전환한다.' > "$sandbox/md-model-name.md"
+add_after '  - 열린 결정: ' '  - 작업량: 작업량이 크면 위임을 뺀다.' > "$sandbox/md-extra-limit.md"
+add_after '  - 대안: ' '  - 점수: 방식마다 점수를 적는다.' > "$sandbox/md-extra-show.md"
+drop_row '  | 계획·구현 감사(L3) | ' > "$sandbox/md-no-l3.md"
+L="$MDT_HEAD" awk '$0 == ENVIRON["L"] { $0 = $0 " 점수 |" } { print }' "$SKILL" > "$sandbox/md-col.md"
+for v in md-sec-end md-review-out md-model-out md-limit-out md-show-out md-swap md-extra-item md-extra-view md-extra-src md-model-name \
+         md-extra-limit md-extra-show md-no-l3 md-col; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "진행 방식 사전 점검: $v"
+done
+
+assert_structure check_md_review "$SKILL"                    pass "진행 방식 검토: 실제 SKILL.md 통과"
+assert_structure check_md_review "$sandbox/md-sec-end.md"    fail "진행 방식 검토: 진행 방식 절의 파일 끝 이동 격추"
+assert_structure check_md_review "$sandbox/md-review-out.md" fail "진행 방식 검토: 검토 항목의 다른 절 이동 격추"
+assert_structure check_md_review "$sandbox/md-swap.md"       fail "진행 방식 검토: 항목 순서 교환 격추"
+assert_structure check_md_review "$sandbox/md-extra-item.md" fail "진행 방식 검토: 목록 밖 항목 추가 격추"
+assert_structure check_md_review "$sandbox/md-extra-view.md" fail "진행 방식 검토: 살피는 관점 추가 격추"
+drop_cases check_md_review '진행 방식 검토' "$MD_HEAD_REVIEW" "${MDR_TEXT[@]}" "${MDR_VIEW_TEXT[@]}" "${MDR_SHOW[@]}"
+
+assert_structure check_md_model "$SKILL"                    pass "진행 방식 모델 후보: 실제 SKILL.md 통과"
+assert_structure check_md_model "$sandbox/md-model-out.md"  fail "진행 방식 모델 후보: 항목의 다른 절 이동 격추"
+assert_structure check_md_model "$sandbox/md-extra-src.md"  fail "진행 방식 모델 후보: 후보의 출처 추가 격추"
+assert_structure check_md_model "$sandbox/md-model-name.md" fail "진행 방식 모델 후보: 모델 이름 추가 격추"
+drop_cases check_md_model '진행 방식 모델 후보' "$MD_HEAD_MODEL" "${MDM_TEXT[@]}" "${MDM_SRC_TEXT[@]}" "${MDM_SUB_TEXT[@]#*@}"
+
+assert_structure check_md_limit "$SKILL"                     pass "진행 방식 불가 조합: 실제 SKILL.md 통과"
+assert_structure check_md_limit "$sandbox/md-limit-out.md"   fail "진행 방식 불가 조합: 항목의 다른 절 이동 격추"
+assert_structure check_md_limit "$sandbox/md-extra-limit.md" fail "진행 방식 불가 조합: 목록 밖 기준 추가 격추"
+drop_cases check_md_limit '진행 방식 불가 조합' "$MD_HEAD_LIMIT" "${MDL_TEXT[@]}" "${MDL_SUB_TEXT[@]}"
+
+assert_structure check_md_show "$SKILL"                    pass "진행 방식 제시: 실제 SKILL.md 통과"
+assert_structure check_md_show "$sandbox/md-show-out.md"   fail "진행 방식 제시: 항목의 다른 절 이동 격추"
+assert_structure check_md_show "$sandbox/md-extra-show.md" fail "진행 방식 제시: 제시 항목 추가 격추"
+assert_structure check_md_show "$sandbox/md-no-l3.md"      fail "진행 방식 제시: 방식 표의 행 삭제 격추"
+assert_structure check_md_show "$sandbox/md-col.md"        fail "진행 방식 제시: 방식 표의 열 추가 격추"
+drop_cases check_md_show '진행 방식 제시' "$MD_HEAD_SHOW" "${MDS_TEXT[@]}" "${MDS_SUB_TEXT[@]}" "${MDT_TEXT[@]}" "${MDT_ROW_TEXT[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
