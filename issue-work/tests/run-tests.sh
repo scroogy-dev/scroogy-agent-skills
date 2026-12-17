@@ -5861,7 +5861,7 @@ MOVES
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(MD_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위(표와 하위 항목 포함) 안에서만 세고, 허용으로 약화한 문장을 놓치지 않게 어미까지 적는다(K-0071).
 
-MD_ITEMS='시작 선택|검토|구현 모델 후보|방식|실행할 수 없는 조합|사용자 개입|제시|선택|이미 정한 사항|선택 기록|'
+MD_ITEMS='시작 선택|검토|구현 모델 후보|방식|실행할 수 없는 조합|사용자 개입|제시|선택|이미 정한 사항|선택 기록|즉시 수행|완료 보고|'
 MD_HEAD_REVIEW='- **검토**: '
 MD_HEAD_MODEL='- **구현 모델 후보**: '
 MD_HEAD_MODE='- **방식**: '
@@ -6317,6 +6317,101 @@ md_sub_cases check_md_delegate '위임 선택 안내' "${MDU_SUB[@]}"
 
 assert_structure check_md_label "$SKILL" pass "위임 경로 권장: 실제 SKILL.md 통과 (검토와 위임 판단)"
 drop_cases check_md_label '위임 경로 권장' "${MDN_REVIEW[@]}" "${MDN_JUDGE[@]}"
+
+# --- 진행 방식: 즉시 수행·완료 보고 (issue #178) ---------------------------------------------
+#
+# 즉시 수행(L0)은 기존 active 이슈와 workflow를 그대로 두고 문서와 독립 감사 없이 고치고 검증해 보고한다(AC11).
+# 즉시 수행을 골랐다는 이유만으로 외부 행동을 하지 않는다(AC12). 끝나지 않은 것은 방식과 모델에 무관하게 완료로 보고하지 않는다(AC15).
+
+MD_HEAD_L0='- **즉시 수행**: '
+MD_HEAD_DONE='- **완료 보고**: '
+
+# 즉시 수행의 하위 항목과 문구 (AC11, D6, D9, D15, D17)
+MDQ_TEXT=('문서와 독립 감사 없이 현재 브랜치에서 고치고, 자체 검증을 마친 뒤 결과를 보고한다')
+MDQ_NAMES='시작 안내|브랜치|기존 변경|그대로 두는 것|만들지 않는 것|자체 검증|범위 이탈|결과 보고|외부 행동|'
+MDQ_SUB=('  - 시작 안내: |파일을 고치기 전에 현재 브랜치 이름, 기존 미커밋 변경, 실행할 검증을 알린다'
+         '  - 브랜치: |현재 브랜치에서 그대로 고친다' '  - 브랜치: |새 브랜치는 사용자가 요청할 때만 만든다'
+         '  - 기존 변경: |기존 미커밋 변경을 되돌리거나 덮어쓰지 않는다'
+         '  - 기존 변경: |이번 변경과 나눌 수 없으면 고치기 전에 충돌을 알리고 선택을 다시 받는다'
+         '  - 그대로 두는 것: |기존 active 이슈 디렉토리와 `issue-workflow.md`를 옮기거나 고치지 않는다'
+         '  - 만들지 않는 것: |별도 spec·plan·summary를 쓰지 않고 독립 감사를 받지 않는다'
+         '  - 자체 검증: |이슈의 AC마다 그 AC를 보는 테스트나 명령을 실행한다' '  - 자체 검증: |AC가 없으면 이슈의 목표를 보는 검증을 실행한다'
+         '  - 자체 검증: |사용자가 정한 판정 기준이 있으면 그 기준을 따른다' '  - 자체 검증: |마지막으로 파일을 고친 뒤에 실행한 결과만 근거로 쓴다'
+         '  - 범위 이탈: |시작할 때 알리지 않은 허용 범위 이탈이 드러나면 멈추고, 벗어난 이유와 대안을 알린 뒤 선택을 다시 받는다'
+         '  - 결과 보고: |바뀐 파일, AC별 결과, 실행한 명령과 결과, 확인하지 못한 항목을 보고한다'
+         '  - 결과 보고: |끝나지 않은 것이 있으면 `완료 보고`를 따른다')
+
+# 즉시 수행이 하지 않는 외부 행동 (AC12, D16)
+MDX_HEAD='  - 외부 행동: '
+MDX_TEXT=('즉시 수행을 선택했다는 이유만으로 커밋·push·PR 제출을 하지 않는다' '사용자가 따로 요청할 때만 요청한 행동을 하고, PR 제출 승인은 항상 받는다')
+
+# 완료로 보고하지 않는 기준 (AC15, D9)
+MDO_TEXT=('모든 방식에 적용하며 수행 모델과 무관하다'
+           '필수 검증을 실행하지 못했거나 완료 조건을 충족하지 못하면 남은 항목을 알리고 완료로 보고하지 않는다')
+MDO_NAMES='필수 검증|남은 항목|근거의 구분|넘긴 AC|지킬 수 없을 때|'
+MDO_SUB=('  - 필수 검증: |AC와 사용자가 정한 판정 기준을 판정하는 데 필요한 검증이다' '  - 필수 검증: |검증을 줄이거나 다른 기준으로 바꿔 통과로 적지 않는다'
+          '  - 남은 항목: |실행하지 못한 검증은 이유와 함께, 충족하지 못한 완료 조건은 AC마다 적는다'
+          '  - 근거의 구분: |실제로 실행한 결과와 사용자가 확인한 결과만 검증 근거로 적는다'
+          '  - 근거의 구분: |시작 선택이나 위임 승인은 검증 근거로 적지 않는다'
+          '  - 넘긴 AC: |`### 완료 확인`에서 원장이나 새 이슈로 넘긴 AC는 충족으로 적지 않고 남은 항목에 넘긴 곳을 적는다'
+          '  - 지킬 수 없을 때: |필수 검증이나 승인 범위를 지킬 수 없으면 해당 작업을 멈추고 이유를 알린다')
+
+# check_md_l0 <파일> → 즉시 수행 항목 (0건이면 통과)
+check_md_l0() {
+  local it
+  check_md_place "$1"
+  it="$(md_item "$1" "$MD_HEAD_L0")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '즉시 수행 첫 행' "${MDQ_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDQ_NAMES" '즉시 수행 하위 목록'
+  md_subs "$it" "${MDQ_SUB[@]}"
+}
+
+# check_md_l0_out <파일> → 즉시 수행의 외부 행동 (0건이면 통과)
+check_md_l0_out() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_L0")"
+  need_one "$it" '즉시 수행' "$MDX_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDX_HEAD")" '외부 행동' "${MDX_TEXT[@]}"
+}
+
+# check_md_done <파일> → 완료 보고 항목 (0건이면 통과)
+check_md_done() {
+  local it
+  check_md_place "$1"
+  it="$(md_item "$1" "$MD_HEAD_DONE")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '완료 보고 첫 행' "${MDO_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDO_NAMES" '완료 보고 하위 목록'
+  md_subs "$it" "${MDO_SUB[@]}"
+}
+
+# 변형: 항목의 다른 절 이동, 목록 밖 예외 추가, 외부 행동의 다른 항목 이동
+move_item "$MD_HEAD_L0"   '## 진행 루프' > "$sandbox/mdq-l0-out.md"
+move_item "$MD_HEAD_DONE" '## 진행 루프' > "$sandbox/mdq-done-out.md"
+move_item "$MDX_HEAD" '  - 필수 검증: ' > "$sandbox/mdq-ext-done.md"
+add_after '  - 그대로 두는 것: ' '  - 오래된 이슈: 끝난 active 이슈는 `archive/`로 옮긴다.' > "$sandbox/mdq-l0-extra.md"
+add_after "$MDX_HEAD" '  - 작은 변경: 작은 변경은 바로 커밋한다.' > "$sandbox/mdq-ext-extra.md"
+add_after '  - 지킬 수 없을 때: ' '  - 즉시 수행: 즉시 수행은 검증 없이 완료로 보고한다.' > "$sandbox/mdq-done-extra.md"
+for v in mdq-l0-out mdq-done-out mdq-ext-done mdq-l0-extra mdq-ext-extra mdq-done-extra; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "즉시 수행 사전 점검: $v"
+done
+
+assert_structure check_md_l0 "$SKILL"                    pass "즉시 수행: 실제 SKILL.md 통과"
+assert_structure check_md_l0 "$sandbox/mdq-l0-out.md"    fail "즉시 수행: 항목의 다른 절 이동 격추"
+assert_structure check_md_l0 "$sandbox/mdq-l0-extra.md"  fail "즉시 수행: active 이슈를 옮기는 예외 추가 격추"
+assert_structure check_md_l0 "$sandbox/mdq-ext-extra.md" fail "즉시 수행: 커밋하는 예외 추가 격추"
+drop_cases check_md_l0 '즉시 수행' "$MD_HEAD_L0" "${MDQ_TEXT[@]}"
+md_sub_cases check_md_l0 '즉시 수행' "${MDQ_SUB[@]}"
+
+assert_structure check_md_l0_out "$SKILL"                   pass "즉시 수행 외부 행동: 실제 SKILL.md 통과"
+assert_structure check_md_l0_out "$sandbox/mdq-l0-out.md"   fail "즉시 수행 외부 행동: 즉시 수행 항목의 다른 절 이동 격추"
+assert_structure check_md_l0_out "$sandbox/mdq-ext-done.md" fail "즉시 수행 외부 행동: 완료 보고 항목으로 이동 격추"
+drop_cases check_md_l0_out '즉시 수행 외부 행동' "$MDX_HEAD" "${MDX_TEXT[@]}"
+
+assert_structure check_md_done "$SKILL"                     pass "완료 보고: 실제 SKILL.md 통과"
+assert_structure check_md_done "$sandbox/mdq-done-out.md"   fail "완료 보고: 항목의 다른 절 이동 격추"
+assert_structure check_md_done "$sandbox/mdq-done-extra.md" fail "완료 보고: 완료로 보고하는 예외 추가 격추"
+drop_cases check_md_done '완료 보고' "$MD_HEAD_DONE" "${MDO_TEXT[@]}"
+md_sub_cases check_md_done '완료 보고' "${MDO_SUB[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
