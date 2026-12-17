@@ -5194,7 +5194,7 @@ DLR_START=('1단계 전에 `## 위임 경로`의 경로 선택을 한다')
 DLR_WF=('위임 경로: 이슈를 시작할 때 사용자가 시작 승인 후 위임을 고르면 드래프트 PR까지 사용자를 기다리지 않고 진행한다')
 DLC_SEL=('경로는 사용자가 정하고 권장과 다른 경로로 정할 수 있다' 'AI가 스스로 경로를 고르지 않는다')
 DLC_REC=('정한 경로는 summary `진행 경로` 줄에 `위임`이나 `기존`으로 적는다' '이 줄은 3-2에서 summary를 만들 때 적는다'
-         '그 전에 세션이 끊기면 `--resume`은 `진행 경로` 줄이 없으므로 기존 경로처럼 진행 여부를 묻는다')
+         '그 전에 세션이 끊기면 `--resume`은 `## 진행 방식`의 `재개와 정리`대로 시작 선택을 다시 받는다')
 DLC_TPL_HEAD='- **진행 경로**: '
 DLC_TPL_VALS=('`위임`' '`기존`' '`기존(위임 중단: <사유>)`')
 DLS_SCOPE=('위임 경로를 승인하면 그 승인이 드래프트 PR 제출까지의 승인이 된다'
@@ -5861,7 +5861,7 @@ MOVES
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(MD_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위(표와 하위 항목 포함) 안에서만 세고, 허용으로 약화한 문장을 놓치지 않게 어미까지 적는다(K-0071).
 
-MD_ITEMS='시작 선택|검토|구현 모델 후보|방식|실행할 수 없는 조합|사용자 개입|제시|선택|이미 정한 사항|선택 기록|즉시 수행|완료 보고|'
+MD_ITEMS='시작 선택|검토|구현 모델 후보|방식|실행할 수 없는 조합|사용자 개입|제시|선택|이미 정한 사항|선택 기록|즉시 수행|자체 검증으로 마치기|독립 검증|재개와 정리|완료 보고|'
 MD_HEAD_REVIEW='- **검토**: '
 MD_HEAD_MODEL='- **구현 모델 후보**: '
 MD_HEAD_MODE='- **방식**: '
@@ -6412,6 +6412,200 @@ assert_structure check_md_done "$sandbox/mdq-done-out.md"   fail "완료 보고:
 assert_structure check_md_done "$sandbox/mdq-done-extra.md" fail "완료 보고: 완료로 보고하는 예외 추가 격추"
 drop_cases check_md_done '완료 보고' "$MD_HEAD_DONE" "${MDO_TEXT[@]}"
 md_sub_cases check_md_done '완료 보고' "${MDO_SUB[@]}"
+
+# --- 진행 방식: 자체 검증으로 마치기·독립 검증·재개와 정리 (issue #178) ----------------------
+#
+# 구현 감사를 생략한 이슈는 자체 검증으로, 감사를 고른 이슈는 고른 대상만 감사받아 마친다(AC13). `### 완료 확인`의 보이는 값·권장
+# 목록은 그대로 두고 다른 값은 `자체 검증으로 마치기`에만 적는다(plan `설계 결정`). 재개와 정리는 그 이슈의 기록을 따른다(AC14).
+# 다른 절과 템플릿의 연결 문장은 그 자리(소절·단계·항목) 범위에서만 센다.
+
+MD_HEAD_SELF='- **자체 검증으로 마치기**: '
+MD_HEAD_IND='- **독립 검증**: '
+MD_HEAD_BACK='- **재개와 정리**: '
+
+# 대상, 실행 커밋, 충족 기준, 완료 확인의 값, Task N 진입, 되돌릴 때 비우는 기록 (AC13, D7, D22, D28, D29)
+MDV_TEXT=('대상은 `진행 경로`가 `위임`이 아니고 `독립 검증`의 구현 값이 `생략`인 이슈다' '직접 설정으로 구현 감사를 뺀 이슈도 같다'
+          '다른 절과 템플릿의 `구현 감사를 생략한 이슈`는 이 대상을 가리킨다' '교차 감사를 받지 않고 아래대로 마친다')
+MDV_NAMES='실행 커밋|충족 기준|보이는 값|권장|생략 기록|루프 기록|Task N 진입|되돌릴 때 비우는 기록|전체 회귀 실패|기준에 못 미친 마무리|'
+MDV_SUB=('  - 실행 커밋: |`[D]` 줄은 모두 한 커밋에서 실행하고, 통과한 줄의 `확인` 칸에 그 커밋의 `자체 검증 <짧은 SHA>`를 적는다'
+         '  - 실행 커밋: |`[QD]`·`[ND]` 줄에는 사용자가 확인한 날짜를 적는다' '  - 실행 커밋: |통과하거나 확인받지 못한 줄은 비워 둔다'
+         '  - 실행 커밋: |실행하기 전에 구현과 spec·plan에 미커밋 변경이 있으면 커밋할지 사용자에게 묻고, 커밋하지 않으면 `자체 검증`을 적지 않는다'
+         '  - 실행 커밋: |`이관`으로 시작하는 줄은 실행하지 않고 `확인` 칸을 바꾸지 않는다'
+         '  - 충족 기준: |AC의 `[D]` 줄이 하나 이상이고 모두 통과했으며, `[QD]`·`[ND]` 줄이 있으면 사용자가 모두 확인했을 때 충족이다'
+         '  - 충족 기준: |구현 AI가 자기 구현의 `[QD]` 줄을 스스로 채점하지 않는다'
+         '  - 보이는 값: |1단계 상태·2단계 상태·종합 판정은 `생략`으로, 확인한 줄 수는 `### 완료 확인`의 기준대로 보여 준다'
+         '  - 권장: |`테스트 계획`의 모든 줄을 확인했으면 `마무리`, 그 밖은 `다음 회차`를 권장한다' '  - 권장: |결정은 사용자가 한다'
+         '  - 생략 기록: |사용자가 `마무리`로 정할 때 summary `최종 audit 모델` 행의 모델 칸과 effort 칸에 `생략`을 적는다'
+         '  - 생략 기록: |이 기록으로 이슈 완료 조건과 plan Task N의 교차 벤더 `[QD]` 두 줄을 채운 것으로 본다'
+         '  - 루프 기록: |`구현 검증 커밋`은 `-`로 두고, `검증 결과`에 `자체 검증 <짧은 SHA>: 테스트 계획 n/m줄`을 적는다'
+         '  - 루프 기록: |여기에 적은 커밋이 그 이슈의 자체 검증 커밋이다' '  - 루프 기록: |실행할 `[D]` 줄이 없으면 완료 확인 시점의 HEAD를 적는다'
+         '  - Task N 진입: |`### 마무리`의 `들어가기 전 판별`에서 `구현 검증 커밋` 대신 자체 검증 커밋을 기준으로 쓴다' '  - Task N 진입: |세지 않는 변경 넷은 그대로다'
+         '  - Task N 진입: |바뀌었으면 바뀐 파일을 사용자에게 보여 주고, `되돌릴 때 비우는 기록`과 그 회차의 `결정` 칸을 비운 뒤 자체 검증과 완료 확인을 다시 한다'
+         '  - Task N 진입: |회차는 더하지 않는다'
+         '  - 되돌릴 때 비우는 기록: |`최종 audit 모델` 행의 `생략`, `확인` 칸의 `자체 검증` 표기, 사용자 확인 날짜 셋이다'
+         '  - 되돌릴 때 비우는 기록: |`이관`으로 시작하는 `확인` 칸은 비우지 않는다'
+         '  - 전체 회귀 실패: |Task N 전체 회귀가 실패하면 `되돌릴 때 비우는 기록`을 비우고 `### 마무리`의 `구현을 고칠 때`를 따라 다음 회차로 돌아간다'
+         '  - 기준에 못 미친 마무리: |완화나 테스트 변경을 승인받으면 `Task N 진입`에 걸려 바뀐 기준으로 다시 검증한다')
+MDV_PICK_HEAD='- **구현 감사 선택**: '
+MDV_PICK=('위임 경로는 이 항목을 하지 않고 아래 `위임 경로` 항목을 따른다' '구현 값이 `수행`이면 아래 `감사 실행`을 따른다' '`생략`이면 교차 감사를 받지 않고 `## 진행 방식`의 `자체 검증으로 마치기`를 따른다'
+          '`미정`이면 이 단계에서 감사 수행 여부를 묻고, 정한 값으로 `독립 검증` 줄을 바꾼다' '줄이 없으면 `## 진행 방식`의 `선택 기록`으로 값을 정한다')
+MDV_DONE_HEAD='- **구현 감사를 생략한 이슈**: '
+MDV_DONE=('`확인 칸`, `보이는 값`, `권장`은 `## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
+MDV_ENTRY=('구현 감사를 생략한 이슈는 기준 커밋과 바뀌었을 때의 처리를 `## 진행 방식`의 `자체 검증으로 마치기`대로 한다')
+MDV_FIX=('구현 감사를 생략한 이슈는 `## 진행 방식`의 `되돌릴 때 비우는 기록`도 비운다')
+MDV_DONE1=('구현 감사를 생략한 이슈는 `최종 audit 모델` 행에 적은 `생략` 기록으로 이 조건을 채운다' '`## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
+MDV_TPL_MODEL=('구현 감사를 생략한 이슈와 위임 경로는 완료 확인에서 `마무리`를 적을 때 `생략`')
+MDV_TPL_LOOP=('구현 감사를 생략한 이슈는 구현 검증 커밋을 `-`로 두고 검증 결과에 `자체 검증 <짧은 SHA>: 테스트 계획 n/m줄`을 적는다')
+MDV_PLAN_CHECK=('구현 감사를 생략한 이슈는 `[D]` 줄에 `자체 검증 <짧은 SHA>`를, `[QD]` 줄에 사용자가 확인한 날짜를 적는다')
+MDV_PLAN_AC=('구현 감사를 생략한 이슈는 issue-work `자체 검증으로 마치기`의 `충족 기준`을 채운 AC를 체크한다')
+MDV_PLAN_QD='구현 감사를 생략한 이슈도 summary `최종 audit 모델` 행의 `생략` 기록으로 위 두 `[QD]` 줄을 채운 것으로 본다'
+MDV_WF_HEAD='자체 검증: '
+MDV_WF=('시작 선택이나 구현 검증에서 구현 감사를 생략한 이슈는 교차 감사를 받지 않고' '`확인` 칸에 `자체 검증 <짧은 SHA>`로 적는다'
+        '자체 검증 커밋 뒤에 바뀐 것이 있으면 Task N에 들어가지 않고 자체 검증과 완료 확인을 다시 한다'
+        'issue-work SKILL.md `## 진행 방식`의 `자체 검증으로 마치기`')
+
+# 고른 대상별 감사와 벤더 조건 (AC13, D8)
+MDI_TEXT=('고른 대상마다 따로 감사를 받는다' '직접 설정으로 둘 가운데 하나만 고를 수 있다' '감사는 사용자가 직접 실행하고 구현 AI는 실행하지 않는다')
+MDI_NAMES='계획 감사|구현 감사|생략한 대상|'
+MDI_SUB=('  - 계획 감사: |계획 값이 `수행`이면 계획 모델과 다른 벤더 모델로 "새 이슈 시작 시" 5단계대로 받는다'
+         '  - 구현 감사: |구현 값이 `수행`이면 구현 모델과 다른 벤더 모델로 `### 구현 검증`대로 받는다'
+         '  - 구현 감사: |구현에 여러 벤더가 관여했으면 그 벤더 모두와 다른 벤더 모델로 받는다'
+         '  - 생략한 대상: |감사를 받지 않고, 감사를 통과한 것으로 적지 않는다')
+
+# 재개와 정리의 대상 이슈와 따르는 기록 (AC14, D19, D24, D31)
+MDG_TEXT=('`--resume`과 `--clear`는 대상 이슈를 먼저 정하고 그 이슈의 기록을 따른다')
+MDG_NAMES='번호를 받은 때|번호가 없는 때|재개|고른 기록이 없는 이슈|정리|'
+MDG_SUB=('  - 번호를 받은 때: |그 이슈의 디렉토리만 재개하거나 정리하고 다른 active 이슈는 건드리지 않는다'
+         '  - 번호를 받은 때: |디렉토리가 없으면 남긴 기록이 없다고 알리고 끝낸다'
+         '  - 번호를 받은 때: |다른 active 이슈 번호가 든 `99_workspace/` 파일도 정리 대상에 넣지 않는다'
+         '  - 번호가 없는 때: |같은 대화에서 마지막으로 다룬 이슈가 즉시 수행이면 대상 이슈를 묻고, 답을 받기 전에는 다른 이슈를 재개하거나 정리하지 않는다'
+         '  - 번호가 없는 때: |그 밖에는 `active/`의 이슈를 대상으로 한다'
+         '  - 재개: |`진행 방식`·`독립 검증`·`진행 경로`를 요약에 보여 주고 그 값대로 다음 단계를 정한다'
+         '  - 고른 기록이 없는 이슈: |summary를 만들기 전에 끊긴 이슈는 고른 기록이 없다고 알리고 시작 선택을 다시 받는다'
+         '  - 고른 기록이 없는 이슈: |이미 쓴 spec은 그대로 이어 쓴다'
+         '  - 고른 기록이 없는 이슈: |기록을 남기는 방식을 고르면 "새 이슈 시작 시" 1·2단계를 다시 하지 않고 3단계부터 이어 간다'
+         '  - 정리: |`독립 검증`의 구현 값이 `생략`이면 `최종 audit 모델` 행의 `생략`을, `수행`이면 감사 모델 기록을 완료 조건으로 본다'
+         '  - 정리: |구현 값이 `미정`이면 미완료 항목으로 보여 준다')
+MDG_OPT_HEAD='- **대상과 기록**: '
+MDG_RESUME=('대상 이슈와 다음 단계는 `## 진행 방식`의 `재개와 정리`로 정한다')
+MDG_CLEAR=('대상 이슈와 완료 조건은 `## 진행 방식`의 `재개와 정리`로 정한다' '번호를 받으면 `active/`에 다른 이슈가 있어도 그 이슈만 정리한다')
+MDG_READ=('번호를 받으면 이슈 디렉토리는 그 이슈의 것만 읽는다')
+
+# check_md_self <파일> → 자체 검증으로 마치기 항목과 루프·완료 조건의 연결 문장 (0건이면 통과)
+check_md_self() {
+  local it
+  check_md_place "$1"
+  it="$(md_item "$1" "$MD_HEAD_SELF")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '자체 검증으로 마치기 첫 행' "${MDV_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDV_NAMES" '자체 검증으로 마치기 하위 목록'
+  md_subs "$it" "${MDV_SUB[@]}"
+  it="$(loop_part "$1" '구현 검증')"
+  need_one "$it" '구현 검증' "$MDV_PICK_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDV_PICK_HEAD")" '구현 감사 선택' "${MDV_PICK[@]}"
+  it="$(loop_part "$1" '완료 확인')"
+  need_one "$it" '완료 확인' "$MDV_DONE_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDV_DONE_HEAD")" '완료 확인의 연결' "${MDV_DONE[@]}"
+  it="$(loop_part "$1" '마무리')"
+  need_all "$(printf '%s\n' "$it" | item_block '- **들어가기 전 판별**: ')" '들어가기 전 판별의 연결' "${MDV_ENTRY[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '- **구현을 고칠 때**: ')" '구현을 고칠 때의 연결' "${MDV_FIX[@]}"
+  need_all "$(dw_done_step "$1" 1 | grep -F -- "${MDV_DONE1[0]}")" '이슈 완료 시 1단계의 연결' "${MDV_DONE1[@]}"
+}
+
+# check_md_self_sum <summary 템플릿> → 최종 audit 모델 행과 루프 기록 안내 (0건이면 통과)
+check_md_self_sum() {
+  need_all "$(grep -F -- '| 최종 audit 모델 |' "$1")" '최종 audit 모델 행' "${MDV_TPL_MODEL[@]}"
+  need_all "$(h2_section "$1" '루프 기록')" '루프 기록 안내' "${MDV_TPL_LOOP[@]}"
+}
+
+# check_md_self_plan <plan 템플릿> → 확인 칸 규칙, 충족 AC 체크, 두 `[QD]` 줄 뒤의 예외 문장 (0건이면 통과)
+check_md_self_plan() {
+  need_all "$(h2_section "$1" '테스트 계획')" '확인 칸 안내' "${MDV_PLAN_CHECK[@]}"
+  need_all "$(dw_tn_step "$1" '충족 AC 체크')" 'Task N 충족 AC 체크' "${MDV_PLAN_AC[@]}"
+  awk '/^### Task N/ { s = 1 } s' "$1" | QD="$MDV_PLAN_QD" awk '/^  - \[QD\] / { q++; last = NR } index($0, ENVIRON["QD"]) { n++; at = NR }
+    END { if (n != 1) print "Task N의 자체 검증 [QD] 예외 문장 " n + 0 "개 (기대 1개)"
+          else if (!(q == 2 && at > last)) print "자체 검증 [QD] 예외 문장이 두 [QD] 줄 뒤가 아님" }'
+}
+
+# check_md_self_wf <workflow 템플릿> → 단계 목록 뒤의 자체 검증 단락과 이슈 완료 시 1단계 (0건이면 통과)
+check_md_self_wf() {
+  local b
+  b="$(loop_section "$1")"
+  printf '%s\n' "$b" | awk -v h="$MDV_WF_HEAD" '/^5\. \*\*/ { five = NR } index($0, h) == 1 { n++; at = NR }
+    END { if (n != 1) print "진행 루프의 자체 검증 단락 " n + 0 "개 (기대 1개)"
+          else if (!(five && at > five)) print "자체 검증 단락이 단계 목록 뒤가 아님" }'
+  need_all "$(printf '%s\n' "$b" | awk -v h="$MDV_WF_HEAD" 'index($0, h) == 1')" '자체 검증 단락' "${MDV_WF[@]}"
+  need_all "$(dw_done_step "$1" 1 | grep -F -- "${MDV_DONE1[0]}")" '이슈 완료 시 1단계의 연결' "${MDV_DONE1[0]}" "issue-work SKILL.md ${MDV_DONE1[1]}"
+}
+
+# check_md_ind <파일> → 독립 검증 항목 (0건이면 통과)
+check_md_ind() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_IND")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '독립 검증 첫 행' "${MDI_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDI_NAMES" '독립 검증 대상 목록'
+  md_subs "$it" "${MDI_SUB[@]}"
+}
+
+# check_md_back <파일> → 재개와 정리 항목과 `--resume`·`--clear`의 연결 문장 (0건이면 통과)
+check_md_back() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_BACK")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '재개와 정리 첫 행' "${MDG_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDG_NAMES" '재개와 정리 하위 목록'
+  md_subs "$it" "${MDG_SUB[@]}"
+  it="$(opt_section "$1" --resume)"
+  need_one "$it" '--resume' "$MDG_OPT_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDG_OPT_HEAD")" '--resume 대상과 기록' "${MDG_RESUME[@]}"
+  need_all "$(opt_step "$1" --resume 1)" '--resume 1단계' "${MDG_READ[@]}"
+  it="$(opt_section "$1" --clear)"
+  need_one "$it" '--clear' "$MDG_OPT_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDG_OPT_HEAD")" '--clear 대상과 기록' "${MDG_CLEAR[@]}"
+}
+
+# 변형: 항목의 다른 절 이동, 목록 밖 항목 추가, 연결 문장의 자리 이동
+move_item "$MD_HEAD_SELF"  '## 진행 루프' > "$sandbox/mdv-self-out.md"
+move_item "$MD_HEAD_IND"   '## 진행 루프' > "$sandbox/mdv-ind-out.md"
+move_item "$MD_HEAD_BACK"  '## 진행 루프' > "$sandbox/mdv-back-out.md"
+move_item "$MDV_PICK_HEAD" '### 마무리' > "$sandbox/mdv-pick-done.md"
+move_item "$MDV_DONE_HEAD" '### PR 뒤 피드백' > "$sandbox/mdv-done-fin.md"
+add_after '  - 기준에 못 미친 마무리: ' '  - 작은 변경: 작은 변경은 자체 검증 없이 마친다.' > "$sandbox/mdv-self-extra.md"
+add_after '  - 생략한 대상: ' '  - 같은 벤더: 다른 벤더가 없으면 같은 벤더로 감사한다.' > "$sandbox/mdv-ind-extra.md"
+add_after '  - 번호가 없는 때: ' '  - 기록이 없는 이슈: 다른 active 이슈를 이어서 진행한다.' > "$sandbox/mdv-back-extra.md"
+for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "자체 검증 사전 점검: $v"
+done
+
+assert_structure check_md_self "$SKILL"                     pass "자체 검증으로 마치기: 실제 SKILL.md 통과"
+assert_structure check_md_self "$sandbox/mdv-self-out.md"   fail "자체 검증으로 마치기: 항목의 다른 절 이동 격추"
+assert_structure check_md_self "$sandbox/mdv-self-extra.md" fail "자체 검증으로 마치기: 검증 없이 마치는 예외 추가 격추"
+assert_structure check_md_self "$sandbox/mdv-pick-done.md"  fail "자체 검증으로 마치기: 구현 감사 선택 항목의 완료 확인 이동 격추"
+assert_structure check_md_self "$sandbox/mdv-done-fin.md"   fail "자체 검증으로 마치기: 완료 확인 연결 항목의 마무리 이동 격추"
+drop_cases check_md_self '자체 검증으로 마치기' "$MD_HEAD_SELF" "$MDV_PICK_HEAD" "$MDV_DONE_HEAD" "${MDV_TEXT[@]}" "${MDV_PICK[@]}" "${MDV_DONE[@]}" \
+  "${MDV_ENTRY[@]}" "${MDV_FIX[@]}" "${MDV_DONE1[@]}"
+md_sub_cases check_md_self '자체 검증으로 마치기' "${MDV_SUB[@]}"
+
+assert_structure check_md_self_sum "$SUMMARY_TPL" pass "자체 검증으로 마치기: 실제 summary 템플릿 통과"
+tpl_drop_cases check_md_self_sum '자체 검증 summary 템플릿' "$SUMMARY_TPL" "${MDV_TPL_MODEL[@]}" "${MDV_TPL_LOOP[@]}"
+assert_structure check_md_self_plan "$TEMPLATE" pass "자체 검증으로 마치기: 실제 plan 템플릿 통과"
+tpl_drop_cases check_md_self_plan '자체 검증 plan 템플릿' "$TEMPLATE" "${MDV_PLAN_CHECK[@]}" "${MDV_PLAN_AC[@]}" "$MDV_PLAN_QD"
+assert_structure check_md_self_wf "$WORKFLOW_TPL" pass "자체 검증으로 마치기: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_md_self_wf '자체 검증 workflow 템플릿' "$WORKFLOW_TPL" "$MDV_WF_HEAD" "${MDV_WF[@]}" "${MDV_DONE1[0]}"
+awk -v h="$MDV_WF_HEAD" 'index($0, h) == 1 { buf = $0; next } { print } /^## 작업 진행 중$/ && buf != "" { print ""; print buf }' \
+  "$WORKFLOW_TPL" > "$sandbox/mdv-wf-out.md"
+variant_differs "$WORKFLOW_TPL" "$sandbox/mdv-wf-out.md" "자체 검증 workflow 템플릿 사전 점검: 단락 이동"
+assert_structure check_md_self_wf "$sandbox/mdv-wf-out.md" fail "자체 검증으로 마치기: workflow 단락의 다른 절 이동 격추"
+
+assert_structure check_md_ind "$SKILL"                    pass "독립 검증 대상: 실제 SKILL.md 통과"
+assert_structure check_md_ind "$sandbox/mdv-ind-out.md"   fail "독립 검증 대상: 항목의 다른 절 이동 격추"
+assert_structure check_md_ind "$sandbox/mdv-ind-extra.md" fail "독립 검증 대상: 같은 벤더 예외 추가 격추"
+drop_cases check_md_ind '독립 검증 대상' "$MD_HEAD_IND" "${MDI_TEXT[@]}"
+md_sub_cases check_md_ind '독립 검증 대상' "${MDI_SUB[@]}"
+
+assert_structure check_md_back "$SKILL"                     pass "재개와 정리 대상: 실제 SKILL.md 통과"
+assert_structure check_md_back "$sandbox/mdv-back-out.md"   fail "재개와 정리 대상: 항목의 다른 절 이동 격추"
+assert_structure check_md_back "$sandbox/mdv-back-extra.md" fail "재개와 정리 대상: 다른 이슈를 이어 가는 예외 추가 격추"
+drop_cases check_md_back '재개와 정리 대상' "$MD_HEAD_BACK" "$MDG_OPT_HEAD" "${MDG_TEXT[@]}" "${MDG_RESUME[@]}" "${MDG_READ[@]}" "${MDG_CLEAR[@]}"
+md_sub_cases check_md_back '재개와 정리 대상' "${MDG_SUB[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
