@@ -856,6 +856,7 @@ audit_parts() {
     /^- \*\*/ && h3 ~ /^### `--plan`/ { it = $0 }
     h2 ~ /^## 관련 skill/ { put("관련 skill") }
     h2 ~ /^## 입력/ && /^\| 구현 브랜치 \|/ { put("입력") }
+    h3 ~ /^### 0단계/ && it ~ /^1\. /                                { put("0단계 1항") }
     h3 ~ /^### 0단계/ && it == "" && /^\*\*구현 브랜치 확인\*\*: / { put("0단계 구현 브랜치") }
     h3 ~ /^### 0단계/ && it ~ /^7\. /                                { put("0단계 7항") }
     h3 ~ /^### 0단계/ && it ~ /^8\. /                                { put("0단계 8항") }
@@ -2314,6 +2315,88 @@ if [ "$got" = "$TREAT_MEDIUM" ]; then
 else
   ng "등급별 처리: 중간(MEDIUM)의 결속 조건, --treatment 출력 [$got]"
 fi
+
+# --- 감사 대상 선택과 감사 생략 표시 (issue #178) ---------------------------------------
+# 감사는 고른 대상만 받는다(AC13). 수행 여부를 정하는 시점과 감사별 벤더 조건이 issue-work `## 진행 방식`과 어긋나면
+# 시작할 때 정한 감사를 다시 묻거나 같은 벤더로 감사하게 된다. 자리는 위 audit_parts 로 자른다.
+PICK_CLAUSES='관련 skill@두 감사의 수행 여부는 사용자가 감사마다 따로 정하므로 한쪽만 받는 이슈도 있습니다
+관련 skill@issue-work `## 진행 방식`의 시작 선택에서 정하고, 그때 정하지 않은 감사는 해당 검증 단계에서 정합니다
+관련 skill@(계획 감사는 "새 이슈 시작 시" 5단계, 최종 감사는 `### 구현 검증`)
+관련 skill@최종 감사는 구현 모델과, 계획 감사는 계획 모델과 **다른 벤더 모델**
+관련 skill@구현에 여러 벤더가 관여했으면 최종 감사는 그 벤더 모두와 다른 벤더 모델로 합니다
+계획 시점@이슈마다 사용자가 수행 여부를 정하며(issue-work `## 진행 방식`의 시작 선택이나 "새 이슈 시작 시" 5단계)
+계획 시점@계획 모델(spec·plan을 쓴 모델)과 **다른 벤더** 모델로 **사용자가 직접** 실행한다'
+PICK_OLD='계획 감사는 issue-work가 수행 여부를 질의하며'
+
+# 작업 문서가 없거나 감사를 생략한 사실을 통과로 읽지 않는다(AC16). 문서 없는 이슈는 이슈 본문의 AC를 구현에 직접 대조한다.
+SKIP_CLAUSES='0단계 1항@파일이 없으면 GitHub Issue 본문을 직접 읽어 스펙으로 사용한다
+0단계 1항@본문의 AC를 구현에 직접 대조하고
+0단계 1항@결정 사항 대조와 2단계 관점 5의 `순서와 기록` 확인은 하지 않는다
+0단계 1항@리포트 `스펙 출처` 줄에 작업 문서가 없다는 사실과 하지 않은 두 가지를 적는다
+0단계 1항@1단계의 `줄이 없는 AC` 규칙을 적용하지 않고, 구현에서 확인할 수 없는 AC만 판정 불가(N/A)로 둔다
+0단계 1항@문서가 없다는 이유로 충족으로 적지 않는다
+DoD 대조@summary의 `생략`과 `확인` 칸의 `자체 검증`·`위임 실행` 기록은 충족 근거로 쓰지 않는다
+DoD 대조@감사를 생략한 기록을 감사 통과로 보지 않는다
+DoD 대조@이런 기록이 있는 `[D]` 줄도 다시 실행해 판정한다
+계획 입력@spec이나 plan이 없으면 감사를 시작하지 않고 없는 파일을 사용자에게 알린다
+계획 입력@이때 통과 판정을 내지 않는다'
+
+# check_audit_pick <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_audit_pick() {
+  clause_misses audit_parts "$PICK_CLAUSES" "$1"
+  if grep -qF -- "$PICK_OLD" "$1"; then echo "옛 문구 [${PICK_OLD}] 남음"; fi
+}
+
+# check_audit_skip <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_audit_skip() {
+  local w n
+  clause_misses audit_parts "$SKIP_CLAUSES" "$1"
+  for w in '   - **작업 문서가 없는 이슈**: ' '   - **생략·자체 검증 기록**: '; do
+    n="$(W="$w" awk 'BEGIN { w = ENVIRON["W"] } index($0, w) == 1 { n++ } END { print n + 0 }' "$1")"
+    [ "$n" -eq 1 ] || echo "[${w}] 행 ${n}개 (기대 1개)"
+  done
+}
+
+# check_skip_report <파일> → 머리말 `스펙 출처` 줄의 작업 문서 없음 표기 (0건이면 통과)
+check_skip_report() {
+  LC_ALL=C awk '
+    /^---$/ { hr = 1 }
+    /^> 스펙 출처: / && !hr { n++; if (index($0, "작업 문서가 없으면 URL 뒤에 \" · 작업 문서 없음(하지 않은 확인: 결정 사항 대조, 관점 5 순서와 기록)\"")) w++ }
+    END {
+      if (n != 1) print "머리말의 스펙 출처 줄 " n + 0 "개 (기대 1개)"
+      if (w != 1) print "스펙 출처 줄의 작업 문서 없음 표기 " w + 0 "개 (기대 1개)"
+    }
+  ' "$1"
+}
+
+assert_clause check_audit_pick "$SKILL" pass '감사 대상 선택: 실제 SKILL.md 통과'
+drop_clauses check_audit_pick "$PICK_CLAUSES" '감사 대상 선택'
+{ cat "$SKILL"; printf '%s\n' "$PICK_OLD"; } > "$sandbox/pk.md"
+assert_clause check_audit_pick "$sandbox/pk.md" fail '감사 대상 선택: 감사마다 issue-work가 묻는다는 옛 문구 추가 격추'
+awk '/^  두 감사의 수행 여부는 / { held = $0; next } /^## 참조 문서$/ && held { print; print ""; print held; next } { print }' "$SKILL" > "$sandbox/pk.md"
+changed "$SKILL" "$sandbox/pk.md" '감사 대상 선택: 수행 여부 문장 이동'
+assert_clause check_audit_pick "$sandbox/pk.md" fail '감사 대상 선택: 수행 여부 문장의 참조 문서 절 이동 격추'
+
+assert_clause check_audit_skip "$SKILL" pass '감사 생략 표시: 실제 SKILL.md 통과'
+drop_clauses check_audit_skip "$SKIP_CLAUSES" '감사 생략 표시'
+while IFS='@' read -r w a; do
+  move_line "$SKILL" "$w" "$a" > "$sandbox/sk.md"
+  changed "$SKILL" "$sandbox/sk.md" "감사 생략 표시: [$w] 이동"
+  assert_clause check_audit_skip "$sandbox/sk.md" fail "감사 생략 표시: [$w] 행의 [$a] 앞 이동 격추"
+done <<'EOF'
+   - **작업 문서가 없는 이슈**: @3. `.ai/30_contract/index.md`
+   - **생략·자체 검증 기록**: @3. **경계 검증**
+EOF
+
+assert_clause check_skip_report "$REPORT_TPL" pass '감사 생략 표시: 실제 리포트 템플릿 통과'
+for w in '작업 문서가 없으면' '결정 사항 대조, 관점 5 순서와 기록'; do
+  drop_literal "$REPORT_TPL" "$w" > "$sandbox/sr.md"
+  changed "$REPORT_TPL" "$sandbox/sr.md" "감사 생략 표시: 리포트 템플릿 [$w] 삭제"
+  assert_clause check_skip_report "$sandbox/sr.md" fail "감사 생략 표시: 리포트 템플릿의 [${w}] 삭제 격추"
+done
+awk '/^> 스펙 출처: / { held = $0; next } /^## 종합 의견$/ { print held; print "" } { print }' "$REPORT_TPL" > "$sandbox/sr.md"
+changed "$REPORT_TPL" "$sandbox/sr.md" '감사 생략 표시: 스펙 출처 줄 이동'
+assert_clause check_skip_report "$sandbox/sr.md" fail '감사 생략 표시: 리포트 템플릿의 스펙 출처 줄을 머리말 밖으로 이동 격추'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
