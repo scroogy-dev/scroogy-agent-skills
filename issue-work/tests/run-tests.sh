@@ -5172,8 +5172,8 @@ drop_cases check_label_create '라벨 생성' "$LC_HEAD" "${LC_APPROVE[@]}" "${L
 # 위임 경로의 규칙은 SKILL.md `## 이슈 완료 시` 바로 뒤의 `## 위임 경로` 절 한 곳에 둔다(plan `설계 결정` 시스템 구성).
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고, 문구는 그 항목 범위(코드 블록과 하위 항목 포함) 안에서만 센다.
 # 다른 절로 옮긴 항목과 문구는 세지 않는다.
-# 라벨이 붙은 이슈에 위임 경로를 권장하고 라벨이 없으면 권장하지 않는다(AC1). 라벨 조회 명령 행은 파일 전체에 1개이고
-# 들여쓰기를 뺀 글자 전체가 DLR_CMD와 같다. "새 이슈 시작 시" 1단계 앞에 경로 선택을 가리키는 항목 1개를 둔다.
+# 경로는 시작 선택에서 정하고 이슈의 라벨을 읽지 않는다(#178 AC4). 이슈의 라벨을 조회하는 명령 행은 파일 전체에 0개이고,
+# `--create`의 라벨 조회·생성·부착 명령은 남는다. "새 이슈 시작 시" 1단계 앞에 경로 선택을 가리키는 항목 1개를 둔다.
 # 사용자가 경로를 정하고 정한 경로는 summary 템플릿 `## 모델 기록`의 첫 `### Task ` 앞 `진행 경로` 줄 1개에 남는다(AC2).
 # 위임 승인은 드래프트 PR까지 다시 묻지 않는 승인이고 커밋·push를 포함하며, `--resume`은 위임 경로면 묻지 않고 이어 간다(AC3).
 
@@ -5181,20 +5181,17 @@ DL_HEAD_SEL='- **경로 선택**: '
 DL_HEAD_REC='- **경로 기록**: '
 DL_HEAD_SCOPE='- **승인 범위**: '
 DL_HEAD_RESUME='- **재개**: '
-DL_SUB_REPO='  - **대상 저장소**: '
-DL_SUB_FAIL='  - **조회 실패**: '
 DL_SUB_LABEL='  - **라벨과 승인**: '
 DL_START_HEAD='- **위임 경로**: '
 DLR_CMD="gh issue view '<앞자리 0 제거한 이슈 번호>' --repo '<대상 저장소>' --json labels -q '.labels[].name'"
-DLR_SEL=('"새 이슈 시작 시" 3단계 전에 이슈의 라벨을 아래 명령으로 조회한다'
-         '대소문자를 구분하지 않고 `agent-ready`와 같은 줄이 있으면 위임 경로를 권장하고' '없으면 권장하지 않는다')
-DLR_REPO=('`--create`의 승인 단계에 적은 대상 저장소 규칙으로 정한다' '대상 저장소와 이슈 번호는 작은따옴표로 감싸고')
-DLR_FAIL=('라벨을 조회하지 못하면 권장하지 않고 그 사실을 알린 뒤 경로를 묻는다'
-          '`gh`가 없거나 인증되지 않았으면 GitHub MCP의 이슈 조회 도구로 폴백하며'
-          '대상 저장소가 `github.com`일 때만 폴백한다'
-          '`gh`가 있고 인증된 상태에서 조회가 실패하면 폴백하지 않고 조회 실패로 다룬다')
-DLR_LABEL=('라벨은 권장의 근거일 뿐 승인을 갈음하지 않는다' '라벨을 붙일 권한이 있는 누구나 PR 제출을 승인한 셈이 되기 때문이다')
-DLR_START=('3단계 전에 `## 위임 경로`의 경로 선택을 한다')
+DLR_HEAD=('위임 경로는 이슈를 시작할 때 한 번 승인받아 드래프트 PR까지 사용자를 기다리지 않고 진행하는 경로다')
+DLR_SEL=('"새 이슈 시작 시" 1단계 전에 `## 진행 방식`의 시작 선택에서 정한다'
+         '시작 승인 후 위임을 고르면 위임 경로이고, 단계별 승인을 고르면 기존 경로다')
+DLR_LABEL=('이슈의 라벨을 조회하지 않는다' '`agent-ready` 라벨이 있는지에 따라 권장과 승인 범위를 바꾸지 않는다'
+           '라벨을 붙일 권한이 있는 누구나 PR 제출을 승인한 셈이 되기 때문이다')
+DLR_CREATE=("gh label list --repo '<대상 저장소>' --search 'agent-ready'" "gh label create 'agent-ready' --repo '<대상 저장소>'" "--label 'agent-ready'")
+DLR_START=('1단계 전에 `## 위임 경로`의 경로 선택을 한다')
+DLR_WF=('위임 경로: 이슈를 시작할 때 사용자가 시작 승인 후 위임을 고르면 드래프트 PR까지 사용자를 기다리지 않고 진행한다')
 DLC_SEL=('경로는 사용자가 정하고 권장과 다른 경로로 정할 수 있다' 'AI가 스스로 경로를 고르지 않는다')
 DLC_REC=('정한 경로는 summary `진행 경로` 줄에 `위임`이나 `기존`으로 적는다' '이 줄은 3-2에서 summary를 만들 때 적는다'
          '그 전에 세션이 끊기면 `--resume`은 `진행 경로` 줄이 없으므로 기존 경로처럼 진행 여부를 묻는다')
@@ -5225,26 +5222,32 @@ check_dlg_place() {
   esac
 }
 
-# check_dlg_recommend <파일> → 경로 선택 항목의 권장·조회 명령·조회 실패·라벨과 승인, 새 이슈 시작 시 첫머리 (0건이면 통과)
+# check_dlg_recommend <파일> → 절 첫 문단, 경로 선택 항목과 라벨과 승인, 라벨 조회 명령 0건, `--create`의 라벨 명령, 새 이슈 시작 시 첫머리 (0건이면 통과)
 check_dlg_recommend() {
   local sec it
   check_dlg_place "$1"
   sec="$(dl_section "$1")"
   need_one "$sec" '위임 경로 절' "$DL_HEAD_SEL"
   it="$(dl_item "$1" "$DL_HEAD_SEL")"
-  need_all "$it" '경로 선택 항목' "${DLR_SEL[@]}" "$DLR_CMD"
-  need_one "$it" '경로 선택 항목' "$DL_SUB_REPO"
-  need_one "$it" '경로 선택 항목' "$DL_SUB_FAIL"
+  need_all "$it" '경로 선택 항목' "${DLR_SEL[@]}"
   need_one "$it" '경로 선택 항목' "$DL_SUB_LABEL"
-  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_REPO")"  '대상 저장소 하위 항목' "${DLR_REPO[@]}"
-  need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_FAIL")"  '조회 실패 하위 항목' "${DLR_FAIL[@]}"
   need_all "$(printf '%s\n' "$it" | item_block "$DL_SUB_LABEL")" '라벨과 승인 하위 항목' "${DLR_LABEL[@]}"
-  grep -F -- '--json labels' "$1" | sed 's/^ *//' | DC="$DLR_CMD" awk '
-    $0 == ENVIRON["DC"] { n++; next } { print "기대와 글자가 다른 라벨 조회 명령 행: " $0 }
-    END { if (n != 1) print "라벨 조회 명령 행 전체 글자 일치 " n + 0 "개 (기대 1개)" }'
+  it="$(printf '%s\n' "$sec" | awk '/^- / { exit } { print }')"
+  need_all "$it" '위임 경로 첫 문단' "${DLR_HEAD[@]}"
+  printf '%s\n' "$it" | grep -F 'agent-ready' | cut -c1-90 | sed 's/^/위임 경로 첫 문단에 라벨 전제: /'
+  grep -nE -- '--json [^ ]*labels|gh issue (view|list) .*label' "$1" | cut -c1-120 | sed 's/^/이슈 라벨 조회 명령: /'
+  need_all "$(opt_section "$1" --create)" '--create 절' "${DLR_CREATE[@]}"
   it="$(start_section "$1" | awk '/^1\. / { exit } { print }')"
   need_one "$it" '새 이슈 시작 시 1단계 앞' "$DL_START_HEAD"
   need_all "$(printf '%s\n' "$it" | item_block "$DL_START_HEAD")" '새 이슈 시작 시 위임 경로 항목' "${DLR_START[@]}"
+}
+
+# check_dlg_recommend_wf <workflow 템플릿> → 위임 경로 단락이 라벨을 전제로 하지 않는다 (0건이면 통과)
+check_dlg_recommend_wf() {
+  local l
+  l="$(grep -F -- '위임 경로: ' "$1" | grep -v '^ ')"
+  need_all "$l" 'workflow 위임 경로 단락' "${DLR_WF[@]}"
+  grep -nF 'agent-ready' "$1" | cut -c1-90 | sed 's/^/workflow 템플릿에 라벨 전제: /'
 }
 
 # check_dlg_record <파일> → 사용자 결정 문구와 경로 기록 항목 (0건이면 통과)
@@ -5285,9 +5288,11 @@ move_item "$DL_HEAD_REC" '## 이슈 완료 시' > "$sandbox/dl-rec-out.md"
 move_item "$DL_HEAD_SCOPE" '## 이슈 완료 시' > "$sandbox/dl-scope-out.md"
 move_item "$DL_HEAD_RESUME" '## 이슈 완료 시' > "$sandbox/dl-resume-out.md"
 move_item "$DL_START_HEAD" '## 진행 루프' > "$sandbox/dl-start-out.md"
-DC="$DLR_CMD" awk '{ if (index($0, ENVIRON["DC"])) sub(/--json labels/, "--json labels,title"); print }' "$SKILL" > "$sandbox/dl-cmd-arg.md"
-DC="$DLR_CMD" awk '{ print } index($0, ENVIRON["DC"]) { print }' "$SKILL" > "$sandbox/dl-cmd-dup.md"
-for v in dl-sec-end dl-sel-out dl-rec-out dl-scope-out dl-resume-out dl-start-out dl-cmd-arg dl-cmd-dup; do
+add_after "$DL_HEAD_SEL" "  ${DLR_CMD}" > "$sandbox/dl-cmd-back.md"
+add_after "$DL_HEAD_SEL" "  ${DLR_CMD/--json labels/--json title,labels}" > "$sandbox/dl-cmd-arg.md"
+add_after '## 진행 방식' "${DLR_CMD}" > "$sandbox/dl-cmd-other.md"
+sub_literal "$SKILL" '위임 경로는 이슈를 시작할 때' '위임 경로는 `agent-ready` 라벨이 붙은 이슈를 시작할 때' > "$sandbox/dl-head-label.md"
+for v in dl-sec-end dl-sel-out dl-rec-out dl-scope-out dl-resume-out dl-start-out dl-cmd-back dl-cmd-arg dl-cmd-other dl-head-label; do
   variant_differs "$SKILL" "$sandbox/$v.md" "위임 경로 사전 점검: $v"
 done
 
@@ -5295,10 +5300,14 @@ assert_structure check_dlg_recommend "$SKILL"                  pass "위임 경�
 assert_structure check_dlg_recommend "$sandbox/dl-sec-end.md"  fail "위임 경로 권장: 위임 경로 절의 파일 끝 이동 격추"
 assert_structure check_dlg_recommend "$sandbox/dl-sel-out.md"  fail "위임 경로 권장: 경로 선택 항목의 다른 절 이동 격추"
 assert_structure check_dlg_recommend "$sandbox/dl-start-out.md" fail "위임 경로 권장: 새 이슈 시작 시 위임 경로 항목의 다른 절 이동 격추"
-assert_structure check_dlg_recommend "$sandbox/dl-cmd-arg.md"  fail "위임 경로 권장: 라벨 조회 명령 행의 인자 변경 격추"
-assert_structure check_dlg_recommend "$sandbox/dl-cmd-dup.md"  fail "위임 경로 권장: 라벨 조회 명령 행 중복 격추"
-drop_cases check_dlg_recommend '위임 경로 권장' "$DL_HEAD_SEL" "$DL_SUB_REPO" "$DL_SUB_FAIL" "$DL_SUB_LABEL" "$DL_START_HEAD" \
-  "${DLR_SEL[@]}" "${DLR_REPO[@]}" "${DLR_FAIL[@]}" "${DLR_LABEL[@]}" "${DLR_START[@]}"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-back.md"  fail "위임 경로 권장: 라벨 조회 명령 되돌리기 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-arg.md"   fail "위임 경로 권장: 인자를 바꾼 라벨 조회 명령 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-cmd-other.md" fail "위임 경로 권장: 다른 절의 라벨 조회 명령 격추"
+assert_structure check_dlg_recommend "$sandbox/dl-head-label.md" fail "위임 경로 권장: 절 첫 문단의 라벨 전제 격추"
+drop_cases check_dlg_recommend '위임 경로 권장' "$DL_HEAD_SEL" "$DL_SUB_LABEL" "$DL_START_HEAD" \
+  "${DLR_HEAD[@]}" "${DLR_SEL[@]}" "${DLR_LABEL[@]}" "${DLR_CREATE[@]}" "${DLR_START[@]}"
+assert_structure check_dlg_recommend_wf "$WORKFLOW_TPL" pass "위임 경로 권장: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_dlg_recommend_wf '위임 경로 권장 workflow' "$WORKFLOW_TPL" "${DLR_WF[@]}"
 
 assert_structure check_dlg_record "$SKILL"                 pass "위임 경로 기록: 실제 SKILL.md 통과"
 assert_structure check_dlg_record "$sandbox/dl-rec-out.md" fail "위임 경로 기록: 경로 기록 항목의 다른 절 이동 격추"
@@ -5340,7 +5349,8 @@ DW_SKIP_HEAD='- **생략 단계**: '
 DW_SKIP_TEXT=('위임 경로는 아래 넷을 사용자에게 묻지 않고 건너뛴다' '건너뛴 단계는 summary `생략한 단계` 줄에 `<단계>(생략)`으로 적는다'
               '생략 단계는 이 넷이 전부다')
 DW_SKIP_NAMES='요구사항 승인|계획 감사 질의|이슈 본문 갱신 질의|완료 확인의 결정|'
-DW_SKIP_REQ=('"새 이슈 시작 시" 3-1의 승인을 받지 않고 3-2로 간다' '라벨을 붙일 때 이슈 본문을 승인했고 `검토 필요`가 `없음`인 이슈이기 때문이다')
+DW_SKIP_REQ=('"새 이슈 시작 시" 3-1의 승인을 받지 않고 3-2로 간다' 
+             '시작 선택에서 사용자가 이슈 본문의 범위로 위임을 승인했고 사용자 결정이 필요한 항목이 열려 있지 않은 이슈이기 때문이다')
 DW_SKIP_AUDIT=('5단계를 묻지 않고 건너뜀으로 처리한다' 'summary `계획 audit 모델` 행과 `계획 감사` 줄에 `생략`을 적는다')
 DW_SKIP_BODY=('6단계를 묻지 않고 거절과 같게 이슈 본문을 바꾸지 않으며 spec의 AC를 기준으로 둔다'
               'summary `이슈 본문 갱신` 줄에는 대상이면 `생략 · <AC 번호>`를, 대상이 아니면 `대상 아님`을 적는다')
@@ -5851,7 +5861,7 @@ MOVES
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(MD_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위(표와 하위 항목 포함) 안에서만 세고, 허용으로 약화한 문장을 놓치지 않게 어미까지 적는다(K-0071).
 
-MD_ITEMS='검토|구현 모델 후보|방식|실행할 수 없는 조합|제시|'
+MD_ITEMS='시작 선택|검토|구현 모델 후보|방식|실행할 수 없는 조합|사용자 개입|제시|선택|이미 정한 사항|선택 기록|'
 MD_HEAD_REVIEW='- **검토**: '
 MD_HEAD_MODEL='- **구현 모델 후보**: '
 MD_HEAD_MODE='- **방식**: '
@@ -6032,6 +6042,281 @@ assert_structure check_md_show "$sandbox/md-extra-show.md" fail "진행 방식 �
 assert_structure check_md_show "$sandbox/md-no-l3.md"      fail "진행 방식 제시: 방식 표의 행 삭제 격추"
 assert_structure check_md_show "$sandbox/md-col.md"        fail "진행 방식 제시: 방식 표의 열 추가 격추"
 drop_cases check_md_show '진행 방식 제시' "$MD_HEAD_SHOW" "${MDS_TEXT[@]}" "${MDS_SUB_TEXT[@]}" "${MDT_TEXT[@]}" "${MDT_ROW_TEXT[@]}"
+
+# --- 진행 방식: 시작 선택·선택·이미 정한 사항·위임 안내 (issue #178) -------------------------
+#
+# 사용자가 명시적으로 선택하기 전에는 읽기만 하고(AC6), 고른 조건으로만 시작한다(AC7). 허용 범위 안의 즉시 수행 명시는 다시 묻지 않는다(AC8).
+# 시작할 때 정한 감사는 5단계에서 다시 묻지 않고 `미정`만 해당 검증 때 묻는다(AC9). 위임은 승인 범위와 중단 조건을 알린 뒤 고른다(AC10).
+# 규칙은 `## 진행 방식` 절의 항목 범위에서, 다른 절의 연결 문장은 그 자리(항목·단계) 범위에서만 센다.
+
+MD_HEAD_START='- **시작 선택**: '
+MD_HEAD_USER='- **사용자 개입**: '
+MD_HEAD_PICK='- **선택**: '
+MD_HEAD_KNOWN='- **이미 정한 사항**: '
+MD_HEAD_REC='- **선택 기록**: '
+
+# 시작 선택의 자리와 선택 전에 하지 않는 것, `--create` 시작 질의의 분기 (AC6, D4)
+MDB_TEXT=('이슈를 시작할 때 "새 이슈 시작 시" 1단계 전에 한다' '`검토`에서 살핀 결과를 `제시`대로 보여 주고 `선택`을 받는다' '선택을 받기 전에는 읽기만 한다')
+MDB_NAMES='선택 전에 하지 않는 것|보류·취소·무응답|등록 승인|이슈 없는 요청|'
+MDB_SUB=('  - 선택 전에 하지 않는 것: |기존 이슈 이관, workflow 갱신, 파일 생성·수정, 브랜치 변경은 사용자가 명시적으로 선택하기 전에 하지 않는다'
+         '  - 보류·취소·무응답: |명시적인 선택으로 보지 않고 처음 상태 그대로 끝낸다'
+         '  - 등록 승인: |`--create`의 등록 승인은 작업 시작을 승인하지 않는다'
+         '  - 등록 승인: |등록한 뒤에도 시작 선택을 받는다'
+         '  - 이슈 없는 요청: |이슈 없는 간단한 요청에는 시작 선택을 요구하지 않는다')
+MDB_PTR=('이슈를 시작할 때 1단계 전에 `## 진행 방식`의 시작 선택을 한다' '기록을 남기는 방식을 고른 뒤에만 1단계로 간다'
+         '즉시 수행을 고르면 이 절을 진행하지 않고 `## 진행 방식`의 `즉시 수행`을 따른다' '뒤 회차에서는 시작 선택을 다시 하지 않는다')
+MDB_CR_HEAD='  7. **시작 질의**: '
+MDB_CR_TEXT=('만든 이슈로 `## 진행 방식`의 시작 선택을 한다')
+MDB_CR_NAMES='기록을 남기는 방식|즉시 수행|시작 보류|'
+MDB_CR_SUB=('     - **기록을 남기는 방식**: |"새 이슈 시작 시" 1단계부터 진행한다'
+            '     - **기록을 남기는 방식**: |1단계가 그것을 `archive/`로 옮긴다는 사실을 질의에 함께 적는다'
+            '     - **즉시 수행**: |1단계로 가지 않고 `## 진행 방식`의 `즉시 수행`대로 active 이슈를 그대로 두고 진행한다'
+            '     - **시작 보류**: |등록에서 끝낸다')
+MDB_CR_OLD='승인하면 그 절차 1단계부터 진행한다'
+
+# 선택의 닫힌 목록과 고른 조건으로만 시작 (AC7, D5)
+MDP_TEXT=('사용자에게 아래 네 가지 가운데 하나를 받는다' '사용자가 고른 조건으로만 시작한다'
+          '고른 조건으로 시작할 수 없으면 조건을 스스로 바꾸지 않고, 이유를 알린 뒤 선택을 다시 받는다')
+MDP_NAMES='추천안 수락|대안 선택|직접 설정|시작 보류|'
+MDP_SUB=('  - 추천안 수락: |추천한 작업 방식, 독립 검증, 사용자 개입, 구현 모델로 시작한다'
+         '  - 대안 선택: |보여 준 대안 가운데 고른 조합으로 시작한다'
+         '  - 직접 설정: |작업 방식, 독립 검증, 사용자 개입, 구현 모델을 사용자가 하나씩 정한다'
+         '  - 직접 설정: |`실행할 수 없는 조합`에 걸리면 이유와 대안을 알리고 다시 받는다'
+         '  - 시작 보류: |시작하지 않고 `시작 선택`의 보류·취소·무응답을 따른다')
+
+# 즉시 수행을 명시한 요청과 허용 범위 셋 (AC8, D17)
+MDK_TEXT=('사용자가 이미 정한 것은 이어 쓰고, 결정이 필요한 시점에 미정인 것만 묻는다')
+MDK_SUBS='즉시 수행 명시|범위를 벗어난 요청|시작할 때 정한 감사|미정인 감사|'
+MDK_L0='  - **즉시 수행 명시**: '
+MDK_L0_TEXT=('사용자가 허용 범위 안에서 즉시 수행을 명시하면 시작 선택을 다시 묻지 않고, 필요한 검증을 짧게 알린 뒤 진행한다'
+             '허용 범위는 아래 셋을 모두 채운 경우다')
+MDK_L0_NAMES='되돌리기|기존 변경|검증|'
+MDK_L0_SUB=('    - 되돌리기: |저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경에 걸리지 않는다'
+            '    - 기존 변경: |작업 트리의 기존 변경과 나눌 수 있다' '    - 검증: |필요한 검증을 실행할 수 있다')
+MDK_OUT=('즉시 수행을 명시했어도 허용 범위를 벗어나면 벗어난 이유와 대안을 알리고 선택을 받는다')
+
+# 시작할 때 정한 감사와 미정인 감사, summary의 세 줄 (AC9, D18, D19, D27)
+MDA_SET=('시작 선택에서 정한 계획 감사와 구현 감사는 다시 묻지 않고 그 값대로 처리한다')
+MDA_OPEN=('시작할 때 정하지 않은 감사는 해당 검증이 필요할 때 묻는다'
+          '계획 감사는 "새 이슈 시작 시" 5단계에서, 구현 감사는 `### 구현 검증`에서 묻는다'
+          '정하면 `독립 검증` 줄의 `미정`을 `수행`이나 `생략`으로 바꾸고, 뒤 회차와 `--resume`에서 다시 묻지 않는다')
+MDA_STEP_HEAD='   - **시작 선택에서 정한 감사**: '
+MDA_STEP=('summary `독립 검증` 줄의 계획 값이 `수행`이나 `생략`이면 묻지 않고 그 값대로 아래 `수행`이나 `건너뜀`을 따른다'
+          '`미정`이면 이 단계에서 묻고, 정한 값으로 `독립 검증` 줄을 바꾼다' '줄이 없으면 `## 진행 방식`의 `선택 기록`으로 값을 정한다')
+MDA_REL=('이슈마다 수행 여부를 시작 선택(`## 진행 방식`)이나 "새 이슈 시작 시" 5단계에서 정하고')
+MDA_REC=('고른 조건은 3-2에서 summary를 만들 때 `## 모델 기록`의 아래 세 줄에 적는다' '즉시 수행은 summary를 만들지 않으므로 적지 않는다')
+MDA_REC_NAMES='`진행 방식`|`독립 검증`|`진행 경로`|'
+MDA_REC_SUBS='줄이 없는 summary|위임을 멈춘 뒤|'
+MDA_REC_SUB=('  - `진행 방식`: |`자율 개발(L1)`, `구현 감사(L2)`, `계획·구현 감사(L3)`, `직접 설정` 가운데 하나를 적고 뒤에 ` · 구현 모델 <벤더, 모델명>`을 붙인다'
+             '  - `독립 검증`: |`계획 <값> · 구현 <값>`으로 적는다' '  - `독립 검증`: |값은 `수행`, `생략`, `미정` 셋이다'
+             '  - `독립 검증`: |L1은 `계획 생략 · 구현 생략`, L2는 `계획 생략 · 구현 수행`, L3는 `계획 수행 · 구현 수행`이다'
+             '  - `진행 경로`: |단계별 승인은 `기존`, 시작 승인 후 위임은 `위임`을 적는다'
+             '  - **줄이 없는 summary**: |`독립 검증` 줄이 없으면 `계획 미정 · 구현 수행`으로 본다'
+             '  - **줄이 없는 summary**: |`계획 감사` 줄에 값이 있으면 계획 값은 그 값(`수행`이나 `생략`)을 따른다'
+             '  - **줄이 없는 summary**: |`진행 경로`가 `위임`이면 `계획 생략 · 구현 생략`으로 본다')
+MDA_TPL_MODE='- **진행 방식**: '
+MDA_TPL_IND='- **독립 검증**: '
+MDA_TPL_MODE_VAL=('`자율 개발(L1)`' '`구현 감사(L2)`' '`계획·구현 감사(L3)`' '`직접 설정`' '` · 구현 모델 <모델>`')
+MDA_TPL_IND_VAL=('`계획 <값> · 구현 <값>`' '값은 `수행`·`생략`·`미정`' '해당 검증 때 정하면 `미정`을 `수행`이나 `생략`으로 바꾼다')
+
+# 사용자 개입 둘, 위임의 승인 범위와 중단 조건 안내, 못 미친 기준, 위임을 멈춘 뒤의 값 (AC10, D5, D14, D20, D21, D26)
+MDU_TEXT=('작업 방식, 독립 검증과 따로 정하며 아래 둘 가운데 하나다')
+MDU_NAMES='단계별 승인|시작 승인 후 위임|'
+MDU_SUBS='승인 범위 안내|중단 조건 안내|위임 판단|못 미친 기준 안내|'
+MDU_SUB=('  - 단계별 승인: |요구사항 승인, 완료 확인, PR 제출처럼 정해진 시점마다 사용자가 승인한다'
+         '  - 시작 승인 후 위임: |시작할 때 한 번 승인받고 드래프트 PR까지 진행한다'
+         '  - **승인 범위 안내**: |위임을 고르면 커밋, 작업 브랜치 push, 드래프트 PR 제출까지 승인한다는 점을 선택 전에 알린다'
+         '  - **중단 조건 안내**: |`## 위임 경로`의 중단 조건 넷을 선택 전에 알린다'
+         '  - **중단 조건 안내**: |하나라도 생기면 이유를 보고하고 멈춘다는 점도 함께 알린다'
+         '  - **위임 판단**: |`--create` 요약 제시의 `위임 가능 점검`에 적은 기준 넷을 이슈 본문과 코드에서 다시 살핀다'
+         '  - **못 미친 기준 안내**: |못 미친 기준과 예상되는 중단 지점을 알린 뒤 위임을 고를 수 있게 한다')
+MDU_OPEN=('사용자 결정이 필요한 항목이 열려 있으면 위임을 뺀다')
+MDU_STOP_HEAD='  - **위임을 멈춘 뒤**: '
+MDU_STOP=('`독립 검증`의 구현 값을 `수행`으로 바꾸고 교차 감사를 받는다'
+          '계획 값은 계획 감사 질의를 이미 건너뛰었으면 `생략`으로 두고, 5단계에 이르기 전이면 `미정`으로 바꾼다'
+          'summary를 만들기 전에 멈추면 3-2에서 이 값으로 적는다')
+MDU_AFTER=('`독립 검증` 줄은 `## 진행 방식`의 `선택 기록`대로 바꾼다')
+
+# 라벨을 읽지 않는 추천과 위임 판단 (AC4, D3)
+MDN_REVIEW=('이슈의 라벨은 읽지 않는다')
+MDN_JUDGE=('`agent-ready` 라벨과 무관하게')
+
+# md_subs <항목 범위> <머리|문구…> → 하위 항목마다 그 범위 안의 문구
+md_subs() {
+  local it="$1" e
+  shift
+  for e in "$@"; do need_all "$(printf '%s\n' "$it" | item_block "${e%%|*}")" "[${e%%|*}] 하위 항목" "${e#*|}"; done
+}
+
+# md_start_intro <파일> → "새 이슈 시작 시" 1단계 앞
+md_start_intro() { start_section "$1" | awk '/^1\. / { exit } { print }'; }
+
+# check_md_before <파일> → 시작 선택 항목, "새 이슈 시작 시" 첫머리, `--create` 시작 질의 (0건이면 통과)
+check_md_before() {
+  local it
+  check_md_place "$1"
+  it="$(md_item "$1" "$MD_HEAD_START")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '시작 선택 첫 행' "${MDB_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDB_NAMES" '시작 선택 하위 목록'
+  md_subs "$it" "${MDB_SUB[@]}"
+  it="$(md_start_intro "$1")"
+  need_one "$it" '새 이슈 시작 시 1단계 앞' "$MD_HEAD_START"
+  need_all "$(printf '%s\n' "$it" | item_block "$MD_HEAD_START")" '새 이슈 시작 시의 시작 선택 항목' "${MDB_PTR[@]}"
+  it="$(opt_step "$1" --create 7)"
+  need_all "$(printf '%s\n' "$it" | head -1)" '--create 시작 질의 첫 행' "$MDB_CR_HEAD" "${MDB_CR_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | grep -oE '^     - \*\*[^*]+\*\*: ' | sed -E 's/^     - \*\*//; s/\*\*: $//' | tr '\n' '|')" "$MDB_CR_NAMES" '시작 질의 분기 목록'
+  md_subs "$it" "${MDB_CR_SUB[@]}"
+  printf '%s\n' "$it" | grep -F -- "$MDB_CR_OLD" | cut -c1-90 | sed 's/^/시작 질의에 늘 1단계부터 진행하는 옛 문구: /'
+}
+
+# check_md_pick <파일> → 선택 항목 (0건이면 통과)
+check_md_pick() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_PICK")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '선택 첫 행' "${MDP_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDP_NAMES" '선택 목록'
+  md_subs "$it" "${MDP_SUB[@]}"
+}
+
+# check_md_explicit <파일> → 이미 정한 사항 항목의 즉시 수행 명시와 범위를 벗어난 요청 (0건이면 통과)
+check_md_explicit() {
+  local it b
+  it="$(md_item "$1" "$MD_HEAD_KNOWN")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '이미 정한 사항 첫 행' "${MDK_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_bold_names)" "$MDK_SUBS" '이미 정한 사항 하위 목록'
+  b="$(printf '%s\n' "$it" | item_block "$MDK_L0")"
+  need_all "$(printf '%s\n' "$b" | head -1)" '즉시 수행 명시' "${MDK_L0_TEXT[@]}"
+  md_same "$(printf '%s\n' "$b" | item_names)" "$MDK_L0_NAMES" '즉시 수행 허용 범위 목록'
+  md_subs "$b" "${MDK_L0_SUB[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **범위를 벗어난 요청**: ')" '범위를 벗어난 요청' "${MDK_OUT[@]}"
+}
+
+# check_md_audit <파일> → 정한 감사와 미정인 감사, 5단계, 관련 skill, 선택 기록 (0건이면 통과)
+check_md_audit() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_KNOWN")"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **시작할 때 정한 감사**: ')" '시작할 때 정한 감사' "${MDA_SET[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **미정인 감사**: ')" '미정인 감사' "${MDA_OPEN[@]}"
+  it="$(start_step "$1" 5)"
+  need_one "$it" '5단계' "$MDA_STEP_HEAD"
+  need_all "$(printf '%s\n' "$it" | item_block "$MDA_STEP_HEAD")" '5단계의 정한 감사 항목' "${MDA_STEP[@]}"
+  need_all "$(h2_section "$1" '관련 skill' | item_block '- issue-audit (권장): ')" '관련 skill의 issue-audit' "${MDA_REL[@]}"
+  it="$(md_item "$1" "$MD_HEAD_REC")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '선택 기록 첫 행' "${MDA_REC[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDA_REC_NAMES" '선택 기록의 줄 목록'
+  md_same "$(printf '%s\n' "$it" | md_bold_names)" "$MDA_REC_SUBS" '선택 기록 하위 목록'
+  md_subs "$it" "${MDA_REC_SUB[@]}"
+}
+
+# check_md_audit_tpl <summary 템플릿> → 진행 방식·독립 검증 줄이 1개씩 진행 경로 줄 바로 앞에 있고 값 안내가 있다 (0건이면 통과)
+check_md_audit_tpl() {
+  local m
+  m="$(awk '/^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit } s' "$1")"
+  [ "$(grep -cF -- "$MDA_TPL_MODE" "$1")" -eq 1 ] || echo 'summary 템플릿의 진행 방식 줄이 1개가 아님'
+  [ "$(grep -cF -- "$MDA_TPL_IND" "$1")" -eq 1 ] || echo 'summary 템플릿의 독립 검증 줄이 1개가 아님'
+  md_same "$(printf '%s\n' "$m" | grep -B2 -F -- "$DLC_TPL_HEAD" | sed -E 's/^- \*\*([^*]+)\*\*: .*/\1/' | tr '\n' '|')" '진행 방식|독립 검증|진행 경로|' '모델 기록의 세 줄 순서'
+  need_all "$(printf '%s\n' "$m" | grep -F -- "$MDA_TPL_MODE")" '진행 방식 줄' "${MDA_TPL_MODE_VAL[@]}"
+  need_all "$(printf '%s\n' "$m" | grep -F -- "$MDA_TPL_IND")" '독립 검증 줄' "${MDA_TPL_IND_VAL[@]}"
+}
+
+# check_md_delegate <파일> → 사용자 개입 항목, 열린 결정, 위임을 멈춘 뒤의 값과 `중단 뒤`의 연결 문장 (0건이면 통과)
+check_md_delegate() {
+  local it
+  it="$(md_item "$1" "$MD_HEAD_USER")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '사용자 개입 첫 행' "${MDU_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$MDU_NAMES" '사용자 개입 목록'
+  md_same "$(printf '%s\n' "$it" | md_bold_names)" "$MDU_SUBS" '위임 안내 목록'
+  md_subs "$it" "${MDU_SUB[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_LIMIT" | item_block '  - 열린 결정: ')" '열린 결정' "${MDU_OPEN[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_REC" | item_block "$MDU_STOP_HEAD")" '위임을 멈춘 뒤' "${MDU_STOP[@]}"
+  need_all "$(dl_item "$1" "$DS_AFTER_HEAD" | head -1)" '중단 뒤 첫 행' "${MDU_AFTER[@]}"
+}
+
+# check_md_label <파일> → 검토와 위임 판단이 라벨을 읽지 않는다 (0건이면 통과)
+check_md_label() {
+  need_all "$(md_item "$1" "$MD_HEAD_REVIEW" | head -1)" '검토 첫 행' "${MDN_REVIEW[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_USER" | item_block '  - **위임 판단**: ')" '위임 판단' "${MDN_JUDGE[@]}"
+}
+
+# 변형: 항목의 다른 절 이동, 목록 밖 항목 추가, 분기를 옛 문구로 되돌리기
+move_item "$MD_HEAD_START" '## 진행 루프' > "$sandbox/mdb-start-out.md"
+move_item "$MD_HEAD_PICK"  '## 진행 루프' > "$sandbox/mdb-pick-out.md"
+move_item "$MD_HEAD_KNOWN" '## 진행 루프' > "$sandbox/mdb-known-out.md"
+move_item "$MD_HEAD_USER"  '## 진행 루프' > "$sandbox/mdb-user-out.md"
+move_item "$MD_HEAD_REC"   '## 진행 루프' > "$sandbox/mdb-rec-out.md"
+move_item "$MDA_STEP_HEAD" '4. ' > "$sandbox/mdb-step4.md"
+drop_row "$MDB_CR_HEAD" > "$sandbox/mdb-no-cr.md"
+add_after '     - **시작 보류**: ' '     - **라벨**: `agent-ready` 라벨이 있으면 바로 시작한다.' > "$sandbox/mdb-cr-extra.md"
+sub_literal "$SKILL" "${MDB_CR_TEXT[0]}" "만든 이슈로 시작할지 묻고, ${MDB_CR_OLD}" > "$sandbox/mdb-cr-old.md"
+add_after "$MDB_CR_HEAD" "     ${MDB_CR_OLD}." > "$sandbox/mdb-cr-both.md"
+add_after '  - 이슈 없는 요청: ' '  - 라벨이 있는 이슈: 선택 없이 시작한다.' > "$sandbox/mdb-start-extra.md"
+add_after '  - 시작 보류: ' '  - 무응답: 추천안으로 시작한다.' > "$sandbox/mdb-pick-extra.md"
+add_after '    - 검증: ' '    - 작업량: 바꿀 파일이 적다.' > "$sandbox/mdb-l0-extra.md"
+drop_row '    - 기존 변경: ' > "$sandbox/mdb-l0-less.md"
+add_after "$MDU_STOP_HEAD" '  - **라벨**: 라벨이 있으면 구현 값을 그대로 둔다.' > "$sandbox/mdb-rec-extra.md"
+add_after '  - 시작 승인 후 위임: ' '  - 무인 진행: 교차 감사까지 묻지 않고 진행한다.' > "$sandbox/mdb-user-extra.md"
+for v in mdb-start-out mdb-pick-out mdb-known-out mdb-user-out mdb-rec-out mdb-step4 mdb-no-cr mdb-cr-extra mdb-cr-old mdb-cr-both mdb-start-extra \
+         mdb-pick-extra mdb-l0-extra mdb-l0-less mdb-rec-extra mdb-user-extra; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "시작 선택 사전 점검: $v"
+done
+
+# md_sub_cases <검사 함수> <이름> <머리|문구…> → 문구마다 지운 사본의 격추
+md_sub_cases() {
+  local fn="$1" l="$2" e
+  shift 2
+  for e in "$@"; do drop_cases "$fn" "$l" "${e#*|}"; done
+}
+
+assert_structure check_md_before "$SKILL"                      pass "시작 선택 전: 실제 SKILL.md 통과"
+assert_structure check_md_before "$sandbox/mdb-start-out.md"   fail "시작 선택 전: 시작 선택 항목의 다른 절 이동 격추"
+assert_structure check_md_before "$sandbox/mdb-start-extra.md" fail "시작 선택 전: 선택 없이 시작하는 예외 추가 격추"
+assert_structure check_md_before "$sandbox/mdb-no-cr.md"       fail "시작 선택 전: 시작 질의 첫 행 삭제 격추"
+assert_structure check_md_before "$sandbox/mdb-cr-extra.md"    fail "시작 선택 전: 시작 질의의 분기 추가 격추"
+assert_structure check_md_before "$sandbox/mdb-cr-old.md"      fail "시작 선택 전: 시작 질의를 옛 문구로 되돌리기 격추"
+assert_structure check_md_before "$sandbox/mdb-cr-both.md"     fail "시작 선택 전: 시작 질의에 옛 문구 추가 격추"
+drop_cases check_md_before '시작 선택 전' "$MD_HEAD_START" "${MDB_TEXT[@]}" "${MDB_PTR[@]}" "${MDB_CR_TEXT[@]}"
+md_sub_cases check_md_before '시작 선택 전' "${MDB_SUB[@]}" "${MDB_CR_SUB[@]}"
+
+assert_structure check_md_pick "$SKILL"                     pass "시작 선택: 실제 SKILL.md 통과"
+assert_structure check_md_pick "$sandbox/mdb-pick-out.md"   fail "시작 선택: 선택 항목의 다른 절 이동 격추"
+assert_structure check_md_pick "$sandbox/mdb-pick-extra.md" fail "시작 선택: 목록 밖 선택 추가 격추"
+drop_cases check_md_pick '시작 선택' "$MD_HEAD_PICK" "${MDP_TEXT[@]}"
+md_sub_cases check_md_pick '시작 선택' "${MDP_SUB[@]}"
+
+assert_structure check_md_explicit "$SKILL"                    pass "즉시 수행 명시: 실제 SKILL.md 통과"
+assert_structure check_md_explicit "$sandbox/mdb-known-out.md" fail "즉시 수행 명시: 이미 정한 사항 항목의 다른 절 이동 격추"
+assert_structure check_md_explicit "$sandbox/mdb-l0-extra.md"  fail "즉시 수행 명시: 허용 범위 추가 격추"
+assert_structure check_md_explicit "$sandbox/mdb-l0-less.md"   fail "즉시 수행 명시: 허용 범위 삭제 격추"
+drop_cases check_md_explicit '즉시 수행 명시' "$MD_HEAD_KNOWN" "${MDK_TEXT[@]}" "${MDK_L0_TEXT[@]}" "${MDK_OUT[@]}"
+md_sub_cases check_md_explicit '즉시 수행 명시' "${MDK_L0_SUB[@]}"
+
+assert_structure check_md_audit "$SKILL"                    pass "정한 감사: 실제 SKILL.md 통과"
+assert_structure check_md_audit "$sandbox/mdb-known-out.md" fail "정한 감사: 이미 정한 사항 항목의 다른 절 이동 격추"
+assert_structure check_md_audit "$sandbox/mdb-rec-out.md"   fail "정한 감사: 선택 기록 항목의 다른 절 이동 격추"
+assert_structure check_md_audit "$sandbox/mdb-step4.md"     fail "정한 감사: 5단계 항목의 4단계 이동 격추"
+assert_structure check_md_audit "$sandbox/mdb-rec-extra.md" fail "정한 감사: 선택 기록의 목록 밖 항목 추가 격추"
+drop_cases check_md_audit '정한 감사' "$MD_HEAD_REC" "$MDA_STEP_HEAD" "${MDA_SET[@]}" "${MDA_OPEN[@]}" "${MDA_STEP[@]}" "${MDA_REL[@]}" "${MDA_REC[@]}"
+md_sub_cases check_md_audit '정한 감사' "${MDA_REC_SUB[@]}"
+
+awk -v h="$MDA_TPL_IND" 'index($0, h) == 1 { buf = $0; next } { print } /^### Task / && buf != "" && !d { print buf; d = 1 }' \
+  "$SUMMARY_TPL" > "$sandbox/mdb-tpl-task.md"
+awk -v h="$MDA_TPL_MODE" 'index($0, h) == 1 { buf = $0; next } { print } index($0, "- **진행 경로**: ") == 1 && buf != "" { print buf }' \
+  "$SUMMARY_TPL" > "$sandbox/mdb-tpl-order.md"
+for v in mdb-tpl-task mdb-tpl-order; do variant_differs "$SUMMARY_TPL" "$sandbox/$v.md" "정한 감사 템플릿 사전 점검: $v"; done
+assert_structure check_md_audit_tpl "$SUMMARY_TPL"              pass "정한 감사: 실제 summary 템플릿 통과"
+assert_structure check_md_audit_tpl "$sandbox/mdb-tpl-task.md"  fail "정한 감사: 독립 검증 줄의 Task 블록 이동 격추"
+assert_structure check_md_audit_tpl "$sandbox/mdb-tpl-order.md" fail "정한 감사: 진행 방식 줄의 자리 변경 격추"
+tpl_drop_cases check_md_audit_tpl '정한 감사 템플릿' "$SUMMARY_TPL" "$MDA_TPL_MODE" "$MDA_TPL_IND" "${MDA_TPL_MODE_VAL[@]}" "${MDA_TPL_IND_VAL[@]}"
+
+assert_structure check_md_delegate "$SKILL"                     pass "위임 선택 안내: 실제 SKILL.md 통과"
+assert_structure check_md_delegate "$sandbox/mdb-user-out.md"   fail "위임 선택 안내: 사용자 개입 항목의 다른 절 이동 격추"
+assert_structure check_md_delegate "$sandbox/mdb-user-extra.md" fail "위임 선택 안내: 목록 밖 개입 방식 추가 격추"
+assert_structure check_md_delegate "$sandbox/mdb-rec-out.md"    fail "위임 선택 안내: 선택 기록 항목의 다른 절 이동 격추"
+drop_cases check_md_delegate '위임 선택 안내' "$MD_HEAD_USER" "${MDU_TEXT[@]}" "${MDU_OPEN[@]}" "$MDU_STOP_HEAD" "${MDU_STOP[@]}" "${MDU_AFTER[@]}"
+md_sub_cases check_md_delegate '위임 선택 안내' "${MDU_SUB[@]}"
+
+assert_structure check_md_label "$SKILL" pass "위임 경로 권장: 실제 SKILL.md 통과 (검토와 위임 판단)"
+drop_cases check_md_label '위임 경로 권장' "${MDN_REVIEW[@]}" "${MDN_JUDGE[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
