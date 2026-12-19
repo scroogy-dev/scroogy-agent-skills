@@ -113,6 +113,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0093](active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md) | 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 지난 위임 기록으로 승인 없이 제출된다 | known issue | 중간(MEDIUM) | 수용 | `git-pr/SKILL.md` `## PR 제출`의 위임 경로 PR 판정 조건이나 `이슈 문서 찾기`의 위임 기록 유효 범위를 실질적으로 바꿀 때, 또는 머지 전에 분기한 브랜치가 지난 위임 기록으로 승인 없이 제출되거나 충족이 적힌 사례가 나올 때 |
 | [K-0094](active/K-0094-issue-work-runner-misses-summary-fix-title-rule.md) | issue-work 러너가 summary 템플릿의 `대응 발견` 제목 기록 안내를 검사하지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/templates/issue-summary-template.md`의 `대응 발견` 안내 두 문장이나 `issue-work/SKILL.md` `--response` 2단계 `일반 발견으로 바꾼 결함` 항목을 바꿀 때, 또는 번호 없는 결함을 고친 Task의 `대응 발견`에 결함 제목이 빠진 summary가 실제로 나올 때 |
 | [K-0095](active/K-0095-next-finding-number-reads-cited-finding-number.md) | issue-audit 발견 번호 헬퍼가 본문에 인용한 다른 이슈의 발견 번호까지 읽는다 | known issue | 낮음(LOW) | 수용 | 건너뛴 번호 때문에 발견 추적이나 이전 발견 대조를 잘못 읽은 사례가 나올 때, 또는 `issue-audit/scripts/next-finding-number.sh`의 번호 추출 구간을 바꿀 때 |
+| [K-0096](active/K-0096-runner-awk-korean-compare-en-us-locale.md) | macOS `en_US.UTF-8`에서 러너의 awk가 서로 다른 한글 문자열을 같다고 본다 | known issue | 중간(MEDIUM) | 수용 | issue-audit이나 git-pr 러너의 한글 문자열을 견주는 awk 구간을 바꿀 때, 러너에 로케일 고정을 더할 때, 또는 이 현상 때문에 회귀 결과를 잘못 읽은 사례가 나올 때 |
+| [K-0097](active/K-0097-issue-work-create-agent-ready-label-unused.md) | issue-work `--create`가 시작할 때 쓰지 않는 `agent-ready` 라벨을 계속 관리한다 | 기술부채 | 정보(INFO) | 수용 | `issue-work/SKILL.md` `--create`의 요약 제시·승인·등록 단계를 바꿀 때, 또는 `agent-ready` 라벨을 쓸지 다시 정할 때 |
 
 ## 수명 주기
 
