@@ -6455,7 +6455,9 @@ MDV_SUB=('  - 실행 커밋: |`[D]` 줄은 모두 한 커밋에서 실행하고,
          '  - 생략 기록: |이 기록으로 이슈 완료 조건과 plan Task N의 교차 벤더 `[QD]` 두 줄을 채운 것으로 본다'
          '  - 루프 기록: |`구현 검증 커밋`은 `-`로 두고, `검증 결과`에 `자체 검증 <짧은 SHA>: 테스트 계획 n/m줄`을 적는다'
          '  - 루프 기록: |여기에 적은 커밋이 그 이슈의 자체 검증 커밋이다' '  - 루프 기록: |실행할 `[D]` 줄이 없으면 완료 확인 시점의 HEAD를 적는다'
-         '  - Task N 진입: |`### 마무리`의 `들어가기 전 판별`에서 `구현 검증 커밋` 대신 자체 검증 커밋을 기준으로 쓴다' '  - Task N 진입: |세지 않는 변경 넷은 그대로다'
+         '  - Task N 진입: |`### 마무리`의 `들어가기 전 판별`에서 `구현 검증 커밋` 대신 자체 검증 커밋을 기준으로 쓴다'
+         '  - Task N 진입: |세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
+         '  - Task N 진입: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
          '  - Task N 진입: |바뀌었으면 바뀐 파일을 사용자에게 보여 주고, `되돌릴 때 비우는 기록`과 그 회차의 `결정` 칸을 비운 뒤 자체 검증과 완료 확인을 다시 한다'
          '  - Task N 진입: |회차는 더하지 않는다'
          '  - 남은 AC: |모든 AC가 `충족 기준`을 채웠거나 `이관`일 때만 Task N에 들어간다'
@@ -6473,7 +6475,8 @@ MDV_PICK=('위임 경로는 이 항목을 하지 않고 아래 `위임 경로` �
           '`미정`이면 이 단계에서 감사 수행 여부를 묻고, 정한 값으로 `독립 검증` 줄을 바꾼다' '줄이 없으면 `## 진행 방식`의 `선택 기록`으로 값을 정한다')
 MDV_DONE_HEAD='- **구현 감사를 생략한 이슈**: '
 MDV_DONE=('`확인 칸`, `보이는 값`, `권장`은 `## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
-MDV_ENTRY=('구현 감사를 생략한 이슈는 기준 커밋과 바뀌었을 때의 처리를 `## 진행 방식`의 `자체 검증으로 마치기`대로 한다')
+MDV_ENTRY=('구현 감사를 생략한 이슈는 기준 커밋과 바뀌었을 때의 처리를 `## 진행 방식`의 `자체 검증으로 마치기`대로 한다'
+           '세지 않는 변경도 그 항목의 `Task N 진입`에 적힌 목록만 쓴다')
 MDV_FIX=('구현 감사를 생략한 이슈는 `## 진행 방식`의 `되돌릴 때 비우는 기록`도 비운다')
 MDV_DONE1=('구현 감사를 생략한 이슈는 `최종 audit 모델` 행에 적은 `생략` 기록으로 이 조건을 채운다' '`## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
 MDV_TPL_MODEL=('구현 감사를 생략한 이슈와 위임 경로는 완료 확인에서 `마무리`를 적을 때 `생략`')
@@ -6596,7 +6599,10 @@ move_item "$MDV_DONE_HEAD" '### PR 뒤 피드백' > "$sandbox/mdv-done-fin.md"
 add_after '  - 기준에 못 미친 마무리: ' '  - 작은 변경: 작은 변경은 자체 검증 없이 마친다.' > "$sandbox/mdv-self-extra.md"
 add_after '  - 생략한 대상: ' '  - 같은 벤더: 다른 벤더가 없으면 같은 벤더로 감사한다.' > "$sandbox/mdv-ind-extra.md"
 add_after '  - 번호가 없는 때: ' '  - 기록이 없는 이슈: 다른 active 이슈를 이어서 진행한다.' > "$sandbox/mdv-back-extra.md"
-for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra; do
+# 변형: `[ND]` 줄 변경 전체나 삭제만 세지 않는 변경으로 되돌린 사본 (D29)
+sed '/^  - Task N 진입: /s/`이관`을 적으려고 더한 `\[ND\]` 줄이 전부다/`[ND]` 줄의 변경이 전부다/' "$SKILL" > "$sandbox/mdv-nd-all.md"
+sed '/^  - Task N 진입: /s/(삭제, 내용 변경, /(내용 변경, /' "$SKILL" > "$sandbox/mdv-nd-del.md"
+for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra mdv-nd-all mdv-nd-del; do
   variant_differs "$SKILL" "$sandbox/$v.md" "자체 검증 사전 점검: $v"
 done
 
@@ -6605,6 +6611,8 @@ assert_structure check_md_self "$sandbox/mdv-self-out.md"   fail "자체 검증�
 assert_structure check_md_self "$sandbox/mdv-self-extra.md" fail "자체 검증으로 마치기: 검증 없이 마치는 예외 추가 격추"
 assert_structure check_md_self "$sandbox/mdv-pick-done.md"  fail "자체 검증으로 마치기: 구현 감사 선택 항목의 완료 확인 이동 격추"
 assert_structure check_md_self "$sandbox/mdv-done-fin.md"   fail "자체 검증으로 마치기: 완료 확인 연결 항목의 마무리 이동 격추"
+assert_structure check_md_self "$sandbox/mdv-nd-all.md"     fail "자체 검증으로 마치기: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
+assert_structure check_md_self "$sandbox/mdv-nd-del.md"     fail "자체 검증으로 마치기: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
 drop_cases check_md_self '자체 검증으로 마치기' "$MD_HEAD_SELF" "$MDV_PICK_HEAD" "$MDV_DONE_HEAD" "${MDV_TEXT[@]}" "${MDV_PICK[@]}" "${MDV_DONE[@]}" \
   "${MDV_ENTRY[@]}" "${MDV_FIX[@]}" "${MDV_DONE1[@]}"
 md_sub_cases check_md_self '자체 검증으로 마치기' "${MDV_SUB[@]}"
