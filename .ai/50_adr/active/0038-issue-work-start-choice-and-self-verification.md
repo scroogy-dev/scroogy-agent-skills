@@ -76,11 +76,12 @@ last_harvested: 2026-12-20
 
 ### 기존 ADR과의 관계
 
-- 일부 변경한 ADR은 아래 다섯이다. 적지 않은 결정은 그대로 유효하다.
+- 일부 변경한 ADR은 아래 여섯이다. 적지 않은 결정은 그대로 유효하다.
   - [ADR 0004](./0004-cross-model-audit-and-response-gate.md): 교차 감사를 사용자가 생략할 수 있고, 생략하면 자체 검증 기록으로 완료 조건을 채운다.
   - [ADR 0016](./0016-spec-requirements-layer-and-plan-audit.md): 계획 감사 여부를 시작 선택에서 정하고 미정일 때만 5단계에서 묻는다.
   - [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md): PR의 완료의 정의 대조에 자체 검증 근거를 더하고 감사 리포트를 먼저 쓴다.
   - [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md): 구현 검증에서 교차 감사를 생략한 이슈의 완료 확인과 마무리 진입 기준을 더했다.
+  - [ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md): 라벨이 시작할 때의 진행 경로를 바꾸지 않는다고 범위를 고쳤다. 위임 가능 기준과 등록 때의 라벨 절차는 그대로다.
   - [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md): 라벨로 위임을 권장하던 규칙을 없애고 경로 선택을 1단계 전으로 옮겼다.
 
 ### 범위 밖

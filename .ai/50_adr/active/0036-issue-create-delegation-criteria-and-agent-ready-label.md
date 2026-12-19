@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/168
 related_jira:
-last_harvested: 2026-12-13
+last_harvested: 2026-12-20
 ---
 
 # ADR: 이슈를 등록할 때 위임 가능 기준을 보고하고 사용자가 정하면 `agent-ready` 라벨을 붙이는 결정
@@ -39,7 +39,8 @@ last_harvested: 2026-12-13
 
 ### 범위 밖
 
-- 라벨을 읽어 진행 경로를 바꾸는 것과 등록한 뒤 범위가 바뀐 이슈의 라벨을 다시 판정하는 것은 위임 경로 이슈가 맡는다.
+- 라벨은 이슈를 시작할 때의 진행 경로를 바꾸지 않는다. 위임할지는 시작 선택에서 라벨을 조회하지 않고 이슈 본문과 코드로 판단하며 사용자가 정한다 (#178, [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
+- 등록한 뒤 범위가 바뀐 이슈의 라벨을 다시 판정하지 않는다 (#178).
 - 이미 등록된 이슈에 라벨을 붙이는 것과 `agent-ready` 밖의 라벨은 다루지 않는다.
 
 ## 근거
@@ -56,6 +57,7 @@ last_harvested: 2026-12-13
 - 이미 있는 라벨을 덮어쓰지 않는 이유(D11): `gh label create --force`는 이미 있는 라벨의 설명과 색을 덮어쓴다. GitHub 라벨 이름은 대소문자를 구분하지 않아 `Agent-Ready`가 있는 저장소에서 `agent-ready`를 만들면 실패한다.
 - 등록 명령 코드 블록을 나눈 이유: 두 명령이 한 블록에 있으면 블록을 그대로 실행할 때 승인 하나에 이슈가 둘 등록된다 (최종 감사 1차 F-1).
 - 계획 감사는 Google 모델로 3회, 최종 감사는 OpenAI 모델로 2회 받았다. 최종 2차에서 적합(PASS)이었다. 남은 낮음(LOW) 발견은 원장으로 수용했다: 금지 문구 0건 검사의 격추 케이스 없음([K-0086](../../70_ledger/active/K-0086-issue-work-label-forbidden-phrase-no-kill-case.md)), 승인 단계 MCP 폴백 문장의 호스트 조건 누락([K-0087](../../70_ledger/active/K-0087-issue-work-create-mcp-label-fallback-host-unstated.md)), 블록 합치기 변형의 범위([K-0088](../../70_ledger/active/K-0088-issue-work-merged-register-variant-range-unbounded.md)), 승인 뒤 라벨 유무 재확인 없음([K-0089](../../70_ledger/active/K-0089-issue-work-create-label-state-not-rechecked.md)), 라벨 생성 검사의 조회 실패 조건·명령 행 개수 미고정([K-0090](../../70_ledger/active/K-0090-issue-work-label-create-check-not-pinned.md)).
+- 2026-12-20 #178에서 일부 변경: 범위 밖의 첫 항목을 고쳤다. 종전에는 라벨을 읽어 진행 경로를 바꾸는 일을 위임 경로 이슈(#169)에 맡겼는데, #178이 시작할 때의 라벨 조회를 없앴다. 위임 가능 기준 넷과 등록 때의 라벨 절차는 그대로이고, 라벨 기능을 없앨지는 원장 [K-0097](../../70_ledger/active/K-0097-issue-work-create-agent-ready-label-unused.md)에서 다룬다 ([ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 
 </details>
 
@@ -86,5 +88,6 @@ last_harvested: 2026-12-13
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `위임 가능 점검:`·`위임 기준 신호 사본:`·`라벨 결정:`·`라벨 등록:`·`라벨 생성:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), 계약: [GitHub 연동 수단 계약](../../30_contract/github-integration.md), 정책: [외부 공개 행위 승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)
 - 관련 결정: [ADR 0002 스킬 독립성과 의도적 복제](./0002-skill-independence-intentional-duplication.md), [ADR 0026 완료의 정의를 이슈·spec·PR로 잇기](./0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0033 되돌리기·영향 범위와 실행 증거](./0033-pr-merge-risk-lines-and-run-evidence.md), [ADR 0035 AC 판정 수단 권장과 사용자 결정](./0035-ac-judgment-method-recommendation-and-user-decision.md)
+- 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 
 </details>
