@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-13
-source_hash: e75f926
+last_synced: 2026-12-20
+source_hash: 7d3db9b
 status: current
 ---
 
@@ -8,7 +8,7 @@ status: current
 
 ## What
 
-초안을 쓰기 전에 대화에서 정한 작업을 되말하고 질문 단계로 모호점을 물은 뒤, 이슈 본문 템플릿 구조로 초안을 쓰고 승인받은 뒤 GitHub 이슈로 등록한다. 요약 제시에서 위임 가능 기준 넷을 보고해 `agent-ready` 라벨을 권장하고, 라벨을 붙일지는 승인에서 사용자가 정한다. 대상 저장소에 라벨이 없으면 라벨 생성도 승인받은 뒤 만든다. 등록 때부터 완료의 정의(AC)가 있는 이슈가 되며, 이어서 "새 이슈 시작 시"를 진행할지 묻는다. 시작을 승인하기 전에는 active 작업 파일을 옮기거나 지우지 않는다.
+초안을 쓰기 전에 대화에서 정한 작업을 되말하고 질문 단계로 모호점을 물은 뒤, 이슈 본문 템플릿 구조로 초안을 쓰고 승인받은 뒤 GitHub 이슈로 등록한다. 요약 제시에서 위임 가능 기준 넷을 보고해 `agent-ready` 라벨을 권장하고, 라벨을 붙일지는 승인에서 사용자가 정한다. 대상 저장소에 라벨이 없으면 라벨 생성도 승인받은 뒤 만든다. 등록 때부터 완료의 정의(AC)가 있는 이슈가 되며, 이어서 만든 이슈로 시작 선택을 한다. 등록 승인은 작업 시작을 승인하지 않으며, 기록을 남기는 방식을 고르기 전에는 active 작업 파일을 옮기거나 지우지 않는다.
 
 ## How
 
@@ -43,7 +43,7 @@ issue-work/SKILL.md `### --create`
 │   ├── 폴백: GitHub MCP 이슈 생성      # gh 없음·미인증, github.com 한정, owner·repo·제목·본문 모두 승인값, 라벨 없는 이슈만 등록하고 라벨을 넘기지 않음
 │   └── 실패                            # 재시도 없이 오류 보고, 초안 파일 보존
 ├── 6. 번호 보고                        # 이슈 번호·URL
-└── 7. 시작 질의                        # 승인하면 "새 이슈 시작 시" 1단계부터(진행 중 active/ 이슈가 archive/로 옮겨진다는 사실을 함께 알림), 거절하면 등록에서 종료
+└── 7. 시작 질의                        # `## 진행 방식`의 시작 선택. 기록을 남기는 방식이면 "새 이슈 시작 시" 1단계부터(진행 중 active/ 이슈가 archive/로 옮겨진다는 사실을 함께 알림), 즉시 수행이면 active/를 그대로 두고 진행, 보류면 등록에서 종료
 ```
 
 ### 시퀀스 다이어그램
@@ -88,9 +88,12 @@ sequenceDiagram
             Note over SK: 재시도 없이 오류 보고, 초안 파일 보존
         else 생성 성공
             Note over SK: 6. 번호·URL 보고
-            alt 7. 시작 승인
+            Note over SK: 7. 진행 방식을 추천하고 시작 선택을 받음
+            alt 기록을 남기는 방식
                 Note over SK: 새 이슈 시작 시 1단계부터 진행
-            else 거절
+            else 즉시 수행
+                Note over SK: active 이슈를 그대로 두고 수정·자체 검증·보고
+            else 시작 보류
                 Note over SK: 등록에서 종료, active 작업 파일은 그대로
             end
         end
@@ -106,4 +109,5 @@ sequenceDiagram
 - 이슈 본문 템플릿의 판정 시점 기준과 `## 배포 후 확인` 섹션, 등록 때 운영 의존 AC를 보고하는 결정은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
 - 포함 항목에 대응하지 않는 AC를 보고하는 결정과 이슈 본문 템플릿의 AC 범위 안내(공통 결과는 마무리 Task)는 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 위임 가능 기준 넷과 `agent-ready` 라벨 권장(결정은 사용자), 되돌리기 신호 1~3번 사본, 라벨 유무 조회·생성 승인·MCP 폴백은 라벨 없는 등록만, 등록 명령 블록 분리는 [ADR 0036](../../50_adr/active/0036-issue-create-delegation-criteria-and-agent-ready-label.md). 신호 목록의 원본·사본 관계는 [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md). 승인 뒤 라벨 유무를 다시 확인하지 않는 것은 원장 [K-0089](../../70_ledger/active/K-0089-issue-work-create-label-state-not-rechecked.md), 승인 단계 MCP 폴백 문장의 호스트 조건 누락은 [K-0087](../../70_ledger/active/K-0087-issue-work-create-mcp-label-fallback-host-unstated.md).
+- 등록 승인과 작업 시작을 나누고 시작 질의에서 진행 방식을 고르게 하는 결정은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md). 시작할 때 쓰지 않는 라벨 기능이 남은 것은 원장 [K-0097](../../70_ledger/active/K-0097-issue-work-create-agent-ready-label-unused.md)(수용).
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md) 옵션 표의 `--create` 행.

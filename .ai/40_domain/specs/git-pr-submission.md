@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/58
-last_harvested: 2026-12-14
+last_harvested: 2026-12-20
 ---
 
 # PR 제출(git-pr) 요건
@@ -25,7 +25,12 @@ last_harvested: 2026-12-14
   - 이슈 문서: archive 다음 active에서 찾고, 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있는 summary만 읽는다. 머지 전에 갈라진 브랜치가 기본 브랜치를 베이스로 두면 지난 기록을 쓰는 한계는 원장 K-0093(수용)이다.
   - 판정 시점: 1단계 전에 하고 이슈 목록을 다시 만들 때마다 다시 한다. 아니게 되면 유형 확인과 승인을 받고, 한 번 아니라고 판정한 PR은 끝까지 승인을 받는다.
   - 생략하는 질의: 유형 확인(드래프트), 미커밋 변경(제외하고 진행), 메시지 승인(제시 내용을 보고로 남김, push·대상 원격 포함), 임시 파일 삭제(보존). 문서 동기화 점검은 권고만 PR 끝 블록에 남기고 원장 해소 기재는 하지 않는다. 값을 정하지 못해 묻는 질의(베이스 감지 실패, 같은 저장소 판정 불가, 포크)와 4단계 확인 실패·강제 push의 중단 뒤 별도 승인은 그대로다.
-  - 위임 경로 이슈의 본문: 위임 경로 PR이 아니어도 위임 경로 이슈(같은 저장소 이슈이고 `진행 경로`가 `위임`)마다 그 이슈 섹션에 목적·범위 첫 줄의 위임 안내, 리뷰어 확인 요청의 구체화 결정(spec `변경 이력`의 `구체화` 행마다 질문), 완료의 정의 대조의 위임 경로 대조 근거(그 AC 줄이 모두 `위임 실행 <짧은 SHA>`면 `충족`, 근거에 테스트와 SHA), 이번 PR에서 하지 않는 것의 건너뛴 원장 등재·원장 해소 기재·문서 동기화 반영(위임 경로 PR이 아니면 뒤 둘은 `없음`)을 적는다.
+  - 위임 경로 이슈의 본문: 위임 경로 PR이 아니어도 위임 경로 이슈(같은 저장소 이슈이고 `진행 경로`가 `위임`)마다 그 이슈 섹션에 목적·범위 첫 줄의 위임 안내, 리뷰어 확인 요청의 구체화 결정(spec `변경 이력`의 `구체화` 행마다 질문), 완료의 정의 대조의 위임 경로 대조 근거(그 AC 줄이 모두 `위임 실행 <짧은 SHA>`면 `충족`, 근거에 테스트와 SHA), 이번 PR에서 하지 않는 것의 건너뛴 원장 등재·원장 해소 기재·문서 동기화 반영(위임 경로 PR이 아니면 뒤 둘은 `없음`)을 적는다. 최종 감사 리포트가 있는 이슈에는 위임 안내와 위임 경로 대조 근거를 쓰지 않고 리포트 판정을 쓴다 (#178).
+- 자체 검증 이슈 (#178): 교차 감사를 받지 않고 자체 검증으로 마친 같은 저장소 이슈다. 이 이슈가 든 PR은 위임 경로 PR이 아니며 승인 질의를 생략하지 않는다.
+  - 기록이 있는 이슈: 이슈 목록을 만든 diff에 든 summary에서 `진행 경로`가 `위임`이 아니고 `독립 검증`의 구현 값이 `생략`인 이슈다. AC의 `[D]` 줄이 하나 이상이고 모두 `자체 검증 <짧은 SHA>`이며 나머지 줄에 사용자 확인 날짜가 있으면 `충족`이다.
+  - 기록이 없는 이슈: summary가 없고 같은 대화에서 즉시 수행으로 진행한 이슈다. 같은 대화에 통과한 결과가 있고 검증한 파일 내용이 제출할 소스 SHA에 들어 있는 AC만 `충족`이고, 아니면 `미검증`이다.
+  - 첫 화면: 이슈 섹션의 목적·범위 첫 줄에 교차 감사를 생략했다고 적고, 완료의 정의 대조의 근거 열에 `자체 검증`을 적는다.
+  - 감사 리포트: 최종 감사 리포트가 있으면 자체 검증 이슈로 보지 않고 리포트 판정을 쓴다.
 - 생성 수단: `gh pr create --repo --base --head --body-file` 기본, GitHub MCP 폴백(`github.com` 한정, `base` 누락 보정). 베이스는 원격 기본 브랜치 자동 감지. 저장소 판정은 원격 URL 정규화(`verify-submit.sh`), `refs/heads/` 완전 ref 조회.
 - push는 제출과 분리된 절차이며 push 전 저장소를 재확인한다. 승인한 원격의 fetch URL과 push URL을 정규화해 모두 승인한 대상 저장소와 같고 push URL이 정확히 1개일 때만 push한다(`verify-submit.sh --remote --repo`). 확인과 push는 줄 끝 `&&`로 이어 앞 확인이 실패하면 push하지 않는다 (#161). 포크 경로는 비지원 안내 후 종료한다.
 - 승인 거절, 포크 미지원, 생성 수단 부재, MCP host 제한으로 종료할 때는 파일 경로를 안내한다. 대화에 본문 전문을 남기지 않는다.
@@ -35,7 +40,7 @@ last_harvested: 2026-12-14
 
 ## 관련 결정
 
-- [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md), [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md), [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md), [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md), [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md), 정책 [외부 공개 행위 승인 게이트](../policies/local/external-action-approval-gate.md), 계약 [GitHub 연동 수단](../../30_contract/github-integration.md)
+- [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md), [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md), [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md), [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0033](../../50_adr/active/0033-pr-merge-risk-lines-and-run-evidence.md), [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md), [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md), 정책 [외부 공개 행위 승인 게이트](../policies/local/external-action-approval-gate.md), 계약 [GitHub 연동 수단](../../30_contract/github-integration.md)
 - 절차 상세는 `git-pr/SKILL.md`가 SSoT다.
 
 ## 원본 출처
@@ -43,7 +48,7 @@ last_harvested: 2026-12-14
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #17](https://github.com/scroogy-dev/scroogy-agent-skills/issues/17), [#58](https://github.com/scroogy-dev/scroogy-agent-skills/issues/58), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#80](https://github.com/scroogy-dev/scroogy-agent-skills/issues/80), [#90](https://github.com/scroogy-dev/scroogy-agent-skills/issues/90), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#161](https://github.com/scroogy-dev/scroogy-agent-skills/issues/161), [#162](https://github.com/scroogy-dev/scroogy-agent-skills/issues/162), [#169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169)
+- [Issue #17](https://github.com/scroogy-dev/scroogy-agent-skills/issues/17), [#58](https://github.com/scroogy-dev/scroogy-agent-skills/issues/58), [#74](https://github.com/scroogy-dev/scroogy-agent-skills/issues/74), [#80](https://github.com/scroogy-dev/scroogy-agent-skills/issues/80), [#90](https://github.com/scroogy-dev/scroogy-agent-skills/issues/90), [#110](https://github.com/scroogy-dev/scroogy-agent-skills/issues/110), [#120](https://github.com/scroogy-dev/scroogy-agent-skills/issues/120), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#152](https://github.com/scroogy-dev/scroogy-agent-skills/issues/152), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#161](https://github.com/scroogy-dev/scroogy-agent-skills/issues/161), [#162](https://github.com/scroogy-dev/scroogy-agent-skills/issues/162), [#169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [#178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
 - [PR #79 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/79)
 
 </details>

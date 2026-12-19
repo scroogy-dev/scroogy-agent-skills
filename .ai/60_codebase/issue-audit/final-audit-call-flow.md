@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-15
-source_hash: 506e1ba
+last_synced: 2026-12-20
+source_hash: 7d3db9b
 status: current
 ---
 
@@ -8,7 +8,7 @@ status: current
 
 ## What
 
-이슈 spec 대비 구현을 독립 감사인 관점에서 검증한다. 1단계 적합성(DoD·결정 사항 대조, 경계, 계약·ADR 정합)과 2단계 비판적 검증(발견·위험도)을 수행하고 리포트를 `.ai/99_workspace/`에 쓴다. issue-work 진행 루프의 구현 검증 단계에서 사용자가 구현 모델과 다른 벤더 모델로 직접 실행한다.
+이슈 spec 대비 구현을 독립 감사인 관점에서 검증한다. 1단계 적합성(DoD·결정 사항 대조, 경계, 계약·ADR 정합)과 2단계 비판적 검증(발견·위험도)을 수행하고 리포트를 `.ai/99_workspace/`에 쓴다. issue-work 진행 루프의 구현 검증 단계에서 사용자가 이 감사를 받기로 정했을 때 구현에 관여한 모든 벤더와 다른 벤더 모델로 직접 실행한다.
 
 ## How
 
@@ -17,6 +17,8 @@ issue-audit/SKILL.md (기본 모드: 최종 감사)
 ├── 0단계: 컨텍스트 수집
 │   ├── 구현 브랜치 확인         # 지정받은 브랜치가 git branch --show-current 와 다르면 감사를 시작하지 않고 그 작업 트리에서 다시 실행하도록 알림
 │   ├── .ai/90_issues/active|archive/issue-<번호>/ spec·plan·summary   # 파일이 없으면 이슈 본문의 AC를 구현에 직접 대조, AC도 없으면 포함 항목이 DoD 대조의 행
+│   │   ├── 작업 문서가 없는 이슈   # 즉시 수행처럼 셋 다 없음. 결정 사항 대조와 관점 5 `순서와 기록`은 하지 않고 리포트 `스펙 출처` 줄에 적음. 구현에서 확인할 수 없는 AC만 N/A
+│   │   └── 생략·자체 검증 기록     # `생략`·`자체 검증`·`위임 실행`은 충족 근거로 쓰지 않고 [D] 줄도 다시 실행
 │   ├── .ai/60_codebase/index.md, .ai/30_contract·40_domain·50_adr index   # 색인은 참고만, SSoT는 AI-CONTEXT.md 본문 2번째 줄 선언으로 직접 확인(선언 없으면 소스 코드, 안내도는 있는데 선언을 찾지 못하면 사용자에게 알림)
 │   ├── .ai/70_ledger/index.md + active/K-*.md (+ 관련 archive/ 승격·해소 항목)   # 기등재 대조로 반복 보고 차단, archive 는 재발 계보·승격 연결 이슈 확인용
 │   ├── 구현 브랜치 diff (+ 8항: git rev-parse HEAD 로 감사 대상 커밋, 구현·spec·plan의 미커밋 산출물 확인)
@@ -86,4 +88,5 @@ sequenceDiagram
 - 매트릭스·등급별 처리는 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 기등재 대조·상태 행렬은 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), 역피라미드·상태·판정 산출과 변경 전부터 있던 결함의 산출 제외(#170)는 [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md). 카테고리 7종과 doc 카테고리 7종, 변경 전부터 있던 결함의 정의는 git-review 원본의 사본이다([ADR 0002](../../50_adr/active/0002-skill-independence-intentional-duplication.md)). doc 프로파일의 SSoT를 원본 문서로 둔 결정은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md).
 - 1단계의 두 대조 표, `테스트 계획`의 줄로 판정하는 DoD 대조, `결정 사항`을 1단계 판정의 근거로 삼는 결정은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). 관점 5의 Task별 테스트 기준은 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 `[D]` 줄 실행의 실행 셸·판정 불가(N/A)는 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md). 선언을 찾지 못했을 때의 알림은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md) 일부 변경(#122).
 - 관점 5가 판정 수단 결정을 기준으로 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
+- 사용자가 고른 감사만 받는 결정, 작업 문서가 없는 이슈의 감사, 생략 기록을 충족 근거로 쓰지 않는 결정은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md). 헬퍼 분리 판단은 [architecture.md 디자인 원칙](../../10_rules/architecture.md).
