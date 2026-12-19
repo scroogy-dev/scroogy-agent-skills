@@ -6012,8 +6012,14 @@ add_after '  - 열린 결정: ' '  - 작업량: 작업량이 크면 위임을 �
 add_after '  - 대안: ' '  - 점수: 방식마다 점수를 적는다.' > "$sandbox/md-extra-show.md"
 drop_row '  | 계획·구현 감사(L3) | ' > "$sandbox/md-no-l3.md"
 L="$MDT_HEAD" awk '$0 == ENVIRON["L"] { $0 = $0 " 점수 |" } { print }' "$SKILL" > "$sandbox/md-col.md"
+# L2·L3의 검증 칸만 맞바꾼 사본과 L1의 사용자가 정하는 시점만 비운 사본 (최종 감사 1차 F-6)
+awk -v a='| 자체 검증, 독립 구현 감사 |' -v b='| 구현 전 독립 계획 감사, 자체 검증, 독립 구현 감사 |' '
+  function sw(l, f, t,   i) { i = index(l, f); return i ? substr(l, 1, i - 1) t substr(l, i + length(f)) : l }
+  index($0, "  | 구현 감사(L2) | ") == 1 { print sw($0, a, b); next }
+  index($0, "  | 계획·구현 감사(L3) | ") == 1 { print sw($0, b, a); next } { print }' "$SKILL" > "$sandbox/md-verify-swap.md"
+awk 'index($0, "  | 자율 개발(L1) | ") == 1 { sub(/\| [^|]* \|$/, "|  |") } { print }' "$SKILL" > "$sandbox/md-l1-blank.md"
 for v in md-sec-end md-review-out md-model-out md-limit-out md-show-out md-swap md-extra-item md-extra-view md-extra-src md-model-name \
-         md-extra-limit md-extra-show md-no-l3 md-col; do
+         md-extra-limit md-extra-show md-no-l3 md-col md-verify-swap md-l1-blank; do
   variant_differs "$SKILL" "$sandbox/$v.md" "진행 방식 사전 점검: $v"
 done
 
@@ -6041,6 +6047,8 @@ assert_structure check_md_show "$sandbox/md-show-out.md"   fail "진행 방식 �
 assert_structure check_md_show "$sandbox/md-extra-show.md" fail "진행 방식 제시: 제시 항목 추가 격추"
 assert_structure check_md_show "$sandbox/md-no-l3.md"      fail "진행 방식 제시: 방식 표의 행 삭제 격추"
 assert_structure check_md_show "$sandbox/md-col.md"        fail "진행 방식 제시: 방식 표의 열 추가 격추"
+assert_structure check_md_show "$sandbox/md-verify-swap.md" fail "진행 방식 제시: 구현 감사와 계획·구현 감사의 검증 칸 맞바꾸기 격추"
+assert_structure check_md_show "$sandbox/md-l1-blank.md"    fail "진행 방식 제시: 자율 개발의 사용자가 정하는 시점 비우기 격추"
 drop_cases check_md_show '진행 방식 제시' "$MD_HEAD_SHOW" "${MDS_TEXT[@]}" "${MDS_SUB_TEXT[@]}" "${MDT_TEXT[@]}" "${MDT_ROW_TEXT[@]}"
 
 # --- 진행 방식: 시작 선택·선택·이미 정한 사항·위임 안내 (issue #178) -------------------------
