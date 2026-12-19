@@ -1,4 +1,4 @@
-# K-0091: issue-work `--clear` 뒤 PR 생성 전에 세션이 끊기면 `--resume`이 위임 경로 기록을 찾지 못한다
+# K-0091: issue-work `--clear` 뒤 PR 생성 전에 세션이 끊기면 번호 없는 `--resume`이 위임 경로 기록을 찾지 못한다
 
 - **유형**: known issue
 - **등재일**: 2026-12-13
@@ -10,7 +10,7 @@
 
 ## 내용
 
-issue-work `--clear`는 summary Task N 블록에 `PR 대기`를 적고 이슈 디렉토리를 archive로 옮긴 뒤 git-pr로 넘어간다. `--resume`은 `.ai/90_issues/active/`와 `.ai/99_workspace/`만 읽으므로, 그 사이에 세션이 끊기면 위임 경로와 PR 대기 상태를 읽지 못하고 진행 중인 이슈가 없다고 본다.
+issue-work `--clear`는 summary Task N 블록에 `PR 대기`를 적고 이슈 디렉토리를 archive로 옮긴 뒤 git-pr로 넘어간다. 번호 없는 `--resume`은 `.ai/90_issues/active/`와 `.ai/99_workspace/`만 읽으므로, 그 사이에 세션이 끊기면 위임 경로와 PR 대기 상태를 읽지 못하고 진행 중인 이슈가 없다고 본다. 이슈 번호를 주면 archive를 보고 이미 옮긴 이슈라고 알리며, `PR 대기`가 있으면 git-pr 실행을 안내한다.
 
 ## 재검토 이력
 
