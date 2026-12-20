@@ -70,6 +70,7 @@ last_harvested: 2026-12-20
 
 - issue-audit은 사용자가 고른 감사만 받는다. 작업 문서가 없는 이슈는 이슈 본문의 AC를 구현에 직접 대조하고 하지 않은 확인을 `스펙 출처` 줄에 적는다. `생략`·`자체 검증`·`위임 실행` 기록은 충족 근거로 쓰지 않는다.
 - git-pr은 자체 검증 이슈의 첫 화면에 교차 감사를 생략했다고 적고, 실행해서 통과한 AC만 `충족`으로 적으며 근거에 `자체 검증`을 남긴다 (D11).
+- 기록이 있는 자체 검증 이슈는 자체 검증 커밋과 제출할 소스 SHA를 비교한다. Task N 진입의 세지 않는 변경 말고 바뀐 것이 있거나 비교하지 못하면 `미검증`으로 둔다 (PR #181 리뷰).
 - 기록이 없는 즉시 수행은 같은 대화에 통과한 결과가 있고 검증한 파일 내용이 제출할 커밋에 들어 있는 AC만 `충족`이다 (D16).
 - 최종 감사 리포트가 있는 이슈는 자체 검증이나 위임 실행 기록보다 리포트 판정을 쓴다 (D30).
 - 자체 검증 이슈가 든 PR은 제출 승인을 늘 받는다. 승인 질의를 생략하는 PR은 위임 경로 PR 하나뿐이다.
@@ -103,6 +104,7 @@ last_harvested: 2026-12-20
 - 자율 개발도 spec·plan·summary를 모두 쓰는 이유(D10): 문서 수를 줄이면 `--resume`, `--clear`, git-pr, issue-audit의 입력 규칙을 모두 바꿔야 한다.
 - 세지 않는 변경을 닫힌 목록으로 둔 이유(D29): 사용자 확인 줄을 지우거나 바꾼 뒤 지난 검증 결과로 마무리할 수 있었다. 변경 종류마다 예외를 더하지 않고 목록 하나로 닫았다(최종 감사 1차 F-5, 2차 F-9).
 - 즉시 수행의 PR 근거에 파일 내용 조건을 둔 이유(D16): 검증한 뒤 파일이 바뀌거나 미커밋 변경이 빠지면 통과한 결과가 제출할 커밋의 결과가 아니다(최종 감사 1차 F-2).
+- 기록이 있는 이슈도 커밋을 비교하는 이유: 자체 검증 뒤에 실패하는 변경을 커밋해도 예전 표기만으로 `충족`이 될 수 있었다. 마무리 커밋이 늘 뒤따르므로 두 SHA를 같게 요구하지 않고 세지 않는 변경 목록으로 가린다 (PR #181 리뷰).
 - 감사 결과: 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 AC 16건이 모두 충족이고 새 발견이 없어 적합이었다.
 - 감사가 찾은 변경 전 결함인 러너의 한글 비교는 원장 [K-0096](../../70_ledger/active/K-0096-runner-awk-korean-compare-en-us-locale.md)으로 수용했다. 번호 없는 `--resume`이 archive의 위임 기록을 찾지 못하는 한계는 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)로 계속 수용한다.
 
@@ -130,6 +132,7 @@ last_harvested: 2026-12-20
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
+- [PR #181 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/181)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) 0단계·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `자체 검증 이슈`와 `완료의 정의 대조`
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `진행 방식 …:`·`시작 선택 …:`·`즉시 수행 …:`·`정한 감사:`·`위임 선택 안내:`·`자체 검증으로 마치기:`·`독립 검증 대상:`·`재개와 정리 대상:`·`완료 보고:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 대상 선택:`·`감사 생략 표시:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `자체 검증 이슈:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)
