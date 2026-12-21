@@ -115,6 +115,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0095](active/K-0095-next-finding-number-reads-cited-finding-number.md) | issue-audit 발견 번호 헬퍼가 본문에 인용한 다른 이슈의 발견 번호까지 읽는다 | known issue | 낮음(LOW) | 수용 | 건너뛴 번호 때문에 발견 추적이나 이전 발견 대조를 잘못 읽은 사례가 나올 때, 또는 `issue-audit/scripts/next-finding-number.sh`의 번호 추출 구간을 바꿀 때 |
 | [K-0096](active/K-0096-runner-awk-korean-compare-en-us-locale.md) | macOS `en_US.UTF-8`에서 러너의 awk가 서로 다른 한글 문자열을 같다고 본다 | known issue | 중간(MEDIUM) | 수용 | issue-audit이나 git-pr 러너의 한글 문자열을 견주는 awk 구간을 바꿀 때, 러너에 로케일 고정을 더할 때, 또는 이 현상 때문에 회귀 결과를 잘못 읽은 사례가 나올 때 |
 | [K-0097](active/K-0097-issue-work-create-agent-ready-label-unused.md) | issue-work `--create`가 시작할 때 쓰지 않는 `agent-ready` 라벨을 계속 관리한다 | 기술부채 | 정보(INFO) | 수용 | `issue-work/SKILL.md` `--create`의 요약 제시·승인·등록 단계를 바꿀 때, 또는 `agent-ready` 라벨을 쓸지 다시 정할 때 |
+| [K-0098](active/K-0098-self-verify-unlisted-doc-after-finish-marks-unverified.md) | 마무리 뒤 plan Task N에 없는 문서를 고치면 자체 검증 이슈의 AC가 `미검증`이 된다 | known issue | 낮음(LOW) | 수용 | issue-work `자체 검증으로 마치기`의 `Task N 진입` 목록이나 git-pr `자체 검증 대조 근거`의 `세지 않는 변경`을 바꿀 때, 또는 이 때문에 정상으로 마친 자체 검증 이슈가 PR에서 `미검증`으로 나온 사례가 나올 때 |
+| [K-0099](active/K-0099-git-pr-runner-grep-q-sigpipe-on-long-section.md) | git-pr 러너의 `grep -q` 검사가 절이 길어지면 SIGPIPE로 거짓 결과를 낼 수 있다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/tests/run-tests.sh`에서 문구가 있는데도 실패하는 검사가 나올 때, git-pr `SKILL.md`의 이슈 섹션이나 `완료의 정의 대조` 항목이 크게 길어질 때, 또는 그 검사 함수를 고칠 때 |
 
 ## 수명 주기
 
