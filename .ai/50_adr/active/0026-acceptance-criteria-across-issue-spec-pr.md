@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/130
 related_jira:
-last_harvested: 2026-12-14
+last_harvested: 2026-12-20
 ---
 
 # ADR: 완료의 정의를 이슈 등록 때 AC로 정하고 spec·계획 감사·PR이 같은 AC 번호로 잇는 결정
@@ -23,7 +23,7 @@ last_harvested: 2026-12-14
   - 행 끝에 그 AC가 판정하는 요구사항을 `(R<n>)`으로 붙인다. 모든 AC 행에 R 표기가 있고 포함 R마다 AC가 1개 이상 연결되며 같은 번호의 행은 하나다 (#145).
   - 이슈 본문의 AC가 대응하지 않는 R마다(AC가 없는 이슈는 모든 R) spec이 AC를 다음 번호로 직접 쓴다. `(AC 없음: …)` 표기는 두지 않는다 (#145).
   - AC 번호는 뒤에만 추가하고 다시 매기지 않는다. plan Task는 진행만 판정하고 spec에 없는 결과를 더하지 않는다.
-- **변경 통제**: 3-2 작성과 작업 진행 중에 spec 요구사항·완료의 정의·결정 사항이나 커밋한 테스트를 바꾸는 변경을 셋으로 나누고 확장·완화만 질의한다. 기준선은 이슈 본문의 AC다. 이슈 본문의 AC가 대응하지 않는 R은 3-1에서 승인받은 요구사항이 기준이고, 6단계를 마친 뒤에는 spec의 AC가 기준이다 (#130, #145). issue-work 위임 경로는 6단계를 묻지 않고 거절과 같게 이슈 본문을 두며, 구체화는 질의 없이 반영해 PR 리뷰어 확인 요청에 올리고 확장·완화는 위임을 멈춘다. git-pr은 위임 경로 이슈의 AC를 감사 리포트 대신 AC 판정 실행 기록으로 대조한다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
+- **변경 통제**: 3-2 작성과 작업 진행 중에 spec 요구사항·완료의 정의·결정 사항이나 커밋한 테스트를 바꾸는 변경을 셋으로 나누고 확장·완화만 질의한다. 기준선은 이슈 본문의 AC다. 이슈 본문의 AC가 대응하지 않는 R은 3-1에서 승인받은 요구사항이 기준이고, 6단계를 마친 뒤에는 spec의 AC가 기준이다 (#130, #145). issue-work 위임 경로는 6단계를 묻지 않고 거절과 같게 이슈 본문을 두며, 구체화는 질의 없이 반영해 PR 리뷰어 확인 요청에 올리고 확장·완화는 위임을 멈춘다. git-pr은 위임 경로 이슈의 AC를 감사 리포트 대신 AC 판정 실행 기록으로 대조한다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)). 교차 감사를 생략한 이슈의 AC는 자체 검증 기록으로 대조한다. 최종 감사 리포트가 있는 이슈는 두 기록보다 리포트 판정을 먼저 쓴다 (#178, [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
   - 구체화는 AC가 다루는 상황과 결과는 그대로 두고 판정 기준만 명확히 하는 변경이며 질의 없이 반영한다. AC 문장은 바꾸지 않고 `결정 사항`이나 `테스트 계획`에 적는다 (#145).
   - 확장은 AC에 없는 결과를 더하는 변경이다. 범위 확장(이슈 본문 갱신 + 재승인), 원장 등재, 새 이슈(`--create`) 중에서 고르게 한다.
   - 완화는 오류 상황을 빼거나 성공 조건을 약하게 하거나 AC를 빼거나 제외로 옮기는 변경이며 재승인 없이 반영하지 않는다. 커밋한 테스트의 기대값 변경·단언 축소·테스트 삭제도 완화다. 재승인받아 AC를 고치거나 빼면 이슈 본문도 같은 규칙으로 고친다 (#145).
@@ -87,6 +87,7 @@ last_harvested: 2026-12-14
 - 2026-12-12 #167에서 일부 변경: `이슈 본문 템플릿` 항목에 AC 범위 안내를, `--create` 요약 제시에 포함 항목에 대응하지 않는 AC 보고를 더했다. 모든 이슈에 공통인 결과가 AC로 들어오면 테스트 계획 줄과 감사 지적이 그 결과까지 늘어난다. 판정 수단 권장·결정과 감사 기준은 [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)에 적었다. 나머지 결정은 유효해 제자리에서 고쳤다.
 
 - 2026-12-14 #169에서 일부 변경: 위임 경로의 6단계 질의 생략, 구체화의 PR 확인 요청, PR 완료의 정의 대조의 위임 경로 근거(`위임 실행 <짧은 SHA>`)를 더했다. 기존 경로의 AC 옮기기·변경 통제·대조 근거는 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
+- 2026-12-20 #178에서 일부 변경: PR 완료의 정의 대조에 자체 검증 근거(`자체 검증 <짧은 SHA>`)를 더하고 감사 리포트의 우선순위를 정했다. `--create`의 시작 질의는 시작 선택이 되어 등록 승인과 작업 시작을 나눈다. AC 옮기기와 변경 통제는 그대로다 ([ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 </details>
 
 ## 대안
@@ -123,5 +124,6 @@ last_harvested: 2026-12-14
 - 관련 결정: [ADR 0002 스킬 독립성과 의도적 중복](./0002-skill-independence-intentional-duplication.md), [ADR 0003 검증 레벨](./0003-verification-levels-and-determinization.md), [ADR 0004 교차모델 audit](./0004-cross-model-audit-and-response-gate.md), [ADR 0011 git-pr 승인 게이트](./0011-git-pr-submission-and-approval-gate.md), [ADR 0013 긴 산출물](./0013-long-output-single-file-generation.md), [ADR 0016 요구사항 층·계획 감사](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0025 git-pr 시퀀스 다이어그램](./0025-sequence-diagram-extended-to-git-pr-and-review-context.md), [원장 K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md), [원장 K-0010](../../70_ledger/active/K-0010-check-plan-line-based-markdown-boundary.md)
 - 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md), [Issue #151](https://github.com/scroogy-dev/scroogy-agent-skills/issues/151), [ADR 0032](./0032-issue-work-question-step.md), [Issue #156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [ADR 0034](./0034-ac-judgment-timing-and-post-deploy-check.md), [Issue #167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)
 - 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
+- 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 
 </details>

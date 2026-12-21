@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-14
-source_hash: 2f5208c
+last_synced: 2026-12-20
+source_hash: 2373f1a
 status: current
 ---
 
@@ -13,11 +13,12 @@ status: current
 ## How
 
 ```
-issue-work/SKILL.md `### --clear`   # active/ 이슈가 여럿이면 1~4단계는 이슈별 반복, 5단계 1회, 6단계는 이관한 디렉토리별
+issue-work/SKILL.md `### --clear`   # 번호를 받으면 그 이슈만, 번호 없고 같은 대화의 마지막 이슈가 즉시 수행이면 대상 이슈 질의. active/ 이슈가 여럿이면 1~4단계는 이슈별 반복, 5단계 1회, 6단계는 이관한 디렉토리별
 ├── 1. 완료 확인              # 미완료가 있으면 목록을 보여 주고 계속 진행 질의(중단·종료)
 │   ├── scripts/check-clear.sh --completion <plan>   # 계획 종료 게이트 `점검 완료` + Task 0·일반 Task 체크박스, 미완료 1행씩·exit 1. Task N의 미체크는 세지 않고 체크박스의 실재·유일성만 봄
 │   ├── 루프 기록의 결정      # summary `루프 기록` 마지막 행의 `결정`이 `마무리`가 아니면 미완료 항목 (헬퍼는 plan만 읽어 직접 확인)
-│   └── 최종 audit 모델 기록  # summary `모델 기록` 표 `최종 audit 모델` 행 (effort는 `-`여도 됨). 위임 경로는 `생략` 기록으로 채움
+│   ├── 최종 audit 모델 기록  # summary `모델 기록` 표 `최종 audit 모델` 행 (effort는 `-`여도 됨). 위임 경로와 구현 감사를 생략한 이슈는 `생략` 기록으로 채움. 위임 경로가 아니고 구현 감사를 생략한 이슈는 남은 AC도 보고, `독립 검증`의 구현 값이 `미정`이면 미완료
+│   └── 자체 검증 뒤 변경     # 위임 경로가 아니고 구현 감사를 생략한 이슈만(위임 경로는 `## 위임 경로`의 완료 조건). `Task N 진입`과 같은 기준으로 자체 검증 커밋과 작업 트리를 비교해 바뀐 파일을 미완료 항목으로(커밋을 찾지 못해도 미완료). 기록은 비우지 않고 다시 검증하라고 알림. Task N이 바꾼 마무리 문서와 체크 표시는 세지 않음
 ├── 2. summary 갱신           # 다음 작업을 `✅ 모든 작업이 완료되었습니다.` 또는 종료 사유로
 ├── 3. 이슈 댓글              # .ai/99_workspace/issue-<번호>-comment.md 1회 작성(요약 본문 + 결정·리스크·액션 승격 + Task 상세 접기)
 │   └── 승인 시 gh issue comment '<앞자리 0 제거한 번호>' --body-file <파일>   # 거절·gh 없으면 건너뜀, 초안은 5단계 정리 대상. 위임 경로는 묻지 않고 등록하지 않으며 초안을 남김
@@ -52,7 +53,7 @@ sequenceDiagram
         else 모두 완료 (Task N의 미체크는 세지 않음)
             CC-->>SK: exit 0
         end
-        Note over SK: 루프 기록 마지막 행의 결정이 마무리인지, 최종 audit 모델 기록이 있는지 확인
+        Note over SK: 루프 기록 마지막 행의 결정이 마무리인지, 최종 audit 모델 기록이 있는지 확인 (구현 감사를 생략한 이슈는 남은 AC와 자체 검증 뒤 변경도)
         opt 미완료 항목 있음
             Note over SK: 목록을 보여 주고 계속 진행 여부 질의
         end
@@ -117,5 +118,6 @@ sequenceDiagram
 - 원장 [K-0013](../../70_ledger/active/K-0013-issue-work-pr-lookup-fork-same-branch.md): 4단계 원장 해소 기재의 PR 유무 조회가 head 저장소를 대조하지 않아 같은 브랜치명의 포크 PR을 고를 수 있다(수용).
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md)(게이트 요약 표 `--clear` 행). PR을 만들기 직전이라는 시점·archive 이관·경로 참조 갱신·stale 0건 검사는 [ADR 0015](../../50_adr/active/0015-issue-clear-timing-and-archive-rules.md). 원장 해소 기재 시점(PR 번호를 알 때만 확정)과 보류 항목 등재 계기는 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md). 원장 항목을 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md).
 - 댓글 파일 1회 생성과 5단계 잔존 파일 회수(정리 시점 B)는 [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md). 이슈 댓글 등록의 승인은 [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md), `--body-file`·이슈 번호 앞자리 0 제거는 [GitHub 연동 수단](../../30_contract/github-integration.md).
-- 위임 경로가 이슈 댓글을 등록하지 않고(외부 쓰기를 드래프트 PR 하나로) 원장 질의를 PR 본문의 건너뛴 목록으로 넘기며 이 이슈 번호 파일만 옮기는 결정은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 이관 뒤 PR 전에 세션이 끊기면 `--resume`이 위임 기록을 찾지 못하는 한계는 원장 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)(수용).
+- 위임 경로가 이슈 댓글을 등록하지 않고(외부 쓰기를 드래프트 PR 하나로) 원장 질의를 PR 본문의 건너뛴 목록으로 넘기며 이 이슈 번호 파일만 옮기는 결정은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 이관 뒤 PR 전에 세션이 끊기면 번호 없는 `--resume`이 위임 기록을 찾지 못하는 한계는 원장 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)(수용).
+- 번호를 받은 정리와 구현 감사를 생략한 이슈의 완료 조건은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).

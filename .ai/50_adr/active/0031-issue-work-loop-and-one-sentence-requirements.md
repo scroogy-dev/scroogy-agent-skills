@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/145
 related_jira:
-last_harvested: 2026-12-14
+last_harvested: 2026-12-20
 ---
 
 # ADR: 요구사항과 완료의 정의를 한 문장으로 두고 이슈 진행을 계획·검증·구현 루프로 바꾸는 결정
@@ -40,7 +40,7 @@ last_harvested: 2026-12-14
   - 감사 전에 감사 대상에 미커밋 변경이 있으면 커밋할지 묻는다. 미커밋 상태로 감사받은 회차는 비교 기준이 없어, 커밋한 대상으로 다시 받을 때까지 바뀐 것으로 본다.
   - 교차 감사가 읽는 구현과 spec·plan이 바뀌면 구현 코드가 그대로여도 다시 받는다. 지난 감사가 바뀐 내용을 판정하지 않았기 때문이다. 미추적 파일과 지운 파일도 변경으로 세고, 세지 않는 변경은 이슈 작업 기록, 마무리 문서, 체크박스, `테스트 계획`의 `확인` 칸과 `[ND]` 줄로 닫는다.
 - `--response`는 최종 감사 리포트에서 결정만 받고 소스를 고치지 않는다. 반영으로 정한 발견은 다음 회차의 계획 수립에서 plan에 Task로 더하고 재현 테스트를 먼저 쓴 뒤 고친다.
-- 완료 확인: 에이전트는 마지막 교차 감사의 1단계 상태 충족, 2단계 상태 통과나 주의, `테스트 계획`의 모든 줄 확인, 반영으로 정한 발견 종결이 모두 맞으면 `마무리`를, 그 밖은 `다음 회차`를 권장한다. 루프를 나갈지는 사용자가 정한다. issue-work 위임 경로는 모든 일반 Task가 완료되고 `테스트 계획`의 모든 줄이 통과하면 질의 없이 `마무리`로 정하고, 구현 검증과 마무리 진입 판별을 하지 않는다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
+- 완료 확인: 에이전트는 마지막 교차 감사의 1단계 상태 충족, 2단계 상태 통과나 주의, `테스트 계획`의 모든 줄 확인, 반영으로 정한 발견 종결이 모두 맞으면 `마무리`를, 그 밖은 `다음 회차`를 권장한다. 루프를 나갈지는 사용자가 정한다. issue-work 위임 경로는 모든 일반 Task가 완료되고 `테스트 계획`의 모든 줄이 통과하면 질의 없이 `마무리`로 정하고, 구현 검증과 마무리 진입 판별을 하지 않는다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)). 교차 감사를 생략한 이슈는 모든 AC가 자체 검증의 충족 기준을 채웠거나 넘긴 상태일 때 `마무리`를 권장하고, 자체 검증 커밋을 기준으로 마무리 진입을 판별한다 (#178, [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
   - 기준에 못 미친 채 `마무리`로 정하면 남은 AC와 발견마다 완화·원장 등재·새 이슈 가운데 결정을 받는다.
   - 원장 등재나 새 이슈로 넘긴 AC는 spec에 두고 `테스트 계획`의 `확인` 칸에 `이관`을 적는다. Task N 전체 회귀는 그 줄만 빼고 repo 전체 테스트는 그대로 통과해야 한다. 넘긴 AC를 제외로 옮기는 완화로만 다루면 PR의 `이관` 상태가 쓰일 곳이 없어진다. 줄이 없는 AC는 `[ND]` 줄을 더해 표지를 적고, 확인 날짜를 적은 줄은 표지 뒤에 날짜를 남긴다. `확인` 칸이 `이관`으로 시작하는 줄은 완료 확인의 어떤 갱신에서도 그대로 두고 사용자가 이관을 거둘 때만 표지를 지운다. 칸을 쓰는 규칙마다 예외를 달면 예외가 빠진 규칙에서 표지가 지워진다.
   - 완화로 AC 문장이나 그 AC가 따르는 결정을 바꾸거나 넘긴 AC의 테스트를 바꾸면 마지막 감사가 판정하지 않은 변경이 생긴다. Task N에 들어가기 직전에 구현 검증의 판별을 다시 해서, 바뀌었으면 다음 회차로 돌아가 다시 감사받는다. PR은 리포트 행의 문장과 spec 문장이 다르면 판정을 옮기지 않고 `미검증`으로 둔다.
@@ -94,6 +94,7 @@ last_harvested: 2026-12-14
 - 2026-12-12 #167에서 일부 변경: `테스트 계획`의 줄을 판정 수단 결정에 한정하고, `기존 판정` AC의 실패 확인을 변경 전 실패로 채우게 하고, 계획 감사 관점 2가 그 결정을 기준으로 보게 했다. 명령 한 줄로 판정되는 변경에도 새 테스트와 여러 층의 줄이 붙어 회차가 늘었기 때문이다. 루프 단계, 완료 확인 기준, `새 테스트` AC의 테스트 먼저 순서는 그대로다 ([ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)).
 
 - 2026-12-14 #169에서 일부 변경: 위임 경로의 완료 확인은 사용자 결정 대신 모든 줄 통과로 정하고, 교차 감사와 마무리 진입 판별을 건너뛰게 했다. 위임 경로는 `확인` 칸에 감사 회차 대신 `위임 실행 <짧은 SHA>`를 적는다. 기존 경로의 루프 단계와 완료 확인 기준은 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
+- 2026-12-20 #178에서 일부 변경: 구현 검증에서 교차 감사를 생략한 이슈가 자체 검증으로 루프를 마치는 기준을 더했다. 이 이슈는 세지 않는 변경을 별도의 닫힌 목록으로 본다. 교차 감사를 받는 이슈의 완료 확인 기준과 세지 않는 변경 넷은 그대로다 ([ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 </details>
 
 ## 대안
@@ -127,5 +128,6 @@ last_harvested: 2026-12-14
 - 일부 변경한 결정: [ADR 0003](./0003-verification-levels-and-determinization.md), [ADR 0004](./0004-cross-model-audit-and-response-gate.md), [ADR 0005](./0005-model-separation-gates.md), [ADR 0015](./0015-issue-clear-timing-and-archive-rules.md), [ADR 0016](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](./0019-test-perspectives-and-task-level-placement.md), [ADR 0023](./0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md)
 - 일부 변경: [Issue #167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)
 - 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
+- 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 
 </details>

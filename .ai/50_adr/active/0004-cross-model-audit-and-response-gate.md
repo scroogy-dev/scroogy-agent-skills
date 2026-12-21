@@ -2,14 +2,14 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/29
 related_jira:
-last_harvested: 2026-12-15
+last_harvested: 2026-12-20
 ---
 
 # ADR: 교차모델 audit 실행 주체와 리포트 보정 게이트
 
 ## 결정
 
-- 교차모델 `issue-audit`(교차 감사)은 진행 루프의 구현 검증 단계에서 받는다. 사용자가 직접, 구현 모델과 다른 벤더(Non-Anthropic 포함) 모델로 수동 수행하고 구현 AI는 실행하지 않는다. plan의 마지막 고정 Task(Task N)는 마무리이며 교차 감사를 받지 않는다 (#145). issue-work 위임 경로는 교차 감사를 받지 않고 summary `최종 audit 모델` 행에 적은 `생략` 기록으로 완료 조건을 채운다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
+- 교차모델 `issue-audit`(교차 감사)은 진행 루프의 구현 검증 단계에서 받는다. 사용자가 직접, 구현 모델과 다른 벤더(Non-Anthropic 포함) 모델로 수동 수행하고 구현 AI는 실행하지 않는다. plan의 마지막 고정 Task(Task N)는 마무리이며 교차 감사를 받지 않는다 (#145). issue-work 위임 경로는 교차 감사를 받지 않고 summary `최종 audit 모델` 행에 적은 `생략` 기록으로 완료 조건을 채운다 (#169, [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)). 교차 감사를 받을지는 사용자가 시작 선택에서 정하며, 생략하면 자체 검증을 마친 뒤 같은 행의 `생략` 기록으로 완료 조건을 채운다 (#178, [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 - audit 벤더 비교 기준은 구현 모델이다. summary Task별 `수행 모델`에 나열된 벤더 전부와 달라야 한다. 설계 모델은 비교 대상이 아니다.
 - 모델 기록은 "벤더, 모델명 (모델 ID)" 형식으로 통일한다. audit 리포트 상단에도 `> 감사 모델:` 메타 줄을 두어 summary의 audit 모델 칸과 교차 대조할 수 있게 한다 (#26, #104).
 - 리포트 검토는 issue-work `--response`로 한다. 피드백만 먼저 제시하고 항목 단위로 승인받으며, 승인 없는 자동 보정은 금지다 (#31). 스펙 결속이 `없음`인 중간(MEDIUM) 발견만 예외로 원장 이관을 한 묶음으로 승인받는다. 사용자는 묶음 안에서도 항목별로 처리 방향이나 스펙 결속을 바꿀 수 있고, 묶음 전체를 거절하면 항목별로 묻는다 (#170). 최종 감사 리포트에서는 결정만 받고 소스를 고치지 않으며, 반영으로 정한 발견은 다음 회차의 계획 수립에서 plan에 Task로 더해 고친다. 계획 감사 리포트의 승인분은 spec·plan에 바로 반영한다 (#145).
@@ -37,6 +37,7 @@ last_harvested: 2026-12-15
 
 - 2026-12-14 #169에서 일부 변경: issue-work 위임 경로를 교차 감사의 예외로 두었다. 위임 경로는 모든 AC 판정을 실행해 통과한 커밋을 기록하고 사용자의 드래프트 PR 점검이 감사 자리를 맡는다. 다른 벤더 모델 실행을 사용자가 직접 해야 해 위임 경로가 멈추기 때문이다. 기존 경로의 수행 주체·벤더 비교·`--response` 게이트는 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 - 2026-12-15 #170에서 일부 변경: 이슈 목표에서 벗어난 중간(MEDIUM) 발견을 항목마다 묻느라 승인 질의가 길어져 묶음 승인을 두었다. 구현 AI가 결속을 `없음`으로 바꿀 수 있으면 자기 구현에 대한 지적을 원장 이관으로 돌릴 수 있어, 값은 사용자만 바꾼다. 거절한 결함이 다시 나오면 다시 묻는다. 거절 기록은 둘 자리를 새로 만들어야 하고, 원장에 올리면 반복이 멈추기 때문이다.
+- 2026-12-20 #178에서 일부 변경: 교차 감사를 모든 이슈에 요구하던 것을 사용자가 고르게 했다. 실패 비용이 낮고 테스트로 확인할 수 있는 이슈에도 같은 감사를 요구해 절차가 무거웠기 때문이다. 감사를 고른 이슈의 실행 주체, 벤더 조건, 재감사 규칙은 그대로다 ([ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 </details>
 
 ## 대안
@@ -67,5 +68,6 @@ last_harvested: 2026-12-15
 - 일부 변경: [Issue #145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)
 - 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 - 일부 변경: [Issue #170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170)
+- 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 
 </details>

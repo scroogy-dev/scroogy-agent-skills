@@ -1328,7 +1328,18 @@ DOD_WANT=$(cat <<'EOF'
     1. `이관`: 원장 등재나 새 이슈로 넘긴 AC
     2. `미검증`: 최종 감사 리포트가 없거나(최종 감사 전 드래프트 PR 포함), 리포트에 판정이 없거나, 리포트 행의 AC 문장이 대조 목록의 AC 문장과 다르거나, 판정이 판정 불가(N/A)인 AC
     3. 그 밖의 AC는 리포트 판정을 그대로 옮깁니다. 충족(PASS)은 `충족`, 부분 충족(PARTIAL)은 `부분 충족`, 미충족(FAIL)은 `미충족`입니다.
-  - 위임 경로 대조 근거: 위임 경로 PR은 최종 감사 리포트가 없습니다. plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다. 위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다.
+  - 위임 경로 대조 근거: 최종 감사 리포트가 있는 이슈는 이 근거를 쓰지 않고 위 상태 순서대로 리포트 판정을 씁니다. 리포트가 없는 이슈는 plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다. 위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다.
+  - 자체 검증 대조 근거: 자체 검증 이슈("PR 제출"의 `자체 검증 이슈`)의 AC는 `이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건으로 판정합니다. 조건을 채운 AC는 `충족`으로 두고, 채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다. 근거 열에는 `자체 검증`을 적고 그 뒤에 아래 내용을 적습니다.
+    - 기록이 있는 이슈: plan `테스트 계획`에 그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며, 그 밖의 줄이 있으면 모두 사용자 확인 날짜가 적혀 있고, 아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다. 근거 열에 줄의 테스트와 SHA, 사용자 확인 날짜를 적습니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰며 제출할 소스 SHA와 같을 필요는 없습니다.
+      - 검증 뒤 변경: 저장소 최상위에서 `git diff --name-only --no-renames '<자체 검증 SHA>' '<소스 SHA>'`로 `확인` 칸의 커밋과 제출할 소스 SHA를 비교합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다.
+      - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+        - 이슈 작업 기록: `.ai/90_issues/`, `.ai/99_workspace/`, `.ai/70_ledger/` 아래 파일의 변경입니다. 이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다.
+        - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다.
+        - 체크박스: spec·plan에서 체크 표시만 바뀐 것입니다.
+        - `확인` 칸: plan `테스트 계획`에서 `확인` 칸만 바뀐 것입니다.
+        - `이관` 줄: `이관`을 적으려고 더한 `[ND]` 줄입니다. 그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다.
+      - 옮겨진 이슈 문서: spec·plan은 경로가 달라도 자체 검증 커밋의 내용과 소스 SHA의 내용을 견줍니다. issue-work `--clear`가 `active/issue-<번호>/`에서 `archive/issue-<번호>/`로 옮긴 것과 그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다.
+    - 기록이 없는 이슈: 그 AC를 보는 명령이 통과한 결과가 같은 대화에 있고 검증한 파일 내용이 제출할 소스 SHA에 그대로 들어 있을 때만 `충족`입니다. 실행 뒤에 파일이 바뀌었거나, PR에서 제외한 미커밋 변경이 검증에 쓰였거나, 들어 있는지 확인할 수 없으면 `미검증`입니다. 근거 열에 명령과 실행 커밋을 적고, 실행 커밋을 모르면 `미확인`을 적습니다. git-pr은 테스트를 실행하지 않습니다.
   - 상태를 가르는 기록: `이관`은 plan `테스트 계획`에서 그 AC 줄의 `확인` 칸에 `이관`으로 시작하는 값이 적힌 AC입니다(issue-work 완료 확인이 적습니다). 리포트 행의 AC 문장은 `완료의 정의 항목` 칸이고, 대조 목록의 AC 문장은 spec AC 행에서 `AC<n>: ` 뒤부터 행 끝 `(R<n>)` 앞까지입니다. 두 문장은 앞뒤 공백을 빼고 글자 그대로 견주며, 표 칸의 `\|`는 `|`로 읽습니다. 체크 표시나 `확인` 칸만 바뀐 AC는 문장이 같아 리포트 판정을 그대로 씁니다.
   - 근거 열에는 plan `테스트 계획`이 그 AC에 적은 테스트와 최종 감사 리포트 판정을 적습니다. `테스트로 못 보는 항목`에 있는 줄은 누가 보는지를 적고, 사용자가 확인한 줄은 확인 날짜도 적습니다. `이관` AC는 표지의 원장 항목이나 이슈 번호를 적고, 표지 뒤에 남긴 날짜도 확인 날짜로 옮깁니다.
   - 실행 증거: 대조 목록이 비어 `없음`을 적은 PR은 첫 화면 요약 줄을 `없음` 그대로 두고, 접기 안 `완료의 정의 대조 표` 자리에 실행한 테스트 명령과 결과를 적습니다.
@@ -1556,7 +1567,8 @@ $IR_ROWS
 ROWS
   printf '%s\n' "$sec" | grep -F -- '- **판정할 수 없을 때**: ' | grep -qF -- '같은 저장소인지 판정할 수 없으면' \
     || echo "표기 조항: 판정할 수 없을 때의 표기 문장 없음"
-  issue_sec "$1" | grep -qF -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' || echo "헤더 참조: 이슈 헤더 설명에 표기 규칙 참조 없음"
+  # `grep -q`는 먼저 끝나 pipefail 아래에서 앞 명령의 SIGPIPE를 실패로 읽으므로 끝까지 읽는다.
+  issue_sec "$1" | grep -F -- '`[PR 헤더] 이슈 목록`의 이슈 참조 표기를 따릅니다' > /dev/null || echo "헤더 참조: 이슈 헤더 설명에 표기 규칙 참조 없음"
   tok_l=$(awk '/^## 이슈 목록$/ { s = 1; next } s && !/^- / { exit } s' "$2" \
           | sed -nE 's/^- ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' | head -1)
   tok_h=$(sed -nE 's/^### Issue: ([A-Za-z0-9_-]+\/[A-Za-z0-9._-]+#[0-9]+) - .*/\1/p' "$2" | head -1)
@@ -1879,7 +1891,7 @@ mkdir -p "$DB"
 
 DB_SUB='  - 위임 경로: '
 DB_DOD_HEAD='  - 위임 경로 대조 근거: '
-DB_DOD=('위임 경로 PR은 최종 감사 리포트가 없습니다'
+DB_DOD=('최종 감사 리포트가 있는 이슈는 이 근거를 쓰지 않고 위 상태 순서대로 리포트 판정을 씁니다'
         'plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고'
         '근거 열에 줄의 테스트와 SHA를 적습니다' '하나라도 아니면 위 상태 순서를 따릅니다'
         'SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다'
@@ -1909,6 +1921,8 @@ DB_REVIEW=('위임 경로 PR은 질의 없이 반영한 구체화 결정을 확�
 # 그때 건너뛴 원장 해소 기재·문서 동기화 반영은 `없음`, 원장 등재의 중복 판정 규칙과 issue-work 원본 위치·동기화 안내.
 DB_DOD_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다')
 DB_PURPOSE_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈("PR 제출"의 `위임 경로 이슈`)의 이슈 섹션에는 같은 줄을 적습니다')
+# 최종 감사 리포트가 있는 위임 경로 이슈는 안내 줄을 적지 않는다 (issue #178 최종 감사 1차 F-3, D30)
+DB_PURPOSE_AUDIT=('최종 감사 리포트가 있는 이슈의 이슈 섹션에는 이 줄을 적지 않습니다' '교차 감사를 받은 이슈라 완료의 정의 대조에 리포트 판정을 쓰기 때문입니다')
 DB_REVIEW_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 이슈 섹션에는 같게 올립니다')
 DB_SKIP_ISSUE=('위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 이슈 섹션에는 같은 세 줄을 적습니다'
                '위임 경로 PR이 아니면 문서 동기화 점검이 질의하므로 원장 해소 기재와 문서 동기화 반영은 `없음`을 적습니다')
@@ -1941,7 +1955,7 @@ check_db_purpose() {
   n=$(dp_count "$(issue_sec "$1" | item_of "$DB_PURPOSE_HEAD")" "$DB_SUB")
   [ "$n" -eq 1 ] || echo "첫 화면: 목적·범위의 [$DB_SUB] 행 ${n}개 (기대 1개)"
   dp_need "$(db_sub "$1" "$DB_PURPOSE_HEAD" "$DB_SUB")" '첫 화면' '목적·범위의 위임 경로' "${DB_PURPOSE[@]}"
-  dp_need "$(db_sub "$1" "$DB_PURPOSE_HEAD" "$DB_SUB")" '첫 화면' '목적·범위의 위임 경로' "${DB_PURPOSE_ISSUE[@]}"
+  dp_need "$(db_sub "$1" "$DB_PURPOSE_HEAD" "$DB_SUB")" '첫 화면' '목적·범위의 위임 경로' "${DB_PURPOSE_ISSUE[@]}" "${DB_PURPOSE_AUDIT[@]}"
 }
 
 # check_db_skip <SKILL.md> → 이번 PR에서 하지 않는 것 아래 위임 경로 하위 항목과 대상 셋, 문서 동기화 점검의 행 (0건이면 통과)
@@ -2014,7 +2028,7 @@ db_case check_db_dod '대조 근거' '위임 경로 대조 근거' '이슈 문�
 # 첫 화면·구체화 확인: 하위 항목을 다른 첫 화면 항목으로 옮기기, 문구 삭제.
 db_move "$SKILL" "$(db_first "$SKILL" "$DB_PURPOSE_HEAD")" '- **리스크·주의사항**: ' > "$DB/purpose-out.md"
 db_case check_db_purpose '첫 화면' '위임 경로 첫 화면' '목적·범위의 위임 경로 행을 리스크·주의사항으로 이동 격추' "$DB/purpose-out.md"
-for p in "${DB_PURPOSE[@]}" "${DB_PURPOSE_ISSUE[@]}"; do
+for p in "${DB_PURPOSE[@]}" "${DB_PURPOSE_ISSUE[@]}" "${DB_PURPOSE_AUDIT[@]}"; do
   drop_literal "$SKILL" "$p" > "$DB/drop.md"; db_case check_db_purpose '첫 화면' '위임 경로 첫 화면' "[$p] 삭제 격추" "$DB/drop.md"
 done
 db_move "$SKILL" "$(db_first "$SKILL" "$DB_REVIEW_HEAD")" '- **리스크·주의사항**: ' > "$DB/review-out.md"
@@ -2040,6 +2054,139 @@ done
 for e in "${DB_SKIP_SUB[@]}"; do
   drop_literal "$SKILL" "${e#*|}" > "$DB/drop.md"; db_case check_db_skip '건너뛴 목록' '위임 경로 건너뛴 목록' "[${e#*|}] 삭제 격추" "$DB/drop.md"
 done
+
+# --- 자체 검증 이슈 (issue #178) -----------------------------------------------------------
+#
+# 교차 감사를 생략하고 자체 검증으로 마친 이슈의 PR은 생략 사실과 실제 실행 근거를 적고, 제출 승인을 그대로 받는다(AC16).
+# - 정의: `## PR 제출` 머리의 `- **자체 검증 이슈**: ` 항목과 하위 셋의 닫힌 목록. 위임 경로 PR의 판정 조건은 위 절이 고정한다.
+# - 안내: `목적·범위` 아래 `  - 자체 검증: ` 하위 항목. 충족인 AC의 수와 관계없이 이슈 단위로 붙인다.
+# - 근거: `완료의 정의 대조`의 상태 번호 목록 뒤 `  - 자체 검증 대조 근거: ` 하위 항목. 행 전체는 위 `DOD_WANT`가 고정하고,
+#   여기서는 자리와 판정이 갈리는 문구를 본다.
+
+SV="$TMP/self-verify"
+mkdir -p "$SV"
+
+SV_HEAD='- **자체 검증 이슈**: '
+SV_TEXT=('교차 감사를 받지 않고 자체 검증으로 마친 같은 저장소 이슈(`#n`)입니다'
+         '아래 `기록이 있는 이슈`나 `기록이 없는 이슈`에 해당할 때만 자체 검증 이슈로 봅니다'
+         '자체 검증 이슈가 든 PR은 위임 경로 PR이 아니므로 승인 질의를 하나도 생략하지 않습니다'
+         '이슈 섹션 본문 규칙(목적·범위의 자체 검증 안내, 완료의 정의 대조의 자체 검증 대조 근거)은 자체 검증 이슈마다 그 이슈 섹션에 적용합니다')
+SV_NAMES='기록이 있는 이슈|기록이 없는 이슈|감사 리포트가 있는 이슈|'
+SV_SUB=('  - 기록이 있는 이슈: |`이슈 문서 찾기`대로 찾은 summary가 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있고'
+        '  - 기록이 있는 이슈: |`진행 경로` 줄 값이 `위임`이 아니며 `독립 검증` 줄의 구현 값이 `생략`인 이슈입니다'
+        '  - 기록이 있는 이슈: |`독립 검증` 줄이 없는 summary는 해당하지 않습니다'
+        '  - 기록이 없는 이슈: |summary가 없고 같은 대화에서 issue-work 즉시 수행으로 진행한 이슈입니다'
+        '  - 기록이 없는 이슈: |대화에 테스트 결과만 있는 이슈는 해당하지 않습니다'
+        '  - 감사 리포트가 있는 이슈: |최종 감사 리포트가 있으면 위 둘에 해당해도 자체 검증 이슈로 보지 않고'
+        '  - 감사 리포트가 있는 이슈: |`완료의 정의 대조`의 상태 순서대로 리포트 판정을 씁니다')
+SV_NOTE_HEAD='  - 자체 검증: '
+SV_NOTE=('자체 검증 이슈("PR 제출"의 `자체 검증 이슈`)의 이슈 섹션에는 목록 첫 줄에'
+         '`자체 검증: 교차 감사를 생략한 이슈 (완료의 정의 대조는 자체 검증 실행 결과)`를 적습니다'
+         '`충족`인 AC의 수나 AC 유무와 관계없이 이슈마다 적습니다')
+SV_DOD_HEAD='  - 자체 검증 대조 근거: '
+SV_DOD=('`이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건으로 판정합니다'
+        '채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다' '근거 열에는 `자체 검증`을 적고')
+SV_DOD_NAMES='기록이 있는 이슈|기록이 없는 이슈|'
+SV_DOD_REC='검증 뒤 변경|세지 않는 변경|옮겨진 이슈 문서|'
+# 세지 않는 변경 다섯과 issue-work 원본(`자체 검증으로 마치기`의 `Task N 진입`)의 목록 문장. 한쪽만 바뀌면 사본 대조가 걸린다.
+SV_DOD_SKIP='이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|'
+SV_SRC='세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
+SV_SRC_COPY='git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다'
+WORK_SKILL="$HERE/../../issue-work/SKILL.md"
+SV_DOD_SUB=('    - 기록이 있는 이슈: |그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며'
+            '    - 기록이 있는 이슈: |그 밖의 줄이 있으면 모두 사용자 확인 날짜가 적혀 있고'
+            '    - 기록이 있는 이슈: |아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다'
+            '    - 기록이 있는 이슈: |제출할 소스 SHA와 같을 필요는 없습니다'
+            '      - 검증 뒤 변경: |`git diff --name-only --no-renames '"'"'<자체 검증 SHA>'"'"' '"'"'<소스 SHA>'"'"'`로 `확인` 칸의 커밋과 제출할 소스 SHA를 비교합니다'
+            '      - 검증 뒤 변경: |아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다'
+            '      - 검증 뒤 변경: |커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다'
+            '      - 세지 않는 변경: |아래 다섯이 전부입니다'
+            '      - 세지 않는 변경: |issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다'
+            '        - 이슈 작업 기록: |이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다'
+            '        - 마무리 문서: |plan Task N이 마무리로 적은 문서의 변경입니다'
+            '        - `이관` 줄: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다'
+            '      - 옮겨진 이슈 문서: |spec·plan은 경로가 달라도 자체 검증 커밋의 내용과 소스 SHA의 내용을 견줍니다'
+            '      - 옮겨진 이슈 문서: |그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다'
+            '    - 기록이 없는 이슈: |그 AC를 보는 명령이 통과한 결과가 같은 대화에 있고 검증한 파일 내용이 제출할 소스 SHA에 그대로 들어 있을 때만 `충족`입니다'
+            '    - 기록이 없는 이슈: |실행 뒤에 파일이 바뀌었거나, PR에서 제외한 미커밋 변경이 검증에 쓰였거나, 들어 있는지 확인할 수 없으면 `미검증`입니다'
+            '    - 기록이 없는 이슈: |실행 커밋을 모르면 `미확인`을 적습니다')
+
+# sv_names <들여쓰기 칸 수> → 표준 입력의 항목에서 그 깊이의 하위 이름을 `|`로 이어 출력
+sv_names() {
+  awk -v d="$1" 'NR > 1 && /^ +- / { match($0, /^ */); if (RLENGTH != d) next
+    l = $0; sub(/^ +- /, "", l); sub(/: .*/, "", l); printf "%s|", l }'
+}
+
+# check_self_verify <SKILL.md> → 위반 항목을 판정 이름으로 시작하는 한 줄씩 출력 (0건이면 통과)
+check_self_verify() {
+  local intro it got e blk
+  intro=$(dp_intro "$1")
+  dp_one "$intro" '자체 검증 정의' 'PR 제출 머리' "$SV_HEAD"
+  it=$(printf '%s\n' "$intro" | dp_span "$SV_HEAD")
+  dp_need "$(printf '%s\n' "$it" | head -1)" '자체 검증 정의' '자체 검증 이슈 첫 행' "${SV_TEXT[@]}"
+  got=$(printf '%s\n' "$it" | sv_names 2)
+  [ "$got" = "$SV_NAMES" ] || echo "자체 검증 정의: 하위 목록 [$got]"
+  for e in "${SV_SUB[@]}"; do
+    dp_need "$(printf '%s\n' "$it" | dp_span "${e%%|*}")" '자체 검증 정의' "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+  it=$(issue_sec "$1" | item_of "$DB_PURPOSE_HEAD")
+  dp_one "$it" '자체 검증 안내' '목적·범위' "$SV_NOTE_HEAD"
+  dp_need "$(printf '%s\n' "$it" | item_of "$SV_NOTE_HEAD")" '자체 검증 안내' '목적·범위의 자체 검증' "${SV_NOTE[@]}"
+  blk=$(dod_blk "$1")
+  dp_one "$blk" '자체 검증 근거' '완료의 정의 대조' "$SV_DOD_HEAD"
+  printf '%s\n' "$blk" | H="$SV_DOD_HEAD" awk '/^    3\. / { t = NR } index($0, ENVIRON["H"]) == 1 { at = NR }
+    END { if (at && !(t && at > t)) print "자체 검증 근거: 대조 근거가 상태 번호 목록 뒤가 아님" }'
+  it=$(printf '%s\n' "$blk" | item_of "$SV_DOD_HEAD")
+  dp_need "$(printf '%s\n' "$it" | head -1)" '자체 검증 근거' '자체 검증 대조 근거 첫 행' "${SV_DOD[@]}"
+  got=$(printf '%s\n' "$it" | sv_names 4)
+  [ "$got" = "$SV_DOD_NAMES" ] || echo "자체 검증 근거: 하위 목록 [$got]"
+  got=$(printf '%s\n' "$it" | item_of '    - 기록이 있는 이슈: ' | sv_names 6)
+  [ "$got" = "$SV_DOD_REC" ] || echo "자체 검증 근거: 기록이 있는 이슈의 하위 목록 [$got]"
+  got=$(printf '%s\n' "$it" | item_of '      - 세지 않는 변경: ' | sv_names 8)
+  [ "$got" = "$SV_DOD_SKIP" ] || echo "자체 검증 근거: 세지 않는 변경 목록 [$got]"
+  for e in "${SV_DOD_SUB[@]}"; do
+    dp_need "$(printf '%s\n' "$it" | item_of "${e%%|*}")" '자체 검증 근거' "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+}
+
+# check_sv_copy <issue-work SKILL.md> → `Task N 진입`의 목록 문장과 사본 위치 안내가 없으면 위반 (0건이면 통과)
+check_sv_copy() {
+  local it
+  it=$(awk '/^- \*\*자체 검증으로 마치기\*\*: / { f = 1; next } f && /^[^ ]/ { exit } f' "$1" | item_of '  - Task N 진입: ')
+  dp_need "$it" '자체 검증 사본' 'issue-work Task N 진입' "$SV_SRC" "$SV_SRC_COPY"
+}
+
+# sv_case <판정> <설명> <사본>
+sv_case() { db_case check_self_verify "$1" '자체 검증 이슈' "$2" "$3"; }
+# sv_after <행 머리> <더할 행> → 그 머리의 첫 행 뒤에 행을 더한 사본을 표준 출력으로
+sv_after() { H="$1" L="$2" awk '{ print } !d && index($0, ENVIRON["H"]) == 1 { print ENVIRON["L"]; d = 1 }' "$SKILL"; }
+
+assert_rule check_self_verify pass '자체 검증 이슈: 실제 SKILL.md 통과' "$SKILL"
+
+dp_move "$SKILL" "$SV_HEAD" 1 > "$SV/out.md"
+sv_case '자체 검증 정의' '정의 항목의 PR 제출 머리 밖 이동 격추' "$SV/out.md"
+sv_after '  - 기록이 없는 이슈: summary가' '  - 테스트가 통과한 이슈: 대화에 테스트 결과가 있으면 자체 검증 이슈로 봅니다.' > "$SV/extra.md"
+sv_case '자체 검증 정의' '정의 목록에 대화의 테스트 결과만 보는 항목 추가 격추' "$SV/extra.md"
+db_move "$SKILL" "$(issue_sec "$SKILL" | item_of "$DB_PURPOSE_HEAD" | grep -F -- "$SV_NOTE_HEAD" | head -1)" '- **리스크·주의사항**: ' > "$SV/note-out.md"
+sv_case '자체 검증 안내' '안내 항목의 리스크·주의사항 이동 격추' "$SV/note-out.md"
+SV_L="$(dod_blk "$SKILL" | grep -F -- "$SV_DOD_HEAD" | head -1)"
+db_move "$SKILL" "$SV_L" '  - AC 상태는 ' > "$SV/dod-before.md"
+sv_case '자체 검증 근거' '대조 근거의 상태 번호 목록 앞 이동 격추' "$SV/dod-before.md"
+db_move "$SKILL" "$SV_L" "$DB_SKIP_HEAD" > "$SV/dod-out.md"
+sv_case '자체 검증 근거' '대조 근거의 완료의 정의 대조 밖 이동 격추' "$SV/dod-out.md"
+
+sv_after '        - 체크박스: ' '        - 작은 수정: 테스트가 통과할 만한 작은 수정입니다.' > "$SV/skip-extra.md"
+sv_case '자체 검증 근거' '세지 않는 변경에 목록 밖 항목 추가 격추' "$SV/skip-extra.md"
+assert_rule check_sv_copy pass '자체 검증 이슈: 세지 않는 변경의 issue-work 원본 대조' "$WORK_SKILL"
+for p in "$SV_SRC" "$SV_SRC_COPY"; do
+  drop_literal "$WORK_SKILL" "$p" > "$SV/src.md"; assert_rule check_sv_copy '자체 검증 사본' "자체 검증 이슈: issue-work 원본의 [$p] 삭제 격추" "$SV/src.md"
+done
+
+for p in "${SV_TEXT[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 정의' "[$p] 삭제 격추" "$SV/drop.md"; done
+for e in "${SV_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 정의' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
+for p in "${SV_NOTE[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 안내' "[$p] 삭제 격추" "$SV/drop.md"; done
+for p in "${SV_DOD[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 근거' "[$p] 삭제 격추" "$SV/drop.md"; done
+for e in "${SV_DOD_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 근거' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
