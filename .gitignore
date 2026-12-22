@@ -4,6 +4,8 @@
 
 # AI agent
 /.claude/
+/.agents/
+/.gemini/
 
 # OS
 .DS_Store
