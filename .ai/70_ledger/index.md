@@ -117,6 +117,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0097](active/K-0097-issue-work-create-agent-ready-label-unused.md) | issue-work `--create`가 시작할 때 쓰지 않는 `agent-ready` 라벨을 계속 관리한다 | 기술부채 | 정보(INFO) | 수용 | `issue-work/SKILL.md` `--create`의 요약 제시·승인·등록 단계를 바꿀 때, 또는 `agent-ready` 라벨을 쓸지 다시 정할 때 |
 | [K-0098](active/K-0098-self-verify-unlisted-doc-after-finish-marks-unverified.md) | 마무리 뒤 plan Task N에 없는 문서를 고치면 자체 검증 이슈의 AC가 `미검증`이 된다 | known issue | 낮음(LOW) | 수용 | issue-work `자체 검증으로 마치기`의 `Task N 진입` 목록이나 git-pr `자체 검증 대조 근거`의 `세지 않는 변경`을 바꿀 때, 또는 이 때문에 정상으로 마친 자체 검증 이슈가 PR에서 `미검증`으로 나온 사례가 나올 때 |
 | [K-0099](active/K-0099-git-pr-runner-grep-q-sigpipe-on-long-section.md) | git-pr 러너의 `grep -q` 검사가 절이 길어지면 SIGPIPE로 거짓 결과를 낼 수 있다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/tests/run-tests.sh`에서 문구가 있는데도 실패하는 검사가 나올 때, git-pr `SKILL.md`의 이슈 섹션이나 `완료의 정의 대조` 항목이 크게 길어질 때, 또는 그 검사 함수를 고칠 때 |
+| [K-0100](active/K-0100-issue-work-delegation-finish-commit-includes-staged-changes.md) | issue-work 위임 경로의 마무리 커밋에 사용자가 미리 스테이징한 변경이 함께 들어간다 | known issue | 중간(MEDIUM) | 수용 | `issue-work/SKILL.md` `## 위임 경로`의 `마무리 커밋`이나 `## 감사 자동 호출`의 `커밋 방법`을 다시 바꿀 때(이슈 #171 Task 6 뒤), 또는 위임 경로 PR에 사용자의 관련 없는 변경이 들어간 사례가 나올 때 |
 
 ## 수명 주기
 
