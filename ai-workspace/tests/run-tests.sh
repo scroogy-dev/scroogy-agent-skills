@@ -2694,13 +2694,13 @@ assert_locale_same '로케일: dev_residue 경로 (에이전트 운영 지칩)' 
 # dev 템플릿 `testing-principles-local.md`에 issue-work 감사 자동 호출이 읽을 `## 감사 호출` 절을 둔다(AC2, D12, D15).
 # 자리는 `## 실행 셸` 뒤, `## 기기 확인` 앞이다. 사이에 `## 로컬 서버` 절이 있으므로 직접 인접이 아니라 상대 순서로 보고,
 # `## 로컬 서버` 절이 그대로 남는지도 함께 본다(계획 6차 F-21). 항목은 `호출 명령`·`시간 제한` 둘이고 값은 비워 둔다.
-# 주석의 예시 줄은 승인 요청을 끄는 옵션, 작은따옴표로 감싼 자리표시자, 표준 입력 닫기를 함께 적는다(D14 시험 결과).
+# 예시 줄은 절의 주석 안에 하나만 두고 D15의 명령 전체와 견준다. 도구 이름은 이 예시 줄에서만 본다(D4, 최종 1차 F-6).
 
 AC_TPL="$TPL_DIR/dev/.ai/10_rules/testing-principles-local.md"
 AC_ITEMS='호출 명령|시간 제한|'
 AC_EMPTY=('- **호출 명령**:' '- **시간 제한**:')
 AC_EXAMPLE_HEAD='- 호출 명령: `'
-AC_EXAMPLE=("-c 'approval_policy=\"never\"'" "'<호출 문장>'" '< /dev/null')
+AC_EXAMPLE="- 호출 명령: \`codex exec -C <repo 루트> -s workspace-write -c sandbox_workspace_write.network_access=true -c 'approval_policy=\"never\"' -o <파일> '<호출 문장>' < /dev/null\`"
 
 # audit_call_violations <파일> → 위반을 한 줄씩 출력 (0건이면 통과)
 audit_call_violations() {
@@ -2718,10 +2718,10 @@ audit_call_violations() {
     printf '%s\n' "$sec" | grep -xF -- "$p" > /dev/null || echo "감사 호출 절에 값이 빈 [$p] 행 없음"
   done
   l="$(printf '%s\n' "$sec" | awk -v h="$AC_EXAMPLE_HEAD" 'index($0, h) == 1')"
-  [ "$(printf '%s\n' "$l" | grep -c .)" -eq 1 ] || { echo '감사 호출 주석의 예시 줄이 1개가 아님'; return; }
-  for p in "${AC_EXAMPLE[@]}"; do
-    printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "감사 호출 예시 줄에 [$p] 없음"
-  done
+  [ "$(printf '%s\n' "$l" | grep -c .)" -eq 1 ] || { echo '감사 호출 절의 예시 줄이 1개가 아님'; return; }
+  l="$(printf '%s\n' "$sec" | awk -v h="$AC_EXAMPLE_HEAD" '/<!--/ { c = 1 } c && index($0, h) == 1 { print } /-->/ { c = 0 }')"
+  [ -n "$l" ] || { echo '감사 호출 예시 줄이 주석 밖에 있음'; return; }
+  [ "$l" = "$AC_EXAMPLE" ] || echo "감사 호출 예시 줄이 D15의 명령과 다름 [$l]"
 }
 
 # assert_audit_call <설명> <pass|fail> <파일> → 실제 템플릿 통과, 변형 사본 격추
