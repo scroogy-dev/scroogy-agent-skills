@@ -6646,6 +6646,166 @@ assert_structure check_md_back "$sandbox/mdv-back-extra.md" fail "재개와 정�
 drop_cases check_md_back '재개와 정리 대상' "$MD_HEAD_BACK" "$MDG_OPT_HEAD" "${MDG_TEXT[@]}" "${MDG_RESUME[@]}" "${MDG_READ[@]}" "${MDG_CLEAR[@]}"
 md_sub_cases check_md_back '재개와 정리 대상' "${MDG_SUB[@]}"
 
+# --- 감사 자동 호출: 감사 실행 선택·호출 명령 (issue #171) ----------------------------------
+#
+# 감사 실행 방식(`직접`·`자동 호출`)은 시작 선택에서 정하고 summary `감사 실행` 줄에 남긴다. 정한 값은 5단계·구현 검증에서 다시 묻지 않고
+# `미정`만 그 감사가 필요할 때 기본값 없이 묻는다(AC1). 로컬 규칙 파일에 호출 명령이 없으면 자동 호출을 선택지로 내지 않는다(AC2).
+# 자동 호출의 규칙은 `## 위임 경로` 뒤의 `## 감사 자동 호출` 절 한 곳에 두고, 절의 항목 이름과 순서를 닫힌 목록(AH_ITEMS)으로 견준다.
+# 항목을 더하는 Task가 자기 테스트 커밋에서 목록에 이름을 더한다. 문구는 그 항목 범위 안에서만 세고 어미까지 적는다(K-0071).
+
+AH_ITEMS='대상|호출 명령|'
+AH_HEAD_TARGET='- **대상**: '
+AH_HEAD_CMD='- **호출 명령**: '
+
+# 대상 항목: 적용 범위와 선택·실행 방식의 적용 (AC1, D1, D2, D11)
+AHT_TEXT=('summary `감사 실행` 줄이 `자동 호출`인 이슈에서 `독립 검증`이 `수행`인 감사에만 적용한다' '`생략`인 감사는 호출하지 않는다')
+AHT_NAMES='선택|실행 방식의 적용|직접|'
+AHT_SUB=('  - 선택: |자동 호출은 사용자가 이슈마다 시작 선택이나 감사가 필요한 시점의 질의에서 명시적으로 고른 경우에만 한다'
+         '  - 선택: |이 선택 말고 따로 승인 단계를 두지 않는다'
+         '  - 실행 방식의 적용: |감사 수행 여부와 실행 방식은 따로 정한다'
+         '  - 실행 방식의 적용: |수행하기로 정한 감사에는 모두 같은 실행 방식을 적용한다')
+
+# `## 진행 방식`의 시작 선택·제시·선택·이미 정한 사항·선택 기록 (AC1, D1, D2, D11)
+AHS_START=('독립 검증에서 수행하기로 정한 감사가 있으면 감사 실행 방식도 함께 고른다' '감사 실행 방식의 규칙은 `## 감사 자동 호출`을 따른다')
+AHS_SHOW=('수행할 감사가 있으면 감사 실행 방식(`직접`이나 `자동 호출`)을 함께 적는다')
+AHS_PICK=('수행하기로 정한 감사가 있으면 감사 실행 방식도 정한다')
+AHS_SET=('시작 선택에서 정한 감사 실행 방식도 다시 묻지 않고 그 값대로 처리한다')
+AHS_OPEN=('감사 실행 방식은 수행하기로 정한 감사가 처음 필요할 때 기본값 없이 묻고, 정한 값으로 `감사 실행` 줄의 `미정`을 바꾼다'
+          '이미 정한 실행 방식은 다시 묻지 않는다')
+AHS_REC=('수행하기로 정한 감사의 실행 방식은 같은 때 `진행 경로` 줄 뒤의 `감사 실행` 줄에 적는다'
+         '값은 `직접`, `자동 호출`, `미정`, `해당 없음` 넷이다'
+         '`해당 없음`은 `독립 검증`의 계획 값과 구현 값이 모두 `생략`일 때만 적고, 그 밖에 실행 방식을 아직 정하지 않았으면 `미정`을 적는다'
+         '이미 정한 실행 방식은 감사 하나가 `미정`이어도 `미정`으로 바꾸지 않는다')
+AHS_NOLINE=('`감사 실행` 줄이 없으면 `직접`으로 본다')
+# "새 이슈 시작 시" 5단계와 `### 구현 검증`이 `감사 실행` 줄을 읽는다 (AC1)
+AHS_STEP=('계획 값이 `수행`이면 summary `감사 실행` 줄도 본다'
+          '`직접`이나 `자동 호출`이면 묻지 않고 그 값대로 하고, `미정`이면 이 단계에서 기본값 없이 묻고 정한 값으로 `감사 실행` 줄을 바꾼다')
+AHS_VERIFY=('구현 값이 `수행`이면 summary `감사 실행` 줄도 본다'
+            '`미정`이면 이 단계에서 기본값 없이 실행 방식을 묻고, 정한 값으로 `감사 실행` 줄을 바꾼다')
+# summary 템플릿: `진행 경로` 줄 바로 뒤의 `감사 실행` 줄과 값 넷 (AC1, D11)
+AHS_TPL_HEAD='- **감사 실행**: '
+AHS_TPL_VAL=('`직접`' '`자동 호출`' '`미정`' '`해당 없음`' '`해당 없음`은 `독립 검증`의 두 값이 모두 `생략`일 때만 적는다' '줄이 없으면 `직접`으로 본다')
+
+# 호출 명령 항목: 파일·절·항목, 자리표시자, 없는 것으로 보는 경우 (AC2, D4, D12, D15)
+AHC_TEXT=('호출 명령은 사용자가 `.ai/10_rules/testing-principles-local.md`의 `## 감사 호출` 절에 적는다' '절에는 `호출 명령`과 `시간 제한` 두 항목을 둔다')
+AHC_NAMES='호출 명령 항목|시간 제한 항목|없는 호출 명령|doc 프로파일|도구 이름|'
+AHC_SUB=('  - 호출 명령 항목: |셸 명령 한 줄이다'
+         "  - 호출 명령 항목: |호출 문장 자리에는 자리표시자 \`<호출 문장>\`을 작은따옴표로 감싸 \`'<호출 문장>'\`로 둔다"
+         '  - 시간 제한 항목: |분 단위로 적는다'
+         '  - 없는 호출 명령: |파일이나 `## 감사 호출` 절이 없거나 `호출 명령` 값이 비어 있으면 호출 명령이 없는 것으로 본다'
+         '  - 없는 호출 명령: |호출 명령이 없으면 자동 호출을 선택지로 내지 않는다'
+         '  - doc 프로파일: |doc 프로파일 repo에서 자동 호출을 쓰려면 사용자가 파일과 절을 만들어 적는다'
+         '  - 도구 이름: |이 절은 도구와 벤더 이름을 조건으로 두지 않는다'
+         '  - 도구 이름: |도구별 명령의 예는 ai-workspace dev 템플릿 `testing-principles-local.md`의 주석에만 둔다')
+# 실행할 수 없는 조합의 감사 도구: 호출 명령이 없으면 자동 호출을 뺀다 (AC2)
+AHC_LIMIT=('로컬 규칙 파일에 호출 명령이 없으면 자동 호출을 감사 실행 방식의 선택지로 내지 않는다'
+           '호출 명령이 있는지는 `## 감사 자동 호출`의 `호출 명령`으로 판정한다')
+
+# ah_section <파일> → `## 감사 자동 호출` 절, ah_item <파일> <행 머리> → 그 절에서 그 머리의 항목 범위
+ah_section() { h2_section "$1" '감사 자동 호출'; }
+ah_item() { ah_section "$1" | item_span "$2"; }
+
+# check_ah_place <파일> → 절 1개, `## 위임 경로`와 `## 산출물 접기 기준` 사이의 자리, 항목 이름과 순서 (0건이면 통과)
+check_ah_place() {
+  local got
+  got="$(grep -c '^## 감사 자동 호출$' "$1")"
+  [ "$got" -eq 1 ] || echo "## 감사 자동 호출 제목 ${got}개 (기대 1개)"
+  got="$(grep -E '^## ' "$1" | sed 's/^## //' | tr '\n' '|')"
+  case "$got" in
+    (*'|위임 경로|감사 자동 호출|산출물 접기 기준|'*) ;;
+    (*) echo '## 감사 자동 호출의 자리가 위임 경로와 산출물 접기 기준 사이가 아님' ;;
+  esac
+  md_same "$(ah_section "$1" | grep -oE '^- \*\*[^*]+\*\*: ' | sed -E 's/^- \*\*//; s/\*\*: $//' | tr '\n' '|')" "$AH_ITEMS" '감사 자동 호출 항목 목록'
+}
+
+# check_ah_pick <파일> → 대상 항목, 진행 방식의 다섯 자리, 5단계, 구현 감사 선택 (0건이면 통과)
+check_ah_pick() {
+  local it
+  check_ah_place "$1"
+  it="$(ah_item "$1" "$AH_HEAD_TARGET")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '대상 첫 행' "${AHT_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$AHT_NAMES" '대상 하위 목록'
+  md_subs "$it" "${AHT_SUB[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_START" | head -1)" '시작 선택 첫 행' "${AHS_START[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_SHOW" | item_block '  - 수행·생략할 검증: ')" '제시의 수행·생략할 검증' "${AHS_SHOW[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_PICK" | item_block '  - 직접 설정: ')" '선택의 직접 설정' "${AHS_PICK[@]}"
+  it="$(md_item "$1" "$MD_HEAD_KNOWN")"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **시작할 때 정한 감사**: ')" '시작할 때 정한 감사' "${AHS_SET[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **미정인 감사**: ')" '미정인 감사' "${AHS_OPEN[@]}"
+  it="$(md_item "$1" "$MD_HEAD_REC")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '선택 기록 첫 행' "${AHS_REC[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **줄이 없는 summary**: ')" '줄이 없는 summary' "${AHS_NOLINE[@]}"
+  need_all "$(start_step "$1" 5 | item_block "$MDA_STEP_HEAD")" '5단계의 정한 감사 항목' "${AHS_STEP[@]}"
+  need_all "$(h2_section "$1" '진행 루프' | item_block "$MDV_PICK_HEAD")" '구현 감사 선택' "${AHS_VERIFY[@]}"
+}
+
+# check_ah_pick_tpl <summary 템플릿> → `감사 실행` 줄 1개가 `## 모델 기록`의 첫 `### Task ` 앞, `진행 경로` 줄 바로 뒤에 있고 값 안내가 있다 (0건이면 통과)
+check_ah_pick_tpl() {
+  local m n
+  n="$(grep -cF -- "$AHS_TPL_HEAD" "$1")"
+  [ "$n" -eq 1 ] || echo "summary 템플릿의 감사 실행 줄 ${n}개 (기대 1개)"
+  m="$(awk '/^## 모델 기록$/ { s = 1; next } /^### Task / || (s && /^## /) { exit } s' "$1")"
+  printf '%s\n' "$m" | grep -F -- "$AHS_TPL_HEAD" > /dev/null || { echo '모델 기록의 첫 ### Task 앞에 감사 실행 줄 없음'; return; }
+  md_same "$(printf '%s\n' "$m" | grep -B1 -F -- "$AHS_TPL_HEAD" | head -1 | sed -E 's/^- \*\*([^*]+)\*\*: .*/\1/')" '진행 경로' '감사 실행 줄 바로 앞 줄'
+  need_all "$(printf '%s\n' "$m" | grep -F -- "$AHS_TPL_HEAD")" '감사 실행 줄' "${AHS_TPL_VAL[@]}"
+}
+
+# check_ah_cmd <파일> → 호출 명령 항목, 절 안의 도구 이름, 실행할 수 없는 조합의 감사 도구 (0건이면 통과)
+check_ah_cmd() {
+  local it
+  check_ah_place "$1"
+  it="$(ah_item "$1" "$AH_HEAD_CMD")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '호출 명령 첫 행' "${AHC_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$AHC_NAMES" '호출 명령 하위 목록'
+  md_subs "$it" "${AHC_SUB[@]}"
+  ah_section "$1" | grep -niE -- "$MDM_BAN" | cut -c1-90 | sed 's/^/감사 자동 호출 절에 도구나 벤더 이름: /'
+  need_all "$(md_item "$1" "$MD_HEAD_LIMIT" | item_block '  - 감사 도구: ')" '실행할 수 없는 조합의 감사 도구' "${AHC_LIMIT[@]}"
+}
+
+# 변형: 절의 자리 이동, 제목 삭제, 항목의 다른 절 이동, 목록 밖 항목·하위 항목 추가, 도구 이름 추가, 템플릿 줄의 자리 변경
+awk '/^## 감사 자동 호출$/ { s = 1 } s && /^## / && !/^## 감사 자동 호출$/ { s = 0 } s { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' \
+  "$SKILL" > "$sandbox/ah-sec-end.md"
+drop_row '## 감사 자동 호출' > "$sandbox/ah-no-head.md"
+move_item "$AH_HEAD_TARGET" '## 옵션' > "$sandbox/ah-target-out.md"
+move_item "$AH_HEAD_CMD"    '## 옵션' > "$sandbox/ah-cmd-out.md"
+add_after "$AH_HEAD_CMD" '- **승인**: 자동 호출 전에 사용자 승인을 받는다.' > "$sandbox/ah-extra-item.md"
+add_after '  - 실행 방식의 적용: ' '  - 라벨: `agent-ready` 라벨이 있으면 자동 호출한다.' > "$sandbox/ah-target-extra.md"
+add_after '  - 도구 이름: ' '  - 기본 명령: 호출 명령이 비어 있으면 기본 명령으로 호출한다.' > "$sandbox/ah-cmd-extra.md"
+sub_literal "$SKILL" "${AHC_SUB[6]#*|}" "자동 호출은 Codex로 한다. ${AHC_SUB[6]#*|}" > "$sandbox/ah-cmd-tool.md"
+for v in ah-sec-end ah-no-head ah-target-out ah-cmd-out ah-extra-item ah-target-extra ah-cmd-extra ah-cmd-tool; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "감사 자동 호출 사전 점검: $v"
+done
+
+assert_structure check_ah_pick "$SKILL"                       pass "감사 실행 선택: 실제 SKILL.md 통과"
+assert_structure check_ah_pick "$sandbox/ah-sec-end.md"       fail "감사 실행 선택: 절의 파일 끝 이동 격추"
+assert_structure check_ah_pick "$sandbox/ah-no-head.md"       fail "감사 실행 선택: 절 제목 삭제 격추"
+assert_structure check_ah_pick "$sandbox/ah-target-out.md"    fail "감사 실행 선택: 대상 항목의 다른 절 이동 격추"
+assert_structure check_ah_pick "$sandbox/ah-extra-item.md"    fail "감사 실행 선택: 목록 밖 항목 추가 격추"
+assert_structure check_ah_pick "$sandbox/ah-target-extra.md"  fail "감사 실행 선택: 대상의 목록 밖 하위 항목 추가 격추"
+drop_cases check_ah_pick '감사 실행 선택' "$AH_HEAD_TARGET" "${AHT_TEXT[@]}" "${AHS_START[@]}" "${AHS_SHOW[@]}" "${AHS_PICK[@]}" "${AHS_SET[@]}" \
+  "${AHS_OPEN[@]}" "${AHS_REC[@]}" "${AHS_NOLINE[@]}" "${AHS_STEP[@]}" "${AHS_VERIFY[@]}"
+md_sub_cases check_ah_pick '감사 실행 선택' "${AHT_SUB[@]}"
+
+awk -v h="$AHS_TPL_HEAD" 'index($0, h) == 1 { buf = $0; next } { print } /^### Task / && buf != "" && !d { print buf; d = 1 }' \
+  "$SUMMARY_TPL" > "$sandbox/ah-tpl-task.md"
+awk -v h="$AHS_TPL_HEAD" 'index($0, h) == 1 { next } { print } index($0, "- **독립 검증**: ") == 1 { buf = 1 } buf && index($0, "- **독립 검증**: ") == 1 { print "- **감사 실행**: `직접`·`자동 호출`·`미정`·`해당 없음`. `해당 없음`은 `독립 검증`의 두 값이 모두 `생략`일 때만 적는다. 줄이 없으면 `직접`으로 본다" }' \
+  "$SUMMARY_TPL" > "$sandbox/ah-tpl-order.md"
+awk -v h="$AHS_TPL_HEAD" '{ print } index($0, h) == 1 { print }' "$SUMMARY_TPL" > "$sandbox/ah-tpl-dup.md"
+for v in ah-tpl-task ah-tpl-order ah-tpl-dup; do variant_differs "$SUMMARY_TPL" "$sandbox/$v.md" "감사 실행 템플릿 사전 점검: $v"; done
+assert_structure check_ah_pick_tpl "$SUMMARY_TPL"             pass "감사 실행 선택: 실제 템플릿 통과"
+assert_structure check_ah_pick_tpl "$sandbox/ah-tpl-task.md"  fail "감사 실행 선택: 감사 실행 줄의 Task 블록 이동 격추"
+assert_structure check_ah_pick_tpl "$sandbox/ah-tpl-order.md" fail "감사 실행 선택: 감사 실행 줄의 진행 경로 앞 이동 격추"
+assert_structure check_ah_pick_tpl "$sandbox/ah-tpl-dup.md"   fail "감사 실행 선택: 감사 실행 줄 중복 격추"
+tpl_drop_cases check_ah_pick_tpl '감사 실행 템플릿' "$SUMMARY_TPL" "$AHS_TPL_HEAD" "${AHS_TPL_VAL[@]}"
+
+assert_structure check_ah_cmd "$SKILL"                     pass "감사 호출 명령: 실제 SKILL.md 통과"
+assert_structure check_ah_cmd "$sandbox/ah-sec-end.md"     fail "감사 호출 명령: 절의 파일 끝 이동 격추"
+assert_structure check_ah_cmd "$sandbox/ah-cmd-out.md"     fail "감사 호출 명령: 호출 명령 항목의 다른 절 이동 격추"
+assert_structure check_ah_cmd "$sandbox/ah-cmd-extra.md"   fail "감사 호출 명령: 목록 밖 하위 항목 추가 격추"
+assert_structure check_ah_cmd "$sandbox/ah-cmd-tool.md"    fail "감사 호출 명령: 도구 이름 추가 격추"
+drop_cases check_ah_cmd '감사 호출 명령' "$AH_HEAD_CMD" "${AHC_TEXT[@]}" "${AHC_LIMIT[@]}"
+md_sub_cases check_ah_cmd '감사 호출 명령' "${AHC_SUB[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

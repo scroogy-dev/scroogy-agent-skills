@@ -2689,6 +2689,81 @@ assert_locale_same '로케일: 정상 doc 사본' "$LOC/doc.md"
 assert_locale_same '로케일: profile_state 경로 (--profile, 프로젝트 도매인)' --profile "$LOC/profile-state.md"
 assert_locale_same '로케일: dev_residue 경로 (에이전트 운영 지칩)' "$LOC/dev-residue.md"
 
+# --- 감사 호출 절 (issue #171) ------------------------------------------------------------
+#
+# dev 템플릿 `testing-principles-local.md`에 issue-work 감사 자동 호출이 읽을 `## 감사 호출` 절을 둔다(AC2, D12, D15).
+# 자리는 `## 실행 셸` 뒤, `## 기기 확인` 앞이다. 사이에 `## 로컬 서버` 절이 있으므로 직접 인접이 아니라 상대 순서로 보고,
+# `## 로컬 서버` 절이 그대로 남는지도 함께 본다(계획 6차 F-21). 항목은 `호출 명령`·`시간 제한` 둘이고 값은 비워 둔다.
+# 주석의 예시 줄은 승인 요청을 끄는 옵션, 작은따옴표로 감싼 자리표시자, 표준 입력 닫기를 함께 적는다(D14 시험 결과).
+
+AC_TPL="$TPL_DIR/dev/.ai/10_rules/testing-principles-local.md"
+AC_ITEMS='호출 명령|시간 제한|'
+AC_EMPTY=('- **호출 명령**:' '- **시간 제한**:')
+AC_EXAMPLE_HEAD='- 호출 명령: `'
+AC_EXAMPLE=("-c 'approval_policy=\"never\"'" "'<호출 문장>'" '< /dev/null')
+
+# audit_call_violations <파일> → 위반을 한 줄씩 출력 (0건이면 통과)
+audit_call_violations() {
+  local f="$1" n sec l p
+  n="$(grep -c '^## 감사 호출$' "$f")"
+  [ "$n" -eq 1 ] || echo "## 감사 호출 절 ${n}개 (기대 1개)"
+  n="$(grep -c '^## 로컬 서버$' "$f")"
+  [ "$n" -eq 1 ] || echo "## 로컬 서버 절 ${n}개 (기대 1개)"
+  awk '/^## 실행 셸$/ { a = NR } /^## 감사 호출$/ { b = NR } /^## 기기 확인/ { c = NR }
+       END { if (!(a && b && c && a < b && b < c)) print "## 감사 호출 절이 ## 실행 셸 뒤, ## 기기 확인 앞이 아님" }' "$f"
+  sec="$(awk '$0 == "## 감사 호출" { s = 1; next } s && /^## / { exit } s' "$f")"
+  n="$(printf '%s\n' "$sec" | grep -oE '^- \*\*[^*]+\*\*:' | sed -E 's/^- \*\*//; s/\*\*:$//' | tr '\n' '|')"
+  [ "$n" = "$AC_ITEMS" ] || echo "감사 호출 항목 목록 [$n]"
+  for p in "${AC_EMPTY[@]}"; do
+    printf '%s\n' "$sec" | grep -xF -- "$p" > /dev/null || echo "감사 호출 절에 값이 빈 [$p] 행 없음"
+  done
+  l="$(printf '%s\n' "$sec" | awk -v h="$AC_EXAMPLE_HEAD" 'index($0, h) == 1')"
+  [ "$(printf '%s\n' "$l" | grep -c .)" -eq 1 ] || { echo '감사 호출 주석의 예시 줄이 1개가 아님'; return; }
+  for p in "${AC_EXAMPLE[@]}"; do
+    printf '%s\n' "$l" | grep -F -- "$p" > /dev/null || echo "감사 호출 예시 줄에 [$p] 없음"
+  done
+}
+
+# assert_audit_call <설명> <pass|fail> <파일> → 실제 템플릿 통과, 변형 사본 격추
+assert_audit_call() {
+  local out
+  out="$(audit_call_violations "$3")"
+  case "$2" in
+    pass) if [ -z "$out" ]; then ok "$1 (위반 0건)"; else ng "$1 (기대 0건, 실제 [$(printf '%s' "$out" | tr '\n' ' ')])"; fi ;;
+    fail) if cmp -s "$AC_TPL" "$3"; then ng "$1 (변형이 원본과 같음)"
+          elif [ -n "$out" ]; then ok "$1 (위반 검출)"; else ng "$1 (기대 >0건, 실제 0건)"; fi ;;
+  esac
+}
+
+ACV="$TMP/audit-call"; mkdir -p "$ACV"
+# 절 하나(제목부터 다음 `## ` 전까지)를 지우거나 다른 자리로 옮긴 사본
+ac_cut() { awk -v h="$2" '$0 == h { s = 1; next } s && /^## / { s = 0 } !s' "$1"; }
+ac_block() { awk -v h="$2" '$0 == h { s = 1 } s && /^## / && $0 != h { exit } s' "$1"; }
+ac_cut "$AC_TPL" '## 감사 호출' > "$ACV/no-section.md"
+{ ac_cut "$AC_TPL" '## 감사 호출'; echo; ac_block "$AC_TPL" '## 감사 호출'; } > "$ACV/after-device.md"
+ac_cut "$AC_TPL" '## 감사 호출' | B="$(ac_block "$AC_TPL" '## 감사 호출')" awk '$0 == "## 실행 셸" { print ENVIRON["B"] } { print }' > "$ACV/before-shell.md"
+ac_cut "$AC_TPL" '## 로컬 서버' > "$ACV/no-local-server.md"
+sed 's/^- \*\*호출 명령\*\*:$/- **호출 명령**: `my-audit '"'"'<호출 문장>'"'"'`/' "$AC_TPL" > "$ACV/filled.md"
+awk '!/^- \*\*시간 제한\*\*:$/' "$AC_TPL" > "$ACV/no-timeout.md"
+awk '{ print } /^- \*\*시간 제한\*\*:$/ { print "- **도구 이름**:" }' "$AC_TPL" > "$ACV/extra-item.md"
+sed "s/ -c 'approval_policy=\"never\"'//" "$AC_TPL" > "$ACV/no-approval.md"
+sed 's| < /dev/null||' "$AC_TPL" > "$ACV/no-stdin.md"
+sed "s|'<호출 문장>'|<호출 문장>|" "$AC_TPL" > "$ACV/no-quote.md"
+awk -v h="$AC_EXAMPLE_HEAD" 'index($0, h) != 1' "$AC_TPL" > "$ACV/no-example.md"
+
+assert_audit_call '감사 호출 절: 실제 템플릿 통과' pass "$AC_TPL"
+assert_audit_call '감사 호출 절: 절 삭제 격추' fail "$ACV/no-section.md"
+assert_audit_call '감사 호출 절: 기기 확인 뒤 이동 격추' fail "$ACV/after-device.md"
+assert_audit_call '감사 호출 절: 실행 셸 앞 이동 격추' fail "$ACV/before-shell.md"
+assert_audit_call '감사 호출 절: 로컬 서버 절 삭제 격추' fail "$ACV/no-local-server.md"
+assert_audit_call '감사 호출 절: 호출 명령 값 채움 격추' fail "$ACV/filled.md"
+assert_audit_call '감사 호출 절: 시간 제한 항목 삭제 격추' fail "$ACV/no-timeout.md"
+assert_audit_call '감사 호출 절: 목록 밖 항목 추가 격추' fail "$ACV/extra-item.md"
+assert_audit_call '감사 호출 절: 예시의 승인 요청 끄는 옵션 삭제 격추' fail "$ACV/no-approval.md"
+assert_audit_call '감사 호출 절: 예시의 표준 입력 닫기 삭제 격추' fail "$ACV/no-stdin.md"
+assert_audit_call '감사 호출 절: 예시 자리표시자의 작은따옴표 삭제 격추' fail "$ACV/no-quote.md"
+assert_audit_call '감사 호출 절: 예시 줄 삭제 격추' fail "$ACV/no-example.md"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
