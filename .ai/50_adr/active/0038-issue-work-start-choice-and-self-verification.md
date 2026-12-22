@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/178
 related_jira:
-last_harvested: 2026-12-20
+last_harvested: 2026-12-22
 ---
 
 # ADR: 이슈를 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로만 시작하는 결정
@@ -41,16 +41,16 @@ last_harvested: 2026-12-20
 
 ### 위임
 
-- 위임은 자율 개발(L1)에서만 제안한다. 이슈의 라벨을 조회하지 않고, 등록 때의 위임 가능 기준 넷([ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md))을 이슈 본문과 코드에서 다시 살펴 판단한다 (D3, D20).
+- 위임은 자율 개발(L1)에서 제안하고, 수행할 감사를 모두 자동 호출로 실행할 수 있으면 구현 감사(L2)와 계획·구현 감사(L3)에서도 제안한다 (#171, [ADR 0039](./0039-issue-work-audit-auto-call.md)). 이슈의 라벨을 조회하지 않고, 등록 때의 위임 가능 기준 넷([ADR 0036](./0036-issue-create-delegation-criteria-and-agent-ready-label.md))을 이슈 본문과 코드에서 다시 살펴 판단한다 (D3, D20).
 - 사용자 결정이 필요한 항목이 열려 있으면 위임을 뺀다. 나머지 기준에 못 미치면 예상되는 중단 지점을 알린 뒤 고를 수 있게 한다 (D14, D21).
 - 커밋·작업 브랜치 push·드래프트 PR 제출까지 승인한다는 점과 중단 조건 넷을 선택 전에 알린다.
 - 구현 모델을 수동으로 바꾸려고 한 번 멈추는 것은 중단 조건으로 보지 않는다 (D32).
-- 위임을 멈추면 독립 검증의 구현 값을 `수행`으로 바꾸고 교차 감사를 받는다 (D26).
+- 위임을 멈추면 독립 검증의 구현 값을 `수행`으로 바꾸고 교차 감사를 받는다 (D26). 자동 호출 위임이 멈추면 정한 계획 값과 감사 실행 방식을 그대로 둔다 (#171).
 
 ### 선택 기록과 감사 질의
 
-- summary `모델 기록`에 `진행 방식`과 `독립 검증` 두 줄을 더한다. `독립 검증`은 `계획 <값> · 구현 <값>`이고 값은 `수행`·`생략`·`미정`이다. 사용자 개입은 기존 `진행 경로` 줄이 맡는다 (D18).
-- 시작할 때 정한 감사는 다시 묻지 않는다. `미정`인 감사만 해당 검증 단계에서 묻고, 정한 값으로 줄을 바꾼다 (D27).
+- summary `모델 기록`에 `진행 방식`과 `독립 검증` 두 줄을 더한다. `독립 검증`은 `계획 <값> · 구현 <값>`이고 값은 `수행`·`생략`·`미정`이다. 사용자 개입은 기존 `진행 경로` 줄이 맡는다 (D18). 감사 실행 방식은 `진행 경로` 줄 뒤의 `감사 실행` 줄에 적는다 (#171, [ADR 0039](./0039-issue-work-audit-auto-call.md)).
+- 시작할 때 정한 감사는 다시 묻지 않는다. `미정`인 감사만 해당 검증 단계에서 묻고, 정한 값으로 줄을 바꾼다 (D27). 감사 실행 방식도 같다 (#171).
 - 이 줄이 없는 기존 summary는 `계획 미정 · 구현 수행`으로 본다 (D19).
 
 ### 자체 검증으로 마치기
@@ -89,7 +89,7 @@ last_harvested: 2026-12-20
 ### 범위 밖
 
 - 작업 도중 모델을 바꾸거나 인계할 때 진행 방식을 다시 평가하는 것은 #179가 맡는다.
-- 교차 감사를 포함한 무인 진행은 #171이 지원하는 환경에서만 제안한다 (D5).
+- 교차 감사를 포함한 무인 진행은 호출 명령이 있는 환경에서만 제안한다 (D5). 자동 호출의 규칙은 [ADR 0039](./0039-issue-work-audit-auto-call.md)가 정한다 (#171).
 - `--create`의 `agent-ready` 라벨 기능은 그대로 두었다. 제거는 원장 [K-0097](../../70_ledger/active/K-0097-issue-work-create-agent-ready-label-unused.md)로 미뤘다.
 
 ## 근거
@@ -107,6 +107,7 @@ last_harvested: 2026-12-20
 - 즉시 수행의 PR 근거에 파일 내용 조건을 둔 이유(D16): 검증한 뒤 파일이 바뀌거나 미커밋 변경이 빠지면 통과한 결과가 제출할 커밋의 결과가 아니다(최종 감사 1차 F-2).
 - 기록이 있는 이슈도 커밋을 비교하는 이유: 자체 검증 뒤에 실패하는 변경을 커밋해도 예전 표기만으로 `충족`이 될 수 있었다. 마무리 커밋이 늘 뒤따르므로 두 SHA를 같게 요구하지 않고 세지 않는 변경 목록으로 가린다 (PR #181 리뷰).
 - `--clear`에서도 변경을 보는 이유: 번호를 주고 직접 실행하면 Task N 진입의 판별을 거치지 않아, 예전 기록만으로 미검증 변경이 완료로 옮겨질 수 있었다. `--clear`는 정리 절차라 기록을 비우지 않고 알리기만 한다 (PR #181 리뷰).
+- 2026-12-22 #171에서 일부 변경: 시작 선택에 감사 실행 방식을 더하고, 수행할 감사를 모두 자동 호출할 수 있으면 위임을 L2·L3에서도 제안하게 했다. 위임을 L1로 한정한 이유가 사용자가 감사를 직접 실행해야 하는 것이었기 때문이다. 추천 관점, 방식 네 가지, 자체 검증은 그대로다 ([ADR 0039](./0039-issue-work-audit-auto-call.md)).
 - 감사 결과: 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 AC 16건이 모두 충족이고 새 발견이 없어 적합이었다.
 - 감사가 찾은 변경 전 결함인 러너의 한글 비교는 원장 [K-0096](../../70_ledger/active/K-0096-runner-awk-korean-compare-en-us-locale.md)으로 수용했다. 번호 없는 `--resume`이 archive의 위임 기록을 찾지 못하는 한계는 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)로 계속 수용한다.
 
@@ -135,6 +136,7 @@ last_harvested: 2026-12-20
 
 - [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
 - [PR #181 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/181)
+- 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) 0단계·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `자체 검증 이슈`와 `완료의 정의 대조`
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `진행 방식 …:`·`시작 선택 …:`·`즉시 수행 …:`·`정한 감사:`·`위임 선택 안내:`·`자체 검증으로 마치기:`·`독립 검증 대상:`·`재개와 정리 대상:`·`완료 보고:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 대상 선택:`·`감사 생략 표시:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `자체 검증 이슈:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)
