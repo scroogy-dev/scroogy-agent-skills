@@ -4,18 +4,18 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: 시험 감사 리포트(`.ai/99_workspace/issue-0171-d14-trial-report.md`, 새 발견 F-13~F-17)를 계획 감사 회차로 다룰지 소유자 결정 → 그 뒤 Task 0 — 구현 시작 게이트(기대값을 바꿀 수 있는 기존 검사 대조, 네 러너의 변경 전 통과 건수 기록)
+> ▶️ 다음 작업: 계획 검증 — 계획 감사 4차와 옵션 재시험 추가 발견을 반영했으므로(AC·요구사항은 그대로, D10·D15·D16·D18·D20·D21·D23과 `설계 결정`·`테스트 계획` 변경) 계획 모델과 다른 벤더 모델로 `issue-audit --plan 0171` 5차 재감사, 리포트를 `--response`로 검토한 뒤 Task 0
 
 ## 모델 기록
 
 | 구분 | 모델 | effort |
 |------|------|--------|
 | 계획 모델 | Anthropic, Claude Opus 5.5 (claude-opus-5-5) | high |
-| 계획 audit 모델 | Google, Gemini Neon (gemini-4-neon) | high |
+| 계획 audit 모델 | Google, Gemini Neon (gemini-4-neon) / OpenAI, GPT-6 (gpt-6.3-astra) | high / high |
 | 구현 모델 |  |  |
 | 최종 audit 모델 |  |  |
 
-- **계획 감사**: 수행 · 발견 12건 · 보정 11건
+- **계획 감사**: 수행 · 발견 21건 · 보정 20건
 - **이슈 본문 갱신**: 대상 아님
 - **배포 후 확인 후보**:
 - **진행 방식**: 계획·구현 감사(L3) · 구현 모델 Anthropic, Claude Opus 5.5
@@ -29,7 +29,7 @@
 
 | 회차 | 바뀐 것 | 다시 시작한 단계 | 계획 검증 커밋 | 구현 검증 커밋 | 검증 결과 | 결정 |
 |------|---------|------------------|----------------|----------------|-----------|------|
-| 1 | spec·plan 작성, 계획 1차 보정(D10~D12, D14, D15, D18~D25, `설계 결정`, `테스트 계획`, Task 2~5), 계획 2차 보정(D11, D24, `설계 결정`, `테스트 계획`, Task 5) | - | 0f71faa |  | 계획 1차: 1단계 충족(PASS), 2단계 보완 필요(FAIL), 종합 부적합(FAIL); 계획 2차: 1단계 충족(PASS), 2단계 주의(WARN), 종합 조건부 적합(CONDITIONAL); 계획 3차: 1단계 충족(PASS), 2단계 통과(PASS), 종합 적합(PASS) |  |
+| 1 | spec·plan 작성, 계획 1차 보정(D10~D12, D14, D15, D18~D25, `설계 결정`, `테스트 계획`, Task 2~5), 계획 2차 보정(D11, D24, `설계 결정`, `테스트 계획`, Task 5), 계획 4차 보정(D10, D15, D16, D18, D20, D21, D23, `설계 결정`, `테스트 계획`, Task 0, Task 2~5, Task N) | - | 77ba721 |  | 계획 1차: 1단계 충족(PASS), 2단계 보완 필요(FAIL), 종합 부적합(FAIL); 계획 2차: 1단계 충족(PASS), 2단계 주의(WARN), 종합 조건부 적합(CONDITIONAL); 계획 3차: 1단계 충족(PASS), 2단계 통과(PASS), 종합 적합(PASS); 계획 4차: 1단계 충족(PASS), 2단계 주의(WARN), 종합 조건부 적합(CONDITIONAL), 옵션 재시험(f3fc223) 추가 발견 4건 |  |
 
 ---
 
@@ -53,6 +53,9 @@
   - 작업 범위 밖 읽기: 감사가 원래 작업공간의 지난 계획 감사 리포트 세 개를 읽어 임시 worktree로 복사하고 회차를 4차로 매겼다. 쓰기는 임시 worktree 안에서만 일어났고 원래 작업공간은 바뀌지 않았다
   - 시험 감사 판정: 조건부 적합(CONDITIONAL), 1단계 충족(PASS), 2단계 주의(WARN), 새 발견 중간(MEDIUM) 5건(F-13~F-17, 모두 스펙 결속 있음). 리포트는 `.ai/99_workspace/issue-0171-d14-trial-report.md`로 보존했고 아직 `--response`로 다루지 않았다
   - 남긴 것: 로그 `/tmp/issue-0171-trial-log.txt`·`/tmp/issue-0171-trial-last.txt`와 Codex 세션 기록. 임시 worktree는 지웠다
+  - 처리: 소유자 결정(2026-12-22)으로 이 리포트를 계획 감사 4차로 받아 `.ai/99_workspace/issue-0171-plan-audit-report.md`에 두고 3차를 `-3차`로 보존했다
+  - 옵션 재시험(2026-12-22, 소유자 승인): 커밋 `f3fc223`의 새 임시 worktree에서 같은 명령에 `-c 'approval_policy="never"'`를 더하고 stdin을 닫아 1회 실행했다. 종료 코드 0, 소요 350초, 승인 정책 `never`로 떠 `gh issue view`가 거부 없이 성공했고 MCP 대체는 없었다. 리포트 머리말 `감사 모델: OpenAI, GPT-6.3 (gpt-6.3-astra)`, `감사 effort: high`. 리포트는 `.ai/99_workspace/issue-0171-d14-trial2-report.md`로 보존했고, F-13~F-17과 다른 새 발견 4건을 재시험 추가 발견 A~D로 4차 결정에 함께 올렸다. 임시 worktree는 지웠고 로그 `/tmp/issue-0171-trial2-log.txt`는 남겼다
+  - 확인하지 못한 것: 최종 감사가 `[D]` 러너를 실행할 때의 권한과 소요 시간
 
 ---
 
