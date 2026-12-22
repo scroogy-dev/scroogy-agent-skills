@@ -2398,6 +2398,31 @@ awk '/^> 스펙 출처: / { held = $0; next } /^## 종합 의견$/ { print held;
 changed "$REPORT_TPL" "$sandbox/sr.md" '감사 생략 표시: 스펙 출처 줄 이동'
 assert_clause check_skip_report "$sandbox/sr.md" fail '감사 생략 표시: 리포트 템플릿의 스펙 출처 줄을 머리말 밖으로 이동 격추'
 
+
+# --- 감사 자동 호출 (issue #171) -------------------------------------------------------
+# issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다(AC3).
+# issue-audit은 자동 호출을 판단하지 않으므로 실행 주체 문단과 `--plan` `시점` 항목에 예외 문장만 두고, 사용자가 직접 수행한다는
+# 기존 문장은 그대로 둔다. 자리는 위 audit_parts 로 자른다.
+AUTO_CLAUSES='관련 skill@두 감사 모두 **사용자가 직접 수동 수행**합니다
+관련 skill@issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행합니다
+관련 skill@자동 호출 여부는 issue-work가 정하고 이 skill은 판단하지 않습니다
+계획 시점@**사용자가 직접** 실행한다
+계획 시점@구현 AI는 이 모드를 **자동 실행**하지 않고 수행 여부도 판정하지 않는다
+계획 시점@issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다(issue-work `## 감사 자동 호출`)'
+
+# check_audit_auto <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_audit_auto() { clause_misses audit_parts "$AUTO_CLAUSES" "$1"; }
+
+assert_clause check_audit_auto "$SKILL" pass '감사 자동 호출: 실제 SKILL.md 통과'
+drop_clauses check_audit_auto "$AUTO_CLAUSES" '감사 자동 호출'
+awk '/^  issue-work에서 감사 실행 방식을 `자동 호출`로 / { held = $0; next } /^## 참조 문서$/ && held { print; print ""; print held; next } { print }' "$SKILL" > "$sandbox/ah.md"
+changed "$SKILL" "$sandbox/ah.md" '감사 자동 호출: 예외 문장 이동'
+assert_clause check_audit_auto "$sandbox/ah.md" fail '감사 자동 호출: 실행 주체 예외 문장의 참조 문서 절 이동 격추'
+L='issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다(issue-work `## 감사 자동 호출`)' \
+  awk 'BEGIN { l = ENVIRON["L"] } index($0, "- **시점**: ") == 1 { while ((i = index($0, l))) $0 = substr($0, 1, i - 1) substr($0, i + length(l)) } { print } index($0, "- **입력**: ") == 1 && !d { print "  " l "."; d = 1 }' "$SKILL" > "$sandbox/ah.md"
+changed "$SKILL" "$sandbox/ah.md" '감사 자동 호출: 계획 시점 예외 문장 이동'
+assert_clause check_audit_auto "$sandbox/ah.md" fail '감사 자동 호출: 계획 시점 예외 문장의 입력 항목 이동 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

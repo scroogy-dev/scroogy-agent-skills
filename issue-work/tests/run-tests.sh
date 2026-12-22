@@ -6653,7 +6653,7 @@ md_sub_cases check_md_back '재개와 정리 대상' "${MDG_SUB[@]}"
 # 자동 호출의 규칙은 `## 위임 경로` 뒤의 `## 감사 자동 호출` 절 한 곳에 두고, 절의 항목 이름과 순서를 닫힌 목록(AH_ITEMS)으로 견준다.
 # 항목을 더하는 Task가 자기 테스트 커밋에서 목록에 이름을 더한다. 문구는 그 항목 범위 안에서만 세고 어미까지 적는다(K-0071).
 
-AH_ITEMS='대상|호출 명령|'
+AH_ITEMS='대상|호출 명령|호출|커밋|리포트 확인|'
 AH_HEAD_TARGET='- **대상**: '
 AH_HEAD_CMD='- **호출 명령**: '
 
@@ -6805,6 +6805,202 @@ assert_structure check_ah_cmd "$sandbox/ah-cmd-extra.md"   fail "감사 호출 �
 assert_structure check_ah_cmd "$sandbox/ah-cmd-tool.md"    fail "감사 호출 명령: 도구 이름 추가 격추"
 drop_cases check_ah_cmd '감사 호출 명령' "$AH_HEAD_CMD" "${AHC_TEXT[@]}" "${AHC_LIMIT[@]}"
 md_sub_cases check_ah_cmd '감사 호출 명령' "${AHC_SUB[@]}"
+
+
+# --- 감사 자동 호출: 호출·커밋·리포트 확인 (issue #171) ---------------------------------------
+#
+# 자동 호출로 정한 이슈에서 구현 AI는 로컬 규칙 파일의 호출 명령과 고정된 호출 문장으로 감사를 실행하고, `직접`이면 실행하지 않는다(AC3).
+# 리포트 머리말의 벤더가 작성 모델의 벤더와 같거나 읽을 수 없으면 그 리포트를 쓰지 않고 멈춘다(AC4). 감사 모델과 effort는 머리말 값 그대로
+# summary에 옮긴다(AC5). 자동 호출을 고를 때 감사 전 커밋의 범위를 알리고, 그 범위의 미커밋 변경만 묻지 않고 커밋한다(AC8).
+# 항목 이름은 위 AH_ITEMS 닫힌 목록에 더했다. 문구는 그 항목 범위 안에서만 세고 어미까지 적는다(K-0071).
+
+AH_HEAD_CALL='- **호출**: '
+AH_HEAD_COMMIT='- **커밋**: '
+AH_HEAD_REPORT='- **리포트 확인**: '
+
+# 대상의 `직접` 하위 항목 (AC3, Task 1에서 문구 검사를 미룸)
+AHK_DIRECT=('`감사 실행` 줄이 `직접`이면 구현 AI는 감사를 실행하지 않는다' '감사는 사용자가 직접 실행한다')
+
+# 호출 항목: 시점, 고정 호출 문장, 시간 제한, 새 리포트 판정, 호출 실패, 이슈 본문 조회 실패 (AC3, D3, D15)
+AHK_TEXT=('구현 AI가 `호출 명령`의 자리표시자를 호출 문장으로 바꿔 repo 루트에서 셸로 실행한다' '호출하기 전에 `커밋`대로 감사 전 커밋을 한다')
+AHK_NAMES='호출 문장|고정 문장|시간 제한|새 리포트|호출 실패|본문 조회 실패|'
+AHK_SUB=('  - 호출 문장: |계획 감사는 `issue-audit --plan <번호>`, 최종 감사는 `issue-audit <번호>`다'
+         '  - 호출 문장: |`<번호>`는 이슈 디렉토리 표기(`issue-0171`의 `0171`)이고, 호출 문장에는 작은따옴표가 들어가지 않는다'
+         '  - 고정 문장: |자리표시자 `<호출 문장>`만 호출 문장으로 바꾸고 호출 명령의 다른 부분은 바꾸지 않는다'
+         '  - 고정 문장: |구현 AI는 감사 방향을 유도하는 문구를 더하지 않는다'
+         '  - 시간 제한: |`시간 제한` 값(분)을 넘기면 명령을 멈춘다'
+         '  - 시간 제한: |값이 비어 있으면 60분으로 본다'
+         '  - 새 리포트: |호출 직전에 HEAD(`git rev-parse HEAD`)와 리포트 파일'
+         '  - 새 리포트: |(계획 감사는 `.ai/99_workspace/issue-<번호>-plan-audit-report.md`, 최종 감사는 `.ai/99_workspace/issue-<번호>-audit-report.md`)'
+         '  - 새 리포트: |내용 해시(`git hash-object <파일>`, 파일이 없으면 없음)를 적어 둔다'
+         '  - 새 리포트: |호출 뒤 그 파일이 있고 해시가 달라졌으며 머리말 `감사 대상 커밋`이 호출 직전 HEAD와 같을 때만 새 리포트로 본다'
+         '  - 호출 실패: |시간 제한을 넘기거나, 명령이 0이 아닌 종료 코드로 끝나거나, 새 리포트가 없으면 감사 호출 실패다'
+         '  - 호출 실패: |머리말 `감사 대상 커밋`이 호출 직전 HEAD와 다른 리포트도 쓰지 않고 감사 호출 실패로 멈춘다'
+         '  - 본문 조회 실패: |리포트의 검증 실행 기록에 이슈 본문 조회 실패(AC 대조 판정 불가)가 있으면 그 리포트를 쓰지 않고 감사 호출 실패로 멈춘다'
+         '  - 본문 조회 실패: |대체 수단으로 본문을 받아 대조를 마친 리포트는 그대로 쓴다')
+# 다른 절의 가리키는 문장: `## 관련 skill`, `독립 검증`, 5단계 `수행`, `### 구현 검증` `감사 실행`, workflow 템플릿 4단계 (AC3)
+AHK_REL=('**구현 AI는 감사를 실행하지 않습니다.**'
+         '감사 실행 방식을 `자동 호출`로 정한 이슈만 예외로, 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구의 `issue-audit`을 실행하고 리포트 머리말의 모델을 옮깁니다(`## 감사 자동 호출`)')
+AHK_IND=('감사는 사용자가 직접 실행하고 구현 AI는 실행하지 않는다' '감사 실행 방식이 `자동 호출`이면 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 호출한다')
+AHK_STEP5=('(구현 AI는 자동 실행하지 않는다)'
+           '`감사 실행` 줄이 `자동 호출`이면 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 계획 감사를 호출하고 `계획 audit 모델` 행을 채운다')
+AHK_VERIFY=('구현 AI는 감사를 실행하지 않는다'
+            '`감사 실행` 줄이 `자동 호출`이면 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 교차 감사를 호출한다')
+AHK_WF=('구현 AI는 감사를 실행하지 않는다'
+        '감사 실행 방식을 `자동 호출`로 정한 이슈는 사용자 대신 구현 AI가 로컬 규칙 파일의 호출 명령으로 교차 감사를 호출하며, 상세는 issue-work SKILL.md `## 감사 자동 호출`을 따른다')
+
+# 리포트 확인 항목: 벤더 확인, 같은 벤더의 멈춤, 쓰지 않는 리포트의 이름 변경 (AC4, D16)
+AHV_TEXT=('새 리포트를 받으면 쓰기 전에 머리말로 벤더를 확인하고 모델을 기록한다')
+AHV_NAMES='벤더 확인|같은 벤더|모델 기록|루프 기록|쓰지 않는 리포트|탐색 제외|'
+AHV_SUB=('  - 벤더 확인: |계획 감사 리포트는 머리말 `감사 모델`의 벤더를 summary `계획 모델` 행의 벤더와 견준다'
+         '  - 벤더 확인: |최종 감사 리포트는 summary `구현 모델` 행과 Task별 `수행 모델`에 나열된 모든 벤더와 견준다'
+         '  - 같은 벤더: |같은 벤더가 있거나 `감사 모델` 줄의 벤더를 읽을 수 없으면 그 리포트를 쓰지 않고 감사 호출 실패로 멈춘다'
+         '  - 쓰지 않는 리포트: |감사 도구가 쓴 리포트를 쓰지 않기로 한 모든 경우(같은 벤더, 이슈 본문 조회 실패, 감사 대상 커밋 불일치)에'
+         '  - 쓰지 않는 리포트: |`issue-<번호>-rejected-audit-report-<n>.md`(계획 감사는 `issue-<번호>-rejected-plan-audit-report-<n>.md`)로 이름을 바꿔 `.ai/99_workspace/`에 보존한다'
+         '  - 쓰지 않는 리포트: |`<n>`은 같은 이름의 다음 번호다'
+         '  - 탐색 제외: |이름을 바꾼 리포트는 git-pr의 리포트 탐색과 issue-audit의 회차 계승에서 빠진다'
+         '  - 탐색 제외: |두 skill이 기본 파일 이름과 `issue-<번호>-audit-report*.md`·`issue-<번호>-plan-audit-report*.md`만 읽기 때문이다')
+
+# 리포트 확인의 모델 기록과 다른 자리의 자동 호출 예외: 구현 검증 `모델 기록`, `## 이슈 완료 시` 1단계, `## 작업 진행 중` audit effort, 두 템플릿 (AC5, D17)
+AHM_SUB=('  - 모델 기록: |구현 AI가 머리말 `감사 모델`·`감사 effort` 줄의 값을 고치지 않고 summary `계획 audit 모델`이나 `최종 audit 모델` 행에 옮긴다'
+         '  - 모델 기록: |사용자가 기록하고 구현 AI는 대신 채우지 않는다는 규칙은 `직접`으로 정한 감사에만 적용한다'
+         '  - 루프 기록: |감사 대상 커밋과 감사 회차는 `## 진행 루프`의 `검증 기록`대로 적는다')
+AHM_VERIFY=('사용자가 감사 모델' '자동 호출로 받은 감사는 구현 AI가 `## 감사 자동 호출`의 `리포트 확인`대로 옮긴다')
+AHM_DONE=('구현 AI는 이 기록을 **대신 채우지 않는다.**' '자동 호출로 받은 감사는 구현 AI가 `## 감사 자동 호출`의 `리포트 확인`대로 옮긴 기록으로 이 조건을 채운다')
+AHM_EFFORT=('사용자가 감사 리포트의 `감사 effort` 줄 값을 옮겨 적는다' '자동 호출로 받은 감사는 구현 AI가 `## 감사 자동 호출`의 `리포트 확인`대로 옮긴다')
+AHM_TPL=('자동 호출로 받은 감사는 구현 AI가 리포트 머리말 `감사 모델` 줄의 값을 그대로 옮긴다' '자동 호출이면 구현 AI가 그대로 옮긴다')
+AHM_WF=('구현 AI는 이 기록을 **대신 채우지 않는다.**' '자동 호출로 받은 감사는 구현 AI가 리포트 머리말 값을 옮긴 기록으로 이 조건을 채운다(issue-work SKILL.md `## 감사 자동 호출`)')
+
+# 커밋 항목: 범위 안내, 커밋 대상과 하지 않는 대상, 자동 결정 커밋, 커밋 방법, 사용자 변경 (AC8, D6, D21)
+AHO_TEXT=('자동 호출을 고르면 그 선택이 아래 범위의 감사 전 커밋과 자동 결정 커밋의 승인을 겸한다' '자동 호출을 고를 때 이 범위를 알린다')
+AHO_NAMES='커밋 대상|감사 전 커밋|하지 않는 대상|자동 결정 커밋|커밋 방법|사용자 변경|'
+AHO_SUB=('  - 커밋 대상: |이 이슈의 spec·plan·summary, plan 일반 Task가 고친다고 적은 파일, 이 이슈의 자동 결정이 만들거나 고친 `.ai/70_ledger/` 파일의 미커밋 변경이다'
+         '  - 감사 전 커밋: |감사를 호출하기 전에 커밋 대상의 미커밋 변경을 다시 묻지 않고 커밋한다'
+         '  - 하지 않는 대상: |커밋 대상 밖의 변경은 이미 스테이징한 변경이어도 커밋하지 않는다'
+         '  - 하지 않는 대상: |범위 밖 파일이 감사 대상(구현)에 들어가야 하면 변경 통제의 확장으로 멈춘다'
+         '  - 자동 결정 커밋: |자동 결정으로 원장 파일을 만들거나 고치면 그 자리에서 summary와 그 원장 파일을 커밋한다'
+         '  - 커밋 방법: |새 파일만 `git add`로 인덱스에 올린 뒤 `git commit --only -- <대상 경로>`로 커밋한다'
+         '  - 커밋 방법: |이미 스테이징된 다른 변경은 스테이징된 채 남고 커밋에 들어가지 않는다'
+         '  - 사용자 변경: |편집하기 전에 대상 파일에 이 이슈가 만들지 않은 미커밋 변경이 있으면 그 파일은 편집하거나 자동 커밋하지 않고 변경 통제의 확장으로 멈춘다'
+         '  - 사용자 변경: |`git commit --only`는 그 파일의 지금 내용을 통째로 커밋하기 때문이다')
+AHO_LOOP=('미커밋 변경이 있으면 커밋할지 사용자에게 묻는다'
+          '`감사 실행` 줄이 `자동 호출`인 이슈는 묻지 않고 `## 감사 자동 호출`의 `커밋`대로 커밋한다')
+AHO_SHOW=('자동 호출을 추천하거나 대안에 넣으면 `## 감사 자동 호출`의 `커밋`이 정한 감사 전 커밋의 범위도 함께 알린다')
+
+# check_ah_call <파일> → 대상의 직접, 호출 항목, 다른 절의 가리키는 문장 (0건이면 통과)
+check_ah_call() {
+  local it
+  check_ah_place "$1"
+  need_all "$(ah_item "$1" "$AH_HEAD_TARGET" | item_block '  - 직접: ')" '대상의 직접' "${AHK_DIRECT[@]}"
+  it="$(ah_item "$1" "$AH_HEAD_CALL")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '호출 첫 행' "${AHK_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$AHK_NAMES" '호출 하위 목록'
+  md_subs "$it" "${AHK_SUB[@]}"
+  need_all "$(h2_section "$1" '관련 skill' | grep -F -- '- issue-audit (권장): ')" '관련 skill의 issue-audit 항목' "${AHK_REL[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_IND" | head -1)" '독립 검증 첫 행' "${AHK_IND[@]}"
+  need_all "$(start_step "$1" 5 | item_block '   - **수행**: ')" '5단계의 수행' "${AHK_STEP5[@]}"
+  need_all "$(loop_part "$1" '구현 검증' | item_block '- **감사 실행**: ')" '구현 검증의 감사 실행' "${AHK_VERIFY[@]}"
+}
+
+# check_ah_call_wf <workflow 템플릿> → 4단계(구현 검증)의 자동 호출 문장 (0건이면 통과)
+check_ah_call_wf() { need_all "$(wf_step "$1" 4)" 'workflow 4단계' "${AHK_WF[@]}"; }
+
+# check_ah_vendor <파일> → 리포트 확인 첫 행, 하위 목록, 벤더 확인과 쓰지 않는 리포트 (0건이면 통과)
+check_ah_vendor() {
+  local it
+  check_ah_place "$1"
+  it="$(ah_item "$1" "$AH_HEAD_REPORT")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '리포트 확인 첫 행' "${AHV_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$AHV_NAMES" '리포트 확인 하위 목록'
+  md_subs "$it" "${AHV_SUB[@]}"
+}
+
+# check_ah_model <파일> → 리포트 확인의 모델 기록·루프 기록, 구현 검증·이슈 완료 시·작업 진행 중의 자동 호출 예외 (0건이면 통과)
+check_ah_model() {
+  check_ah_place "$1"
+  md_subs "$(ah_item "$1" "$AH_HEAD_REPORT")" "${AHM_SUB[@]}"
+  need_all "$(loop_part "$1" '구현 검증' | item_block '- **모델 기록**: ')" '구현 검증의 모델 기록' "${AHM_VERIFY[@]}"
+  need_all "$(h2_section "$1" '이슈 완료 시' | grep -F -- '   - 단, ')" '이슈 완료 시 1단계의 완료 조건' "${AHM_DONE[@]}"
+  need_all "$(h2_section "$1" '작업 진행 중' | item_block '  - **audit 모델의 effort**')" '작업 진행 중의 audit 모델 effort' "${AHM_EFFORT[@]}"
+}
+
+# check_ah_model_tpl <summary 템플릿> → 계획 audit 모델·최종 audit 모델 행의 자동 호출 안내 (0건이면 통과)
+check_ah_model_tpl() {
+  need_all "$(grep -F -- '| 계획 audit 모델 |' "$1")" '계획 audit 모델 행' "${AHM_TPL[@]}"
+  need_all "$(grep -F -- '| 최종 audit 모델 |' "$1")" '최종 audit 모델 행' "${AHM_TPL[@]}"
+}
+
+# check_ah_model_wf <workflow 템플릿> → `## 이슈 완료 시` 1단계 완료 조건의 자동 호출 예외 (0건이면 통과)
+check_ah_model_wf() { need_all "$(h2_section "$1" '이슈 완료 시' | grep -F -- '   - 단, ')" 'workflow 이슈 완료 시 1단계' "${AHM_WF[@]}"; }
+
+# check_ah_commit <파일> → 커밋 항목, `감사 전 커밋` 루프 항목, 제시의 범위 안내 (0건이면 통과)
+check_ah_commit() {
+  local it
+  check_ah_place "$1"
+  it="$(ah_item "$1" "$AH_HEAD_COMMIT")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '커밋 첫 행' "${AHO_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$AHO_NAMES" '커밋 하위 목록'
+  md_subs "$it" "${AHO_SUB[@]}"
+  need_all "$(loop_part "$1" '' | item_block '- **감사 전 커밋**: ')" '진행 루프의 감사 전 커밋' "${AHO_LOOP[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_SHOW" | item_block '  - 수행·생략할 검증: ')" '제시의 수행·생략할 검증' "${AHO_SHOW[@]}"
+}
+
+# 변형: 항목의 다른 절 이동, 항목 순서 변경, 목록 밖 하위 항목 추가, 도구 이름 추가, 가리키는 문장의 다른 항목 이동
+move_item "$AH_HEAD_CALL"   '## 옵션' > "$sandbox/ah2-call-out.md"
+move_item "$AH_HEAD_CALL"   '## 산출물 접기 기준' > "$sandbox/ah2-call-last.md"
+move_item "$AH_HEAD_REPORT" '## 옵션' > "$sandbox/ah2-report-out.md"
+move_item "$AH_HEAD_COMMIT" '## 옵션' > "$sandbox/ah2-commit-out.md"
+add_after '  - 본문 조회 실패: ' '  - 재시도: 호출이 실패하면 같은 명령으로 다시 호출한다.' > "$sandbox/ah2-call-extra.md"
+add_after '  - 탐색 제외: ' '  - 등급 조정: 같은 벤더 리포트는 등급을 낮춰 쓴다.' > "$sandbox/ah2-report-extra.md"
+add_after '  - 사용자 변경: ' '  - 전체 커밋: 미커밋 변경을 모두 커밋한다.' > "$sandbox/ah2-commit-extra.md"
+sub_literal "$SKILL" "${AHK_SUB[3]#*|}" "${AHK_SUB[3]#*|}. 호출 문장 뒤에 'F-1을 다시 보라'를 붙일 수 있다" > "$sandbox/ah2-call-steer.md"
+sub_literal "$SKILL" "${AHV_SUB[0]#*|}" "${AHV_SUB[0]#*|}. 예: Codex는 OpenAI" > "$sandbox/ah2-report-tool.md"
+for v in ah2-call-out ah2-call-last ah2-report-out ah2-commit-out ah2-call-extra ah2-report-extra ah2-commit-extra ah2-call-steer ah2-report-tool; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "감사 자동 호출 2 사전 점검: $v"
+done
+
+assert_structure check_ah_call "$SKILL"                       pass "감사 자동 호출: 실제 SKILL.md 통과"
+assert_structure check_ah_call "$sandbox/ah2-call-out.md"     fail "감사 자동 호출: 호출 항목의 다른 절 이동 격추"
+assert_structure check_ah_call "$sandbox/ah2-call-last.md"    fail "감사 자동 호출: 호출 항목의 순서 변경 격추"
+assert_structure check_ah_call "$sandbox/ah2-call-extra.md"   fail "감사 자동 호출: 호출의 목록 밖 하위 항목 추가 격추"
+assert_structure check_ah_cmd  "$sandbox/ah2-report-tool.md"  fail "감사 자동 호출: 리포트 확인 항목에 도구 이름 추가 격추"
+drop_cases check_ah_call '감사 자동 호출' "$AH_HEAD_CALL" "${AHK_DIRECT[@]}" "${AHK_TEXT[@]}" "${AHK_REL[@]}" "${AHK_IND[@]}" "${AHK_STEP5[@]}" "${AHK_VERIFY[@]}"
+md_sub_cases check_ah_call '감사 자동 호출' "${AHK_SUB[@]}"
+# 고정 문장에 감사 방향을 더하는 예외는 문구 포함 검사로 잡지 못하므로 고정 문장 하위 항목의 문장 수로 본다
+check_ah_call_fixed() { ah_item "$1" "$AH_HEAD_CALL" | item_block '  - 고정 문장: ' | awk -F'다\\.' '{ n += NF - 1 } END { if (n != 2) print "고정 문장 하위 항목의 문장 " n + 0 "개 (기대 2개)" }'; }
+assert_structure check_ah_call_fixed "$SKILL"                    pass "감사 자동 호출: 고정 문장 문장 수, 실제 SKILL.md 통과"
+assert_structure check_ah_call_fixed "$sandbox/ah2-call-steer.md" fail "감사 자동 호출: 고정 문장에 감사 방향을 더하는 예외 추가 격추"
+# 가리키는 문장을 같은 절의 다른 항목으로 옮긴 사본
+L="${AHK_VERIFY[1]}" awk 'BEGIN { l = ENVIRON["L"] } { while ((i = index($0, l))) $0 = substr($0, 1, i - 1) substr($0, i + length(l)) } { print } index($0, "- **모델 기록**: ") == 1 { print "  " l "." }' "$SKILL" > "$sandbox/ah2-verify-moved.md"
+variant_differs "$SKILL" "$sandbox/ah2-verify-moved.md" "감사 자동 호출 2 사전 점검: ah2-verify-moved"
+assert_structure check_ah_call "$sandbox/ah2-verify-moved.md" fail "감사 자동 호출: 구현 검증 문장의 모델 기록 이동 격추"
+
+assert_structure check_ah_call_wf "$WORKFLOW_TPL" pass "감사 자동 호출: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_ah_call_wf '감사 자동 호출 workflow' "$WORKFLOW_TPL" "${AHK_WF[@]}"
+
+assert_structure check_ah_vendor "$SKILL"                        pass "감사 벤더 확인: 실제 SKILL.md 통과"
+assert_structure check_ah_vendor "$sandbox/ah2-report-out.md"    fail "감사 벤더 확인: 리포트 확인 항목의 다른 절 이동 격추"
+assert_structure check_ah_vendor "$sandbox/ah2-report-extra.md"  fail "감사 벤더 확인: 목록 밖 하위 항목 추가 격추"
+drop_cases check_ah_vendor '감사 벤더 확인' "$AH_HEAD_REPORT" "${AHV_TEXT[@]}"
+md_sub_cases check_ah_vendor '감사 벤더 확인' "${AHV_SUB[@]}"
+
+assert_structure check_ah_model "$SKILL"                      pass "감사 모델 기록: 실제 SKILL.md 통과"
+assert_structure check_ah_model "$sandbox/ah2-report-out.md"  fail "감사 모델 기록: 리포트 확인 항목의 다른 절 이동 격추"
+drop_cases check_ah_model '감사 모델 기록' "${AHM_VERIFY[@]}" "${AHM_DONE[@]}" "${AHM_EFFORT[@]}"
+md_sub_cases check_ah_model '감사 모델 기록' "${AHM_SUB[@]}"
+assert_structure check_ah_model_tpl "$SUMMARY_TPL" pass "감사 모델 기록: 실제 summary 템플릿 통과"
+tpl_drop_cases check_ah_model_tpl '감사 모델 기록 summary' "$SUMMARY_TPL" "${AHM_TPL[@]}"
+awk -v l="${AHM_TPL[0]}" 'index($0, "| 최종 audit 모델 |") == 1 { while ((i = index($0, l))) $0 = substr($0, 1, i - 1) substr($0, i + length(l)) } { print }' "$SUMMARY_TPL" > "$sandbox/ah2-tpl-final.md"
+variant_differs "$SUMMARY_TPL" "$sandbox/ah2-tpl-final.md" "감사 모델 기록 summary 사전 점검: 최종 audit 모델 행만 삭제"
+assert_structure check_ah_model_tpl "$sandbox/ah2-tpl-final.md" fail "감사 모델 기록: 최종 audit 모델 행의 안내만 삭제 격추"
+assert_structure check_ah_model_wf "$WORKFLOW_TPL" pass "감사 모델 기록: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_ah_model_wf '감사 모델 기록 workflow' "$WORKFLOW_TPL" "${AHM_WF[@]}"
+
+assert_structure check_ah_commit "$SKILL"                        pass "자동 호출 커밋: 실제 SKILL.md 통과"
+assert_structure check_ah_commit "$sandbox/ah2-commit-out.md"    fail "자동 호출 커밋: 커밋 항목의 다른 절 이동 격추"
+assert_structure check_ah_commit "$sandbox/ah2-commit-extra.md"  fail "자동 호출 커밋: 목록 밖 하위 항목 추가 격추"
+drop_cases check_ah_commit '자동 호출 커밋' "$AH_HEAD_COMMIT" "${AHO_TEXT[@]}" "${AHO_LOOP[@]}" "${AHO_SHOW[@]}"
+md_sub_cases check_ah_commit '자동 호출 커밋' "${AHO_SUB[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
