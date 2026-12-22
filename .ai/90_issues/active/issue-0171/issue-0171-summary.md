@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task 0 — 구현 시작 게이트(D14 시험 실행 결과 확인, 기대값을 바꿀 수 있는 기존 검사 대조, 네 러너의 변경 전 통과 건수 기록)
+> ▶️ 다음 작업: 시험 감사 리포트(`.ai/99_workspace/issue-0171-d14-trial-report.md`, 새 발견 F-13~F-17)를 계획 감사 회차로 다룰지 소유자 결정 → 그 뒤 Task 0 — 구현 시작 게이트(기대값을 바꿀 수 있는 기존 검사 대조, 네 러너의 변경 전 통과 건수 기록)
 
 ## 모델 기록
 
@@ -44,7 +44,15 @@
 - **보정 반영**: 0건
 - **재시도**: 0회
 - **수행 내용 요약**:
-- **특이 사항**:
+- **특이 사항**: D14 시험 실행(2026-12-22, 소유자 결정으로 워커가 실행, Task 0 착수 전 사전 작업)
+  - 명령: 커밋 `77ba721`의 임시 worktree에서 `codex exec -C <임시 worktree> -s workspace-write -c sandbox_workspace_write.network_access=true -o <파일> 'issue-audit --plan 0171'` (stdin은 `/dev/null`로 닫음. 닫지 않으면 stdin을 기다린다)
+  - 결과: 종료 코드 0, 소요 311초, 리포트 생성. 머리말 `감사 모델: OpenAI, GPT-6 (gpt-6.3-astra)`, `감사 effort: high`, `감사 대상 커밋: 77ba721…`
+  - 스킬 인식: 고정 호출 문장 `issue-audit --plan 0171`만으로 `~/.codex/skills/issue-audit`를 골랐다. `$issue-audit` 형식은 시험하지 않았다
+  - 권한: 샌드박스는 `workspace-write [workdir, /tmp, $TMPDIR] (network access enabled)`로 떴다. 승인 정책이 `on-request`라 `codex exec`가 승인 요청을 바로 거부한다는 경고가 나왔고, `gh issue view` 블록 1건이 승인 요청 실패로 거부됐다
+  - 이슈 본문: `gh` 거부 뒤 감사가 GitHub MCP `issue_read`로 본문을 받아 `check-plan.sh --ac`를 실행했다(위반 0건). MCP가 없는 환경이면 AC 대조가 판정 불가가 될 수 있다
+  - 작업 범위 밖 읽기: 감사가 원래 작업공간의 지난 계획 감사 리포트 세 개를 읽어 임시 worktree로 복사하고 회차를 4차로 매겼다. 쓰기는 임시 worktree 안에서만 일어났고 원래 작업공간은 바뀌지 않았다
+  - 시험 감사 판정: 조건부 적합(CONDITIONAL), 1단계 충족(PASS), 2단계 주의(WARN), 새 발견 중간(MEDIUM) 5건(F-13~F-17, 모두 스펙 결속 있음). 리포트는 `.ai/99_workspace/issue-0171-d14-trial-report.md`로 보존했고 아직 `--response`로 다루지 않았다
+  - 남긴 것: 로그 `/tmp/issue-0171-trial-log.txt`·`/tmp/issue-0171-trial-last.txt`와 Codex 세션 기록. 임시 worktree는 지웠다
 
 ---
 
