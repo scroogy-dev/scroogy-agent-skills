@@ -60,6 +60,21 @@
 - IDE 미연결 시 실행 명령: `./gradlew bootRun --args='--spring.profiles.active=local'`
 -->
 
+## 감사 호출
+
+- **호출 명령**:
+- **시간 제한**:
+
+<!-- issue-work에서 감사 실행 방식을 `자동 호출`로 고른 이슈가 다른 벤더 도구로 issue-audit을 실행할 명령을 적으세요.
+호출 명령은 셸 명령 한 줄이며, 호출 문장 자리에 `'<호출 문장>'`을 작은따옴표째 둡니다. 구현 AI는 이 자리만 `issue-audit --plan <번호>`나 `issue-audit <번호>`로 바꿉니다.
+시간 제한은 분 단위이며, 비워 두면 60분으로 봅니다. 호출 명령을 비워 두면 자동 호출을 고를 수 없습니다.
+예(`<repo 루트>`와 `<파일>`은 실제 경로로 바꿔 적습니다):
+- 호출 명령: `codex exec -C <repo 루트> -s workspace-write -c sandbox_workspace_write.network_access=true -c 'approval_policy="never"' -o <파일> '<호출 문장>' < /dev/null`
+- 시간 제한: `60`
+승인 요청을 끄는 옵션(`approval_policy="never"`)이 없으면 비대화형 실행이 승인 요청을 거부해 `gh` 조회가 실패합니다. 이 옵션은 샌드박스 범위를 넓히지 않습니다.
+끝의 `< /dev/null`로 표준 입력을 닫지 않으면 입력을 기다립니다.
+-->
+
 ## 기기 확인 (모바일 앱 repo만)
 
 > 선택 섹션이다. 모바일 앱 repo가 아니면 이 섹션을 지운다.
