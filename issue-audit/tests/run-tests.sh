@@ -2423,6 +2423,28 @@ L='issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 
 changed "$SKILL" "$sandbox/ah.md" '감사 자동 호출: 계획 시점 예외 문장 이동'
 assert_clause check_audit_auto "$sandbox/ah.md" fail '감사 자동 호출: 계획 시점 예외 문장의 입력 항목 이동 격추'
 
+# --- 위임 본문 갱신 생략 (issue #171) ---------------------------------------------------
+# issue-work 위임 경로는 6단계를 묻지 않고 summary `이슈 본문 갱신` 줄에 `생략 · <AC 번호>`를 적는다. `--plan` 관점 1은 이 값을
+# `거절 · <AC 번호>`와 같게 다루고, 적힌 번호 밖의 AC는 위반으로 남긴다(AC12). 값 목록(셋이 전부)은 늘리지 않고 `거절` 항목 안에 둔다.
+SKIPVAL_CLAUSES='계획 관점 1@값은 아래 셋이 전부다
+계획 관점 1@**`거절 · <AC 번호>`**: 그 번호의 `이슈 본문에 없는 AC`와 그 이슈의 `대조 불가`를 위반으로 세지 않는다. 그 밖의 번호는 위반이다
+계획 관점 1@issue-work 위임 경로가 6단계를 묻지 않고 적는 `생략 · <AC 번호>`도 `거절 · <AC 번호>`와 같게 다룬다
+계획 관점 1@`생략`에 적힌 번호 밖의 AC도 위반이다'
+
+# check_skip_value <파일> → 문구와, `생략` 문장이 `거절` 항목 행에 있는지 (0건이면 통과)
+check_skip_value() {
+  clause_misses audit_parts "$SKIPVAL_CLAUSES" "$1"
+  LC_ALL=C awk 'index($0, "   - **`거절 · <AC 번호>`**: ") == 1 { n++; if (index($0, "`생략 · <AC 번호>`도")) w++ }
+    END { if (n != 1 || w != 1) print "거절 항목 행 " n + 0 "개, 그 행의 생략 문장 " w + 0 "개 (기대 1개씩)" }' "$1"
+}
+
+assert_clause check_skip_value "$SKILL" pass '위임 본문 갱신 생략: 실제 SKILL.md 통과'
+drop_clauses check_skip_value "$SKIPVAL_CLAUSES" '위임 본문 갱신 생략'
+L='issue-work 위임 경로가 6단계를 묻지 않고 적는 `생략 · <AC 번호>`도 `거절 · <AC 번호>`와 같게 다룬다' \
+  awk 'BEGIN { l = ENVIRON["L"] } { while ((i = index($0, l))) $0 = substr($0, 1, i - 1) substr($0, i + length(l)) } index($0, "   - **`갱신 · <AC 번호>`나 `대상 아님`**") == 1 { $0 = $0 " " l "." } { print }' "$SKILL" > "$sandbox/sv.md"
+changed "$SKILL" "$sandbox/sv.md" '위임 본문 갱신 생략: 생략 문장 이동'
+assert_clause check_skip_value "$sandbox/sv.md" fail '위임 본문 갱신 생략: 생략 문장의 갱신 항목 이동 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

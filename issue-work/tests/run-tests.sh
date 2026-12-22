@@ -6653,7 +6653,7 @@ md_sub_cases check_md_back '재개와 정리 대상' "${MDG_SUB[@]}"
 # 자동 호출의 규칙은 `## 위임 경로` 뒤의 `## 감사 자동 호출` 절 한 곳에 두고, 절의 항목 이름과 순서를 닫힌 목록(AH_ITEMS)으로 견준다.
 # 항목을 더하는 Task가 자기 테스트 커밋에서 목록에 이름을 더한다. 문구는 그 항목 범위 안에서만 세고 어미까지 적는다(K-0071).
 
-AH_ITEMS='대상|호출 명령|호출|커밋|리포트 확인|자동 결정|결정 기록|완료 확인|멈추는 조건|'
+AH_ITEMS='대상|호출 명령|호출|커밋|리포트 확인|자동 결정|결정 기록|완료 확인|멈추는 조건|위임 경로|'
 AH_HEAD_TARGET='- **대상**: '
 AH_HEAD_CMD='- **호출 명령**: '
 
@@ -6846,6 +6846,9 @@ AHK_STEP5=('(구현 AI는 자동 실행하지 않는다)'
            '`감사 실행` 줄이 `자동 호출`이면 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 계획 감사를 호출하고 `계획 audit 모델` 행을 채운다')
 AHK_VERIFY=('구현 AI는 감사를 실행하지 않는다'
             '`감사 실행` 줄이 `자동 호출`이면 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 교차 감사를 호출한다')
+AHK_WORK_KEY='- 계획의 마지막 Task는 마무리(Task N)로 고정한다'
+AHK_WORK=('구현 검증 단계에서 **사용자가 직접** 받는다'
+          '`감사 실행` 줄이 `자동 호출`인 이슈는 사용자 대신 구현 AI가 `## 감사 자동 호출`대로 교차 감사를 호출한다')
 AHK_WF=('구현 AI는 감사를 실행하지 않는다'
         '감사 실행 방식을 `자동 호출`로 정한 이슈는 사용자 대신 구현 AI가 로컬 규칙 파일의 호출 명령으로 교차 감사를 호출하며, 상세는 issue-work SKILL.md `## 감사 자동 호출`을 따른다')
 
@@ -6900,6 +6903,7 @@ check_ah_call() {
   need_all "$(md_item "$1" "$MD_HEAD_IND" | head -1)" '독립 검증 첫 행' "${AHK_IND[@]}"
   need_all "$(start_step "$1" 5 | item_block '   - **수행**: ')" '5단계의 수행' "${AHK_STEP5[@]}"
   need_all "$(loop_part "$1" '구현 검증' | item_block '- **감사 실행**: ')" '구현 검증의 감사 실행' "${AHK_VERIFY[@]}"
+  need_all "$(h2_section "$1" '작업 진행 중' | grep -F -- "$AHK_WORK_KEY")" '작업 진행 중의 교차 감사' "${AHK_WORK[@]}"
 }
 
 # check_ah_call_wf <workflow 템플릿> → 4단계(구현 검증)의 자동 호출 문장 (0건이면 통과)
@@ -6964,7 +6968,7 @@ assert_structure check_ah_call "$sandbox/ah2-call-out.md"     fail "감사 자�
 assert_structure check_ah_call "$sandbox/ah2-call-last.md"    fail "감사 자동 호출: 호출 항목의 순서 변경 격추"
 assert_structure check_ah_call "$sandbox/ah2-call-extra.md"   fail "감사 자동 호출: 호출의 목록 밖 하위 항목 추가 격추"
 assert_structure check_ah_cmd  "$sandbox/ah2-report-tool.md"  fail "감사 자동 호출: 리포트 확인 항목에 도구 이름 추가 격추"
-drop_cases check_ah_call '감사 자동 호출' "$AH_HEAD_CALL" "${AHK_DIRECT[@]}" "${AHK_TEXT[@]}" "${AHK_REL[@]}" "${AHK_IND[@]}" "${AHK_STEP5[@]}" "${AHK_VERIFY[@]}"
+drop_cases check_ah_call '감사 자동 호출' "$AH_HEAD_CALL" "${AHK_DIRECT[@]}" "${AHK_TEXT[@]}" "${AHK_REL[@]}" "${AHK_IND[@]}" "${AHK_STEP5[@]}" "${AHK_VERIFY[@]}" "${AHK_WORK[@]}"
 md_sub_cases check_ah_call '감사 자동 호출' "${AHK_SUB[@]}"
 # 고정 문장에 감사 방향을 더하는 예외는 문구 포함 검사로 잡지 못하므로 고정 문장 하위 항목의 문장 수로 본다
 check_ah_call_fixed() { ah_item "$1" "$AH_HEAD_CALL" | item_block '  - 고정 문장: ' | awk -F'다\\.' '{ n += NF - 1 } END { if (n != 2) print "고정 문장 하위 항목의 문장 " n + 0 "개 (기대 2개)" }'; }
@@ -7253,6 +7257,198 @@ assert_structure check_ah_stop "$sandbox/ah3-stop-out.md"   fail "자동 호출 
 assert_structure check_ah_stop "$sandbox/ah3-stop-extra.md" fail "자동 호출 멈춤: 목록 밖 멈추는 조건 추가 격추"
 drop_cases check_ah_stop '자동 호출 멈춤' "$AH_HEAD_STOP" "${AHP_TEXT[@]}" "${AHP_PLAN[@]}"
 md_sub_cases check_ah_stop '자동 호출 멈춤' "${AHP_SUB[@]}"
+
+# --- 감사 자동 호출: 위임 경로와의 조합 (issue #171) ---------------------------------------------
+#
+# 위임은 수행할 감사를 모두 자동 호출로 실행할 수 있을 때 L2·L3도 제안하고, 시작 승인에 감사마다 생략이나 자동 호출의 선택이 들어간다(AC11).
+# 선택한 감사만 자동 호출하고 수행한 감사는 모델·effort를, 생략한 감사는 `생략`을 남긴다(AC12). 완료 확인의 권장이 `마무리`면 묻지 않고
+# Task N과 드래프트 PR까지 진행한다(AC13). 멈추는 조건 다섯과 #169 중단 조건 넷을 함께 적용하고, 멈추면 `중단 뒤`를 따른다(AC15).
+# 규칙은 `## 감사 자동 호출`의 `위임 경로` 항목에 두고 `멈추는 조건`·`생략 단계`·`중단 조건`의 닫힌 목록은 그대로 둔다.
+# `- **위임 경로**: ` 머리는 "새 이슈 시작 시"와 진행 루프에도 있으므로 이 절 안에서만 찾고, 이동 변형도 이 절의 항목만 옮긴다.
+
+AH_HEAD_DLG='- **위임 경로**: '
+AHG_TEXT=('`진행 경로`가 `위임`인 자동 호출 이슈는 `## 위임 경로`를 따르되, 아래에 적은 것은 이 항목을 따른다'
+          '`독립 검증`의 구현 값이 `생략`이면 `확인` 칸, 완료 확인, Task N 진입은 `## 위임 경로` 그대로 한다')
+AHG_NAMES='시작 승인의 감사 선택|호출하는 감사|감사 기록|본문 갱신 생략|감사 회차 표기|위임의 완료 확인|고칠 발견이 없는 위임|진입 판별|정리의 완료 조건|결함의 확인 요청|함께 적용|멈춘 뒤의 감사 값|'
+
+# 시작 승인의 감사 선택과 `## 진행 방식`의 네 자리 (AC11, D8, D9)
+AHG_PICK_SUB=('  - 시작 승인의 감사 선택: |위임의 시작 승인에는 감사마다 생략할지 자동 호출할지가 들어간다'
+              '  - 시작 승인의 감사 선택: |정한 값은 summary `독립 검증`과 `감사 실행` 줄에 남기고 다시 묻지 않는다')
+AHG_MODE=('위임은 자율 개발(L1)에서만 제안한다'
+          '수행할 감사를 모두 자동 호출로 실행할 수 있으면 구현 감사(L2)와 계획·구현 감사(L3)도 위임으로 제안한다'
+          '사용자가 직접 감사를 실행해야 하는 조합은 위임으로 제안하지 않는다')
+AHG_SCOPE=('드래프트 PR 제출까지 승인한다는 점을 선택 전에 알린다'
+           '감사를 자동 호출하는 위임이면 `## 감사 자동 호출`의 감사 호출, 자동 결정, 커밋의 범위도 선택 전에 함께 알린다'
+           '사용자가 승인한 범위에서만 진행하고 같은 승인을 다시 묻지 않는다')
+AHG_STOPINFO=('감사를 자동 호출하는 위임이면 `## 감사 자동 호출`의 멈추는 조건 다섯도 함께 알린다')
+AHG_NOLINE=('`독립 검증` 줄이 있는 위임 이슈는 그 줄과 `감사 실행` 줄의 값을 따른다')
+
+# 호출하는 감사, 감사 기록, 본문 갱신 생략과 가리키는 문장 (AC12, D8, D23)
+AHG_CALL_SUB=('  - 호출하는 감사: |고른 검증 수준에 해당하는 감사만 자동 호출한다'
+              '  - 호출하는 감사: |구현 감사(L2)는 최종 감사만, 계획·구현 감사(L3)는 계획 감사와 최종 감사를 모두 호출한다'
+              '  - 감사 기록: |수행한 감사의 모델과 effort는 `리포트 확인`의 `모델 기록`대로 적는다'
+              '  - 감사 기록: |`최종 audit 모델` 행에는 `생략` 대신 리포트의 감사 모델을 적는다'
+              '  - 감사 기록: |생략한 계획 감사는 `계획 audit 모델` 행과 `계획 감사` 줄에 `생략`을 적는다'
+              '  - 본문 갱신 생략: |6단계를 묻지 않아 summary `이슈 본문 갱신` 줄에 적은 `생략 · <AC 번호>`는 issue-audit `--plan`이 `거절 · <AC 번호>`와 같게 다룬다')
+AHG_PTR_PLAN=('계획 감사를 자동 호출로 정한 이슈는 건너뜀으로 적지 않고 `## 감사 자동 호출`의 `위임 경로`대로 묻지 않고 호출한다')
+AHG_PTR_SKIP=('구현 감사를 자동 호출로 정한 이슈는 교차 감사를 생략하지 않고 `## 감사 자동 호출`의 `위임 경로`를 따른다')
+AHG_PTR_VERIFY=('구현 감사를 자동 호출로 정한 위임 이슈는 `## 감사 자동 호출`의 `위임 경로`대로 교차 감사를 받는다')
+
+# 감사 회차 표기, 완료 확인, 진입 판별, 정리, 결함의 확인 요청과 가리키는 문장 (AC13, D19, D23)
+AHG_DONE_SUB=('  - 감사 회차 표기: |최종 감사를 자동 호출한 이슈는 plan `테스트 계획`의 `확인` 칸에 `위임 실행 <짧은 SHA>` 대신 `### 완료 확인`의 `확인 칸`대로 감사 회차를 적는다'
+              '  - 위임의 완료 확인: |`### 완료 확인`의 `권장` 기준을 쓴다'
+              '  - 위임의 완료 확인: |권장이 `마무리`이면 사용자에게 묻지 않고 `결정` 칸에 `마무리`를 적은 뒤 Task N에 들어가 드래프트 PR까지 진행한다'
+              '  - 위임의 완료 확인: |권장이 `다음 회차`이고 고칠 반영 발견이 있으면 묻지 않고 `결정` 칸에 `다음 회차`를 적어 다음 회차로 간다'
+              '  - 고칠 발견이 없는 위임: |권장이 `다음 회차`인데 고칠 반영 발견이 0건이면 `## 위임 경로`의 `중단 조건` 가운데 판정 실패로 멈춘다'
+              '  - 고칠 발견이 없는 위임: |`[QD]`·`[ND]` 줄이 필요해서면 결정 필요로 멈춘다'
+              '  - 진입 판별: |Task N에 들어가기 직전에 `### 마무리`의 `들어가기 전 판별`을 한다'
+              '  - 진입 판별: |`커밋`의 커밋 대상 파일이 바뀌었으면 묻지 않고 그 회차의 `결정`을 `다음 회차`로 고쳐 다음 회차로 간다'
+              '  - 진입 판별: |바뀐 파일이 모두 커밋 대상 밖이면 다음 회차로 가지 않고 `중단 조건` 가운데 결정 필요로 멈춘다'
+              '  - 정리의 완료 조건: |`--clear`는 `최종 audit 모델` 행의 `생략` 대신 감사 모델 기록을 완료 조건으로 본다'
+              '  - 결함의 확인 요청: |변경 전부터 있던 결함은 멈춰서 묻지 않고 PR 본문 `리뷰어 확인 요청`에 결함마다 원장에 올릴지 묻는 질문으로 올린다')
+AHG_PTR_DECIDE=('최종 감사를 자동 호출한 이슈는 이 기준 대신 `## 감사 자동 호출`의 `위임 경로`대로 정한다')
+AHG_PTR_ENTRY=('최종 감사를 자동 호출한 이슈는 `## 감사 자동 호출`의 `위임 경로`대로 이 판별을 한다')
+AHG_PTR_JUDGE=('최종 감사를 자동 호출한 이슈는 `위임 실행` 대신 `## 감사 자동 호출`의 `위임 경로`대로 감사 회차를 적는다')
+AHG_PTR_FINISH=('최종 감사를 자동 호출한 위임 이슈는 이 판별을 하고, 바뀌었을 때의 처리는 `## 감사 자동 호출`의 `위임 경로`를 따른다')
+AHG_PTR_CLEAN=('최종 감사를 자동 호출한 위임 이슈는 `생략` 대신 감사 모델 기록을 완료 조건으로 본다')
+AHG_PTR_DONE1=('최종 감사를 자동 호출한 위임 이슈는 `생략` 대신 구현 AI가 옮긴 감사 모델 기록으로 채운다')
+AHG_PLAN_CHECK=('최종 감사를 자동 호출한 위임 이슈는 `위임 실행` 대신 감사 회차를 적는다(issue-work `## 감사 자동 호출`의 `위임 경로`)')
+AHG_PLAN_AC=('최종 감사를 자동 호출한 위임 이슈는 마지막 교차 감사 리포트가 충족으로 판정한 AC를 체크한다')
+AHG_PLAN_QD='최종 감사를 자동 호출한 위임 이슈는 `최종 audit 모델` 행에 옮긴 감사 모델로 위 두 `[QD]` 줄을 채점한다'
+AHG_WF=('최종 감사를 자동 호출로 정한 위임 이슈는 교차 감사를 생략하지 않고 `확인` 칸에 감사 회차를 적으며, 완료 확인의 권장이 `마무리`면 묻지 않고 Task N과 드래프트 PR까지 진행한다'
+        '감사를 자동 호출하는 위임 이슈는 중단 조건과 멈추는 조건 다섯을 함께 적용한다'
+        '상세는 issue-work SKILL.md `## 감사 자동 호출`의 `위임 경로`를 따른다')
+
+# 함께 적용, 멈춘 뒤의 감사 값과 가리키는 문장 (AC15, D25)
+AHG_STOP_SUB=('  - 함께 적용: |`멈추는 조건` 다섯과 `## 위임 경로`의 `중단 조건` 넷을 함께 적용한다'
+              '  - 함께 적용: |하나라도 생기면 멈추고 어느 조건인지와 그 근거를 사유로 보고한 뒤 `## 위임 경로`의 `중단 뒤`를 따른다'
+              '  - 함께 적용: |그 뒤로는 기존 경로의 승인 단계를 다시 거친다'
+              '  - 멈춘 뒤의 감사 값: |자동 호출 위임(L2·L3)이 멈추면 시작 선택에서 정한 `독립 검증`의 계획 값과 `감사 실행` 값을 그대로 둔다'
+              '  - 멈춘 뒤의 감사 값: |감사를 생략한 위임(L1)이 멈추면 `감사 실행`을 `미정`으로 바꿔 구현 검증 때 묻는다')
+AHG_PTR_STOP=('감사를 자동 호출하는 이슈는 `## 감사 자동 호출`의 `멈추는 조건`도 함께 적용한다')
+AHG_PTR_AFTER=('`감사 실행` 줄도 `## 진행 방식`의 `선택 기록`대로 바꾸거나 그대로 둔다')
+AHG_REC_STOP=('감사를 생략한 위임(L1)이 멈추면 `감사 실행`을 `미정`으로 바꾼다'
+              '자동 호출 위임(L2·L3)이 멈추면 시작 선택에서 정한 계획 값과 `감사 실행` 값을 그대로 둔다')
+
+# check_ah_dlg_item <파일> → 절의 자리와 항목 목록, 위임 경로 항목의 첫 행과 하위 이름의 닫힌 목록 (0건이면 통과)
+check_ah_dlg_item() {
+  check_ah_place "$1"
+  ah_head_item "$1" "$AH_HEAD_DLG" '위임 경로' "$AHG_NAMES" "${AHG_TEXT[@]}" --
+}
+
+# check_ah_dlg_pick <파일> → 시작 승인의 감사 선택, `## 진행 방식`의 위임의 방식·승인 범위 안내·중단 조건 안내·줄이 없는 summary (0건이면 통과)
+check_ah_dlg_pick() {
+  local it
+  check_ah_dlg_item "$1"
+  md_subs "$(ah_item "$1" "$AH_HEAD_DLG")" "${AHG_PICK_SUB[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_LIMIT" | item_block '  - 위임의 방식: ')" '위임의 방식' "${AHG_MODE[@]}"
+  it="$(md_item "$1" "$MD_HEAD_USER")"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **승인 범위 안내**: ')" '승인 범위 안내' "${AHG_SCOPE[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - **중단 조건 안내**: ')" '중단 조건 안내' "${AHG_STOPINFO[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_REC" | item_block '  - **줄이 없는 summary**: ')" '줄이 없는 summary' "${AHG_NOLINE[@]}"
+}
+
+# check_ah_dlg_call <파일> → 호출하는 감사·감사 기록·본문 갱신 생략, 계획 감사 질의·교차 감사 생략·구현 검증의 가리키는 문장 (0건이면 통과)
+check_ah_dlg_call() {
+  check_ah_dlg_item "$1"
+  md_subs "$(ah_item "$1" "$AH_HEAD_DLG")" "${AHG_CALL_SUB[@]}"
+  need_all "$(dl_item "$1" "$DW_SKIP_HEAD" | item_block '  - 계획 감사 질의: ')" '생략 단계의 계획 감사 질의' "${AHG_PTR_PLAN[@]}"
+  need_all "$(dl_item "$1" "$DW_AUDIT_HEAD")" '교차 감사 생략' "${AHG_PTR_SKIP[@]}"
+  need_all "$(loop_part "$1" '구현 검증' | item_block "$DW_PTR_HEAD")" '구현 검증의 위임 경로' "${AHG_PTR_VERIFY[@]}"
+}
+
+# check_ah_dlg_done <파일> → 감사 회차 표기부터 결함의 확인 요청까지, 위임 경로 절 셋·마무리·정리·이슈 완료 시 1단계의 가리키는 문장 (0건이면 통과)
+check_ah_dlg_done() {
+  check_ah_dlg_item "$1"
+  md_subs "$(ah_item "$1" "$AH_HEAD_DLG")" "${AHG_DONE_SUB[@]}"
+  need_all "$(dl_item "$1" "$DW_DECIDE_HEAD")" '완료 확인의 결정' "${AHG_PTR_DECIDE[@]}"
+  need_all "$(dl_item "$1" "$DW_ENTRY_HEAD")" 'Task N 진입' "${AHG_PTR_ENTRY[@]}"
+  need_all "$(dl_item "$1" "$DW_JUDGE_HEAD")" 'AC 판정 기록' "${AHG_PTR_JUDGE[@]}"
+  need_all "$(loop_part "$1" '마무리' | item_block '- **들어가기 전 판별**: ')" '들어가기 전 판별' "${AHG_PTR_FINISH[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_BACK" | item_block '  - 정리: ')" '재개와 정리의 정리' "${AHG_PTR_CLEAN[@]}"
+  need_all "$(dw_done_step "$1" 1 | grep -F -- "${DW_PTR_DONE1[0]}")" '이슈 완료 시 1단계의 위임 경로' "${AHG_PTR_DONE1[@]}"
+}
+
+# check_ah_dlg_plan <plan 템플릿> → 확인 칸 규칙, 충족 AC 체크, 두 `[QD]` 줄 뒤의 채점 문장 1개 (0건이면 통과)
+check_ah_dlg_plan() {
+  need_all "$(h2_section "$1" '테스트 계획')" '확인 칸 안내' "${AHG_PLAN_CHECK[@]}"
+  need_all "$(dw_tn_step "$1" '충족 AC 체크')" 'Task N 충족 AC 체크' "${AHG_PLAN_AC[@]}"
+  awk '/^### Task N/ { s = 1 } s' "$1" | QD="$AHG_PLAN_QD" awk '/^  - \[QD\] / { q++; last = NR } index($0, ENVIRON["QD"]) { n++; at = NR }
+    END { if (n != 1) print "Task N의 감사를 받은 위임 [QD] 문장 " n + 0 "개 (기대 1개)"
+          else if (!(q == 2 && at > last)) print "감사를 받은 위임 [QD] 문장이 두 [QD] 줄 뒤가 아님" }'
+}
+
+# check_ah_dlg_wf <workflow 템플릿> → 진행 루프의 위임 경로 단락과 이슈 완료 시 1단계의 위임 항목 (0건이면 통과)
+check_ah_dlg_wf() {
+  need_all "$(loop_section "$1" | awk -v h="${DW_WF_TEXT[0]}" 'index($0, h) == 1')" 'workflow 위임 경로 단락' "${AHG_WF[@]}"
+  need_all "$(dw_done_step "$1" 1 | grep -F -- "${DW_PTR_DONE1[0]}")" 'workflow 이슈 완료 시 1단계의 위임 경로' "${AHG_PTR_DONE1[@]}"
+}
+
+# check_ah_dlg_stop <파일> → 함께 적용·멈춘 뒤의 감사 값, 중단 조건·중단 뒤·위임을 멈춘 뒤의 가리키는 문장 (0건이면 통과)
+check_ah_dlg_stop() {
+  check_ah_dlg_item "$1"
+  md_subs "$(ah_item "$1" "$AH_HEAD_DLG")" "${AHG_STOP_SUB[@]}"
+  need_all "$(dl_item "$1" "$DS_STOP_HEAD" | head -1)" '중단 조건 첫 행' "${AHG_PTR_STOP[@]}"
+  need_all "$(dl_item "$1" "$DS_AFTER_HEAD" | head -1)" '중단 뒤 첫 행' "${AHG_PTR_AFTER[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_REC" | item_block "$MDU_STOP_HEAD")" '위임을 멈춘 뒤' "${AHG_REC_STOP[@]}"
+}
+
+# 변형: 이 절의 위임 경로 항목만 다른 절로 이동, 멈추는 조건 앞으로 이동, 목록 밖 하위 항목 추가, 도구 이름 추가, 가리키는 문장의 자리 이동
+ah_dlg_move() {
+  local blk
+  blk="$(ah_item "$SKILL" "$AH_HEAD_DLG")"
+  MV_BLK="$blk" awk -v l="$AH_HEAD_DLG" -v to="$1" '/^## / { sec = ($0 == "## 감사 자동 호출") }
+    index($0, to) == 1 && !d { print ENVIRON["MV_BLK"]; d = 1 }
+    sec && index($0, l) == 1 { s = 1; next } s && /^  / { next } { s = 0; print }' "$SKILL"
+}
+# ah_dlg_sent_move <문장> <옮길 행 머리> → 그 문장을 지우고 옮길 행 끝에 붙인 사본
+ah_dlg_sent_move() {
+  L="$1" T="$2" awk 'BEGIN { l = ENVIRON["L"]; t = ENVIRON["T"] } { while ((i = index($0, l))) $0 = substr($0, 1, i - 1) substr($0, i + length(l)) }
+    index($0, t) == 1 && !d { $0 = $0 " " l "."; d = 1 } { print }' "$SKILL"
+}
+ah_dlg_move '## 옵션' > "$sandbox/ah4-out.md"
+ah_dlg_move "$AH_HEAD_STOP" > "$sandbox/ah4-order.md"
+add_after '  - 멈춘 뒤의 감사 값: ' '  - 재승인: 드래프트 PR 앞에서 승인을 다시 받는다.' > "$sandbox/ah4-extra.md"
+sub_literal "$SKILL" "${AHG_CALL_SUB[0]#*|}" "${AHG_CALL_SUB[0]#*|}. 예: Codex" > "$sandbox/ah4-tool.md"
+ah_dlg_sent_move "${AHG_MODE[1]}" '  - 열린 결정: ' > "$sandbox/ah4-mode-moved.md"
+ah_dlg_sent_move "${AHG_PTR_SKIP[0]}" "$DW_CMT_HEAD" > "$sandbox/ah4-skip-moved.md"
+ah_dlg_sent_move "${AHG_PTR_ENTRY[0]}" "$DW_CMT_HEAD" > "$sandbox/ah4-entry-moved.md"
+ah_dlg_sent_move "${AHG_PTR_STOP[0]}" "$DS_SPEC_HEAD" > "$sandbox/ah4-stop-moved.md"
+for v in ah4-out ah4-order ah4-extra ah4-tool ah4-mode-moved ah4-skip-moved ah4-entry-moved ah4-stop-moved; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "감사 자동 호출 4 사전 점검: $v"
+done
+
+assert_structure check_ah_dlg_pick "$SKILL"                       pass "위임 감사 선택: 실제 SKILL.md 통과"
+assert_structure check_ah_dlg_pick "$sandbox/ah4-out.md"          fail "위임 감사 선택: 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_ah_dlg_pick "$sandbox/ah4-order.md"        fail "위임 감사 선택: 위임 경로 항목의 순서 변경 격추"
+assert_structure check_ah_dlg_pick "$sandbox/ah4-extra.md"        fail "위임 감사 선택: 목록 밖 하위 항목 추가 격추"
+assert_structure check_ah_dlg_pick "$sandbox/ah4-mode-moved.md"   fail "위임 감사 선택: L2·L3 위임 제안 문장의 열린 결정 이동 격추"
+assert_structure check_ah_cmd      "$sandbox/ah4-tool.md"         fail "위임 감사 선택: 위임 경로 항목에 도구 이름 추가 격추"
+drop_cases check_ah_dlg_pick '위임 감사 선택' "${AHG_TEXT[@]}" "${AHG_MODE[@]}" "${AHG_SCOPE[@]}" "${AHG_STOPINFO[@]}" "${AHG_NOLINE[@]}"
+md_sub_cases check_ah_dlg_pick '위임 감사 선택' "${AHG_PICK_SUB[@]}"
+
+assert_structure check_ah_dlg_call "$SKILL"                       pass "위임 자동 호출: 실제 SKILL.md 통과"
+assert_structure check_ah_dlg_call "$sandbox/ah4-out.md"          fail "위임 자동 호출: 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_ah_dlg_call "$sandbox/ah4-skip-moved.md"   fail "위임 자동 호출: 교차 감사 생략 문장의 이슈 댓글과 정리 이동 격추"
+drop_cases check_ah_dlg_call '위임 자동 호출' "${AHG_PTR_PLAN[@]}" "${AHG_PTR_SKIP[@]}" "${AHG_PTR_VERIFY[@]}"
+md_sub_cases check_ah_dlg_call '위임 자동 호출' "${AHG_CALL_SUB[@]}"
+
+assert_structure check_ah_dlg_done "$SKILL"                       pass "위임 자동 마무리: 실제 SKILL.md 통과"
+assert_structure check_ah_dlg_done "$sandbox/ah4-out.md"          fail "위임 자동 마무리: 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_ah_dlg_done "$sandbox/ah4-entry-moved.md"  fail "위임 자동 마무리: Task N 진입 문장의 이슈 댓글과 정리 이동 격추"
+drop_cases check_ah_dlg_done '위임 자동 마무리' "${AHG_PTR_DECIDE[@]}" "${AHG_PTR_ENTRY[@]}" "${AHG_PTR_JUDGE[@]}" "${AHG_PTR_FINISH[@]}" \
+  "${AHG_PTR_CLEAN[@]}" "${AHG_PTR_DONE1[@]}"
+md_sub_cases check_ah_dlg_done '위임 자동 마무리' "${AHG_DONE_SUB[@]}"
+assert_structure check_ah_dlg_plan "$TEMPLATE" pass "위임 자동 마무리: 실제 plan 템플릿 통과"
+tpl_drop_cases check_ah_dlg_plan '위임 자동 마무리 plan' "$TEMPLATE" "${AHG_PLAN_CHECK[@]}" "${AHG_PLAN_AC[@]}" "$AHG_PLAN_QD"
+assert_structure check_ah_dlg_wf "$WORKFLOW_TPL" pass "위임 자동 마무리: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_ah_dlg_wf '위임 자동 마무리 workflow' "$WORKFLOW_TPL" "${AHG_WF[@]}" "${AHG_PTR_DONE1[@]}"
+
+assert_structure check_ah_dlg_stop "$SKILL"                       pass "위임 자동 멈춤: 실제 SKILL.md 통과"
+assert_structure check_ah_dlg_stop "$sandbox/ah4-out.md"          fail "위임 자동 멈춤: 위임 경로 항목의 다른 절 이동 격추"
+assert_structure check_ah_dlg_stop "$sandbox/ah4-stop-moved.md"   fail "위임 자동 멈춤: 함께 적용 문장의 구체화 결정 이동 격추"
+drop_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_PTR_STOP[@]}" "${AHG_PTR_AFTER[@]}" "${AHG_REC_STOP[@]}"
+md_sub_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_STOP_SUB[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
