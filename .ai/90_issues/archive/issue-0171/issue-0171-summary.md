@@ -4,7 +4,7 @@
 
 ## 다음 작업
 
-> ▶️ 다음 작업: Task N(마무리) — 1~4번(전체 회귀, 색인, 충족 AC 체크, repo 고유 마무리)을 마쳤다. 남은 것은 5번 `--clear`와 6번 PR이다. 이슈 댓글 등록, 임시 파일 정리, `--clear` 이관, push와 PR 제출은 소유자 답을 받은 범위만 한다. 이슈 댓글 초안은 `issue-0171-comment.md`, PR 초안은 `pr-171-title.md`·`pr-171-body.md`이며 모두 `.ai/99_workspace/`에 있다
+✅ 모든 작업이 완료되었습니다.
 
 ## 모델 기록
 
@@ -82,10 +82,10 @@
   - 권한: 샌드박스는 `workspace-write [workdir, /tmp, $TMPDIR] (network access enabled)`로 떴다. 승인 정책이 `on-request`라 `codex exec`가 승인 요청을 바로 거부한다는 경고가 나왔고, `gh issue view` 블록 1건이 승인 요청 실패로 거부됐다
   - 이슈 본문: `gh` 거부 뒤 감사가 GitHub MCP `issue_read`로 본문을 받아 `check-plan.sh --ac`를 실행했다(위반 0건). MCP가 없는 환경이면 AC 대조가 판정 불가가 될 수 있다
   - 작업 범위 밖 읽기: 감사가 원래 작업공간의 지난 계획 감사 리포트 세 개를 읽어 임시 worktree로 복사하고 회차를 4차로 매겼다. 쓰기는 임시 worktree 안에서만 일어났고 원래 작업공간은 바뀌지 않았다
-  - 시험 감사 판정: 조건부 적합(CONDITIONAL), 1단계 충족(PASS), 2단계 주의(WARN), 새 발견 중간(MEDIUM) 5건(F-13~F-17, 모두 스펙 결속 있음). 리포트는 `.ai/99_workspace/issue-0171-d14-trial-report.md`로 보존했고 아직 `--response`로 다루지 않았다
+  - 시험 감사 판정: 조건부 적합(CONDITIONAL), 1단계 충족(PASS), 2단계 주의(WARN), 새 발견 중간(MEDIUM) 5건(F-13~F-17, 모두 스펙 결속 있음). 리포트는 [issue-0171-plan-audit-report-4차.md](./issue-0171-plan-audit-report-4차.md)로 남았고(작성 시점 경로는 `.ai/99_workspace/issue-0171-d14-trial-report.md`, --clear로 이관) 아직 `--response`로 다루지 않았다
   - 남긴 것: 로그 `/tmp/issue-0171-trial-log.txt`·`/tmp/issue-0171-trial-last.txt`와 Codex 세션 기록. 임시 worktree는 지웠다
-  - 처리: 소유자 결정(2026-12-22)으로 이 리포트를 계획 감사 4차로 받아 `.ai/99_workspace/issue-0171-plan-audit-report.md`에 두고 3차를 `-3차`로 보존했다
-  - 옵션 재시험(2026-12-22, 소유자 승인): 커밋 `f3fc223`의 새 임시 worktree에서 같은 명령에 `-c 'approval_policy="never"'`를 더하고 stdin을 닫아 1회 실행했다. 종료 코드 0, 소요 350초, 승인 정책 `never`로 떠 `gh issue view`가 거부 없이 성공했고 MCP 대체는 없었다. 리포트 머리말 `감사 모델: OpenAI, GPT-6.3 (gpt-6.3-astra)`, `감사 effort: high`. 리포트는 `.ai/99_workspace/issue-0171-d14-trial2-report.md`로 보존했고, F-13~F-17과 다른 새 발견 4건을 재시험 추가 발견 A~D로 4차 결정에 함께 올렸다. 임시 worktree는 지웠고 로그 `/tmp/issue-0171-trial2-log.txt`는 남겼다
+  - 처리: 소유자 결정(2026-12-22)으로 이 리포트를 계획 감사 4차로 받아 [issue-0171-plan-audit-report-4차.md](./issue-0171-plan-audit-report-4차.md)에 두고(작성 시점 경로는 `.ai/99_workspace/issue-0171-plan-audit-report.md`, --clear로 이관) 3차를 `-3차`로 보존했다
+  - 옵션 재시험(2026-12-22, 소유자 승인): 커밋 `f3fc223`의 새 임시 worktree에서 같은 명령에 `-c 'approval_policy="never"'`를 더하고 stdin을 닫아 1회 실행했다. 종료 코드 0, 소요 350초, 승인 정책 `never`로 떠 `gh issue view`가 거부 없이 성공했고 MCP 대체는 없었다. 리포트 머리말 `감사 모델: OpenAI, GPT-6.3 (gpt-6.3-astra)`, `감사 effort: high`. 리포트는 [issue-0171-d14-trial2-report.md](./issue-0171-d14-trial2-report.md)로 보존했고(작성 시점 경로는 `.ai/99_workspace/issue-0171-d14-trial2-report.md`, --clear로 이관), F-13~F-17과 다른 새 발견 4건을 재시험 추가 발견 A~D로 4차 결정에 함께 올렸다. 임시 worktree는 지웠고 로그 `/tmp/issue-0171-trial2-log.txt`는 남겼다
   - 확인하지 못한 것: 최종 감사가 `[D]` 러너를 실행할 때의 권한과 소요 시간
 
 ---
@@ -291,8 +291,8 @@
 
 ### Task N (고정): 마무리
 
-- **결과**:
-- **수행 내용 요약**: 5번 `--clear`와 6번 PR 전까지 마쳤다
+- **결과**: 완료
+- **수행 내용 요약**: PR 대기(git-pr로 생성)
   - 들어가기 전 판별: `8007c1c` 뒤의 변경은 원장, summary, plan의 `확인` 칸뿐이라 통과했다(2026-12-22)
   - 전체 회귀: 스킬 러너 13개가 모두 종료 코드 0이고 실패 0건이다(합계 5,008건 통과). `테스트 계획`의 `[D]` 19줄에 해당하는 묶음도 모두 통과했다. 스킬 소스와 테스트는 `8007c1c`와 같다
     - issue-work 2,765, issue-audit 599, git-pr 516, ai-workspace 275, git-review 250, code-map 185, git-review-quiz 144, git-pr-feedback 56, install-skills 54, git-qa 52, git-commit 44, context-harvest 36, ai-workspace-directory 32
@@ -300,4 +300,5 @@
   - 색인과 문서(`748f2f6`): ADR 0039를 새로 쓰고, ADR 여섯 건의 일부 변경, 명세 네 건, 정책, 용어집, 색인, 코드맵, 안내도, README를 맞췄다. 끊긴 링크는 0건이다
   - 충족 AC 체크: 최종 감사 2차가 충족으로 판정한 AC 15개를 spec에서 체크했다
   - 게이트 명령: Task 집합 일치, 결과 확정, 수행 모델 세 명령의 위반이 0건이다. 구현 벤더는 모두 Anthropic이고 최종 audit 벤더는 OpenAI라 교차 벤더 두 줄도 맞는다
-- **특이 사항**: plan 목록에 없는 ADR 0023이 local 템플릿을 5개 섹션으로 적고 있어 이번에 더한 `## 감사 호출` 절과 맞지 않는다. 고칠지 소유자에게 묻는다
+- **특이 사항**: plan 목록에 없는 ADR 0023이 local 템플릿을 5개 섹션으로 적고 있어 이번에 더한 `## 감사 호출` 절과 맞지 않았다. 소유자 승인(2026-12-22)으로 그 줄을 고치고, 재검토 조건에 해당한 원장 K-0003·K-0081·K-0099에 계속 수용 이력을 적었다(`dd6ac21`)
+  - 이슈 댓글: 소유자 승인으로 [#171에 등록](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171#issuecomment-7945463513)했다
