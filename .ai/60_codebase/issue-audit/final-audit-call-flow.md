@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-20
-source_hash: 7d3db9b
+last_synced: 2026-12-22
+source_hash: 8007c1c
 status: current
 ---
 
@@ -8,7 +8,7 @@ status: current
 
 ## What
 
-이슈 spec 대비 구현을 독립 감사인 관점에서 검증한다. 1단계 적합성(DoD·결정 사항 대조, 경계, 계약·ADR 정합)과 2단계 비판적 검증(발견·위험도)을 수행하고 리포트를 `.ai/99_workspace/`에 쓴다. issue-work 진행 루프의 구현 검증 단계에서 사용자가 이 감사를 받기로 정했을 때 구현에 관여한 모든 벤더와 다른 벤더 모델로 직접 실행한다.
+이슈 spec 대비 구현을 독립 감사인 관점에서 검증한다. 1단계 적합성(DoD·결정 사항 대조, 경계, 계약·ADR 정합)과 2단계 비판적 검증(발견·위험도)을 수행하고 리포트를 `.ai/99_workspace/`에 쓴다. issue-work 진행 루프의 구현 검증 단계에서 사용자가 이 감사를 받기로 정했을 때 구현에 관여한 모든 벤더와 다른 벤더 모델로 직접 실행한다. issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구에서 이 감사를 실행한다. 이 스킬은 자동 호출 여부를 판단하지 않는다.
 
 ## How
 
@@ -89,4 +89,5 @@ sequenceDiagram
 - 1단계의 두 대조 표, `테스트 계획`의 줄로 판정하는 DoD 대조, `결정 사항`을 1단계 판정의 근거로 삼는 결정은 [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md). 관점 5의 Task별 테스트 기준은 [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md). 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 `[D]` 줄 실행의 실행 셸·판정 불가(N/A)는 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md). 선언을 찾지 못했을 때의 알림은 [ADR 0020](../../50_adr/active/0020-doc-ssot-original-documents-and-publishing-deferred.md) 일부 변경(#122).
 - 관점 5가 판정 수단 결정을 기준으로 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md).
 - 사용자가 고른 감사만 받는 결정, 작업 문서가 없는 이슈의 감사, 생략 기록을 충족 근거로 쓰지 않는 결정은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
+- 자동 호출로 정한 이슈의 실행 주체 예외와, 쓰지 않기로 한 `rejected` 리포트를 회차 계승에서 빼는 결정은 [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md). 헬퍼 분리 판단은 [architecture.md 디자인 원칙](../../10_rules/architecture.md).

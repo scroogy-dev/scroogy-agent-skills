@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-06
-source_hash: 7ccd775
+last_synced: 2026-12-22
+source_hash: 8007c1c
 status: current
 ---
 
@@ -20,7 +20,7 @@ ai-workspace/SKILL.md
 ├── update-1단계: 10_rules/ 정리
 │   ├── rm -f 구버전 정책 5종           # git-commit-policy·git-pr-policy·git-review-policy·git-review-context-builder·issue-workflow
 │   ├── cp context-loading.md·writing-principles.md   # 버전 고정, 항상 덮어쓰기. dev면 testing-principles.md·ide-tools.md도
-│   └── 없을 때만 cp                    # file-change-policy·writing-principles-local, dev면 architecture·coding-convention·testing-principles-local, doc면 document-convention
+│   └── 없을 때만 cp                    # file-change-policy·writing-principles-local, dev면 architecture·coding-convention·testing-principles-local(이미 있는 파일에는 `## 감사 호출` 절을 더하지 않음), doc면 document-convention
 ├── update-2단계: 20_templates/ 정리    # rm -rf .ai/20_templates/* (issue-work로 이관된 구 템플릿 제거)
 ├── update-3단계: 콘텐츠 디렉토리 정비   # 30_contract~90_issues 하위 구조·.gitkeep
 │   ├── scripts/sync-owned.sh --dirs <templates> .ai   # 없을 때만 복사(index.md·40_domain/glossary.md), 항상 최신본(ledger-entry-template.md), 구간 교체(50_adr/index.md `## 수명 주기`, 70_ledger/index.md 머리말·`## 수명 주기`). 설치본에 지원하지 않는 형식 4종(여러 백틱 코드 스팬 속 주석 표식·탭 구분 제목·Setext 제목·`## 제목 뒤 # 제목`)이 있으면 템플릿 확인보다 먼저 그 파일을 바꾸지 않고 형식 이름·줄 번호의 `실패:` 행 1건. exit 1이면 계속하고 `실패:` 행을 update-5에 싣는다(실패한 파일은 변경 전 내용 유지, 복구까지 실패하면 행에 백업 경로), exit 2면 이 호출 중단·보고

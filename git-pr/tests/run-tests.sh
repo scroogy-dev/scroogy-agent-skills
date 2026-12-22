@@ -2188,6 +2188,137 @@ for p in "${SV_NOTE[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case
 for p in "${SV_DOD[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 근거' "[$p] 삭제 격추" "$SV/drop.md"; done
 for e in "${SV_DOD_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 근거' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
 
+# --- 감사를 받은 위임 이슈 (issue #171) ----------------------------------------------------
+#
+# 위임 경로에서 최종 감사를 자동 호출한 이슈의 PR은 `위임 실행` 대신 최종 감사 리포트로 위임 경로 PR을 판정한다(AC13, AC14, D24).
+# - 판정: `위임 경로 PR` 둘째 조건 행 안의 대안 셋. 조건 이름의 닫힌 목록은 위임 경로 제출 절이 고정하므로 하위 항목을 더하지 않는다.
+# - 정의: `## PR 제출` 머리의 `- **감사를 받은 위임 이슈**: ` 항목과 하위 다섯의 닫힌 목록. 완료의 정의 대조 블록은 `DOD_WANT`가
+#   행 전체를 고정하므로, 리포트 찾기와 대조 근거를 가리키는 문장은 이 항목에 둔다.
+# - 첫 화면: `목적·범위`의 감사 안내 줄과 `리뷰어 확인 요청`의 변경 전부터 있던 결함(D19).
+# - 제출: 감사를 받은 위임 이슈만 든 PR이 기존 위임 경로 PR의 단계 예외로 이어진다. 실제 PR 제출은 하지 않는다.
+
+AD="$TMP/audited-delegate"
+mkdir -p "$AD"
+
+AD_COND=('감사를 받은 위임 이슈는 `위임 실행 <짧은 SHA>` 조건 대신 아래 셋을 모두 채울 때만 위임으로 셉니다'
+         '최종 감사 리포트가 있습니다'
+         '모든 줄의 `확인` 칸이 그 리포트 머리말 `감사 회차` 줄(`<n>차 (…)`)의 번호에 대응하는 `최종 <n>차`입니다'
+         '그 리포트의 1단계 상태가 충족(PASS)이고 2단계 상태가 통과(PASS)나 주의(WARN)입니다'
+         '셋 가운데 하나라도 채우지 못하면 위임 경로 PR이 아닙니다')
+AD_COND_KEEP=('테스트 계획의 줄과 AC마다의 줄 조건은 감사를 받은 위임 이슈에도 그대로 적용합니다')
+AD_HEAD='- **감사를 받은 위임 이슈**: '
+AD_TEXT=('위임 경로 이슈 가운데 summary `감사 실행` 줄 값이 `자동 호출`이고'
+         '`최종 audit 모델` 행의 모델 칸이 비어 있지 않고 `생략`도 아닌 이슈입니다'
+         '이슈 섹션 본문 규칙(목적·범위의 감사 안내, 리뷰어 확인 요청의 변경 전부터 있던 결함)은 감사를 받은 위임 이슈마다 그 이슈 섹션에 적용합니다'
+         '위임 경로 PR이 아닌 PR에서도 같습니다')
+AD_NAMES='리포트 찾기|쓰지 않는 리포트|같은 리포트|대조 근거|생략한 단계|'
+AD_SUB=('  - 리포트 찾기: |`완료의 정의 대조`의 대조 근거와 같은 순서로'
+        '  - 리포트 찾기: |최종 감사 리포트 `issue-<번호>-audit-report.md`를 `.ai/99_workspace/`에서 먼저 찾고, 없으면 `.ai/90_issues/archive/issue-<번호>/`에서 찾습니다'
+        '  - 리포트 찾기: |`.ai/90_issues/active/`는 찾지 않습니다'
+        '  - 쓰지 않는 리포트: |`issue-<번호>-rejected-audit-report-<n>.md`는 읽지 않습니다'
+        '  - 같은 리포트: |위임 경로 PR 판정, 변경 전부터 있던 결함의 확인 요청, 완료의 정의 대조는 이렇게 찾은 같은 리포트 하나를 읽습니다'
+        '  - 대조 근거: |위임 경로 대조 근거를 쓰지 않고 `완료의 정의 대조`의 상태 순서대로 리포트 판정을 씁니다'
+        '  - 생략한 단계: |summary `생략한 단계` 줄로 판정하지 않습니다'
+        '  - 생략한 단계: |계획 감사를 자동 호출한 이슈는 이 줄에 계획 감사 질의가 없기 때문입니다')
+AD_NOTE_HEAD='  - 감사를 받은 위임 이슈: '
+AD_NOTE=('감사를 받은 위임 이슈("PR 제출"의 `감사를 받은 위임 이슈`)의 이슈 섹션에는 목록 첫 줄에'
+         '`위임 경로: 다른 벤더 감사를 받은 위임 이슈 (완료의 정의 대조는 최종 감사 리포트)`를 적습니다'
+         '교차 감사를 생략한 위임 이슈의 줄은 적지 않습니다'
+         '위임 경로 PR이 아닌 PR에서도 같습니다')
+AD_DEF_HEAD='  - 변경 전부터 있던 결함: '
+AD_DEF=('감사를 받은 위임 이슈는 최종 감사 리포트의 `## 변경 전부터 있던 결함` 절에 있는 결함마다 원장에 올릴지 묻는 질문 하나를 씁니다'
+        '절에 `발견 없음`만 있으면 질문을 쓰지 않습니다'
+        '위임 경로 PR이 아닌 PR에서도 같습니다')
+
+# check_ad <SKILL.md> → 위반 항목을 판정 이름으로 시작하는 한 줄씩 출력 (0건이면 통과)
+check_ad() {
+  local intro it got e
+  intro=$(dp_intro "$1")
+  it=$(printf '%s\n' "$intro" | dp_span "$DP_INTRO_HEAD" | dp_span "$DP_RUN_HEAD")
+  dp_need "$it" '감사 판정' '위임 경로 PR 둘째 조건' "${AD_COND[@]}" "${AD_COND_KEEP[@]}"
+  dp_one "$intro" '감사 정의' 'PR 제출 머리' "$AD_HEAD"
+  it=$(printf '%s\n' "$intro" | dp_span "$AD_HEAD")
+  dp_need "$(printf '%s\n' "$it" | head -1)" '감사 정의' '감사를 받은 위임 이슈 첫 행' "${AD_TEXT[@]}"
+  got=$(printf '%s\n' "$it" | sv_names 2)
+  [ "$got" = "$AD_NAMES" ] || echo "감사 정의: 하위 목록 [$got]"
+  for e in "${AD_SUB[@]}"; do
+    dp_need "$(printf '%s\n' "$it" | dp_span "${e%%|*}")" '감사 정의' "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+  it=$(issue_sec "$1" | item_of "$DB_PURPOSE_HEAD")
+  dp_one "$it" '감사 안내' '목적·범위' "$AD_NOTE_HEAD"
+  dp_need "$(printf '%s\n' "$it" | item_of "$AD_NOTE_HEAD")" '감사 안내' '목적·범위의 감사 안내' "${AD_NOTE[@]}"
+  it=$(issue_sec "$1" | item_of "$DB_REVIEW_HEAD")
+  dp_one "$it" '결함 확인' '리뷰어 확인 요청' "$AD_DEF_HEAD"
+  dp_need "$(printf '%s\n' "$it" | item_of "$AD_DEF_HEAD")" '결함 확인' '리뷰어 확인 요청의 결함' "${AD_DEF[@]}"
+}
+
+# check_ad_submit <SKILL.md> → 감사를 받은 위임 이슈만 든 PR이 승인 질의 없이 드래프트로 가는 연결이 끊긴 곳 (0건이면 통과)
+# 판정(둘째 조건의 대안)이 서야 위임 경로 PR이 되고, 위임 경로 PR이어야 1·3단계의 질의가 빠진다.
+check_ad_submit() {
+  local it p
+  it=$(dp_intro "$1" | dp_span "$DP_INTRO_HEAD" | dp_span "$DP_RUN_HEAD")
+  for p in "${AD_COND[@]}"; do
+    printf '%s\n' "$it" | grep -F -- "$p" > /dev/null || echo "승인 요구: 둘째 조건에 [$p]이 없어 위임 경로 PR로 판정하지 못함"
+  done
+  dp_need "$(dp_step "$1" 1 | dp_span "$DP_STEP_HEAD")" '승인 요구' '1단계 유형 확인' "${DP_S1[0]}"
+  dp_need "$(dp_step "$1" 3 | dp_span "$DP_STEP_HEAD")" '승인 요구' '3단계 승인' "${DP_S3[0]}"
+  dp_need "$(dp_intro "$1" | dp_span "$DP_ASK_HEAD")" '승인 요구' '위임 경로 PR의 질의' "${DP_ASK_TEXT[1]}"
+}
+
+# check_ad_source <issue-audit 리포트 템플릿> <issue-work SKILL.md> <issue-work summary 템플릿>
+# → git-pr 이 이름으로 읽는 줄·절·파일 이름이 원본에 없으면 위반 (0건이면 통과)
+check_ad_source() {
+  local p
+  for p in '^> 감사 회차: <n>차 \(' '^- 1단계 적합성: ' '^- 2단계 위험도: ' '^## 변경 전부터 있던 결함$'; do
+    grep -E -- "$p" "$1" > /dev/null || echo "감사 원본: 리포트 템플릿에 [$p] 없음"
+  done
+  grep -F -- '`issue-<번호>-rejected-audit-report-<n>.md`' "$2" > /dev/null || echo '감사 원본: issue-work SKILL.md 에 쓰지 않는 리포트의 이름 없음'
+  for p in '^- \*\*감사 실행\*\*:' '^- \*\*생략한 단계\*\*:' '^\| 최종 audit 모델 \|'; do
+    grep -E -- "$p" "$3" > /dev/null || echo "감사 원본: summary 템플릿에 [$p] 없음"
+  done
+}
+
+# ad_case <판정> <설명> <사본>, ads_case <설명> <사본>
+ad_case() { db_case check_ad "$1" '감사 받은 위임' "$2" "$3"; }
+ads_case() { db_case check_ad_submit '승인 요구' '감사 받은 위임 제출' "$1" "$2"; }
+# ad_swap <지울 문자열> <넣을 문자열> → 문자열을 정규식 해석 없이 처음 한 번 바꾼 사본
+ad_swap() {
+  A="$1" B="$2" awk '!d && (i = index($0, ENVIRON["A"])) { $0 = substr($0, 1, i - 1) ENVIRON["B"] substr($0, i + length(ENVIRON["A"])); d = 1 } { print }' "$SKILL"
+}
+
+WORK_SUMMARY_TPL="$HERE/../../issue-work/templates/issue-summary-template.md"
+
+assert_rule check_ad pass '감사 받은 위임: 실제 SKILL.md 통과' "$SKILL"
+assert_rule check_ad_submit pass '감사 받은 위임 제출: 실제 SKILL.md 통과' "$SKILL"
+assert_rule check_ad_source pass '감사 받은 위임: git-pr이 읽는 이름의 issue-audit·issue-work 원본 대조' "$AUDIT_TPL" "$WORK_SKILL" "$WORK_SUMMARY_TPL"
+
+# 자리 이동: 정의는 PR 제출 머리 밖으로, 두 하위 항목은 다른 첫 화면 항목으로.
+dp_move "$SKILL" "$AD_HEAD" 1 > "$AD/def-out.md"
+ad_case '감사 정의' '정의 항목의 PR 제출 머리 밖 이동 격추' "$AD/def-out.md"
+db_move "$SKILL" "$(issue_sec "$SKILL" | item_of "$DB_PURPOSE_HEAD" | grep -F -- "$AD_NOTE_HEAD" | head -1)" '- **리스크·주의사항**: ' > "$AD/note-out.md"
+ad_case '감사 안내' '감사 안내 항목의 리스크·주의사항 이동 격추' "$AD/note-out.md"
+db_move "$SKILL" "$(issue_sec "$SKILL" | item_of "$DB_REVIEW_HEAD" | grep -F -- "$AD_DEF_HEAD" | head -1)" '- **리스크·주의사항**: ' > "$AD/defect-out.md"
+ad_case '결함 확인' '결함 확인 항목의 리스크·주의사항 이동 격추' "$AD/defect-out.md"
+
+# 뜻이 바뀌는 변형: 탐색 순서, 2단계 상태의 범위, 정의 목록의 추가.
+ad_swap "${AD_SUB[1]#*|}" '최종 감사 리포트 `issue-<번호>-audit-report.md`를 `.ai/90_issues/archive/issue-<번호>/`에서 먼저 찾고, 없으면 `.ai/99_workspace/`에서 찾습니다' > "$AD/order.md"
+ad_case '감사 정의' '리포트를 archive에서 먼저 찾는 순서로 바꿈 격추' "$AD/order.md"
+ad_swap '2단계 상태가 통과(PASS)나 주의(WARN)입니다' '2단계 상태가 통과(PASS)나 주의(WARN)나 보완 필요(FAIL)입니다' > "$AD/fail-ok.md"
+ad_case '감사 판정' '2단계 보완 필요도 채운 것으로 보는 조건 격추' "$AD/fail-ok.md"
+sv_after '  - 쓰지 않는 리포트: ' '  - 지난 회차 리포트: 기본 이름 파일이 없으면 지난 회차 리포트를 읽습니다.' > "$AD/extra.md"
+ad_case '감사 정의' '정의 목록에 지난 회차 리포트를 읽는 항목 추가 격추' "$AD/extra.md"
+
+for p in "${AD_COND[@]}" "${AD_COND_KEEP[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case '감사 판정' "[$p] 삭제 격추" "$AD/drop.md"; done
+for p in "${AD_TEXT[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case '감사 정의' "[$p] 삭제 격추" "$AD/drop.md"; done
+for e in "${AD_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$AD/drop.md"; ad_case '감사 정의' "[${e#*|}] 삭제 격추" "$AD/drop.md"; done
+for p in "${AD_NOTE[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case '감사 안내' "[$p] 삭제 격추" "$AD/drop.md"; done
+for p in "${AD_DEF[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case '결함 확인' "[$p] 삭제 격추" "$AD/drop.md"; done
+
+# 제출: 대안 조건을 지우면 승인을 다시 요구하고, 단계 예외를 지우면 질의가 되살아난다.
+for p in "${AD_COND[@]}" "${DP_S1[0]}" "${DP_S3[0]}" "${DP_ASK_TEXT[1]}"; do
+  drop_literal "$SKILL" "$p" > "$AD/drop.md"; ads_case "[$p] 삭제 격추" "$AD/drop.md"
+done
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

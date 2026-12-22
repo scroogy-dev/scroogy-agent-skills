@@ -1,6 +1,6 @@
 # AI-CONTEXT.md
 
-> last updated: 2026-12-20
+> last updated: 2026-12-22
 > SSoT: 소스 코드. 이 파일은 안내도일 뿐 진실의 원천이 아니다.
 
 이 파일은 AI 어시스턴트를 위한 프로젝트 가이드입니다.
@@ -64,7 +64,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 │   ├── references/             # 구버전 마이그레이션 참조 문서
 │   ├── scripts/                # 멱등 보강 검사·프로파일 판정 헬퍼, 소유 파일·구간 동기화 헬퍼 (check-context.sh, sync-owned.sh)
 │   ├── templates/              # 프로파일별 템플릿 (원장 index 골격·항목 템플릿 포함)
-│   └── tests/                  # 헬퍼 테스트(검사·프로파일 판정·소유 구간 동기화)·문서 구조 검사 + IDE 도구 목록 대조 헬퍼(check-ide-tool-list.sh)와 도구 이름 목록 사본 + update-3 파일 정리·update-4 멱등 보강 fixture (배포 제외)
+│   └── tests/                  # 헬퍼 테스트(검사·프로파일 판정·소유 구간 동기화)·문서 구조 검사 + IDE 도구 목록 대조 헬퍼(check-ide-tool-list.sh)와 도구 이름 목록 사본 + update-3 파일 정리·update-4 멱등 보강 fixture + local 템플릿 `## 감사 호출` 절 검사 (배포 제외)
 ├── ai-workspace-directory/     # 워크스페이스 로비 .ai/AI-CONTEXT.md 생성·재구성 스킬
 │   ├── references/             # 표준 섹션 구조·SSoT 체크리스트·예시
 │   ├── scripts/                # 로비 형식·분량 검사 헬퍼 (check-lobby.sh)
@@ -83,7 +83,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── git-pr/                     # PR 제목/메시지 작성·제출 스킬
 │   ├── scripts/                # 제목 규격·제출 가드·원장 링크 검사 헬퍼 (validate-title.sh, verify-submit.sh, check-ledger-links.sh)
 │   ├── templates/              # PR 본문 템플릿
-│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성(되돌리기·영향 범위·배포 후 확인 줄·신호 목록)·이슈 참조 표기(이슈 목록·헤더·제목의 다른 저장소 이슈)·승인 요약·완료의 정의 대조 근거·자체 검증 이슈·실행 증거·원장 링크 갱신 조항 구조 검사 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트 + PR 본문 구성(되돌리기·영향 범위·배포 후 확인 줄·신호 목록)·이슈 참조 표기(이슈 목록·헤더·제목의 다른 저장소 이슈)·승인 요약·완료의 정의 대조 근거·자체 검증 이슈·감사를 받은 위임 이슈·실행 증거·원장 링크 갱신 조항 구조 검사 (배포 제외)
 ├── git-pr-feedback/            # PR 리뷰 코멘트 검토·대응 스킬
 │   ├── scripts/                # push 직전 가드·원장 링크 검사 헬퍼 (verify-push.sh, check-ledger-links.sh)
 │   └── tests/                  # 가드 헬퍼 테스트 (배포 제외)
@@ -108,11 +108,11 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── issue-audit/                # 이슈 감사 스킬
 │   ├── scripts/                # 위험도·상태·판정 산출·발견 번호 계승·계획 추적성·AC 대조 헬퍼 (classify-risk.sh, next-finding-number.sh, check-plan.sh)
 │   ├── templates/              # 감사 리포트 템플릿
-│   └── tests/                  # 헬퍼 테스트(추적성·AC 대조의 새 구조 fixture 포함) + 리포트 템플릿·감사 조항(감사 대상 선택·감사 생략 표시, AC·결정 사항 대조, 테스트 계획, 관점 3 범위, 판정 수단 결정 기준, 스펙 결속, 변경 전부터 있던 결함의 산출 제외 등) 구조 검사 + git-review 정의 사본 대조 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트(추적성·AC 대조의 새 구조 fixture 포함) + 리포트 템플릿·감사 조항(감사 대상 선택·감사 생략 표시·자동 호출의 실행 주체 예외, AC·결정 사항 대조, 테스트 계획, 관점 3 범위, 판정 수단 결정 기준, 스펙 결속, 변경 전부터 있던 결함의 산출 제외 등) 구조 검사 + git-review 정의 사본 대조 (배포 제외)
 ├── issue-work/                 # 이슈 단위 작업 워크플로우 스킬
 │   ├── scripts/                # --clear 완료·경로 검사, 지표 집계, 원장 링크 검사 헬퍼 (check-clear.sh, summarize-metrics.sh, check-ledger-links.sh)
 │   ├── templates/              # 이슈 작업 문서(spec·plan·summary·workflow)·이슈 본문 템플릿
-│   └── tests/                  # 헬퍼 테스트 + 템플릿 5종과 SKILL.md 조항(진행 방식·시작 선택·즉시 수행·자체 검증·재개와 정리·--create·AC 옮기기·변경 통제·본문 갱신 질의·진행 루프·판정 수단 권장과 기존 판정 실패 확인·AC 범위 점검·위임 가능 점검과 신호 사본·`agent-ready` 라벨 결정·등록·생성·`--response` 결속 기본값·묶음 승인·변경 전부터 있던 결함 질의 등) 구조 검사 + 질문 단계 조항의 구절·문장 목록 검사 + `--create` 단계 번호 참조 검사 + plan 템플릿 Task N 게이트 명령 반례 회귀 테스트 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트 + 템플릿 5종과 SKILL.md 조항(진행 방식·시작 선택·즉시 수행·자체 검증·감사 자동 호출·재개와 정리·--create·AC 옮기기·변경 통제·본문 갱신 질의·진행 루프·판정 수단 권장과 기존 판정 실패 확인·AC 범위 점검·위임 가능 점검과 신호 사본·`agent-ready` 라벨 결정·등록·생성·`--response` 결속 기본값·묶음 승인·변경 전부터 있던 결함 질의 등) 구조 검사 + 질문 단계 조항의 구절·문장 목록 검사 + `--create` 단계 번호 참조 검사 + 감사 자동 호출의 커밋 명령을 임시 저장소에서 실행하는 검사 + plan 템플릿 Task N 게이트 명령 반례 회귀 테스트 (배포 제외)
 ├── readme-sync/                # README.md 생성/갱신 스킬
 │   ├── references/             # 라이선스 세부 사양 (Q1=(a) 분기 전용)
 │   └── templates/              # README 템플릿
@@ -139,7 +139,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 | `git-review-quiz` | PR 변경의 배경·목적·변경 설명을 먼저 정리하고 비즈니스·테크 문항을 만들어 대화형으로 풀거나 PR 댓글로 게시 (대상별 로컬 md·HTML 산출, 문항별 변경 위치 표시, 힌트·정답 접기) |
 | `install-skills` | repo의 skill을 5개 AI 도구 경로에 선택 설치 (self-install형, `--all`/`--clear`/`--self`) |
 | `issue-audit` | 이슈 스펙(완료의 정의·결정 사항) 대비 구현을 독립 감사인 관점에서 검증(최종 감사). `--plan`은 구현 전 spec·plan을 이슈 본문(완료의 정의 AC 포함)·`.ai` 문서에 대조하는 계획 감사 |
-| `issue-work` | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우. 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로 진행 (즉시 수행, 자율 개발, 감사 포함, 드래프트 PR까지 위임) |
+| `issue-work` | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우. 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로 진행 (즉시 수행, 자율 개발, 감사 포함, 드래프트 PR까지 위임). 이슈마다 고르면 다른 벤더 도구로 감사를 자동 호출하고 기본값대로 결정 |
 | `readme-sync` | 프로젝트를 분석하여 README.md 생성 또는 최신화 (init/update 모드, individual/business 프로파일) |
 
 ---

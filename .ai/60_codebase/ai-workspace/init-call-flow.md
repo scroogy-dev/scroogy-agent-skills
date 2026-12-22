@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-11-28
-source_hash: 2054c7b
+last_synced: 2026-12-22
+source_hash: 8007c1c
 status: current
 ---
 
@@ -21,7 +21,7 @@ ai-workspace/SKILL.md
 ├── init-1단계: 파일 복사
 │   ├── rm -rf .ai                     # 전체 초기화, GNU cp 중첩 복사 회피 겸함
 │   ├── cp -r templates/shared/.ai/    # 공통 골격: 10_rules 공통 4종, 각 index.md, 70_ledger/ledger-entry-template.md, .gitkeep
-│   ├── cp -r templates/<profile>/.ai/*   # AI-CONTEXT.md(`profile` 행은 그 프로파일 값, dev는 규칙 표 testing-principles.md·ide-tools.md 행, doc은 원본 문서 선언·ssot_dir·publish 행), dev 전용 architecture.md·coding-convention.md·testing-principles.md(버전 고정)·testing-principles-local.md·ide-tools.md(버전 고정), doc 전용 document-convention.md(문서 규약 골격 H2 4칸)
+│   ├── cp -r templates/<profile>/.ai/*   # AI-CONTEXT.md(`profile` 행은 그 프로파일 값, dev는 규칙 표 testing-principles.md·ide-tools.md 행, doc은 원본 문서 선언·ssot_dir·publish 행), dev 전용 architecture.md·coding-convention.md·testing-principles.md(버전 고정)·testing-principles-local.md(빈 `## 감사 호출` 절 포함)·ide-tools.md(버전 고정), doc 전용 document-convention.md(문서 규약 골격 H2 4칸)
 │   └── sed "> last updated: YYYY-MM-DD"  # date +%Y-%m-%d 로 치환
 └── init-2단계: 완료 보고              # 생성 트리, domain·keywords 입력 요청(doc은 ssot_dir도), multi면 상위 안내도 Repos 행 동기화 권유, solo면 단독 repo 명시
 ```

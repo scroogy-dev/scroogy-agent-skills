@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-20
-source_hash: 7d3db9b
+last_synced: 2026-12-22
+source_hash: 8007c1c
 status: current
 ---
 
@@ -8,7 +8,7 @@ status: current
 
 ## What
 
-구현 전 spec·plan 자체를 GitHub 이슈 본문과 `.ai` 문서에 대조한다. issue-work 진행 루프의 계획 검증 단계에서 실행하며, 수행 여부는 이슈마다 사용자가 시작 선택이나 5단계에서 정하고(첫 회차는 계획 종료 게이트 뒤·Task 0 앞), 계획 모델과 다른 벤더 모델로 직접 실행한다. 뒤 회차에 다시 받는 조건은 issue-work "새 이슈 시작 시" 5단계가 정한다.
+구현 전 spec·plan 자체를 GitHub 이슈 본문과 `.ai` 문서에 대조한다. issue-work 진행 루프의 계획 검증 단계에서 실행하며, 수행 여부는 이슈마다 사용자가 시작 선택이나 5단계에서 정하고(첫 회차는 계획 종료 게이트 뒤·Task 0 앞), 계획 모델과 다른 벤더 모델로 직접 실행한다. issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다. 뒤 회차에 다시 받는 조건은 issue-work "새 이슈 시작 시" 5단계가 정한다.
 
 ## How
 
@@ -21,7 +21,7 @@ issue-audit/SKILL.md `### --plan`
 ├── 2단계: 비판적 검증 5관점
 │   ├── 추적성 [D]                # scripts/check-plan.sh --trace <spec> <plan>, 출력 1행이 발견 1건
 │   │   ├── AC 대조               # --trace와 블록 분리. gh issue view --repo --json body > mktemp 파일, 조회 성공 시만 check-plan.sh --ac <본문> <spec> (프로세스 치환 금지), --ac 종료 코드는 rm -f 뒤 블록 종료 코드로 반환. 조회 실패는 `조회 실패` 행만 내고 판정 불가(N/A)·발견 아님
-│   │   └── 본문에 없는 AC 판정   # `이슈 본문에 없는 AC`·`대조 불가`는 summary `이슈 본문 갱신` 줄로: 비어 있음 = 보강 대기(위반 아님) / `거절 · <AC 번호>` = 그 번호와 `대조 불가`는 위반 아님 / `갱신`·`대상 아님` = 위반. 보강 대기는 본문 AC가 대응하지 않는 R에 붙은 AC만, 나머지는 관점 3의 확장
+│   │   └── 본문에 없는 AC 판정   # `이슈 본문에 없는 AC`·`대조 불가`는 summary `이슈 본문 갱신` 줄로: 비어 있음 = 보강 대기(위반 아님) / `거절 · <AC 번호>`(위임 경로의 `생략 · <AC 번호>`도 같음) = 그 번호와 `대조 불가`는 위반 아님 / `갱신`·`대상 아님` = 위반. 보강 대기는 본문 AC가 대응하지 않는 R에 붙은 AC만, 나머지는 관점 3의 확장
 │   ├── 테스트 계획 [QD]          # 층 선택(단위 먼저, 위 층의 이유, local 층 표), 못 보는 항목의 이유, 테스트가 AC의 결과를 보는지. 테스트를 실행하지 않음
 │   │   ├── 판정 수단 결정        # spec `판정 수단(사용자 결정)` 행이 있으면 그 결정이 기준: 결정대로 적은 줄을 테스트 부족으로 적지 않고 `기존 판정` AC 줄의 층 항목은 보지 않음, 줄이 결정과 다르면 발견, 결정보다 많은 줄은 관점 5. 행에 없는 AC는 지금 기준
 │   │   └── 판정 시점             # 운영 배포 뒤에만 판정되는 AC와 줄을 발견으로(배포 후 확인으로 옮길 대상), 관점 3의 완화로 두 번 세지 않음
@@ -30,7 +30,7 @@ issue-audit/SKILL.md `### --plan`
 ├── 공통 규칙                     # classify-risk.sh 등급·처리·상태·판정, 원장 대조, next-finding-number.sh 는 최종 감사와 동일
 │   ├── 스펙 결속                 # 대상은 이슈 본문 포함 항목·AC·`정한 것`. AC 번호나 그것을 옮긴 spec R·D 번호, 옮겨지지 않았으면 본문 문장 인용, 없으면 `없음`
 │   └── 변경 전부터 있던 결함     # 구현 diff가 없어 적용하지 않음, 리포트 섹션과 요약 줄도 두지 않음
-└── 결과 기록                     # .ai/99_workspace/issue-<번호>-plan-audit-report.md, 회차 보존·--clear 이관 동일, F- 번호 축은 최종 감사와 분리, 감사 모델·effort 줄 값은 summary 계획 audit 모델 행에 사용자가 기록
+└── 결과 기록                     # .ai/99_workspace/issue-<번호>-plan-audit-report.md, 회차 보존·--clear 이관 동일, F- 번호 축은 최종 감사와 분리, 감사 모델·effort 줄 값은 summary 계획 audit 모델 행에 사용자가 기록(자동 호출이면 구현 AI가 옮김)
 ```
 
 추적성 헬퍼 내부:
@@ -127,6 +127,7 @@ sequenceDiagram
 - 명세: [이슈 감사 요건](../../40_domain/specs/issue-audit.md) `--plan` 항목. 요구사항 층·계획 감사 모드·수행 여부 사용자 선택은 [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md). 검증 레벨의 정의는 [ADR 0003](../../50_adr/active/0003-verification-levels-and-determinization.md)이며, 가짜 `[D]` 사전 판별은 테스트 먼저 Task의 실패 확인이 대신한다(ADR 0031).
 - 관점 2 `판정 시점`(운영 배포 뒤에만 판정되는 AC를 발견으로 보고)은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
 - 수행 여부를 시작 선택에서 정하고 spec·plan이 없으면 시작하지 않는 결정은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
+- 자동 호출로 정한 이슈의 실행 주체 예외와 `생략 · <AC 번호>`를 `거절`과 같게 다루는 결정은 [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md).
 - 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 관점 2의 층 표 기준은 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md).
 - 관점 2가 판정 수단 결정을 기준으로 보고 관점 5가 결정이나 AC가 요구하지 않는 줄과 포함 항목에 대응하지 않는 AC를 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md). 3-1에서 승인한 본문 밖 R의 AC가 관점 5에서 과잉 설계로 보고될 수 있는 경계는 원장 [K-0084](../../70_ledger/active/K-0084-plan-audit-view5-flags-approved-extra-r-ac.md)(수용).
 - 발견의 스펙 결속과 중간(MEDIUM) 기본 처리의 결속 조건(#170)은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md).
