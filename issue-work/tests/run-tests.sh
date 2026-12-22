@@ -18,6 +18,11 @@ set -o pipefail
 # 문자열을 바이트로 견준다. macOS awk 의 == 는 en_US.UTF-8 에서 서로 다른 한글 헤더를 같다고 보아, 템플릿·SKILL.md 구조 검사가 엉뚱한 구간을 읽는다.
 export LC_ALL=C
 
+# 임시 저장소를 만드는 검사가 바깥 저장소에 닿거나 바깥 설정으로 결과가 바뀌지 않게 Git 환경 변수를 비운다.
+# 앞의 셋은 임시 저장소의 작업을 바깥 저장소에 기록하게 하고, 뒤의 넷은 경로 해석을 바꾼다 (issue #171 계획 감사 7차 F-23).
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+unset GIT_LITERAL_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS GIT_ICASE_PATHSPECS
+
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TEMPLATE="$HERE/../templates/issue-plan-template.md"
 SKILL="$HERE/../SKILL.md"
@@ -6878,14 +6883,24 @@ AHM_WF=('구현 AI는 이 기록을 **대신 채우지 않는다.**' '자동 호
 AHO_TEXT=('자동 호출을 고르면 그 선택이 아래 범위의 감사 전 커밋과 자동 결정 커밋의 승인을 겸한다' '자동 호출을 고를 때 이 범위를 알린다')
 AHO_NAMES='커밋 대상|감사 전 커밋|하지 않는 대상|자동 결정 커밋|커밋 방법|사용자 변경|'
 AHO_SUB=('  - 커밋 대상: |이 이슈의 spec·plan·summary, plan 일반 Task가 고친다고 적은 파일, 이 이슈의 자동 결정이 만들거나 고친 `.ai/70_ledger/` 파일의 미커밋 변경이다'
+         '  - 커밋 대상: |그 가운데 이 이슈가 만든 변경만 커밋한다'
          '  - 감사 전 커밋: |감사를 호출하기 전에 커밋 대상의 미커밋 변경을 다시 묻지 않고 커밋한다'
          '  - 하지 않는 대상: |커밋 대상 밖의 변경은 이미 스테이징한 변경이어도 커밋하지 않는다'
          '  - 하지 않는 대상: |범위 밖 파일이 감사 대상(구현)에 들어가야 하면 변경 통제의 확장으로 멈춘다'
          '  - 자동 결정 커밋: |자동 결정으로 원장 파일을 만들거나 고치면 그 자리에서 summary와 그 원장 파일을 커밋한다'
-         '  - 커밋 방법: |새 파일만 `git add`로 인덱스에 올린 뒤 `git commit --only -- <대상 경로>`로 커밋한다'
+         '  - 커밋 방법: |새 파일만 `git --literal-pathspecs add -- <대상 경로>`로 인덱스에 올린 뒤 `git --literal-pathspecs commit --only -- <대상 경로>`로 커밋한다'
+         '  - 커밋 방법: |이 옵션이 없으면 Git이 경로의 대괄호 같은 글자를 패턴으로 읽어 승인하지 않은 파일까지 고른다'
+         '  - 커밋 방법: |대상 경로는 경로마다 작은따옴표로 감싸고, 값 속 작은따옴표는 그 자리만'
          '  - 커밋 방법: |이미 스테이징된 다른 변경은 스테이징된 채 남고 커밋에 들어가지 않는다'
          '  - 사용자 변경: |편집하기 전에 대상 파일에 이 이슈가 만들지 않은 미커밋 변경이 있으면 그 파일은 편집하거나 자동 커밋하지 않고 변경 통제의 확장으로 멈춘다'
-         '  - 사용자 변경: |`git commit --only`는 그 파일의 지금 내용을 통째로 커밋하기 때문이다')
+         '  - 사용자 변경: |`git commit --only`는 그 파일의 지금 내용을 통째로 커밋하기 때문이다'
+         '  - 사용자 변경: |편집 전 확인과 별도로, 감사 전 커밋과 자동 결정 커밋 모두 커밋 직전에 대상 파일마다 HEAD와 다른 인덱스 내용과 작업 트리 내용을 이 이슈가 만든 변경과 견준다'
+         '  - 사용자 변경: |이 이슈가 만들지 않은 변경이 있거나 출처를 가릴 수 없으면, 스테이징했는지와 관계없이 그 파일을 커밋하지 않고 변경 통제의 확장으로 멈춘다'
+         '  - 사용자 변경: |아직 편집하지 않은 예정 파일의 사용자 변경'
+         '  - 사용자 변경: |편집한 뒤에 섞인 사용자 변경도 여기에 든다'
+         '  - 사용자 변경: |이 이슈가 만든 변경만 있으면 묻지 않고 커밋한다')
+# 역슬래시가 든 문구는 awk -v를 쓰는 drop_literal로 지울 수 없어 따로 둔다
+AHO_QUOTE="그 자리만 \`'\\''\`로 바꾼다"
 AHO_LOOP=('미커밋 변경이 있으면 커밋할지 사용자에게 묻는다'
           '`감사 실행` 줄이 `자동 호출`인 이슈는 묻지 않고 `## 감사 자동 호출`의 `커밋`대로 커밋한다')
 AHO_SHOW=('자동 호출을 추천하거나 대안에 넣으면 `## 감사 자동 호출`의 `커밋`이 정한 감사 전 커밋의 범위도 함께 알린다')
@@ -6945,6 +6960,7 @@ check_ah_commit() {
   need_all "$(printf '%s\n' "$it" | head -1)" '커밋 첫 행' "${AHO_TEXT[@]}"
   md_same "$(printf '%s\n' "$it" | md_names)" "$AHO_NAMES" '커밋 하위 목록'
   md_subs "$it" "${AHO_SUB[@]}"
+  need_all "$(printf '%s\n' "$it" | item_block '  - 커밋 방법: ')" '커밋 방법' "$AHO_QUOTE"
   need_all "$(loop_part "$1" '' | item_block '- **감사 전 커밋**: ')" '진행 루프의 감사 전 커밋' "${AHO_LOOP[@]}"
   need_all "$(md_item "$1" "$MD_HEAD_SHOW" | item_block '  - 수행·생략할 검증: ')" '제시의 수행·생략할 검증' "${AHO_SHOW[@]}"
 }
@@ -7005,6 +7021,72 @@ assert_structure check_ah_commit "$sandbox/ah2-commit-out.md"    fail "자동 �
 assert_structure check_ah_commit "$sandbox/ah2-commit-extra.md"  fail "자동 호출 커밋: 목록 밖 하위 항목 추가 격추"
 drop_cases check_ah_commit '자동 호출 커밋' "$AH_HEAD_COMMIT" "${AHO_TEXT[@]}" "${AHO_LOOP[@]}" "${AHO_SHOW[@]}"
 md_sub_cases check_ah_commit '자동 호출 커밋' "${AHO_SUB[@]}"
+L="${AHO_QUOTE#그 자리만 }" awk 'BEGIN { l = ENVIRON["L"] } { while ((i = index($0, l)) && index($0, "  - 커밋 방법: ") == 1) $0 = substr($0, 1, i - 1) substr($0, i + length(l)); print }' "$SKILL" > "$sandbox/ahx-no-quote.md"
+variant_differs "$SKILL" "$sandbox/ahx-no-quote.md" "자동 호출 커밋 사전 점검: ahx-no-quote"
+assert_structure check_ah_commit "$sandbox/ahx-no-quote.md" fail "자동 호출 커밋: 값 속 작은따옴표 바꾸는 방법 삭제 격추"
+
+# 커밋 방법의 두 명령 실제 동작 (최종 감사 1차 F-1): SKILL.md에서 명령을 뽑아 대괄호가 든 경로 하나만 지정해 임시 저장소에서 실행한다.
+# 형제 파일의 준비 상태는 명령마다 다르다. 추가 명령은 형제 파일이 미추적일 때, 커밋 명령은 스테이징되어 있을 때만 옵션이 빠진 것이 결과에 드러난다 (계획 감사 7차 F-22).
+AHX_SLOT='<대상 경로>'
+AHX_PICK='app/[id]/page.tsx'
+AHX_SIB='app/d/page.tsx app/i/page.tsx'
+ahx="$sandbox/ahx-repo"
+ahx_msg="$sandbox/ahx-msg"
+printf 'test\n' > "$ahx_msg"
+ahx_git() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$ahx" "$@"; }
+ahx_list() { LC_ALL=C sort | paste -sd' ' -; }
+
+# ahx_new → 첫 커밋만 있는 새 임시 저장소에 미추적 파일 셋을 둔다
+ahx_new() {
+  rm -rf "$ahx"
+  mkdir -p "$ahx/app/[id]" "$ahx/app/d" "$ahx/app/i"
+  ahx_git init -q
+  ahx_git config user.name t
+  ahx_git config user.email t@example.invalid
+  ahx_git config commit.gpgsign false
+  ahx_git commit -q --allow-empty -m base
+  for f in '[id]' d i; do printf '%s\n' "$f" > "$ahx/app/$f/page.tsx"; done
+}
+
+# ahx_run <파일> <add|commit> → 커밋 방법에서 그 명령을 뽑아 임시 저장소에서 실행한다. 명령이 정확히 하나가 아니거나 경로 자리가 없으면 실행하지 않는다
+ahx_run() {
+  local c
+  c="$(ah_item "$1" "$AH_HEAD_COMMIT" | item_block '  - 커밋 방법: ' | grep -oE '`git [^`]*`' | tr -d '`' | grep -E "^git (--[a-z-]+ )*$2( |\$)")"
+  case "$c" in
+    (*'
+'*) echo "$2 명령이 둘 이상 "; return ;;
+    (*" -- $AHX_SLOT") ;;
+    (*) echo "$2 명령이나 경로 자리 없음 [$c] "; return ;;
+  esac
+  ( cd "$ahx" && export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_EDITOR="cp '$ahx_msg'" \
+      && eval "${c%"$AHX_SLOT"}'$AHX_PICK'" ) > /dev/null 2>&1 || echo "$2 명령 실패 "
+}
+
+# ahx_add <파일> → 세 파일이 미추적인 상태에서 추가 명령을 실행한 뒤의 인덱스와 미추적 파일
+ahx_add() {
+  ahx_new
+  ahx_run "$1" add
+  echo "인덱스[$(ahx_git diff --cached --name-only | ahx_list)] 미추적[$(ahx_git ls-files --others --exclude-standard | ahx_list)]"
+}
+
+# ahx_commit <파일> → 세 파일을 모두 스테이징한 상태에서 커밋 명령을 실행한 뒤의 마지막 커밋과 인덱스
+ahx_commit() {
+  ahx_new
+  ahx_git add -A
+  ahx_run "$1" commit
+  echo "커밋[$(ahx_git diff-tree --no-commit-id --name-only -r HEAD | ahx_list)] 인덱스[$(ahx_git diff --cached --name-only | ahx_list)]"
+}
+
+# ahx_is <실제> <기대> <설명>
+ahx_is() { if [ "$1" = "$2" ]; then ok "$3"; else ng "$3 (기대 [$2], 실제 [$1])"; fi; }
+
+sub_literal "$SKILL" 'git --literal-pathspecs add' 'git add'       > "$sandbox/ahx-no-add.md"
+sub_literal "$SKILL" 'git --literal-pathspecs commit' 'git commit' > "$sandbox/ahx-no-commit.md"
+for v in ahx-no-add ahx-no-commit; do variant_differs "$SKILL" "$sandbox/$v.md" "자동 호출 커밋 사전 점검: $v"; done
+ahx_is "$(ahx_add "$SKILL")"                       "인덱스[$AHX_PICK] 미추적[$AHX_SIB]" "자동 호출 커밋: 추가 명령은 지정한 파일만 스테이징한다"
+ahx_is "$(ahx_add "$sandbox/ahx-no-add.md")"       "인덱스[$AHX_PICK $AHX_SIB] 미추적[]" "자동 호출 커밋: 추가 명령에서 옵션을 뺀 사본은 형제 파일까지 스테이징해 격추"
+ahx_is "$(ahx_commit "$SKILL")"                    "커밋[$AHX_PICK] 인덱스[$AHX_SIB]" "자동 호출 커밋: 커밋 명령은 지정한 파일만 커밋하고 형제 파일의 스테이징을 남긴다"
+ahx_is "$(ahx_commit "$sandbox/ahx-no-commit.md")" "커밋[$AHX_PICK $AHX_SIB] 인덱스[]" "자동 호출 커밋: 커밋 명령에서 옵션을 뺀 사본은 형제 파일까지 커밋해 격추"
 
 # --- 감사 자동 호출: 자동 결정·결정 기록·완료 확인·멈추는 조건 (issue #171) ---------------------
 #
