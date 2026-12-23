@@ -7742,6 +7742,174 @@ assert_structure check_done_changed_wf "$WORKFLOW_TPL"               pass "이�
 assert_structure check_done_changed_wf "$sandbox/cd-wf-extra.md"     fail "이슈 완료 시의 검증 뒤 변경: workflow 템플릿의 교차 감사 이슈를 빼는 예외 추가 격추"
 tpl_drop_cases check_done_changed_wf '이슈 완료 시의 검증 뒤 변경 workflow 템플릿' "$WORKFLOW_TPL" "$CD_HEAD" "issue-work SKILL.md $CD_SAME" "${CD_TEXT[@]}"
 
+# --- 위임 판정 뒤 변경 (issue #183) -----------------------------------------------------------
+#
+# 감사를 생략한 위임(L1)은 `위임 실행` 커밋 뒤의 변경을 git-pr을 부르기 전에 찾아 한 번 다시 실행하고, 실패하면 판정 실패로 멈춘다(AC2, D3~D5).
+# 규칙은 `## 위임 경로`의 `판정 뒤 변경` 한 곳에 두고 다른 자리는 그 항목을 가리킨다. 비교하지 못할 때는 D8, 병합과 다른 변경은 D9,
+# 새 자동 커밋 두 곳의 안전장치는 D13이다. 기준 커밋이 없으면 HEAD와 견줘 이 이슈가 만들지 않은 미커밋 변경을 찾는다(계획 감사 2차 F-10).
+# 하위 항목에 예외를 덧붙이는 것은 문장 수로 막는다. SHA 갱신의 이유와 plan 템플릿은 아래 `세지 않는 변경 통일:` 묶음이 맡는다.
+
+PJ_HEAD='- **판정 뒤 변경**: '
+PJ_TEXT=('위임 경로는 `위임 실행`을 적은 뒤의 변경을 git-pr을 부르기 전에 아래대로 다룬다')
+PJ_NAMES='회귀 뒤 기록|판별|비교하지 못할 때|다시 실행|실패|커밋 방법|다른 변경|멈춘 뒤의 기록|감사를 받은 위임|마무리가 아닌 정리|'
+PJ_ONCE='`테스트 계획`의 모든 `[D]` 줄을 그 커밋에서 한 번 실행한다'
+PJ_ONLY='summary `루프 기록`의 `결정`이 `마무리`인 이슈만'
+PJ_NOBASE='줄의 기준 커밋이 하나라도 없으면(`git cat-file -e '"'<SHA>^{commit}'"'` 실패) 바뀐 것으로 보고 다시 실행한다'
+PJ_CMDFAIL='커밋은 있는데 비교 명령이 실패하면 `중단 조건`의 결정 필요로 멈춘다'
+PJ_FAIL='다시 실행에서 한 줄이라도 실패하면 고쳐서 또 실행하지 않고 `중단 조건`의 판정 실패로 멈춘다'
+PJ_FOREIGN='이 이슈가 만들지 않은 것이 있거나 출처를 가릴 수 없으면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
+PJ_HEADDIFF='기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다'
+PJ_MERGED='이미 커밋된 변경은 여기에 들지 않는다'
+PJ_SUB=('  - 회귀 뒤 기록: |Task N 전체 회귀를 실행하기 전에 이 이슈가 만든 구현과 spec·plan의 미커밋 변경을 아래 `커밋 방법`으로 커밋한다'
+        "  - 판별: |${PJ_ONLY} "'`--clear`의 완료 확인에서 archive로 옮기기 전에 한다'
+        '  - 판별: |줄마다 `위임 실행` 커밋과 작업 트리를 `### 구현 검증`의 `바뀌었는지의 판별`과 같은 기준으로 견준다'
+        '  - 판별: |세지 않는 변경만 있으면 다시 실행하지 않고 정리를 이어 간다'
+        "  - 비교하지 못할 때: |${PJ_NOBASE}"
+        "  - 비교하지 못할 때: |${PJ_CMDFAIL}"
+        '  - 다시 실행: |바뀌었으면 이 이슈가 만든 미커밋 변경을 `커밋 방법`으로 커밋하고'
+        "  - 다시 실행: |${PJ_ONCE}"
+        '  - 다시 실행: |커밋할 것이 없으면(이미 커밋된 병합 등) 지금 HEAD에서 실행한다'
+        '  - 다시 실행: |모두 통과하면 `위임 실행` SHA를 실행한 커밋으로 고치고 정리를 이어 간다'
+        "  - 실패: |${PJ_FAIL}"
+        '  - 커밋 방법: |회귀 전 커밋과 다시 실행 전 커밋은 `## 감사 자동 호출`의 `커밋 방법`대로 한다'
+        '  - 커밋 방법: |커밋 직전에 대상 파일마다 HEAD와 다른 인덱스 내용과 작업 트리 내용을 이 이슈가 만든 변경과 견준다'
+        '  - 다른 변경: |회귀 전이나 다시 실행 전에, 커밋할 파일이나 `위임 실행` 커밋 뒤에 바뀐 것으로 센 파일의 미커밋 변경 가운데'
+        "  - 다른 변경: |${PJ_FOREIGN}"
+        "  - 다른 변경: |${PJ_HEADDIFF}"
+        "  - 다른 변경: |${PJ_MERGED}"
+        '  - 멈춘 뒤의 기록: |회귀 전이나 정리에서 멈추면 이유와 관계없이 archive로 옮기지 않고, spec에서 체크한 AC의 체크를 지우고, `생략`과 `루프 기록`을 `교차 감사 생략`대로 고친다'
+        '  - 감사를 받은 위임: |최종 감사를 자동 호출한 이슈는 위의 커밋과 다시 실행을 하지 않고, 같은 자리에서 `## 감사 자동 호출`의 `진입 판별`을 다시 한다'
+        '  - 감사를 받은 위임: |비교하지 못할 때와 멈춘 뒤의 기록도 그 항목을 따른다'
+        '  - 마무리가 아닌 정리: |`결정`이 `마무리`가 아닌 이슈의 `--clear`(중단·종료)에서는 커밋, 다시 실행, `진입 판별`을 하지 않는다'
+        '  - 마무리가 아닌 정리: |`--clear` 1단계대로 미완료 항목을 보여 주고 계속할지 묻는다')
+# 하위 항목별 문장 수: `<이름>|<수>`. 문장을 더하려면 위 목록에도 더한다.
+PJ_COUNT=('회귀 뒤 기록|3' '판별|3' '비교하지 못할 때|2' '실패|1' '커밋 방법|2' '다른 변경|3' '멈춘 뒤의 기록|2' '감사를 받은 위임|2' '마무리가 아닌 정리|2')
+PJ_PTR_AUDIT='`판정 뒤 변경`의 다시 실행이 실패하거나 그 항목의 다른 이유로 멈춰도 같다'
+PJ_PTR_FAIL='`판정 뒤 변경`의 다시 실행이 실패해도 같다'
+PJ_CLEAN_HEAD='    - 위임 이슈: '
+PJ_CLEAN=('`진행 경로`가 `위임`인 이슈다'
+          '구현 값이 `생략`이면 `위임 실행` 커밋 뒤의 변경을 `## 위임 경로`의 `판정 뒤 변경`대로 다룬다'
+          '구현 값이 `수행`이면 `구현 검증 커밋` 칸의 가장 최근 값 뒤의 변경을 `## 감사 자동 호출`의 `진입 판별`대로 다룬다')
+
+# check_dlg_changed <파일> → 판정 뒤 변경 항목의 자리·하위 목록·문구·문장 수와 가리키는 자리 셋 (0건이면 통과)
+check_dlg_changed() {
+  local it c e
+  dw_need "$1" "$PJ_HEAD" '판정 뒤 변경 항목' "${PJ_TEXT[@]}"
+  dl_section "$1" | J="$DW_JUDGE_HEAD" P="$PJ_HEAD" awk '/^- \*\*/ { if (prev && index($0, ENVIRON["P"]) != 1) print "판정 뒤 변경이 AC 판정 기록 바로 뒤가 아님"; prev = (index($0, ENVIRON["J"]) == 1) }'
+  it="$(dl_item "$1" "$PJ_HEAD")"
+  ds_subs "$it" '판정 뒤 변경' "$PJ_NAMES" "${PJ_SUB[@]}"
+  for e in "${PJ_COUNT[@]}"; do sent_count "$(printf '%s\n' "$it" | item_block "  - ${e%%|*}: ")" "${e%%|*}" "${e#*|}"; done
+  need_all "$(dl_item "$1" "$DW_AUDIT_HEAD")" '교차 감사 생략' "$PJ_PTR_AUDIT"
+  need_all "$(dl_item "$1" "$DS_FAIL_HEAD" | item_block '  - Task N 전체 회귀: ')" 'AC 판정 실패의 Task N 전체 회귀' "$PJ_PTR_FAIL"
+  c="$(md_item "$1" "$MD_HEAD_BACK" | item_block '  - 정리: ')"
+  need_one "$c" '정리' "$PJ_CLEAN_HEAD"
+  c="$(printf '%s\n' "$c" | item_block "$PJ_CLEAN_HEAD")"
+  need_all "$c" '정리의 위임 이슈' "${PJ_CLEAN[@]}"
+  sent_count "$c" '정리의 위임 이슈' "${#PJ_CLEAN[@]}"
+}
+
+# 변형: 항목 이동, 목록 밖 하위 항목과 예외 추가, 횟수·시점·대상·비교 실패·다른 변경의 뜻 바꾸기
+move_item "$PJ_HEAD" '## 이슈 완료 시' > "$sandbox/pj-out.md"
+move_item "$PJ_HEAD" "$DS_STOP_HEAD" > "$sandbox/pj-order.md"
+add_after '  - 마무리가 아닌 정리: ' '  - 작은 변경: 바뀐 줄이 적으면 다시 실행하지 않는다.' > "$sandbox/pj-extra.md"
+sub_literal "$SKILL" "$PJ_ONCE" '`테스트 계획`의 모든 `[D]` 줄을 그 커밋에서 통과할 때까지 실행한다' > "$sandbox/pj-loop.md"
+sub_literal "$SKILL" "$PJ_FAIL" '다시 실행에서 한 줄이라도 실패하면 고쳐서 한 번 더 실행하고, 그래도 실패하면 `중단 조건`의 판정 실패로 멈춘다' > "$sandbox/pj-twice.md"
+sub_literal "$SKILL" "${PJ_TEXT[0]}" '위임 경로는 `위임 실행`을 적은 뒤의 변경을 git-pr이 PR을 만든 뒤에 아래대로 다룬다' > "$sandbox/pj-after-pr.md"
+sub_literal "$SKILL" "$PJ_ONLY" '모든 이슈를' > "$sandbox/pj-any.md"
+sub_literal "$SKILL" "$PJ_NOBASE" '기준 커밋이 없는 줄은 바뀌지 않은 것으로 본다' > "$sandbox/pj-nobase.md"
+sub_literal "$SKILL" "$PJ_CMDFAIL" '커밋은 있는데 비교 명령이 실패하면 다시 실행한다' > "$sandbox/pj-cmdfail.md"
+sub_literal "$SKILL" "$PJ_FOREIGN" '이 이슈가 만들지 않은 것이 있으면 그 파일을 빼고 커밋한 뒤 실행한다' > "$sandbox/pj-foreign.md"
+sub_literal "$SKILL" "$PJ_MERGED" '이미 커밋된 변경도 여기에 든다' > "$sandbox/pj-merged.md"
+H='  - 다른 변경: ' awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 테스트 파일이 아니면 이어 간다." } { print }' "$SKILL" > "$sandbox/pj-except.md"
+sub_literal "$SKILL" "${PJ_CLEAN[1]}" '구현 값이 `생략`이면 바뀐 파일을 미완료 항목으로 보여 준다' > "$sandbox/pj-clean.md"
+for v in pj-out pj-order pj-extra pj-loop pj-twice pj-after-pr pj-any pj-nobase pj-cmdfail pj-foreign pj-merged pj-except pj-clean; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"
+done
+
+assert_structure check_dlg_changed "$SKILL"                  pass "위임 판정 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_dlg_changed "$sandbox/pj-out.md"      fail "위임 판정 뒤 변경: 항목의 다른 절 이동 격추"
+assert_structure check_dlg_changed "$sandbox/pj-order.md"    fail "위임 판정 뒤 변경: 항목의 중단 조건 앞 이동 격추"
+assert_structure check_dlg_changed "$sandbox/pj-extra.md"    fail "위임 판정 뒤 변경: 작은 변경을 빼는 하위 항목 추가 격추"
+assert_structure check_dlg_changed "$sandbox/pj-loop.md"     fail "위임 판정 뒤 변경: 통과할 때까지 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-twice.md"    fail "위임 판정 뒤 변경: 실패하면 고쳐서 두 번 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-after-pr.md" fail "위임 판정 뒤 변경: git-pr 뒤로 미루는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-any.md"      fail "위임 판정 뒤 변경: 마무리가 아닌 이슈까지 판별하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-nobase.md"   fail "위임 판정 뒤 변경: 기준 커밋이 없는 줄을 바뀌지 않은 것으로 보는 완화 격추"
+assert_structure check_dlg_changed "$sandbox/pj-cmdfail.md"  fail "위임 판정 뒤 변경: 비교 명령이 실패해도 다시 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-foreign.md"  fail "위임 판정 뒤 변경: 다른 변경을 빼고 실행하는 완화 격추"
+assert_structure check_dlg_changed "$sandbox/pj-merged.md"   fail "위임 판정 뒤 변경: 이미 커밋된 병합에서 멈추는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-except.md"   fail "위임 판정 뒤 변경: 다른 변경 항목에 예외 추가 격추"
+assert_structure check_dlg_changed "$sandbox/pj-clean.md"    fail "위임 판정 뒤 변경: 정리가 판정 뒤 변경을 가리키지 않는 변경 격추"
+drop_cases check_dlg_changed '위임 판정 뒤 변경' "$PJ_HEAD" "${PJ_TEXT[@]}" "$PJ_PTR_AUDIT" "$PJ_PTR_FAIL" "$PJ_CLEAN_HEAD" "${PJ_CLEAN[@]}"
+md_sub_cases check_dlg_changed '위임 판정 뒤 변경' "${PJ_SUB[@]}"
+
+# --- 감사 위임의 판별 (issue #183) -------------------------------------------------------------
+#
+# 감사를 자동 호출한 위임(L2·L3)은 `진입 판별`을 정리에서도 다시 하고, 비교하지 못하면 결정 필요로 멈춘다(AC2, D5, D8).
+# 정리는 AC를 체크한 뒤라, 다음 회차로 갈 때뿐 아니라 결정 필요로 멈출 때도 옮기지 않고 체크를 지운다(계획 감사 2차 F-9).
+
+EJ_HEAD='  - 진입 판별: '
+EJ_CLEAR='`결정`이 `마무리`인 이슈는 `--clear`의 완료 확인에서도 archive로 옮기기 전에 이 판별을 같은 기준으로 다시 한다'
+EJ_BLIND='`구현 검증 커밋`에 값이 없거나 `(미커밋 포함)`이 있거나, 그 커밋을 찾을 수 없거나 비교 명령이 실패하면 바뀐 파일을 알 수 없으므로 다음 회차로 가지 않고 결정 필요로 멈춘다'
+EJ_ENTRY='Task N에 들어갈 때도 같다'
+EJ_UNCHECK='`--clear`에서 다음 회차로 가거나 결정 필요로 멈추면 archive로 옮기지 않고 spec에서 체크한 AC의 체크를 지운다'
+
+# check_ah_changed <파일> → `진입 판별`의 새 문장 넷과 문장 수 (0건이면 통과)
+check_ah_changed() {
+  local it
+  it="$(ah_item "$1" "$AH_HEAD_DLG" | item_block "$EJ_HEAD")"
+  need_all "$it" '진입 판별' "$EJ_CLEAR" "$EJ_BLIND" "$EJ_ENTRY" "$EJ_UNCHECK"
+  sent_count "$it" '진입 판별' 8
+}
+
+# 변형: 비교하지 못한 이슈의 다음 회차 이동, 마무리 한정 삭제, 체크 해제를 다음 회차로만 좁히기(F-9의 되돌리기), 예외 추가, 다른 하위 항목 이동
+sub_literal "$SKILL" "$EJ_BLIND" '`구현 검증 커밋`에 값이 없거나 비교 명령이 실패하면 다음 회차로 가서 감사를 다시 받는다' > "$sandbox/ej-next.md"
+sub_literal "$SKILL" "$EJ_CLEAR" '`--clear`의 완료 확인에서도 archive로 옮기기 전에 이 판별을 같은 기준으로 다시 한다' > "$sandbox/ej-any.md"
+sub_literal "$SKILL" "$EJ_UNCHECK" '`--clear`에서 다음 회차로 가면 archive로 옮기지 않고 spec에서 체크한 AC의 체크를 지운다' > "$sandbox/ej-f9.md"
+H="$EJ_HEAD" awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 바뀐 파일이 적으면 정리를 이어 간다." } { print }' "$SKILL" > "$sandbox/ej-except.md"
+ah_dlg_sent_move "$EJ_CLEAR" '  - 정리의 완료 조건: ' > "$sandbox/ej-moved.md"
+for v in ej-next ej-any ej-f9 ej-except ej-moved; do variant_differs "$SKILL" "$sandbox/$v.md" "감사 위임의 판별 사전 점검: $v"; done
+
+assert_structure check_ah_changed "$SKILL"                pass "감사 위임의 판별: 실제 SKILL.md 통과"
+assert_structure check_ah_changed "$sandbox/ej-next.md"   fail "감사 위임의 판별: 비교하지 못한 이슈를 다음 회차로 보내는 변경 격추"
+assert_structure check_ah_changed "$sandbox/ej-any.md"    fail "감사 위임의 판별: 마무리인 이슈로 한정하지 않는 변경 격추"
+assert_structure check_ah_changed "$sandbox/ej-f9.md"     fail "감사 위임의 판별: 결정 필요로 멈출 때 AC 체크를 남기는 되돌리기 격추"
+assert_structure check_ah_changed "$sandbox/ej-except.md" fail "감사 위임의 판별: 바뀐 파일이 적으면 이어 가는 예외 추가 격추"
+assert_structure check_ah_changed "$sandbox/ej-moved.md"  fail "감사 위임의 판별: 정리에서 다시 하는 문장의 다른 하위 항목 이동 격추"
+drop_cases check_ah_changed '감사 위임의 판별' "$EJ_CLEAR" "$EJ_BLIND" "$EJ_ENTRY" "$EJ_UNCHECK"
+
+# --- 세지 않는 변경 통일: 회귀 뒤 SHA 갱신 (issue #183) -------------------------------------------
+#
+# 전체 회귀가 통과하면 모든 줄의 `위임 실행` SHA를 회귀를 실행한 커밋으로 고친다(AC6). 고치지 않으면 Task마다 다른 커밋에서 통과한
+# 정상 위임 이슈가 바뀐 것으로 걸린다. plan 템플릿의 `확인` 칸 주석과 Task N `전체 회귀`도 같은 갱신을 안내한다.
+
+SR_TEXT=('회귀가 통과하면 `테스트 계획` 모든 줄의 `위임 실행` SHA를 회귀를 실행한 커밋으로 고친다'
+         '줄마다 다른 커밋에서 통과한 정상 이슈가 바뀐 것으로 걸리지 않게 하기 위해서다')
+SR_ENTRY='전체 회귀가 통과하면 `판정 뒤 변경`대로 `위임 실행` SHA를 고친다'
+SR_SRC='(issue-work `## 위임 경로`의 `판정 뒤 변경`)'
+SR_TPL_CHECK="Task N 전체 회귀나 \`--clear\`의 다시 실행이 통과하면 SHA를 그 실행의 커밋으로 고친다${SR_SRC}"
+SR_TPL_STEP1="감사를 생략한 위임 경로는 실행하기 전에 이 이슈의 미커밋 변경을 커밋하고, 통과하면 모든 줄의 \`위임 실행\` SHA를 실행한 커밋으로 고친다${SR_SRC}"
+
+# check_regress_sha <파일> → 회귀 뒤 기록의 SHA 갱신과 Task N 진입의 가리키는 문장 (0건이면 통과)
+check_regress_sha() {
+  need_all "$(dl_item "$1" "$PJ_HEAD" | item_block '  - 회귀 뒤 기록: ')" '회귀 뒤 기록' "${SR_TEXT[@]}"
+  need_all "$(dl_item "$1" "$DW_ENTRY_HEAD")" 'Task N 진입' "$SR_ENTRY"
+}
+
+# check_regress_sha_plan <plan 템플릿> → `확인` 칸 주석과 Task N 전체 회귀의 SHA 갱신 (0건이면 통과)
+check_regress_sha_plan() {
+  need_all "$(h2_section "$1" '테스트 계획')" '확인 칸 안내' "$SR_TPL_CHECK"
+  need_all "$(dw_tn_step "$1" '전체 회귀')" 'Task N 전체 회귀' "$SR_TPL_STEP1"
+}
+
+sub_literal "$SKILL" "${SR_TEXT[0]}" '회귀가 통과해도 `테스트 계획`의 `위임 실행` SHA는 고치지 않는다' > "$sandbox/sr-keep.md"
+variant_differs "$SKILL" "$sandbox/sr-keep.md" "세지 않는 변경 통일 사전 점검: sr-keep"
+assert_structure check_regress_sha "$SKILL"               pass "세지 않는 변경 통일: 실제 SKILL.md 통과 (회귀 뒤 SHA 갱신)"
+assert_structure check_regress_sha "$sandbox/sr-keep.md"  fail "세지 않는 변경 통일: 회귀 뒤에 SHA를 고치지 않는 변경 격추"
+drop_cases check_regress_sha '세지 않는 변경 통일' "${SR_TEXT[@]}" "$SR_ENTRY"
+assert_structure check_regress_sha_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과 (회귀 뒤 SHA 갱신)"
+tpl_drop_cases check_regress_sha_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "$SR_TPL_CHECK" "$SR_TPL_STEP1"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
