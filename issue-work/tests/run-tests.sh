@@ -7658,6 +7658,90 @@ drop_cases check_skip_unify '세지 않는 변경 통일' "$SU_FAIL" "${SU_DOC[@
 assert_structure check_skip_unify_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과"
 tpl_drop_cases check_skip_unify_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "${SU_TPL[@]}"
 
+# --- 정리의 검증 뒤 변경 (issue #183) -------------------------------------------------------
+#
+# 교차 감사 이슈의 `--clear`는 마지막 교차 감사 뒤의 변경을 판별해 미완료 항목으로 보여 준다(AC4, D1). 비교하지 못해도 미완료다(D8).
+# 규칙은 `재개와 정리`의 `정리` 한 곳에 두고 세지 않는 변경은 `바뀌었는지의 판별`을 가리킨다. `--clear` 1단계는 그 자리를 가리킨다.
+# 하위 항목에 예외를 덧붙이는 것은 문장 수로 막는다.
+
+CK_HEAD='    - 교차 감사 이슈: '
+CK_TEXT=('`진행 경로`가 `위임`이 아니고 구현 값이 `수행`인 이슈다'
+         '감사 모델 기록이 있어도 마지막 교차 감사 뒤의 변경을 본다'
+         'summary `루프 기록`의 `구현 검증 커밋` 칸에서 가장 최근 값을 기준 커밋으로 삼아 `### 구현 검증`의 `바뀌었는지의 판별`대로 판별한다'
+         '바뀌었으면 바뀐 파일을 미완료 항목으로 보여 준다'
+         '그 칸에 값이 없거나 `(미커밋 포함)`이 있거나, 기준 커밋을 찾을 수 없거나 비교 명령이 실패하면 그 이유를 미완료 항목으로 보여 준다'
+         '`--clear`는 기록을 비우지 않고, 구현 검증을 다시 받아야 한다고 알린다')
+CK_STEP='남은 AC와 검증 뒤 변경은 `## 진행 방식`의 `재개와 정리`에 있는 `정리`대로 본다'
+
+# sent_count <내용> <자리 이름> <기대 수> → `다.`로 끝나는 문장 수가 다르면 위반 1줄
+sent_count() { printf '%s\n' "$1" | awk -F'다\\.' -v w="$2" -v e="$3" 'NF { n += NF - 1 } END { if (n + 0 != e) print w "의 문장 " n + 0 "개 (기대 " e "개)" }'; }
+
+# check_clean_changed <파일> → `정리`의 교차 감사 이슈 항목과 `--clear` 1단계의 연결 문장 (0건이면 통과)
+check_clean_changed() {
+  local c it
+  c="$(md_item "$1" "$MD_HEAD_BACK" | item_block '  - 정리: ')"
+  need_one "$c" '정리' "$CK_HEAD"
+  it="$(printf '%s\n' "$c" | item_block "$CK_HEAD")"
+  need_all "$it" '정리의 교차 감사 이슈' "${CK_TEXT[@]}"
+  sent_count "$it" '정리의 교차 감사 이슈' "${#CK_TEXT[@]}"
+  need_all "$(opt_step "$1" --clear 1)" '--clear 1단계' "$CK_STEP"
+}
+
+# 변형: 항목의 자리 이동, 예외 추가, 대상·기록 처리·비교 실패의 뜻 바꾸기, 연결 문장의 다른 단계 이동
+move_item "$CK_HEAD" '  - 고른 기록이 없는 이슈: ' > "$sandbox/ck-resume.md"
+O="$CK_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 바뀐 파일이 적으면 완료로 본다." } { print }' "$SKILL" > "$sandbox/ck-extra.md"
+sub_literal "$SKILL" "${CK_TEXT[0]}" '`진행 경로`가 `위임`이고 구현 값이 `수행`인 이슈다' > "$sandbox/ck-dlg.md"
+sub_literal "$SKILL" "${CK_TEXT[5]}" '`--clear`는 감사 모델 기록을 비우고, 구현 검증을 다시 받아야 한다고 알린다' > "$sandbox/ck-erase.md"
+sub_literal "$SKILL" "${CK_TEXT[4]}" '그 칸에 값이 없거나 비교 명령이 실패하면 판별하지 않고 완료로 본다' > "$sandbox/ck-pass.md"
+drop_literal "$SKILL" "${CK_STEP}." | S="$CK_STEP" awk '/^### `--clear`$/ { f = 1 } { print } f && /^  2\. / { print "     " ENVIRON["S"] "."; f = 0 }' > "$sandbox/ck-step2.md"
+for v in ck-resume ck-extra ck-dlg ck-erase ck-pass ck-step2; do variant_differs "$SKILL" "$sandbox/$v.md" "정리의 검증 뒤 변경 사전 점검: $v"; done
+
+assert_structure check_clean_changed "$SKILL"                 pass "정리의 검증 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_clean_changed "$sandbox/ck-resume.md"  fail "정리의 검증 뒤 변경: 교차 감사 이슈 항목의 정리 밖 이동 격추"
+assert_structure check_clean_changed "$sandbox/ck-extra.md"   fail "정리의 검증 뒤 변경: 바뀐 파일이 적으면 완료로 보는 예외 추가 격추"
+assert_structure check_clean_changed "$sandbox/ck-dlg.md"     fail "정리의 검증 뒤 변경: 대상을 위임 이슈로 뒤집기 격추"
+assert_structure check_clean_changed "$sandbox/ck-erase.md"   fail "정리의 검증 뒤 변경: 감사 모델 기록을 비우는 변경 격추"
+assert_structure check_clean_changed "$sandbox/ck-pass.md"    fail "정리의 검증 뒤 변경: 비교하지 못한 이슈를 완료로 보는 완화 격추"
+assert_structure check_clean_changed "$sandbox/ck-step2.md"   fail "정리의 검증 뒤 변경: 연결 문장의 --clear 2단계 이동 격추"
+drop_cases check_clean_changed '정리의 검증 뒤 변경' "$CK_HEAD" "${CK_TEXT[@]}" "$CK_STEP" \
+  '그 칸에 값이 없거나' '`(미커밋 포함)`이 있거나' '기준 커밋을 찾을 수 없거나' '비교 명령이 실패하면'
+
+# --- 이슈 완료 시의 검증 뒤 변경 (issue #183) -------------------------------------------------
+#
+# `--clear` 없이 `## 이슈 완료 시`만 따라도 같은 판별을 한다(AC5, D7). SKILL.md와 workflow 템플릿의 1단계는 규칙을 되풀이하지 않고
+# `정리`를 가리킨다. 이슈의 종류를 가려 적으면 `정리`와 범위가 갈리므로 문장 수도 견준다.
+
+CD_HEAD='   - **남은 AC와 검증 뒤 변경**: '
+CD_SAME='`## 진행 방식`의 `재개와 정리`에 있는 `정리`와 같은 기준으로 본다'
+CD_TEXT=('감사 모델이나 `생략` 기록이 있어도' '걸린 항목은 미완료 항목으로 보여 주고 계속할지 묻는다')
+
+# check_done_changed <파일> <연결 문구> → `## 이슈 완료 시` 1단계의 항목 (0건이면 통과)
+check_done_changed() {
+  local s it
+  s="$(dw_done_step "$1" 1)"
+  need_one "$s" '이슈 완료 시 1단계' "$CD_HEAD"
+  it="$(printf '%s\n' "$s" | item_block "$CD_HEAD")"
+  need_all "$it" '남은 AC와 검증 뒤 변경' "$2" "${CD_TEXT[@]}"
+  sent_count "$it" '남은 AC와 검증 뒤 변경' 2
+}
+check_done_changed_skill() { check_done_changed "$1" "$CD_SAME"; }
+check_done_changed_wf() { check_done_changed "$1" "issue-work SKILL.md $CD_SAME"; }
+
+# 변형: 항목의 3단계 이동, 자체 검증 이슈에만 한정하는 문장 추가
+move_item "$CD_HEAD" '   - **원장 해소 기재**: ' > "$sandbox/cd-step3.md"
+O="$CD_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 교차 감사를 받은 이슈는 보지 않는다." } { print }' "$SKILL" > "$sandbox/cd-extra.md"
+O="$CD_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 교차 감사를 받은 이슈는 보지 않는다." } { print }' "$WORKFLOW_TPL" > "$sandbox/cd-wf-extra.md"
+for v in cd-step3 cd-extra; do variant_differs "$SKILL" "$sandbox/$v.md" "이슈 완료 시의 검증 뒤 변경 사전 점검: $v"; done
+variant_differs "$WORKFLOW_TPL" "$sandbox/cd-wf-extra.md" "이슈 완료 시의 검증 뒤 변경 사전 점검: cd-wf-extra"
+
+assert_structure check_done_changed_skill "$SKILL"                pass "이슈 완료 시의 검증 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_done_changed_skill "$sandbox/cd-step3.md"  fail "이슈 완료 시의 검증 뒤 변경: 항목의 3단계 이동 격추"
+assert_structure check_done_changed_skill "$sandbox/cd-extra.md"  fail "이슈 완료 시의 검증 뒤 변경: 교차 감사 이슈를 빼는 예외 추가 격추"
+drop_cases check_done_changed_skill '이슈 완료 시의 검증 뒤 변경' "$CD_HEAD" "$CD_SAME" "${CD_TEXT[@]}"
+assert_structure check_done_changed_wf "$WORKFLOW_TPL"               pass "이슈 완료 시의 검증 뒤 변경: 실제 workflow 템플릿 통과"
+assert_structure check_done_changed_wf "$sandbox/cd-wf-extra.md"     fail "이슈 완료 시의 검증 뒤 변경: workflow 템플릿의 교차 감사 이슈를 빼는 예외 추가 격추"
+tpl_drop_cases check_done_changed_wf '이슈 완료 시의 검증 뒤 변경 workflow 템플릿' "$WORKFLOW_TPL" "$CD_HEAD" "issue-work SKILL.md $CD_SAME" "${CD_TEXT[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
