@@ -7910,6 +7910,85 @@ drop_cases check_regress_sha '세지 않는 변경 통일' "${SR_TEXT[@]}" "$SR_
 assert_structure check_regress_sha_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과 (회귀 뒤 SHA 갱신)"
 tpl_drop_cases check_regress_sha_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "$SR_TPL_CHECK" "$SR_TPL_STEP1"
 
+# --- 위임 판정 뒤 변경: 이슈마다 한 번 (issue #183) ---------------------------------------------
+#
+# 다시 실행은 이슈마다 한 번이다. 실행하기 전에 summary Task N의 `특이 사항`에 적고, 그 기록이 있는데 또 바뀌면 실행하지 않고 멈춘다(AC2, D3).
+# 실행한 뒤에 적으면 실행 도중 세션이 끊겼을 때 다음 세션이 모르고 또 실행한다. 기록은 세지 않는 변경이라 스스로 판별에 걸리지 않는다.
+# plan에 없던 동작이다. 소유자가 구현 중에 정했다(spec `변경 이력`).
+
+RO_HEAD='  - 다시 실행: '
+RO_MARK='`판정 다시 실행 <짧은 SHA>`'
+RO_REC="실행하기 전에 실행할 커밋을 summary Task N의 \`특이 사항\`에 ${RO_MARK}로 적는다"
+RO_LIMIT='다시 실행은 이슈마다 한 번이다'
+RO_STOP='이 기록이 있는데 또 바뀐 것이 드러나면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
+RO_SESSION='다른 세션에서 `--clear`를 다시 시작해도 이 기록을 먼저 본다'
+RO_SKIP='기록은 이슈 작업 기록의 변경이라 바뀐 것으로 세지 않는다'
+
+# check_rerun_once <파일> → `다시 실행`의 기록·횟수·멈춤 문장과 문장 수 (0건이면 통과)
+check_rerun_once() {
+  local it
+  it="$(dl_item "$1" "$PJ_HEAD" | item_block "$RO_HEAD")"
+  need_all "$it" '다시 실행' "$RO_REC" "$RO_LIMIT" "$RO_STOP" "$RO_SESSION" "$RO_SKIP"
+  sent_count "$it" '다시 실행' 8
+}
+
+# check_rerun_place <summary 템플릿> → Task N 블록에 기록을 적을 `특이 사항` 줄 1개 (0건이면 통과)
+check_rerun_place() { need_one "$(awk '/^### Task N/ { s = 1 } s' "$1")" 'summary Task N' '- **특이 사항**:'; }
+
+sub_literal "$SKILL" "$RO_LIMIT" '다시 실행은 `--clear`를 시작할 때마다 한 번이다' > "$sandbox/ro-per-clear.md"
+sub_literal "$SKILL" "$RO_STOP" '이 기록이 있는데 또 바뀐 것이 드러나면 기록을 고치고 다시 실행한다' > "$sandbox/ro-again.md"
+sub_literal "$SKILL" "$RO_SESSION" '다른 세션에서 `--clear`를 다시 시작하면 이 기록을 지우고 시작한다' > "$sandbox/ro-session.md"
+sub_literal "$SKILL" "$RO_REC" "모두 통과한 뒤에 실행한 커밋을 summary Task N의 \`특이 사항\`에 ${RO_MARK}로 적는다" > "$sandbox/ro-late.md"
+H="$RO_HEAD" awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 병합만 더해졌으면 한 번 더 실행한다." } { print }' "$SKILL" > "$sandbox/ro-except.md"
+for v in ro-per-clear ro-again ro-session ro-late ro-except; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"; done
+
+assert_structure check_rerun_once "$SKILL"                    pass "위임 판정 뒤 변경: 실제 SKILL.md 통과 (이슈마다 한 번)"
+assert_structure check_rerun_once "$sandbox/ro-per-clear.md"  fail "위임 판정 뒤 변경: --clear마다 한 번으로 늘리는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-again.md"      fail "위임 판정 뒤 변경: 기록이 있어도 또 실행하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-session.md"    fail "위임 판정 뒤 변경: 다른 세션에서 기록을 지우고 시작하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-late.md"       fail "위임 판정 뒤 변경: 통과한 뒤에야 기록하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-except.md"     fail "위임 판정 뒤 변경: 병합이면 한 번 더 실행하는 예외 추가 격추"
+drop_cases check_rerun_once '위임 판정 뒤 변경' "$RO_REC" "$RO_LIMIT" "$RO_STOP" "$RO_SESSION" "$RO_SKIP"
+assert_structure check_rerun_place "$SUMMARY_TPL" pass "위임 판정 뒤 변경: 실제 summary 템플릿 통과 (기록할 자리)"
+tpl_drop_cases check_rerun_place '위임 판정 뒤 변경 summary 템플릿' "$SUMMARY_TPL" '- **특이 사항**:'
+
+# 임시 저장소에서 SKILL.md의 비교 명령과 `이슈 작업 기록` 경로를 꺼내 실행한다. 다시 실행한 커밋 뒤에 기록과 SHA 갱신만 커밋하면
+# 남는 파일이 없고, 구현을 바꾸면 그 파일이 남는다. 기록의 표기는 SKILL.md에서 꺼내고, 새 셸에서 파일만 읽어 찾는다.
+ro="$sandbox/ro-repo"
+ro_dir='.ai/90_issues/active/issue-1'
+ro_git() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$ro" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+ro_plan() { printf '| AC | 확인 |\n|----|------|\n| AC1 | 위임 실행 %s |\n' "$1" > "$ro/$ro_dir/issue-1-plan.md"; }
+
+# ro_changed <파일> <기준 커밋> → 바뀐 것으로 세는 파일. plan은 `확인` 칸(마지막 칸)만 바뀌었으면 뺀다
+ro_changed() {
+  local c d p f
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  d="$(printf '%s\n' "$c" | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  p="$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ' | grep -oE '`\.ai/[^`]*/`' | tr -d '`')"
+  [ -n "$d" ] && [ -n "$p" ] || { echo '비교 명령이나 경로 없음'; return; }
+  { ( cd "$ro" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null eval "${d%<커밋>}'$2'" ); ro_git ls-files --others --exclude-standard; } | sort -u | while IFS= read -r f; do
+    case "$f" in
+      (*-plan.md) cmp -s <(ro_git show "$2:$f" | sed 's/|[^|]*|$/|/') <(sed 's/|[^|]*|$/|/' "$ro/$f") || echo "$f" ;;
+      (*) printf '%s\n' "$p" | F="$f" awk 'index(ENVIRON["F"], $0) == 1 { s = 1 } END { exit !s }' || echo "$f" ;;
+    esac
+  done | paste -sd' ' -
+}
+
+mkdir -p "$ro/$ro_dir" && ro_git init -q
+printf 'v1\n' > "$ro/app.txt"; ro_plan 0000000
+printf '### Task N (고정): 마무리\n\n- **특이 사항**:\n' > "$ro/$ro_dir/issue-1-summary.md"
+ro_git add -A && ro_git commit -qm run
+ro_sha="$(ro_git rev-parse --short HEAD)"
+ro_mark="$(dl_item "$SKILL" "$PJ_HEAD" | item_block "$RO_HEAD" | grep -oE '`[^`]*<짧은 SHA>`' | head -1 | tr -d '`')"
+printf -- '- **특이 사항**: %s\n' "${ro_mark%<짧은 SHA>}$ro_sha" >> "$ro/$ro_dir/issue-1-summary.md"
+ro_plan "$ro_sha"
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" '' "위임 판정 뒤 변경: 커밋하지 않은 기록과 SHA 갱신은 바뀐 것으로 세지 않는다"
+ro_git commit -qam record
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" '' "위임 판정 뒤 변경: 기록을 적은 커밋은 바뀐 것으로 세지 않는다"
+ahx_is "$([ -n "$ro_mark" ] && env -i PATH="$PATH" LC_ALL=C bash -c 'grep -cF -- "$1" "$2"' _ "${ro_mark%<짧은 SHA>}" "$ro/$ro_dir/issue-1-summary.md")" 1 "위임 판정 뒤 변경: 새 셸에서 summary만 읽어 다시 실행한 기록을 찾는다"
+printf 'v2\n' > "$ro/app.txt"
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" 'app.txt' "위임 판정 뒤 변경: 기록이 있어도 또 바뀐 구현은 드러난다"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
