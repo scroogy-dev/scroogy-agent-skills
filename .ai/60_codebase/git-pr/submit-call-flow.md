@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-22
-source_hash: 8007c1c
+last_synced: 2026-12-23
+source_hash: 1b631c3
 status: current
 ---
 
@@ -17,6 +17,8 @@ git-pr/SKILL.md `## PR 제출`
 ├── 위임 경로 PR 판정                   # 1단계 전, 이슈 목록을 처음 만들 때와 다시 만들 때(2단계 재수행, 3단계 베이스·소스 변경)마다. 아니게 되면 1단계 유형 확인·3단계 승인, 한 번 아니면 끝까지 승인. git-pr은 issue-work를 호출하지 않고 이슈 문서만 읽음
 │   ├── 같은 저장소 이슈                # 모두 `#n`, 다른 저장소 이슈가 하나라도 있으면 아님
 │   ├── 모든 이슈가 위임                # 이슈마다 summary `진행 경로`가 `위임`, plan `테스트 계획` 줄이 하나 이상이고 모든 `확인` 칸이 `위임 실행 <짧은 SHA>`, spec AC마다 그 AC의 줄이 하나 이상(spec이나 AC 행이 없으면 아님)
+│   │   ├── 검증 뒤 변경                # 이슈마다 아래 `완료의 정의 대조`의 `검증 뒤 변경`에서 바뀐 것이 없어야 함(비교하지 못해도 바뀐 것). 하나라도 바뀌면 위임 경로 PR 아님, 이유를 알리고 승인. git-pr은 판정을 다시 실행하지 않음. 소스 SHA는 1단계 전에는 현재 커밋, 다시 판정할 때는 2단계 기준 SHA(앞선 판정의 커밋과 다르면 다시 판정)
+│   │   └── 리포트가 있는 위임 이슈      # 감사를 받은 위임 이슈가 아닌데 최종 감사 리포트가 있으면 판정과 관계없이 위임 경로 PR 아님
 │   ├── 이슈 문서 찾기                  # .ai/90_issues/archive/issue-<번호>/ 먼저, 없으면 active/. summary가 없거나 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있지 않으면 위임 아님(판정과 위임 경로 이슈에 똑같이)
 │   ├── 위임 경로 이슈                  # 같은 저장소 이슈이고 `진행 경로`가 `위임`. 이슈 섹션 본문 규칙 넷은 위임 경로 PR이 아니어도 이슈마다 적용, 승인·질의 생략은 위임 경로 PR에만. 최종 감사 리포트가 있으면 위임 안내와 실행 기록 근거 대신 리포트 판정
 │   ├── 감사를 받은 위임 이슈           # 위임 경로 이슈 가운데 summary `감사 실행`이 `자동 호출`이고 `최종 audit 모델` 행의 모델 칸이 비어 있지 않고 `생략`도 아님. `생략한 단계` 줄로 판정하지 않음
@@ -42,10 +44,13 @@ git-pr/SKILL.md `## PR 제출`
 │   │   │   ├── 영향 범위               # 바뀐 것과 읽거나 호출하는 쪽 한 단계 `(읽는 쪽: …)`, 없으면 `읽는 쪽: 없음`
 │   │   │   └── 배포 후 확인            # 이슈 본문 `## 배포 후 확인` 항목을 `; `로 이어 한 줄, 없거나 `없음`이거나 섹션이 없으면 `없음`, 읽지 못하면 `조회 실패 (이슈 본문을 직접 확인)`
 │   │   │       └── gh issue view '<이슈 번호>' --repo '<저장소>' --json body -q .body > <임시 파일>   # 종료 코드 0이 아니면 조회 실패. 저장소는 참조의 저장소, `#n`이면 베이스 저장소. gh 없음·미인증이면 github.com일 때만 MCP 폴백
-│   │   ├── 완료의 정의 대조            # 대조 목록은 spec 완료의 정의 AC 행(본문 AC 유무와 무관, spec이 없으면 이슈 본문 AC 행, 둘 다 없으면 `없음`, 행 끝 `(R<n>)` 제외). 최종 감사 리포트 `### 완료의 정의(DoD) 대조` 표(99_workspace를 먼저 찾고 없으면 90_issues/archive/issue-<번호>/, 회차 번호가 붙은 파일은 안 씀)의 첫 열 AC 번호로 이음(번호가 같은 행이 하나가 아니면 판정 없음). 이관(plan `테스트 계획`의 `확인` 칸이 `이관`) → 미검증(리포트 행의 AC 문장이 spec AC 문장과 다르면 포함) 순으로 보고 그 밖은 리포트 판정 그대로, spec 체크박스는 근거로 안 씀
-│   │   │   ├── 위임 경로 대조 근거     # 위임 경로 이슈는 그 AC 줄이 하나 이상이고 모두 `위임 실행 <짧은 SHA>`면 상태 순서보다 먼저 `충족`, 근거 열에 테스트와 SHA(PR head와 맞추지 않음). 최종 감사 리포트가 있으면 쓰지 않음
+│   │   ├── 완료의 정의 대조            # 대조 목록은 spec 완료의 정의 AC 행(본문 AC 유무와 무관, spec이 없으면 이슈 본문 AC 행, 둘 다 없으면 `없음`, 행 끝 `(R<n>)` 제외). 최종 감사 리포트 `### 완료의 정의(DoD) 대조` 표(99_workspace를 먼저 찾고 없으면 90_issues/archive/issue-<번호>/, 회차 번호가 붙은 파일은 안 씀)의 첫 열 AC 번호로 이음(번호가 같은 행이 하나가 아니면 판정 없음). 이관(plan `테스트 계획`의 `확인` 칸이 `이관`) → 미검증(리포트 행의 AC 문장이 spec AC 문장과 다르거나 `감사 대상 커밋` 뒤에 바뀌었으면 포함) 순으로 보고 그 밖은 리포트 판정 그대로, spec 체크박스는 근거로 안 씀
+│   │   │   ├── 위임 경로 대조 근거     # 위임 경로 이슈는 그 AC 줄이 하나 이상이고 모두 `위임 실행 <짧은 SHA>`이며 그 커밋 뒤에 바뀐 것이 없으면 상태 순서보다 먼저 `충족`, 근거 열에 테스트와 SHA(PR head와 맞추지 않음). 최종 감사 리포트가 있으면 쓰지 않음
 │   │   │   ├── 자체 검증 대조 근거     # `이관`을 먼저 보고 AC마다 판정, 못 채우면 `미검증`. 기록이 있으면 [D] 줄 하나 이상이 모두 `자체 검증 <짧은 SHA>`이고 나머지 줄에 확인 날짜가 있으며 검증 뒤 변경이 없음, 기록이 없으면 같은 대화의 통과 결과와 검증한 파일 내용이 소스 SHA에 있음. 근거 열에 `자체 검증`
-│   │   │   │   └── 검증 뒤 변경        # git diff --name-only --no-renames '<자체 검증 SHA>' '<소스 SHA>'. 세지 않는 변경 다섯(issue-work `Task N 진입` 사본: 이슈 작업 기록·마무리 문서·체크박스·`확인` 칸·`이관` 줄) 밖의 변경이 있거나 비교하지 못하면 `미검증`. archive로 옮긴 spec·plan은 내용으로 견줌
+│   │   │   ├── 검증 뒤 변경            # 위 세 근거(리포트·위임 실행·자체 검증)가 함께 씀. git diff --name-only --no-renames --ignore-submodules=none '<기준 커밋>' '<소스 SHA>'. 바뀌었거나 비교하지 못하면 `이관`이 아닌 AC는 `미검증`, 근거 열에 기준 커밋과 바뀐 파일이나 이유
+│   │   │   │   ├── 기준 커밋           # 리포트 머리말 `감사 대상 커밋`(줄이 없거나 `미커밋 포함`이면 비교하지 못한 것), 줄마다의 `위임 실행`·`자체 검증` 커밋. 여럿이면 하나라도 바뀌면 바뀐 것
+│   │   │   │   ├── 세지 않는 변경      # 다섯(issue-work `### 구현 검증` 사본: 이슈 작업 기록·마무리 문서·체크박스·`확인` 칸·`이관` 줄). 다른 이슈의 커밋과 기본 브랜치 병합으로 바뀐 파일은 셈
+│   │   │   │   └── 옮겨진 이슈 문서    # archive로 옮긴 spec·plan은 내용으로 견주고 경로 참조 수정은 세지 않음
 │   │   │   └── 실행 증거               # 대조 목록이 비어 요약 줄이 `없음`인 PR만. 접기 안 대조 표 자리에 대화·작업 기록에 있는 실행 결과만 옮김(실행하지 않음) `| 명령 | 결과 | 실행 커밋 |`, 기준 SHA와 다르면 `(기준 SHA와 다름)`, 확인 불가는 `미확인`, 기록 없으면 `실행 기록 없음`
 │   │   ├── 접기 안                     # 완료의 정의 대조 표(`| AC | 상태 | 근거 |`, 근거는 plan `테스트 계획`의 테스트와 감사 판정, 못 보는 항목은 누가 보는지·확인 날짜, 이관 AC는 넘긴 원장 항목·이슈 번호와 표지 뒤 확인 날짜) → 전후 예시(동작 차이 없으면 `없음`) → 배경 → 1. 비즈니스 관점 → 2. 테크 관점
 │   │   └── 테크 관점                   # 구현 요약 → 호출 흐름 → 실패 경로(없으면 `없음`) → 참고사항
@@ -82,6 +87,9 @@ sequenceDiagram
     participant CL as check-ledger-links.sh
 
     Note over SK: 위임 경로 PR 판정 (같은 저장소 이슈, 모든 이슈의 진행 경로가 위임, AC마다 위임 실행 줄이나 감사를 받은 위임 이슈의 리포트 조건 셋, diff 안의 summary만 읽음)
+    SK->>GIT: diff --name-only --no-renames --ignore-submodules=none 검증 커밋 소스 SHA (위임 이슈마다)
+    GIT-->>SK: 검증 뒤에 바뀐 파일
+    Note over SK: 세지 않는 변경 밖의 변경이 있거나 비교하지 못하면 위임 경로 PR이 아님
     Note over SK: 1단계 PR 유형 확인 (--draft면 질의 생략, 위임 경로 PR은 묻지 않고 드래프트)
     SK->>GIT: 원격 기본 브랜치, 베이스·소스 원격 URL 조회
     GIT-->>SK: 베이스 브랜치, 원격 URL
@@ -97,7 +105,7 @@ sequenceDiagram
     Note over SK: 리스크·주의사항 첫 세 줄은 되돌리기(신호로 값 결정), 영향 범위(읽는 쪽 한 단계), 배포 후 확인
     SK->>GH: gh issue view 이슈 번호 --repo 저장소 --json body (이슈마다)
     GH-->>SK: 이슈 본문 (실패면 배포 후 확인: 조회 실패)
-    Note over SK: 완료의 정의 대조는 spec AC 행을 리포트 표의 AC 번호로 이어 판정을 그대로 옮김, 리포트나 판정이 없거나 AC 문장이 다르면 미검증
+    Note over SK: 완료의 정의 대조는 spec AC 행을 리포트 표의 AC 번호로 이어 판정을 그대로 옮김, 리포트나 판정이 없거나 AC 문장이 다르면 미검증, 검증한 커밋 뒤에 바뀌었거나 비교하지 못해도 미검증
     opt 대조 목록이 비어 요약 줄이 없음
         Note over SK: 대조 표 자리에 대화·작업 기록의 실행 결과를 명령·결과·실행 커밋 표로 옮김, 없으면 실행 기록 없음
     end
@@ -151,9 +159,10 @@ sequenceDiagram
 - 정책: [외부 공개 행위 승인 게이트](../../40_domain/policies/local/external-action-approval-gate.md)(git-pr·git-pr-feedback·git-review-quiz·issue-work --clear 공통). 제출까지 확장한 결정과 유형 확인·승인 게이트 필수화는 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md).
 - 계약: [GitHub 연동 수단](../../30_contract/github-integration.md)(gh 기본·MCP 폴백 github.com 한정, `refs/heads/` 완전 ref, 동적 인자 인용). 명세: [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)(절차, 문서 동기화 점검 표).
 - 원장 대조와 PR 생성 후 해소 기재(PR 번호를 알 때만 확정)는 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md). 원장 항목을 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md).
-- 위임 경로 PR만 승인 질의 없이 제출하는 예외, 판정 조건과 재판정 시점, 위임 기록의 유효 범위, 위임 경로 이슈의 본문 규칙 넷은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 기본 브랜치를 베이스로 두면 지난 위임 기록으로 승인 없이 제출되는 한계는 원장 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)(수용).
+- 위임 경로 PR만 승인 질의 없이 제출하는 예외, 판정 조건과 재판정 시점, 위임 기록의 유효 범위, 위임 경로 이슈의 본문 규칙 넷은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 원래 위임 PR이 머지되기 전에 갈라져 기본 브랜치를 베이스로 둔 브랜치가 세지 않는 변경만 더하면 지난 위임 기록으로 승인 없이 제출되는 한계는 원장 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)(수용).
 - 자체 검증 이슈의 정의와 대조 근거, 첫 화면 안내, 최종 감사 리포트의 우선순위, 제출 승인 유지는 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
 - 감사를 받은 위임 이슈의 정의와 판정 조건 셋, 같은 리포트 하나를 읽는 규칙, 첫 화면 안내와 결함 질문은 [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md). 머지 전 분기 브랜치가 지난 감사 기록을 쓰는 한계도 K-0093으로 수용한다.
+- 검증한 커밋 뒤의 변경을 세 근거에 똑같이 비교하는 결정은 [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), 위임 경로 PR 조건에 넣은 결정은 [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md). 짧은 SHA와 이름이 같은 태그나 브랜치가 있거나([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)) Git이 보지 않도록 표시한 파일로 판정이 통과했으면([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md)) 비교가 변경을 놓쳐 `충족`과 승인 없는 제출로 이어질 수 있다. plan Task N에 없는 문서를 고친 정상 이슈가 `미검증`이 되는 경우는 [K-0098](../../70_ledger/active/K-0098-self-verify-unlisted-doc-after-finish-marks-unverified.md). 모두 수용했다.
 - 제목·본문을 파일에 1회만 쓰고 삭제 질의를 SHA 대조 뒤에 두는 정리 시점(A+B)은 [ADR 0013](../../50_adr/active/0013-long-output-single-file-generation.md).
 - 테크 관점 호출 흐름의 트리 다음에 시퀀스 다이어그램을 두는 결정과 `## 시퀀스 다이어그램 작성 규칙` 사본 유지(원본 code-map)는 [ADR 0025](../../50_adr/active/0025-sequence-diagram-extended-to-git-pr-and-review-context.md). 사본 대조가 라벨·리터럴만 보는 한계는 원장 [K-0019](../../70_ledger/active/K-0019-seq-copy-literal-check-misses-meaning-change.md)(수용).
 - 헬퍼·테스트 배치는 [ADR 0001](../../50_adr/active/0001-skill-deterministic-helper-test-convention.md).

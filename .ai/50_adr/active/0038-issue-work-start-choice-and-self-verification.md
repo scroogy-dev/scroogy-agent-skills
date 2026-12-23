@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/178
 related_jira:
-last_harvested: 2026-12-22
+last_harvested: 2026-12-23
 ---
 
 # ADR: 이슈를 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로만 시작하는 결정
@@ -57,13 +57,15 @@ last_harvested: 2026-12-22
 
 - 교차 감사를 생략한 이슈는 `[D]` 줄을 모두 한 커밋에서 실행하고 `확인` 칸에 `자체 검증 <짧은 SHA>`를 적는다. `[QD]`·`[ND]` 줄은 사용자가 확인하며 구현 AI가 스스로 채점하지 않는다 (D22, D29).
 - 모든 AC가 충족 기준을 채웠거나 원장·새 이슈로 넘긴 상태일 때만 `마무리`를 권장하고 Task N에 들어간다 (D28).
-- 자체 검증 커밋 뒤에 구현이나 판정 기준이 바뀌면 완료로 적은 기록을 비우고 다시 검증한다. 세지 않는 변경은 닫힌 목록으로 둔다 (D29).
+- 자체 검증 커밋 뒤에 구현이나 판정 기준이 바뀌면 완료로 적은 기록을 비우고 다시 검증한다. 세지 않는 변경은 닫힌 목록으로 둔다 (D29). 이 목록 다섯은 교차 감사 이슈와 위임 경로에도 쓰며, 정의는 issue-work `### 구현 검증`으로 옮겼다 (#183, [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)).
 - 필수 검증을 실행하지 못했거나 완료 조건을 채우지 못하면 수행 모델과 관계없이 남은 항목을 알리고 완료로 보고하지 않는다 (D9).
 
 ### 재개와 정리
 
 - `--resume`과 `--clear`는 번호를 받으면 그 이슈만 다룬다. 이미 archive로 옮긴 이슈면 그 사실과 PR을 이어서 만드는 방법을 알리고 끝낸다 (D24).
 - 위임 경로가 아니고 교차 감사를 생략한 이슈는 `--clear`의 완료 확인에서도 Task N 진입과 같은 기준으로 자체 검증 커밋 뒤의 변경을 본다. 바뀐 파일이 있거나 커밋을 찾지 못하면 미완료로 보여 주고, 기록은 비우지 않는다. 위임 경로는 자체 검증 커밋을 남기지 않으므로 `## 위임 경로`의 완료 조건을 따른다 (PR #181 리뷰).
+- 정리에서 보는 기준 커밋과 처리는 경로마다 `재개와 정리`의 `정리` 한 곳에 둔다. 교차 감사 이슈는 `구현 검증 커밋`, 자체 검증 이슈는 자체 검증 커밋, 위임 이슈는 `위임 실행` 커밋이나 `구현 검증 커밋`을 쓴다 (#183).
+- `--clear` 없이 `## 이슈 완료 시` 절차만 따라도 1단계에서 남은 AC와 검증 뒤 변경을 같은 기준으로 본다. 위임 이슈는 판별해 보여 주기만 한다 (#183).
 - 번호가 없고 같은 대화의 마지막 이슈가 즉시 수행이면 대상 이슈를 묻는다. 다른 active 이슈를 대신 재개하거나 정리하지 않는다 (D24).
 - summary를 만들기 전에 끊긴 이슈는 시작 선택을 다시 받고 이미 쓴 spec은 이어 쓴다 (D31).
 
@@ -71,7 +73,7 @@ last_harvested: 2026-12-22
 
 - issue-audit은 사용자가 고른 감사만 받는다. 작업 문서가 없는 이슈는 이슈 본문의 AC를 구현에 직접 대조하고 하지 않은 확인을 `스펙 출처` 줄에 적는다. `생략`·`자체 검증`·`위임 실행` 기록은 충족 근거로 쓰지 않는다.
 - git-pr은 자체 검증 이슈의 첫 화면에 교차 감사를 생략했다고 적고, 실행해서 통과한 AC만 `충족`으로 적으며 근거에 `자체 검증`을 남긴다 (D11).
-- 기록이 있는 자체 검증 이슈는 자체 검증 커밋과 제출할 소스 SHA를 비교한다. Task N 진입의 세지 않는 변경 말고 바뀐 것이 있거나 비교하지 못하면 `미검증`으로 둔다 (PR #181 리뷰).
+- 기록이 있는 자체 검증 이슈는 자체 검증 커밋과 제출할 소스 SHA를 비교한다. 세지 않는 변경 다섯 말고 바뀐 것이 있거나 비교하지 못하면 `미검증`으로 둔다 (PR #181 리뷰). 비교 규칙은 위임 실행 기록, 최종 감사 리포트와 함께 쓰는 공통 항목 `검증 뒤 변경`으로 옮겼다 (#183, [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md)).
 - 기록이 없는 즉시 수행은 같은 대화에 통과한 결과가 있고 검증한 파일 내용이 제출할 커밋에 들어 있는 AC만 `충족`이다 (D16).
 - 최종 감사 리포트가 있는 이슈는 자체 검증이나 위임 실행 기록보다 리포트 판정을 쓴다 (D30).
 - 자체 검증 이슈가 든 PR은 제출 승인을 늘 받는다. 승인 질의를 생략하는 PR은 위임 경로 PR 하나뿐이다.
@@ -108,6 +110,8 @@ last_harvested: 2026-12-22
 - 기록이 있는 이슈도 커밋을 비교하는 이유: 자체 검증 뒤에 실패하는 변경을 커밋해도 예전 표기만으로 `충족`이 될 수 있었다. 마무리 커밋이 늘 뒤따르므로 두 SHA를 같게 요구하지 않고 세지 않는 변경 목록으로 가린다 (PR #181 리뷰).
 - `--clear`에서도 변경을 보는 이유: 번호를 주고 직접 실행하면 Task N 진입의 판별을 거치지 않아, 예전 기록만으로 미검증 변경이 완료로 옮겨질 수 있었다. `--clear`는 정리 절차라 기록을 비우지 않고 알리기만 한다 (PR #181 리뷰).
 - 2026-12-22 #171에서 일부 변경: 시작 선택에 감사 실행 방식을 더하고, 수행할 감사를 모두 자동 호출할 수 있으면 위임을 L2·L3에서도 제안하게 했다. 위임을 L1로 한정한 이유가 사용자가 감사를 직접 실행해야 하는 것이었기 때문이다. 추천 관점, 방식 네 가지, 자체 검증은 그대로다 ([ADR 0039](./0039-issue-work-audit-auto-call.md)).
+- 2026-12-23 #183에서 일부 변경: 세지 않는 변경의 목록과 비교 규칙을 다른 경로와 함께 쓰는 정의로 옮기고, `## 이슈 완료 시`에서도 검증 뒤 변경을 보게 했다. `--clear`를 쓰지 않으면 자체 검증 뒤의 변경을 확인하지 않고 완료로 옮길 수 있었다. 자체 검증 이슈의 충족 기준과 바뀌었을 때의 처리는 그대로다.
+  - 자체 검증 커밋도 짧은 SHA로 적으므로 이름이 같은 태그나 브랜치가 있으면 변경을 놓친다([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)). 커밋한 변경을 작업 트리에서만 되돌려 두거나([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)) Git이 보지 않도록 표시한 파일을 고치면([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md)) `--clear`가 놓친다. 셋 다 수용했다.
 - 감사 결과: 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 AC 16건이 모두 충족이고 새 발견이 없어 적합이었다.
 - 감사가 찾은 변경 전 결함인 러너의 한글 비교는 원장 [K-0096](../../70_ledger/active/K-0096-runner-awk-korean-compare-en-us-locale.md)으로 수용했다. 번호 없는 `--resume`이 archive의 위임 기록을 찾지 못하는 한계는 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)로 계속 수용한다.
 
@@ -137,6 +141,7 @@ last_harvested: 2026-12-22
 - [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
 - [PR #181 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/181)
 - 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
+- 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) 0단계·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `자체 검증 이슈`와 `완료의 정의 대조`
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `진행 방식 …:`·`시작 선택 …:`·`즉시 수행 …:`·`정한 감사:`·`위임 선택 안내:`·`자체 검증으로 마치기:`·`독립 검증 대상:`·`재개와 정리 대상:`·`완료 보고:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 대상 선택:`·`감사 생략 표시:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `자체 검증 이슈:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)

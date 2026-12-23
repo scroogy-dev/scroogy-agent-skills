@@ -3318,7 +3318,8 @@ check_loop_stages() {
 
 # 구현 검증 판별의 diff 범위를 정하는 두 명령(issue #145 최종 감사 3차 F-10·F-11).
 # 구조 검사가 SKILL.md에서 찾는 문구와 아래 실제 동작 검사가 실행하는 명령이 같은 값을 쓴다.
-IV_DIFF_CMD='git diff --name-only --no-renames'
+# 옵션은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 한다 (issue #183 최종 감사 1차 F-2).
+IV_DIFF_CMD='git diff --name-only --no-renames --ignore-submodules=none'
 IV_UNTRACKED_CMD='git ls-files --others --exclude-standard'
 
 # check_impl_verify <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
@@ -3334,15 +3335,17 @@ check_impl_verify() {
     '값이 있는 행이 없으면 받는다' '`(미커밋 포함)`이 있으면 diff로 가리지 않고 바뀐 것으로 본다' \
     'diff는 그 커밋과 지금 작업 트리의 차이' "\`$IV_DIFF_CMD <커밋>\`" "\`$IV_UNTRACKED_CMD\`" \
     '커밋하지 않은 변경, 지운 파일, Git이 무시하지 않는 미추적 파일' \
-    '아래 넷에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 넷이 전부다' '교차 감사가 읽는 구현과 spec·plan' '문서만 고친 회차도'
+    '아래 다섯에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 다섯이 전부다' '교차 감사가 읽는 구현과 spec·plan' '문서만 고친 회차도' \
+    'git-pr `SKILL.md` `완료의 정의 대조`의 `검증 뒤 변경`에 이 목록의 사본이 있다' '한쪽을 고치면 다른 쪽도 함께 고친다'
   got="$(printf '%s\n' "$c" | item_names)"
-  [ "$got" = '이슈 작업 기록|마무리 문서|체크박스|`확인` 칸과 `[ND]` 줄|' ] || echo "세지 않는 변경 목록 [$got]"
+  [ "$got" = '이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|' ] || echo "세지 않는 변경 목록 [$got]"
   need_all "$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ')" '이슈 작업 기록' \
     '`.ai/90_issues/`' '`.ai/99_workspace/`' '`.ai/70_ledger/`' 'spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않는다'
   need_all "$(printf '%s\n' "$c" | item_block '  - 마무리 문서: ')" '마무리 문서' 'plan Task N이 마무리로 적은 문서'
   need_all "$(printf '%s\n' "$c" | item_block '  - 체크박스: ')" '체크박스' 'spec·plan에서 체크 표시만 바뀐 것'
-  need_all "$(printf '%s\n' "$c" | item_block '  - `확인` 칸과 `[ND]` 줄: ')" '확인 칸과 ND 줄' \
-    'plan `테스트 계획`에서 `확인` 칸만 바뀐 것' '`[ND]` 줄의 변경'
+  need_all "$(printf '%s\n' "$c" | item_block '  - `확인` 칸: ')" '확인 칸' 'plan `테스트 계획`에서 `확인` 칸만 바뀐 것'
+  need_all "$(printf '%s\n' "$c" | item_block '  - `이관` 줄: ')" '이관 줄' '`이관`을 적으려고 더한 `[ND]` 줄이다' \
+    '그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
   need_all "$(printf '%s\n' "$b" | item_block '- **검토**: ')" '검토' '`--response`'
   need_all "$(h2_section "$1" '관련 skill' | item_block '- issue-audit (권장): ')" '관련 skill의 issue-audit' \
     '구현 검증' '**구현 AI는 감사를 실행하지 않습니다.**'
@@ -3396,7 +3399,7 @@ check_done_check() {
   need_one "$d" '넘긴 AC' '    - **확인 날짜**: '
   need_all "$(printf '%s\n' "$d" | item_block '    - **줄이 없는 AC**: ')" '줄이 없는 AC' \
     '`테스트 계획`에 그 AC의 줄이 없으면 `테스트로 못 보는 항목`에 그 AC의 `[ND]` 줄을 하나 더해' '`확인` 칸에 표지를 적는다' \
-    '`[ND]` 줄의 변경이라 들어가기 전 판별에서 세지 않는다'
+    '`이관`을 적으려고 더한 줄이라 들어가기 전 판별에서 세지 않는다'
   need_all "$(printf '%s\n' "$d" | item_block '    - **확인 날짜**: ')" '확인 날짜' \
     '사용자 확인 날짜를 이미 적은 `[ND]` 줄은 `이관 K-<번호> · <날짜>`처럼 표지 뒤에 날짜를 남긴다' 'git-pr이 그 날짜를 PR 근거로 옮긴다'
   # 완화한 AC는 마무리 진입 판별에 걸려 새 기준으로 다시 판정받는다 (issue #145 최종 감사 5차 F-15·F-17).
@@ -3514,10 +3517,12 @@ drop_cases check_impl_verify '구현 검증 단계' \
   '`(미커밋 포함)`이 있으면 diff로 가리지 않고 바뀐 것으로 본다' \
   'diff는 그 커밋과 지금 작업 트리의 차이' "\`$IV_DIFF_CMD <커밋>\`" "\`$IV_UNTRACKED_CMD\`" \
   '커밋하지 않은 변경, 지운 파일, Git이 무시하지 않는 미추적 파일' \
-  '아래 넷에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 넷이 전부다' '교차 감사가 읽는 구현과 spec·plan' \
+  '아래 다섯에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 다섯이 전부다' '교차 감사가 읽는 구현과 spec·plan' \
+  'git-pr `SKILL.md` `완료의 정의 대조`의 `검증 뒤 변경`에 이 목록의 사본이 있다' '한쪽을 고치면 다른 쪽도 함께 고친다' \
+  '`이관`을 적으려고 더한 `[ND]` 줄이다' '그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다' \
   'spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않는다' 'plan Task N이 마무리로 적은 문서' \
   'spec·plan에서 체크 표시만 바뀐 것' 'plan `테스트 계획`에서 `확인` 칸만 바뀐 것' '**구현 AI는 감사를 실행하지 않습니다.**'
-for p in '  - 이슈 작업 기록: ' '  - 마무리 문서: ' '  - 체크박스: ' '  - `확인` 칸과 `[ND]` 줄: '; do
+for p in '  - 이슈 작업 기록: ' '  - 마무리 문서: ' '  - 체크박스: ' '  - `확인` 칸: ' '  - `이관` 줄: '; do
   drop_row "$p" > "$sandbox/iv-no.md"
   assert_structure check_impl_verify "$sandbox/iv-no.md" fail "구현 검증 단계: 세지 않는 변경 [${p#  - }] 행 삭제 격추"
 done
@@ -3526,9 +3531,9 @@ for p in '`.ai/90_issues/`' '`.ai/99_workspace/`' '`.ai/70_ledger/`'; do
   assert_structure check_impl_verify "$sandbox/iv-path.md" fail "구현 검증 단계: 이슈 작업 기록 경로 [$p] 삭제 격추"
 done
 # 옛 열거로 되돌린 사본: 세지 않는 변경 목록이 달라져 걸린다.
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - `테스트 계획`의 줄 삭제: plan `테스트 계획`에서 줄이 지워진 것.' > "$sandbox/iv-del.md"
+add_after '  - `이관` 줄: ' '  - `테스트 계획`의 줄 삭제: plan `테스트 계획`에서 줄이 지워진 것.' > "$sandbox/iv-del.md"
 assert_structure check_impl_verify "$sandbox/iv-del.md" fail "구현 검증 단계: 세지 않는 변경에 줄 삭제 추가 격추"
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - 위험도: 낮음 발견만 고쳤다.' > "$sandbox/iv-extra.md"
+add_after '  - `이관` 줄: ' '  - 위험도: 낮음 발견만 고쳤다.' > "$sandbox/iv-extra.md"
 move_item '- **감사 실행**: ' '### 마무리' > "$sandbox/iv-moved.md"
 add_after '## 작업 진행 중' '- 계획의 마지막 Task는 교차모델 검증으로 고정한다.' > "$sandbox/iv-old.md"
 add_after '- **용도**: 세션 종료' '- 최종 감사는 Task N 교차모델 audit에서 받는다.' > "$sandbox/iv-old2.md"
@@ -3538,6 +3543,12 @@ assert_structure check_impl_verify "$sandbox/iv-extra.md" fail "구현 검증 �
 assert_structure check_impl_verify "$sandbox/iv-moved.md" fail "구현 검증 단계: 감사 실행 항목의 완료 확인 이동 격추"
 assert_structure check_impl_verify "$sandbox/iv-old.md"   fail "구현 검증 단계: 작업 진행 중의 옛 교차모델 검증 문구 되돌리기 격추"
 assert_structure check_impl_verify "$sandbox/iv-old2.md"  fail "구현 검증 단계: 옵션 절의 옛 Task N 교차모델 문구 되돌리기 격추"
+# `[ND]` 줄 변경 전체나 삭제만 세지 않는 변경으로 되돌린 사본 (issue #178 D29, 목록을 옮긴 issue #183 D2·D6).
+sed '/^  - `이관` 줄: /s/`이관`을 적으려고 더한 `\[ND\]` 줄이다/`[ND]` 줄의 변경이다/' "$SKILL" > "$sandbox/iv-nd-all.md"
+sed '/^  - `이관` 줄: /s/(삭제, 내용 변경, /(내용 변경, /' "$SKILL" > "$sandbox/iv-nd-del.md"
+for v in iv-nd-all iv-nd-del; do variant_differs "$SKILL" "$sandbox/$v.md" "구현 검증 단계 사전 점검: $v"; done
+assert_structure check_impl_verify "$sandbox/iv-nd-all.md" fail "구현 검증 단계: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
+assert_structure check_impl_verify "$sandbox/iv-nd-del.md" fail "구현 검증 단계: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
 
 # 판별의 diff 범위 실제 동작(issue #145 최종 감사 3차 F-10·F-11): 임시 저장소에서 커밋 뒤에
 # 수정·스테이징한 새 파일·삭제·이름 변경·미추적 파일·무시 파일을 만들고, SKILL.md가 적은 두 명령의 합이
@@ -3581,7 +3592,7 @@ drop_cases check_done_check '완료 확인 단계' \
   '이 결정으로 바뀐 파일은 `### 마무리`의 들어가기 전 판별이 본다' \
   '승인한 테스트 변경은 마지막 교차 감사 뒤의 구현 변경이라 `### 마무리`의 들어가기 전 판별에 걸리고' '다음 회차의 구현 검증을 거친 뒤에 마무리한다' \
   '    - **줄이 없는 AC**: ' '    - **확인 날짜**: ' '`테스트 계획`에 그 AC의 줄이 없으면 `테스트로 못 보는 항목`에 그 AC의 `[ND]` 줄을 하나 더해' \
-  '`확인` 칸에 표지를 적는다' '`[ND]` 줄의 변경이라 들어가기 전 판별에서 세지 않는다' \
+  '`확인` 칸에 표지를 적는다' '`이관`을 적으려고 더한 줄이라 들어가기 전 판별에서 세지 않는다' \
   '사용자 확인 날짜를 이미 적은 `[ND]` 줄은 `이관 K-<번호> · <날짜>`처럼 표지 뒤에 날짜를 남긴다' 'git-pr이 그 날짜를 PR 근거로 옮긴다' \
   '완화로 AC 문장이나 그 AC의 판정에 쓰는 `결정 사항`을 바꾸면' '마지막 교차 감사는 바뀐 기준으로 판정하지 않았다' \
   '`### 마무리`의 들어가기 전 판별에 걸려 다음 회차의 구현 검증에서 새 기준으로 다시 판정받는다' 'git-pr이 `미검증`으로 두는 규칙은 그대로 둔다'
@@ -3828,7 +3839,7 @@ check_workflow_iv() {
   names="$(loop_part "$IV_SKILL_MD" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | item_names)"
   if [ -z "$names" ]; then echo 'SKILL.md 구현 검증의 세지 않는 변경 이름 없음'; return; fi
   s="$(wf_step "$1" 4)"
-  need_all "$s" '4단계' '세지 않는 변경은' '넷이 전부' 'issue-work SKILL.md `### 구현 검증`'
+  need_all "$s" '4단계' '세지 않는 변경은' '다섯이 전부' 'issue-work SKILL.md `### 구현 검증`'
   while IFS= read -r n; do
     [ -n "$n" ] || continue
     printf '%s\n' "$s" | grep -qF -- "$n" || echo "4단계에 세지 않는 변경 [$n] 없음"
@@ -3839,14 +3850,14 @@ EOF
 }
 
 assert_structure check_workflow_iv "$WORKFLOW_TPL" pass "워크플로우 흐름: 4단계의 세지 않는 변경이 SKILL.md와 같은 실제 템플릿 통과"
-for n in '이슈 작업 기록' '마무리 문서' '체크박스' '`확인` 칸과 `[ND]` 줄'; do
+for n in '이슈 작업 기록' '마무리 문서' '체크박스' '`확인` 칸' '`이관` 줄'; do
   N="$n" awk 'index($0, "4. **구현 검증**") == 1 { n = ENVIRON["N"]; while ((i = index($0, n))) $0 = substr($0, 1, i - 1) substr($0, i + length(n)) } { print }' \
     "$WORKFLOW_TPL" > "$sandbox/wiv-no.md"
   assert_structure check_workflow_iv "$sandbox/wiv-no.md" fail "워크플로우 흐름: 4단계의 세지 않는 변경 [$n] 삭제 격추"
 done
 L="$IV_OLD_STEP4" awk 'index($0, "4. **구현 검증**") == 1 { $0 = ENVIRON["L"] } { print }' "$WORKFLOW_TPL" > "$sandbox/wiv-old.md"
 assert_structure check_workflow_iv "$sandbox/wiv-old.md" fail "워크플로우 흐름: 4단계를 3차 보정 때의 일부 예외 문장으로 되돌리기 격추"
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - 원장 항목: `.ai/70_ledger/`의 항목만 바뀐 것이다.' > "$sandbox/wiv-skill5.md"
+add_after '  - `이관` 줄: ' '  - 원장 항목: `.ai/70_ledger/`의 항목만 바뀐 것이다.' > "$sandbox/wiv-skill5.md"
 IV_SKILL_MD="$sandbox/wiv-skill5.md"
 assert_structure check_workflow_iv "$WORKFLOW_TPL" fail "워크플로우 흐름: SKILL.md에만 세지 않는 변경을 하나 더하기 격추"
 IV_SKILL_MD="$SKILL"
@@ -6461,11 +6472,9 @@ MDV_SUB=('  - 실행 커밋: |`[D]` 줄은 모두 한 커밋에서 실행하고,
          '  - 루프 기록: |`구현 검증 커밋`은 `-`로 두고, `검증 결과`에 `자체 검증 <짧은 SHA>: 테스트 계획 n/m줄`을 적는다'
          '  - 루프 기록: |여기에 적은 커밋이 그 이슈의 자체 검증 커밋이다' '  - 루프 기록: |실행할 `[D]` 줄이 없으면 완료 확인 시점의 HEAD를 적는다'
          '  - Task N 진입: |`### 마무리`의 `들어가기 전 판별`에서 `구현 검증 커밋` 대신 자체 검증 커밋을 기준으로 쓴다'
-         '  - Task N 진입: |세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
-         '  - Task N 진입: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
+         '  - Task N 진입: |바뀌었는지와 세지 않는 변경은 `### 구현 검증`의 `바뀌었는지의 판별`을 그대로 따른다'
          '  - Task N 진입: |바뀌었으면 바뀐 파일을 사용자에게 보여 주고, `되돌릴 때 비우는 기록`과 그 회차의 `결정` 칸을 비운 뒤 자체 검증과 완료 확인을 다시 한다'
          '  - Task N 진입: |회차는 더하지 않는다'
-         '  - Task N 진입: |git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다' '  - Task N 진입: |한쪽을 고치면 다른 쪽도 함께 고친다'
          '  - 남은 AC: |모든 AC가 `충족 기준`을 채웠거나 `이관`일 때만 Task N에 들어간다'
          '  - 남은 AC: |`Task N 진입`의 판별과 따로 보며, 남은 AC가 있으면 `마무리`로 정했어도 들어가지 않는다'
          '  - 남은 AC: |남은 항목을 AC마다 보여 주고, `최종 audit 모델` 행의 `생략`과 그 회차의 `결정` 칸을 비운 뒤 완료 확인을 다시 한다'
@@ -6482,7 +6491,7 @@ MDV_PICK=('위임 경로는 이 항목을 하지 않고 아래 `위임 경로` �
 MDV_DONE_HEAD='- **구현 감사를 생략한 이슈**: '
 MDV_DONE=('`확인 칸`, `보이는 값`, `권장`은 `## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
 MDV_ENTRY=('구현 감사를 생략한 이슈는 기준 커밋과 바뀌었을 때의 처리를 `## 진행 방식`의 `자체 검증으로 마치기`대로 한다'
-           '세지 않는 변경도 그 항목의 `Task N 진입`에 적힌 목록만 쓴다')
+           '세지 않는 변경은 이 이슈도 `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록만 쓴다')
 MDV_FIX=('구현 감사를 생략한 이슈는 `## 진행 방식`의 `되돌릴 때 비우는 기록`도 비운다')
 MDV_DONE1=('구현 감사를 생략한 이슈는 `최종 audit 모델` 행에 적은 `생략` 기록으로 이 조건을 채운다' '`## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
 MDV_TPL_MODEL=('구현 감사를 생략한 이슈와 위임 경로는 완료 확인에서 `마무리`를 적을 때 `생략`')
@@ -6610,10 +6619,7 @@ move_item "$MDV_DONE_HEAD" '### PR 뒤 피드백' > "$sandbox/mdv-done-fin.md"
 add_after '  - 기준에 못 미친 마무리: ' '  - 작은 변경: 작은 변경은 자체 검증 없이 마친다.' > "$sandbox/mdv-self-extra.md"
 add_after '  - 생략한 대상: ' '  - 같은 벤더: 다른 벤더가 없으면 같은 벤더로 감사한다.' > "$sandbox/mdv-ind-extra.md"
 add_after '  - 번호가 없는 때: ' '  - 기록이 없는 이슈: 다른 active 이슈를 이어서 진행한다.' > "$sandbox/mdv-back-extra.md"
-# 변형: `[ND]` 줄 변경 전체나 삭제만 세지 않는 변경으로 되돌린 사본 (D29)
-sed '/^  - Task N 진입: /s/`이관`을 적으려고 더한 `\[ND\]` 줄이 전부다/`[ND]` 줄의 변경이 전부다/' "$SKILL" > "$sandbox/mdv-nd-all.md"
-sed '/^  - Task N 진입: /s/(삭제, 내용 변경, /(내용 변경, /' "$SKILL" > "$sandbox/mdv-nd-del.md"
-for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra mdv-nd-all mdv-nd-del; do
+for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra; do
   variant_differs "$SKILL" "$sandbox/$v.md" "자체 검증 사전 점검: $v"
 done
 
@@ -6622,8 +6628,6 @@ assert_structure check_md_self "$sandbox/mdv-self-out.md"   fail "자체 검증�
 assert_structure check_md_self "$sandbox/mdv-self-extra.md" fail "자체 검증으로 마치기: 검증 없이 마치는 예외 추가 격추"
 assert_structure check_md_self "$sandbox/mdv-pick-done.md"  fail "자체 검증으로 마치기: 구현 감사 선택 항목의 완료 확인 이동 격추"
 assert_structure check_md_self "$sandbox/mdv-done-fin.md"   fail "자체 검증으로 마치기: 완료 확인 연결 항목의 마무리 이동 격추"
-assert_structure check_md_self "$sandbox/mdv-nd-all.md"     fail "자체 검증으로 마치기: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
-assert_structure check_md_self "$sandbox/mdv-nd-del.md"     fail "자체 검증으로 마치기: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
 drop_cases check_md_self '자체 검증으로 마치기' "$MD_HEAD_SELF" "$MDV_PICK_HEAD" "$MDV_DONE_HEAD" "${MDV_TEXT[@]}" "${MDV_PICK[@]}" "${MDV_DONE[@]}" \
   "${MDV_ENTRY[@]}" "${MDV_FIX[@]}" "${MDV_DONE1[@]}"
 md_sub_cases check_md_self '자체 검증으로 마치기' "${MDV_SUB[@]}"
@@ -7595,6 +7599,599 @@ assert_structure check_ah_dlg_stop "$sandbox/ah4-ask-old.md"      fail "위임 �
 assert_structure check_ah_dlg_stop "$sandbox/ah4-no-l1.md"        fail "위임 자동 멈춤: 위임을 멈춘 뒤의 L1 한정 삭제 격추"
 drop_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_PTR_STOP[@]}" "${AHG_PTR_QD[@]}" "${AHG_PTR_AFTER[@]}" "${AHG_REC_STOP[@]}"
 md_sub_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_STOP_SUB[@]}"
+
+# --- 세지 않는 변경 통일 (issue #183) -------------------------------------------------------
+#
+# 세지 않는 변경은 `### 구현 검증`의 `바뀌었는지의 판별` 한 곳에서 다섯으로 정하고, 자체 검증 이슈의 `Task N 진입`과
+# `들어가기 전 판별`은 목록을 되풀이하지 않고 그 자리를 가리킨다(D2, D6). 비교하지 못하면 바뀐 것으로 본다(D8).
+# 마무리 문서는 디렉토리로 적을 수 있되 구현·테스트 파일과 일반 Task의 문서는 센다(D10). plan 템플릿 Task N 주석이 같은 경계를 안내한다.
+# 목록의 나머지 문구와 행 삭제 격추는 위 check_impl_verify·check_workflow_iv 가 맡는다.
+
+SU_NAMES='이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|'
+SU_FAIL='기준 커밋을 찾을 수 없거나 비교 명령이 실패해도 바뀐 것으로 본다'
+SU_DOC=('파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않는다'
+        '디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 센다')
+SU_PTR='`### 구현 검증`의 `바뀌었는지의 판별`'
+SU_TPL=('경로는 디렉토리 단위로 적어도 된다'
+        '파일 이름을 직접 적은 문서는 일반 Task가 고친다고 적었어도 세지 않는다'
+        '디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 일반 Task가 고친다고 적은 문서는 센다')
+
+# check_skip_unify <파일> → 다섯의 정의와 그 정의를 쓰는 자리 (0건이면 통과)
+check_skip_unify() {
+  local c it p
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  need_all "$(printf '%s\n' "$c" | head -1)" '판별 첫 행' '세지 않는 변경은 이 다섯이 전부다' "$SU_FAIL"
+  md_same "$(printf '%s\n' "$c" | item_names)" "$SU_NAMES" '세지 않는 변경 목록'
+  need_all "$(printf '%s\n' "$c" | item_block '  - 마무리 문서: ')" '마무리 문서' "${SU_DOC[@]}"
+  need_all "$(printf '%s\n' "$c" | item_block '  - `이관` 줄: ')" '이관 줄' '`이관`을 적으려고 더한 `[ND]` 줄이다' \
+    '(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
+  it="$(md_item "$1" "$MD_HEAD_SELF" | item_block '  - Task N 진입: ')"
+  need_all "$it" 'Task N 진입' "$SU_PTR"
+  for p in '이슈 작업 기록' '마무리 문서' '체크박스' '`이관`을 적으려고'; do
+    ! printf '%s\n' "$it" | grep -F -- "$p" > /dev/null || echo "Task N 진입이 목록을 되풀이함 [$p]"
+  done
+  need_all "$(loop_part "$1" '마무리' | item_block '- **들어가기 전 판별**: ')" '들어가기 전 판별' "세지 않는 변경은 이 이슈도 ${SU_PTR}에 적힌 목록만 쓴다"
+}
+
+# check_skip_unify_plan <plan 템플릿> → Task N 고정 블록 주석의 디렉토리 단위 안내와 경계 (0건이면 통과)
+check_skip_unify_plan() {
+  need_all "$(awk '/^### Task N/ { s = 1 } s && /^<!--$/ { c = 1; next } c && /^-->$/ { exit } c' "$1")" 'Task N 주석' "${SU_TPL[@]}"
+}
+
+# 변형: 목록 추가·행 삭제, `[ND]` 줄 되돌리기, 디렉토리 경계 되돌리기, 가리키는 자리에 옛 목록 되돌리기
+add_after '  - `이관` 줄: ' '  - 문서 파일: `.md` 파일의 변경이다.' > "$sandbox/su-extra.md"
+drop_row '  - `이관` 줄: ' > "$sandbox/su-less.md"
+sed '/^  - 마무리 문서: /s/세지 않되, 구현.*센다\./세지 않는다./' "$SKILL" > "$sandbox/su-dir-all.md"
+sed '/^  - 마무리 문서: /s/적었어도 세지 않는다/적었으면 센다/' "$SKILL" > "$sandbox/su-file-count.md"
+SU_OLD='세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다. '
+O="$SU_OLD" awk 'index($0, "  - Task N 진입: ") == 1 { l = "  - Task N 진입: "; $0 = l ENVIRON["O"] substr($0, length(l) + 1) } { print }' "$SKILL" > "$sandbox/su-two-lists.md"
+for v in su-extra su-less su-dir-all su-file-count su-two-lists; do variant_differs "$SKILL" "$sandbox/$v.md" "세지 않는 변경 통일 사전 점검: $v"; done
+
+assert_structure check_skip_unify "$SKILL"                     pass "세지 않는 변경 통일: 실제 SKILL.md 통과"
+assert_structure check_skip_unify "$sandbox/su-extra.md"       fail "세지 않는 변경 통일: 목록에 문서 파일 추가 격추"
+assert_structure check_skip_unify "$sandbox/su-less.md"        fail "세지 않는 변경 통일: 목록에서 이관 줄 삭제 격추"
+assert_structure check_skip_unify "$sandbox/iv-nd-all.md"      fail "세지 않는 변경 통일: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
+assert_structure check_skip_unify "$sandbox/iv-nd-del.md"      fail "세지 않는 변경 통일: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
+assert_structure check_skip_unify "$sandbox/su-dir-all.md"     fail "세지 않는 변경 통일: 디렉토리 아래의 구현·테스트 파일까지 세지 않는 완화 격추"
+assert_structure check_skip_unify "$sandbox/su-file-count.md"  fail "세지 않는 변경 통일: 이름을 직접 적은 문서를 세는 변경 격추"
+assert_structure check_skip_unify "$sandbox/su-two-lists.md"   fail "세지 않는 변경 통일: Task N 진입에 목록 되풀이 격추"
+drop_cases check_skip_unify '세지 않는 변경 통일' "$SU_FAIL" "${SU_DOC[@]}" "$SU_PTR"
+assert_structure check_skip_unify_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과"
+tpl_drop_cases check_skip_unify_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "${SU_TPL[@]}"
+
+# --- 정리의 검증 뒤 변경 (issue #183) -------------------------------------------------------
+#
+# 교차 감사 이슈의 `--clear`는 마지막 교차 감사 뒤의 변경을 판별해 미완료 항목으로 보여 준다(AC4, D1). 비교하지 못해도 미완료다(D8).
+# 규칙은 `재개와 정리`의 `정리` 한 곳에 두고 세지 않는 변경은 `바뀌었는지의 판별`을 가리킨다. `--clear` 1단계는 그 자리를 가리킨다.
+# 하위 항목에 예외를 덧붙이는 것은 문장 수로 막는다.
+
+CK_HEAD='    - 교차 감사 이슈: '
+CK_TEXT=('`진행 경로`가 `위임`이 아니고 구현 값이 `수행`인 이슈다'
+         '감사 모델 기록이 있어도 마지막 교차 감사 뒤의 변경을 본다'
+         'summary `루프 기록`의 `구현 검증 커밋` 칸에서 가장 최근 값을 기준 커밋으로 삼아 `### 구현 검증`의 `바뀌었는지의 판별`대로 판별한다'
+         '바뀌었으면 바뀐 파일을 미완료 항목으로 보여 준다'
+         '그 칸에 값이 없거나 `(미커밋 포함)`이 있거나, 기준 커밋을 찾을 수 없거나 비교 명령이 실패하면 그 이유를 미완료 항목으로 보여 준다'
+         '`--clear`는 기록을 비우지 않고, 구현 검증을 다시 받아야 한다고 알린다')
+CK_STEP='남은 AC와 검증 뒤 변경은 `## 진행 방식`의 `재개와 정리`에 있는 `정리`대로 본다'
+
+# sent_count <내용> <자리 이름> <기대 수> → `다.`로 끝나는 문장 수가 다르면 위반 1줄
+sent_count() { printf '%s\n' "$1" | awk -F'다\\.' -v w="$2" -v e="$3" 'NF { n += NF - 1 } END { if (n + 0 != e) print w "의 문장 " n + 0 "개 (기대 " e "개)" }'; }
+
+# check_clean_changed <파일> → `정리`의 교차 감사 이슈 항목과 `--clear` 1단계의 연결 문장 (0건이면 통과)
+check_clean_changed() {
+  local c it
+  c="$(md_item "$1" "$MD_HEAD_BACK" | item_block '  - 정리: ')"
+  need_one "$c" '정리' "$CK_HEAD"
+  it="$(printf '%s\n' "$c" | item_block "$CK_HEAD")"
+  need_all "$it" '정리의 교차 감사 이슈' "${CK_TEXT[@]}"
+  sent_count "$it" '정리의 교차 감사 이슈' "${#CK_TEXT[@]}"
+  need_all "$(opt_step "$1" --clear 1)" '--clear 1단계' "$CK_STEP"
+}
+
+# 변형: 항목의 자리 이동, 예외 추가, 대상·기록 처리·비교 실패의 뜻 바꾸기, 연결 문장의 다른 단계 이동
+move_item "$CK_HEAD" '  - 고른 기록이 없는 이슈: ' > "$sandbox/ck-resume.md"
+O="$CK_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 바뀐 파일이 적으면 완료로 본다." } { print }' "$SKILL" > "$sandbox/ck-extra.md"
+sub_literal "$SKILL" "${CK_TEXT[0]}" '`진행 경로`가 `위임`이고 구현 값이 `수행`인 이슈다' > "$sandbox/ck-dlg.md"
+sub_literal "$SKILL" "${CK_TEXT[5]}" '`--clear`는 감사 모델 기록을 비우고, 구현 검증을 다시 받아야 한다고 알린다' > "$sandbox/ck-erase.md"
+sub_literal "$SKILL" "${CK_TEXT[4]}" '그 칸에 값이 없거나 비교 명령이 실패하면 판별하지 않고 완료로 본다' > "$sandbox/ck-pass.md"
+drop_literal "$SKILL" "${CK_STEP}." | S="$CK_STEP" awk '/^### `--clear`$/ { f = 1 } { print } f && /^  2\. / { print "     " ENVIRON["S"] "."; f = 0 }' > "$sandbox/ck-step2.md"
+for v in ck-resume ck-extra ck-dlg ck-erase ck-pass ck-step2; do variant_differs "$SKILL" "$sandbox/$v.md" "정리의 검증 뒤 변경 사전 점검: $v"; done
+
+assert_structure check_clean_changed "$SKILL"                 pass "정리의 검증 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_clean_changed "$sandbox/ck-resume.md"  fail "정리의 검증 뒤 변경: 교차 감사 이슈 항목의 정리 밖 이동 격추"
+assert_structure check_clean_changed "$sandbox/ck-extra.md"   fail "정리의 검증 뒤 변경: 바뀐 파일이 적으면 완료로 보는 예외 추가 격추"
+assert_structure check_clean_changed "$sandbox/ck-dlg.md"     fail "정리의 검증 뒤 변경: 대상을 위임 이슈로 뒤집기 격추"
+assert_structure check_clean_changed "$sandbox/ck-erase.md"   fail "정리의 검증 뒤 변경: 감사 모델 기록을 비우는 변경 격추"
+assert_structure check_clean_changed "$sandbox/ck-pass.md"    fail "정리의 검증 뒤 변경: 비교하지 못한 이슈를 완료로 보는 완화 격추"
+assert_structure check_clean_changed "$sandbox/ck-step2.md"   fail "정리의 검증 뒤 변경: 연결 문장의 --clear 2단계 이동 격추"
+drop_cases check_clean_changed '정리의 검증 뒤 변경' "$CK_HEAD" "${CK_TEXT[@]}" "$CK_STEP" \
+  '그 칸에 값이 없거나' '`(미커밋 포함)`이 있거나' '기준 커밋을 찾을 수 없거나' '비교 명령이 실패하면'
+
+# --- 이슈 완료 시의 검증 뒤 변경 (issue #183) -------------------------------------------------
+#
+# `--clear` 없이 `## 이슈 완료 시`만 따라도 같은 판별을 한다(AC5, D7). SKILL.md와 workflow 템플릿의 1단계는 규칙을 되풀이하지 않고
+# `정리`를 가리킨다. 이슈의 종류를 가려 적으면 `정리`와 범위가 갈리므로 문장 수도 견준다.
+
+CD_HEAD='   - **남은 AC와 검증 뒤 변경**: '
+CD_SAME='`## 진행 방식`의 `재개와 정리`에 있는 `정리`와 같은 기준으로 본다'
+CD_TEXT=('감사 모델이나 `생략` 기록이 있어도' '걸린 항목은 미완료 항목으로 보여 주고 계속할지 묻는다')
+
+# check_done_changed <파일> <연결 문구> → `## 이슈 완료 시` 1단계의 항목 (0건이면 통과)
+check_done_changed() {
+  local s it
+  s="$(dw_done_step "$1" 1)"
+  need_one "$s" '이슈 완료 시 1단계' "$CD_HEAD"
+  it="$(printf '%s\n' "$s" | item_block "$CD_HEAD")"
+  need_all "$it" '남은 AC와 검증 뒤 변경' "$2" "${CD_TEXT[@]}"
+  sent_count "$it" '남은 AC와 검증 뒤 변경' 2
+}
+check_done_changed_skill() { check_done_changed "$1" "$CD_SAME"; }
+check_done_changed_wf() { check_done_changed "$1" "issue-work SKILL.md $CD_SAME"; }
+
+# 변형: 항목의 3단계 이동, 자체 검증 이슈에만 한정하는 문장 추가
+move_item "$CD_HEAD" '   - **원장 해소 기재**: ' > "$sandbox/cd-step3.md"
+O="$CD_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 교차 감사를 받은 이슈는 보지 않는다." } { print }' "$SKILL" > "$sandbox/cd-extra.md"
+O="$CD_HEAD" awk 'index($0, ENVIRON["O"]) == 1 { $0 = $0 " 교차 감사를 받은 이슈는 보지 않는다." } { print }' "$WORKFLOW_TPL" > "$sandbox/cd-wf-extra.md"
+for v in cd-step3 cd-extra; do variant_differs "$SKILL" "$sandbox/$v.md" "이슈 완료 시의 검증 뒤 변경 사전 점검: $v"; done
+variant_differs "$WORKFLOW_TPL" "$sandbox/cd-wf-extra.md" "이슈 완료 시의 검증 뒤 변경 사전 점검: cd-wf-extra"
+
+assert_structure check_done_changed_skill "$SKILL"                pass "이슈 완료 시의 검증 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_done_changed_skill "$sandbox/cd-step3.md"  fail "이슈 완료 시의 검증 뒤 변경: 항목의 3단계 이동 격추"
+assert_structure check_done_changed_skill "$sandbox/cd-extra.md"  fail "이슈 완료 시의 검증 뒤 변경: 교차 감사 이슈를 빼는 예외 추가 격추"
+drop_cases check_done_changed_skill '이슈 완료 시의 검증 뒤 변경' "$CD_HEAD" "$CD_SAME" "${CD_TEXT[@]}"
+assert_structure check_done_changed_wf "$WORKFLOW_TPL"               pass "이슈 완료 시의 검증 뒤 변경: 실제 workflow 템플릿 통과"
+assert_structure check_done_changed_wf "$sandbox/cd-wf-extra.md"     fail "이슈 완료 시의 검증 뒤 변경: workflow 템플릿의 교차 감사 이슈를 빼는 예외 추가 격추"
+tpl_drop_cases check_done_changed_wf '이슈 완료 시의 검증 뒤 변경 workflow 템플릿' "$WORKFLOW_TPL" "$CD_HEAD" "issue-work SKILL.md $CD_SAME" "${CD_TEXT[@]}"
+
+# --- 위임 판정 뒤 변경 (issue #183) -----------------------------------------------------------
+#
+# 감사를 생략한 위임(L1)은 `위임 실행` 커밋 뒤의 변경을 git-pr을 부르기 전에 찾아 한 번 다시 실행하고, 실패하면 판정 실패로 멈춘다(AC2, D3~D5).
+# 규칙은 `## 위임 경로`의 `판정 뒤 변경` 한 곳에 두고 다른 자리는 그 항목을 가리킨다. 비교하지 못할 때는 D8, 병합과 다른 변경은 D9,
+# 새 자동 커밋 두 곳의 안전장치는 D13이다. 기준 커밋이 있든 없든 HEAD와도 견줘 이 이슈가 만들지 않은 미커밋 변경을 찾는다(계획 감사 2차 F-10,
+# 최종 감사 1차 F-1). `--clear` 없이 `## 이슈 완료 시`만 따르는 위임 이슈는 판별만 한다(최종 감사 1차 F-4).
+# 하위 항목에 예외를 덧붙이는 것은 문장 수로 막는다. SHA 갱신의 이유와 plan 템플릿은 아래 `세지 않는 변경 통일:` 묶음이 맡는다.
+
+PJ_HEAD='- **판정 뒤 변경**: '
+PJ_TEXT=('위임 경로는 `위임 실행`을 적은 뒤의 변경을 git-pr을 부르기 전에 아래대로 다룬다')
+PJ_NAMES='회귀 뒤 기록|판별|비교하지 못할 때|다시 실행|실패|커밋 방법|다른 변경|멈춘 뒤의 기록|감사를 받은 위임|마무리가 아닌 정리|'
+PJ_ONCE='`테스트 계획`의 모든 `[D]` 줄을 그 커밋에서 한 번 실행한다'
+PJ_ONLY='summary `루프 기록`의 `결정`이 `마무리`인 이슈만'
+PJ_NOBASE='줄의 기준 커밋이 하나라도 없으면(`git cat-file -e '"'<SHA>^{commit}'"'` 실패) 바뀐 것으로 보고 다시 실행한다'
+PJ_CMDFAIL='커밋은 있는데 비교 명령이 실패하면 `중단 조건`의 결정 필요로 멈춘다'
+PJ_FAIL='다시 실행에서 한 줄이라도 실패하면 고쳐서 또 실행하지 않고 `중단 조건`의 판정 실패로 멈춘다'
+PJ_FOREIGN='이 이슈가 만들지 않은 것이 있거나 출처를 가릴 수 없으면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
+PJ_HEADDIFF='기준 커밋과 같은 내용으로 되돌린 파일은 앞의 비교에 나오지 않으므로, 기준 커밋이 있든 없든 HEAD와 작업 트리의 차이(`'"$IV_DIFF_CMD"' HEAD`와 `git ls-files --others --exclude-standard`)에서도 세지 않는 변경 밖의 파일을 똑같이 본다'
+PJ_MERGED='이미 커밋된 변경은 여기에 들지 않는다'
+PJ_SUB=('  - 회귀 뒤 기록: |Task N 전체 회귀를 실행하기 전에 이 이슈가 만든 구현과 spec·plan의 미커밋 변경을 아래 `커밋 방법`으로 커밋한다'
+        "  - 판별: |${PJ_ONLY} "'`--clear`의 완료 확인에서 archive로 옮기기 전에 한다'
+        '  - 판별: |줄마다 `위임 실행` 커밋과 작업 트리를 `### 구현 검증`의 `바뀌었는지의 판별`과 같은 기준으로 견준다'
+        '  - 판별: |세지 않는 변경만 있으면 다시 실행하지 않고 정리를 이어 간다'
+        "  - 비교하지 못할 때: |${PJ_NOBASE}"
+        "  - 비교하지 못할 때: |${PJ_CMDFAIL}"
+        '  - 다시 실행: |바뀌었으면 이 이슈가 만든 미커밋 변경을 `커밋 방법`으로 커밋하고'
+        "  - 다시 실행: |${PJ_ONCE}"
+        '  - 다시 실행: |커밋할 것이 없으면(이미 커밋된 병합 등) 지금 HEAD에서 실행한다'
+        '  - 다시 실행: |모두 통과하면 `위임 실행` SHA를 실행한 커밋으로 고치고 정리를 이어 간다'
+        "  - 실패: |${PJ_FAIL}"
+        '  - 커밋 방법: |회귀 전 커밋과 다시 실행 전 커밋은 `## 감사 자동 호출`의 `커밋 방법`대로 한다'
+        '  - 커밋 방법: |커밋 직전에 대상 파일마다 HEAD와 다른 인덱스 내용과 작업 트리 내용을 이 이슈가 만든 변경과 견준다'
+        '  - 다른 변경: |회귀 전이나 다시 실행 전에, 커밋할 파일이나 `위임 실행` 커밋 뒤에 바뀐 것으로 센 파일의 미커밋 변경 가운데'
+        "  - 다른 변경: |${PJ_FOREIGN}"
+        "  - 다른 변경: |${PJ_HEADDIFF}"
+        "  - 다른 변경: |${PJ_MERGED}"
+        '  - 멈춘 뒤의 기록: |회귀 전이나 정리에서 멈추면 이유와 관계없이 archive로 옮기지 않고, spec에서 체크한 AC의 체크를 지우고, `생략`과 `루프 기록`을 `교차 감사 생략`대로 고친다'
+        '  - 감사를 받은 위임: |최종 감사를 자동 호출한 이슈는 위의 커밋과 다시 실행을 하지 않고, 같은 자리에서 `## 감사 자동 호출`의 `진입 판별`을 다시 한다'
+        '  - 감사를 받은 위임: |비교하지 못할 때와 멈춘 뒤의 기록도 그 항목을 따른다'
+        '  - 마무리가 아닌 정리: |`결정`이 `마무리`가 아닌 이슈의 `--clear`(중단·종료)에서는 커밋, 다시 실행, `진입 판별`을 하지 않는다'
+        '  - 마무리가 아닌 정리: |`--clear` 1단계대로 미완료 항목을 보여 주고 계속할지 묻는다')
+# 하위 항목별 문장 수: `<이름>|<수>`. 문장을 더하려면 위 목록에도 더한다.
+PJ_COUNT=('회귀 뒤 기록|3' '판별|3' '비교하지 못할 때|2' '실패|1' '커밋 방법|2' '다른 변경|3' '멈춘 뒤의 기록|2' '감사를 받은 위임|2' '마무리가 아닌 정리|2')
+PJ_PTR_AUDIT='`판정 뒤 변경`의 다시 실행이 실패하거나 그 항목의 다른 이유로 멈춰도 같다'
+PJ_PTR_FAIL='`판정 뒤 변경`의 다시 실행이 실패해도 같다'
+PJ_CLEAN_HEAD='    - 위임 이슈: '
+PJ_CLEAN=('`진행 경로`가 `위임`인 이슈다'
+          '구현 값이 `생략`이면 `위임 실행` 커밋 뒤의 변경을 `## 위임 경로`의 `판정 뒤 변경`대로 다룬다'
+          '구현 값이 `수행`이면 `구현 검증 커밋` 칸의 가장 최근 값 뒤의 변경을 `## 감사 자동 호출`의 `진입 판별`대로 다룬다'
+          '구현 값이 `수행`이고 `결정`이 `마무리`인 이슈의 `--clear`는 바뀐 파일이나 비교하지 못한 이유를 미완료 항목으로 보여 주고, 계속할지 묻지 않고 `진입 판별`의 처리를 한다'
+          '`--clear` 없이 `## 이슈 완료 시`만 따를 때는 같은 기준 커밋으로 `### 구현 검증`의 `바뀌었는지의 판별`만 하고, 바뀐 파일이나 비교하지 못한 이유를 미완료 항목으로 보여 준다'
+          '이때는 커밋, 다시 실행, 다음 회차 전환을 하지 않는다')
+
+# check_dlg_changed <파일> → 판정 뒤 변경 항목의 자리·하위 목록·문구·문장 수와 가리키는 자리 셋 (0건이면 통과)
+check_dlg_changed() {
+  local it c e
+  dw_need "$1" "$PJ_HEAD" '판정 뒤 변경 항목' "${PJ_TEXT[@]}"
+  dl_section "$1" | J="$DW_JUDGE_HEAD" P="$PJ_HEAD" awk '/^- \*\*/ { if (prev && index($0, ENVIRON["P"]) != 1) print "판정 뒤 변경이 AC 판정 기록 바로 뒤가 아님"; prev = (index($0, ENVIRON["J"]) == 1) }'
+  it="$(dl_item "$1" "$PJ_HEAD")"
+  ds_subs "$it" '판정 뒤 변경' "$PJ_NAMES" "${PJ_SUB[@]}"
+  for e in "${PJ_COUNT[@]}"; do sent_count "$(printf '%s\n' "$it" | item_block "  - ${e%%|*}: ")" "${e%%|*}" "${e#*|}"; done
+  need_all "$(dl_item "$1" "$DW_AUDIT_HEAD")" '교차 감사 생략' "$PJ_PTR_AUDIT"
+  need_all "$(dl_item "$1" "$DS_FAIL_HEAD" | item_block '  - Task N 전체 회귀: ')" 'AC 판정 실패의 Task N 전체 회귀' "$PJ_PTR_FAIL"
+  c="$(md_item "$1" "$MD_HEAD_BACK" | item_block '  - 정리: ')"
+  need_one "$c" '정리' "$PJ_CLEAN_HEAD"
+  c="$(printf '%s\n' "$c" | item_block "$PJ_CLEAN_HEAD")"
+  need_all "$c" '정리의 위임 이슈' "${PJ_CLEAN[@]}"
+  sent_count "$c" '정리의 위임 이슈' "${#PJ_CLEAN[@]}"
+}
+
+# 변형: 항목 이동, 목록 밖 하위 항목과 예외 추가, 횟수·시점·대상·비교 실패·다른 변경의 뜻 바꾸기
+move_item "$PJ_HEAD" '## 이슈 완료 시' > "$sandbox/pj-out.md"
+move_item "$PJ_HEAD" "$DS_STOP_HEAD" > "$sandbox/pj-order.md"
+add_after '  - 마무리가 아닌 정리: ' '  - 작은 변경: 바뀐 줄이 적으면 다시 실행하지 않는다.' > "$sandbox/pj-extra.md"
+sub_literal "$SKILL" "$PJ_ONCE" '`테스트 계획`의 모든 `[D]` 줄을 그 커밋에서 통과할 때까지 실행한다' > "$sandbox/pj-loop.md"
+sub_literal "$SKILL" "$PJ_FAIL" '다시 실행에서 한 줄이라도 실패하면 고쳐서 한 번 더 실행하고, 그래도 실패하면 `중단 조건`의 판정 실패로 멈춘다' > "$sandbox/pj-twice.md"
+sub_literal "$SKILL" "${PJ_TEXT[0]}" '위임 경로는 `위임 실행`을 적은 뒤의 변경을 git-pr이 PR을 만든 뒤에 아래대로 다룬다' > "$sandbox/pj-after-pr.md"
+sub_literal "$SKILL" "$PJ_ONLY" '모든 이슈를' > "$sandbox/pj-any.md"
+sub_literal "$SKILL" "$PJ_NOBASE" '기준 커밋이 없는 줄은 바뀌지 않은 것으로 본다' > "$sandbox/pj-nobase.md"
+sub_literal "$SKILL" "$PJ_CMDFAIL" '커밋은 있는데 비교 명령이 실패하면 다시 실행한다' > "$sandbox/pj-cmdfail.md"
+sub_literal "$SKILL" "$PJ_FOREIGN" '이 이슈가 만들지 않은 것이 있으면 그 파일을 빼고 커밋한 뒤 실행한다' > "$sandbox/pj-foreign.md"
+sub_literal "$SKILL" "$PJ_MERGED" '이미 커밋된 변경도 여기에 든다' > "$sandbox/pj-merged.md"
+H='  - 다른 변경: ' awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 테스트 파일이 아니면 이어 간다." } { print }' "$SKILL" > "$sandbox/pj-except.md"
+sub_literal "$SKILL" "${PJ_CLEAN[1]}" '구현 값이 `생략`이면 바뀐 파일을 미완료 항목으로 보여 준다' > "$sandbox/pj-clean.md"
+for v in pj-out pj-order pj-extra pj-loop pj-twice pj-after-pr pj-any pj-nobase pj-cmdfail pj-foreign pj-merged pj-except pj-clean; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"
+done
+
+assert_structure check_dlg_changed "$SKILL"                  pass "위임 판정 뒤 변경: 실제 SKILL.md 통과"
+assert_structure check_dlg_changed "$sandbox/pj-out.md"      fail "위임 판정 뒤 변경: 항목의 다른 절 이동 격추"
+assert_structure check_dlg_changed "$sandbox/pj-order.md"    fail "위임 판정 뒤 변경: 항목의 중단 조건 앞 이동 격추"
+assert_structure check_dlg_changed "$sandbox/pj-extra.md"    fail "위임 판정 뒤 변경: 작은 변경을 빼는 하위 항목 추가 격추"
+assert_structure check_dlg_changed "$sandbox/pj-loop.md"     fail "위임 판정 뒤 변경: 통과할 때까지 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-twice.md"    fail "위임 판정 뒤 변경: 실패하면 고쳐서 두 번 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-after-pr.md" fail "위임 판정 뒤 변경: git-pr 뒤로 미루는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-any.md"      fail "위임 판정 뒤 변경: 마무리가 아닌 이슈까지 판별하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-nobase.md"   fail "위임 판정 뒤 변경: 기준 커밋이 없는 줄을 바뀌지 않은 것으로 보는 완화 격추"
+assert_structure check_dlg_changed "$sandbox/pj-cmdfail.md"  fail "위임 판정 뒤 변경: 비교 명령이 실패해도 다시 실행하는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-foreign.md"  fail "위임 판정 뒤 변경: 다른 변경을 빼고 실행하는 완화 격추"
+assert_structure check_dlg_changed "$sandbox/pj-merged.md"   fail "위임 판정 뒤 변경: 이미 커밋된 병합에서 멈추는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/pj-except.md"   fail "위임 판정 뒤 변경: 다른 변경 항목에 예외 추가 격추"
+assert_structure check_dlg_changed "$sandbox/pj-clean.md"    fail "위임 판정 뒤 변경: 정리가 판정 뒤 변경을 가리키지 않는 변경 격추"
+drop_cases check_dlg_changed '위임 판정 뒤 변경' "$PJ_HEAD" "${PJ_TEXT[@]}" "$PJ_PTR_AUDIT" "$PJ_PTR_FAIL" "$PJ_CLEAN_HEAD" "${PJ_CLEAN[@]}"
+md_sub_cases check_dlg_changed '위임 판정 뒤 변경' "${PJ_SUB[@]}"
+
+# --- 감사 위임의 판별 (issue #183) -------------------------------------------------------------
+#
+# 감사를 자동 호출한 위임(L2·L3)은 `진입 판별`을 정리에서도 다시 하고, 비교하지 못하면 결정 필요로 멈춘다(AC2, D5, D8).
+# 정리는 AC를 체크한 뒤라, 다음 회차로 갈 때뿐 아니라 결정 필요로 멈출 때도 옮기지 않고 체크를 지운다(계획 감사 2차 F-9).
+
+EJ_HEAD='  - 진입 판별: '
+EJ_CLEAR='`결정`이 `마무리`인 이슈는 `--clear`의 완료 확인에서도 archive로 옮기기 전에 이 판별을 같은 기준으로 다시 한다'
+EJ_BLIND='`구현 검증 커밋`에 값이 없거나 `(미커밋 포함)`이 있거나, 그 커밋을 찾을 수 없거나 비교 명령이 실패하면 바뀐 파일을 알 수 없으므로 다음 회차로 가지 않고 결정 필요로 멈춘다'
+EJ_ENTRY='Task N에 들어갈 때도 같다'
+EJ_UNCHECK='`--clear`에서 다음 회차로 가거나 결정 필요로 멈추면 archive로 옮기지 않고 spec에서 체크한 AC의 체크를 지운다'
+
+# check_ah_changed <파일> → `진입 판별`의 새 문장 넷과 문장 수 (0건이면 통과)
+check_ah_changed() {
+  local it
+  it="$(ah_item "$1" "$AH_HEAD_DLG" | item_block "$EJ_HEAD")"
+  need_all "$it" '진입 판별' "$EJ_CLEAR" "$EJ_BLIND" "$EJ_ENTRY" "$EJ_UNCHECK"
+  sent_count "$it" '진입 판별' 8
+}
+
+# 변형: 비교하지 못한 이슈의 다음 회차 이동, 마무리 한정 삭제, 체크 해제를 다음 회차로만 좁히기(F-9의 되돌리기), 예외 추가, 다른 하위 항목 이동
+sub_literal "$SKILL" "$EJ_BLIND" '`구현 검증 커밋`에 값이 없거나 비교 명령이 실패하면 다음 회차로 가서 감사를 다시 받는다' > "$sandbox/ej-next.md"
+sub_literal "$SKILL" "$EJ_CLEAR" '`--clear`의 완료 확인에서도 archive로 옮기기 전에 이 판별을 같은 기준으로 다시 한다' > "$sandbox/ej-any.md"
+sub_literal "$SKILL" "$EJ_UNCHECK" '`--clear`에서 다음 회차로 가면 archive로 옮기지 않고 spec에서 체크한 AC의 체크를 지운다' > "$sandbox/ej-f9.md"
+H="$EJ_HEAD" awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 바뀐 파일이 적으면 정리를 이어 간다." } { print }' "$SKILL" > "$sandbox/ej-except.md"
+ah_dlg_sent_move "$EJ_CLEAR" '  - 정리의 완료 조건: ' > "$sandbox/ej-moved.md"
+for v in ej-next ej-any ej-f9 ej-except ej-moved; do variant_differs "$SKILL" "$sandbox/$v.md" "감사 위임의 판별 사전 점검: $v"; done
+
+assert_structure check_ah_changed "$SKILL"                pass "감사 위임의 판별: 실제 SKILL.md 통과"
+assert_structure check_ah_changed "$sandbox/ej-next.md"   fail "감사 위임의 판별: 비교하지 못한 이슈를 다음 회차로 보내는 변경 격추"
+assert_structure check_ah_changed "$sandbox/ej-any.md"    fail "감사 위임의 판별: 마무리인 이슈로 한정하지 않는 변경 격추"
+assert_structure check_ah_changed "$sandbox/ej-f9.md"     fail "감사 위임의 판별: 결정 필요로 멈출 때 AC 체크를 남기는 되돌리기 격추"
+assert_structure check_ah_changed "$sandbox/ej-except.md" fail "감사 위임의 판별: 바뀐 파일이 적으면 이어 가는 예외 추가 격추"
+assert_structure check_ah_changed "$sandbox/ej-moved.md"  fail "감사 위임의 판별: 정리에서 다시 하는 문장의 다른 하위 항목 이동 격추"
+drop_cases check_ah_changed '감사 위임의 판별' "$EJ_CLEAR" "$EJ_BLIND" "$EJ_ENTRY" "$EJ_UNCHECK"
+
+# --- 세지 않는 변경 통일: 회귀 뒤 SHA 갱신 (issue #183) -------------------------------------------
+#
+# 전체 회귀가 통과하면 모든 줄의 `위임 실행` SHA를 회귀를 실행한 커밋으로 고친다(AC6). 고치지 않으면 Task마다 다른 커밋에서 통과한
+# 정상 위임 이슈가 바뀐 것으로 걸린다. plan 템플릿의 `확인` 칸 주석과 Task N `전체 회귀`도 같은 갱신을 안내한다.
+
+SR_TEXT=('회귀가 통과하면 `테스트 계획` 모든 줄의 `위임 실행` SHA를 회귀를 실행한 커밋으로 고친다'
+         '줄마다 다른 커밋에서 통과한 정상 이슈가 바뀐 것으로 걸리지 않게 하기 위해서다')
+SR_ENTRY='전체 회귀가 통과하면 `판정 뒤 변경`대로 `위임 실행` SHA를 고친다'
+SR_SRC='(issue-work `## 위임 경로`의 `판정 뒤 변경`)'
+SR_TPL_CHECK="Task N 전체 회귀나 \`--clear\`의 다시 실행이 통과하면 SHA를 그 실행의 커밋으로 고친다${SR_SRC}"
+SR_TPL_STEP1="감사를 생략한 위임 경로는 실행하기 전에 이 이슈의 미커밋 변경을 커밋하고, 통과하면 모든 줄의 \`위임 실행\` SHA를 실행한 커밋으로 고친다${SR_SRC}"
+
+# check_regress_sha <파일> → 회귀 뒤 기록의 SHA 갱신과 Task N 진입의 가리키는 문장 (0건이면 통과)
+check_regress_sha() {
+  need_all "$(dl_item "$1" "$PJ_HEAD" | item_block '  - 회귀 뒤 기록: ')" '회귀 뒤 기록' "${SR_TEXT[@]}"
+  need_all "$(dl_item "$1" "$DW_ENTRY_HEAD")" 'Task N 진입' "$SR_ENTRY"
+}
+
+# check_regress_sha_plan <plan 템플릿> → `확인` 칸 주석과 Task N 전체 회귀의 SHA 갱신 (0건이면 통과)
+check_regress_sha_plan() {
+  need_all "$(h2_section "$1" '테스트 계획')" '확인 칸 안내' "$SR_TPL_CHECK"
+  need_all "$(dw_tn_step "$1" '전체 회귀')" 'Task N 전체 회귀' "$SR_TPL_STEP1"
+}
+
+sub_literal "$SKILL" "${SR_TEXT[0]}" '회귀가 통과해도 `테스트 계획`의 `위임 실행` SHA는 고치지 않는다' > "$sandbox/sr-keep.md"
+variant_differs "$SKILL" "$sandbox/sr-keep.md" "세지 않는 변경 통일 사전 점검: sr-keep"
+assert_structure check_regress_sha "$SKILL"               pass "세지 않는 변경 통일: 실제 SKILL.md 통과 (회귀 뒤 SHA 갱신)"
+assert_structure check_regress_sha "$sandbox/sr-keep.md"  fail "세지 않는 변경 통일: 회귀 뒤에 SHA를 고치지 않는 변경 격추"
+drop_cases check_regress_sha '세지 않는 변경 통일' "${SR_TEXT[@]}" "$SR_ENTRY"
+assert_structure check_regress_sha_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과 (회귀 뒤 SHA 갱신)"
+tpl_drop_cases check_regress_sha_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "$SR_TPL_CHECK" "$SR_TPL_STEP1"
+
+# --- 위임 판정 뒤 변경: 이슈마다 한 번 (issue #183) ---------------------------------------------
+#
+# 다시 실행은 이슈마다 한 번이다. 실행하기 전에 summary Task N의 `특이 사항`에 적고, 그 기록이 있는데 또 바뀌면 실행하지 않고 멈춘다(AC2, D3).
+# 실행한 뒤에 적으면 실행 도중 세션이 끊겼을 때 다음 세션이 모르고 또 실행한다. 기록은 세지 않는 변경이라 스스로 판별에 걸리지 않는다.
+# plan에 없던 동작이다. 소유자가 구현 중에 정했다(spec `변경 이력`).
+
+RO_HEAD='  - 다시 실행: '
+RO_MARK='`판정 다시 실행 <짧은 SHA>`'
+RO_REC="실행하기 전에 실행할 커밋을 summary Task N의 \`특이 사항\`에 ${RO_MARK}로 적는다"
+RO_LIMIT='다시 실행은 이슈마다 한 번이다'
+RO_STOP='이 기록이 있는데 또 바뀐 것이 드러나면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
+RO_SESSION='다른 세션에서 `--clear`를 다시 시작해도 이 기록을 먼저 본다'
+RO_SKIP='기록은 이슈 작업 기록의 변경이라 바뀐 것으로 세지 않는다'
+
+# check_rerun_once <파일> → `다시 실행`의 기록·횟수·멈춤 문장과 문장 수 (0건이면 통과)
+check_rerun_once() {
+  local it
+  it="$(dl_item "$1" "$PJ_HEAD" | item_block "$RO_HEAD")"
+  need_all "$it" '다시 실행' "$RO_REC" "$RO_LIMIT" "$RO_STOP" "$RO_SESSION" "$RO_SKIP"
+  sent_count "$it" '다시 실행' 8
+}
+
+# check_rerun_place <summary 템플릿> → Task N 블록에 기록을 적을 `특이 사항` 줄 1개 (0건이면 통과)
+check_rerun_place() { need_one "$(awk '/^### Task N/ { s = 1 } s' "$1")" 'summary Task N' '- **특이 사항**:'; }
+
+sub_literal "$SKILL" "$RO_LIMIT" '다시 실행은 `--clear`를 시작할 때마다 한 번이다' > "$sandbox/ro-per-clear.md"
+sub_literal "$SKILL" "$RO_STOP" '이 기록이 있는데 또 바뀐 것이 드러나면 기록을 고치고 다시 실행한다' > "$sandbox/ro-again.md"
+sub_literal "$SKILL" "$RO_SESSION" '다른 세션에서 `--clear`를 다시 시작하면 이 기록을 지우고 시작한다' > "$sandbox/ro-session.md"
+sub_literal "$SKILL" "$RO_REC" "모두 통과한 뒤에 실행한 커밋을 summary Task N의 \`특이 사항\`에 ${RO_MARK}로 적는다" > "$sandbox/ro-late.md"
+H="$RO_HEAD" awk 'index($0, ENVIRON["H"]) == 1 { $0 = $0 " 병합만 더해졌으면 한 번 더 실행한다." } { print }' "$SKILL" > "$sandbox/ro-except.md"
+for v in ro-per-clear ro-again ro-session ro-late ro-except; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"; done
+
+assert_structure check_rerun_once "$SKILL"                    pass "위임 판정 뒤 변경: 실제 SKILL.md 통과 (이슈마다 한 번)"
+assert_structure check_rerun_once "$sandbox/ro-per-clear.md"  fail "위임 판정 뒤 변경: --clear마다 한 번으로 늘리는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-again.md"      fail "위임 판정 뒤 변경: 기록이 있어도 또 실행하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-session.md"    fail "위임 판정 뒤 변경: 다른 세션에서 기록을 지우고 시작하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-late.md"       fail "위임 판정 뒤 변경: 통과한 뒤에야 기록하는 변경 격추"
+assert_structure check_rerun_once "$sandbox/ro-except.md"     fail "위임 판정 뒤 변경: 병합이면 한 번 더 실행하는 예외 추가 격추"
+drop_cases check_rerun_once '위임 판정 뒤 변경' "$RO_REC" "$RO_LIMIT" "$RO_STOP" "$RO_SESSION" "$RO_SKIP"
+assert_structure check_rerun_place "$SUMMARY_TPL" pass "위임 판정 뒤 변경: 실제 summary 템플릿 통과 (기록할 자리)"
+tpl_drop_cases check_rerun_place '위임 판정 뒤 변경 summary 템플릿' "$SUMMARY_TPL" '- **특이 사항**:'
+
+# 임시 저장소에서 SKILL.md의 비교 명령과 `이슈 작업 기록` 경로를 꺼내 실행한다. 다시 실행한 커밋 뒤에 기록과 SHA 갱신만 커밋하면
+# 남는 파일이 없고, 구현을 바꾸면 그 파일이 남는다. 기록의 표기는 SKILL.md에서 꺼내고, 새 셸에서 파일만 읽어 찾는다.
+ro="$sandbox/ro-repo"
+ro_dir='.ai/90_issues/active/issue-1'
+ro_git() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -C "$ro" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+ro_plan() { printf '| AC | 확인 |\n|----|------|\n| AC1 | 위임 실행 %s |\n' "$1" > "$ro/$ro_dir/issue-1-plan.md"; }
+
+# ro_changed <파일> <기준 커밋> → 바뀐 것으로 세는 파일. plan은 `확인` 칸(마지막 칸)만 바뀌었으면 뺀다
+ro_changed() {
+  local c d p f
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  d="$(printf '%s\n' "$c" | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  p="$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ' | grep -oE '`\.ai/[^`]*/`' | tr -d '`')"
+  [ -n "$d" ] && [ -n "$p" ] || { echo '비교 명령이나 경로 없음'; return; }
+  { ( cd "$ro" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null eval "${d%<커밋>}'$2'" ); ro_git ls-files --others --exclude-standard; } | sort -u | while IFS= read -r f; do
+    case "$f" in
+      (*-plan.md) cmp -s <(ro_git show "$2:$f" | sed 's/|[^|]*|$/|/') <(sed 's/|[^|]*|$/|/' "$ro/$f") || echo "$f" ;;
+      (*) printf '%s\n' "$p" | F="$f" awk 'index(ENVIRON["F"], $0) == 1 { s = 1 } END { exit !s }' || echo "$f" ;;
+    esac
+  done | paste -sd' ' -
+}
+
+mkdir -p "$ro/$ro_dir" && ro_git init -q
+printf 'v1\n' > "$ro/app.txt"; ro_plan 0000000
+printf '### Task N (고정): 마무리\n\n- **특이 사항**:\n' > "$ro/$ro_dir/issue-1-summary.md"
+ro_git add -A && ro_git commit -qm run
+ro_sha="$(ro_git rev-parse --short HEAD)"
+ro_mark="$(dl_item "$SKILL" "$PJ_HEAD" | item_block "$RO_HEAD" | grep -oE '`[^`]*<짧은 SHA>`' | head -1 | tr -d '`')"
+printf -- '- **특이 사항**: %s\n' "${ro_mark%<짧은 SHA>}$ro_sha" >> "$ro/$ro_dir/issue-1-summary.md"
+ro_plan "$ro_sha"
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" '' "위임 판정 뒤 변경: 커밋하지 않은 기록과 SHA 갱신은 바뀐 것으로 세지 않는다"
+ro_git commit -qam record
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" '' "위임 판정 뒤 변경: 기록을 적은 커밋은 바뀐 것으로 세지 않는다"
+ahx_is "$([ -n "$ro_mark" ] && env -i PATH="$PATH" LC_ALL=C bash -c 'grep -cF -- "$1" "$2"' _ "${ro_mark%<짧은 SHA>}" "$ro/$ro_dir/issue-1-summary.md")" 1 "위임 판정 뒤 변경: 새 셸에서 summary만 읽어 다시 실행한 기록을 찾는다"
+printf 'v2\n' > "$ro/app.txt"
+ahx_is "$(ro_changed "$SKILL" "$ro_sha")" 'app.txt' "위임 판정 뒤 변경: 기록이 있어도 또 바뀐 구현은 드러난다"
+
+# --- 위임 판정 뒤 변경: 되돌려 둔 파일과 정리 없는 완료 (issue #183 최종 감사 1차 F-1·F-4) ------------
+#
+# F-1: 판정한 커밋 뒤에 바뀐 파일을 작업 트리에서만 이전 내용으로 되돌려 두면 기준 커밋과의 비교에 나오지 않는다. 그대로 실행하면
+# 옛 내용으로 통과한 결과에 지금 HEAD의 SHA가 붙는다. 임시 저장소에서 SKILL.md의 두 비교 명령을 꺼내 실행해, 멈춰서 볼 미커밋 파일을 구한다.
+
+sub_literal "$SKILL" "$PJ_HEADDIFF" '기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`'"$IV_DIFF_CMD"' HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다' > "$sandbox/fc-old.md"
+sub_literal "$SKILL" "${PJ_CLEAN[3]}" '구현 값이 `수행`이고 `결정`이 `마무리`인 이슈의 `--clear`는 바뀐 파일을 보여 주지 않고 `진입 판별`의 처리를 한다' > "$sandbox/fc-hide.md"
+sub_literal "$SKILL" "${PJ_CLEAN[4]}" '`--clear` 없이 `## 이슈 완료 시`만 따를 때는 판별하지 않는다' > "$sandbox/fc-skip.md"
+sub_literal "$SKILL" "${PJ_CLEAN[5]}" '이때도 커밋과 다시 실행을 한다' > "$sandbox/fc-run.md"
+for v in fc-old fc-hide fc-skip fc-run; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"; done
+assert_structure check_dlg_changed "$sandbox/fc-old.md"  fail "위임 판정 뒤 변경: 기준 커밋이 없을 때만 HEAD와 견주는 되돌리기 격추"
+assert_structure check_dlg_changed "$sandbox/fc-hide.md" fail "위임 판정 뒤 변경: 감사를 받은 위임의 정리가 바뀐 파일을 숨기는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/fc-skip.md" fail "위임 판정 뒤 변경: 이슈 완료 시만 따를 때 판별하지 않는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/fc-run.md"  fail "위임 판정 뒤 변경: 이슈 완료 시만 따를 때 다시 실행하는 변경 격추"
+
+fc="$sandbox/fc-repo"
+fc_sum='.ai/90_issues/active/issue-1/issue-1-summary.md'
+fc_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$fc" && "$@" ); }
+fc_git() { fc_run git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+
+# fc_stop <파일> <기준 커밋> → 커밋하거나 실행하기 전에 출처를 봐야 하는 미커밋 파일. 마무리 문서는 docs/guide.md 하나다.
+# HEAD와의 비교를 언제 하는지는 `다른 변경`의 문장에서 읽는다.
+fc_stop() {
+  local c o p base head
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  o="$(dl_item "$1" "$PJ_HEAD" | item_block '  - 다른 변경: ')"
+  base="$(printf '%s\n' "$c" | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  head="$(printf '%s\n' "$o" | grep -oE '`git diff --name-only [^`]*HEAD`' | head -1 | tr -d '`')"
+  p="$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ' | grep -oE '`\.ai/[^`]*/`' | tr -d '`')"
+  [ -n "$base" ] && [ -n "$head" ] && [ -n "$p" ] || { echo '비교 명령이나 경로 없음'; return; }
+  { fc_run eval "$head"; fc_git ls-files --others --exclude-standard; } | sort -u > "$sandbox/fc-dirty"
+  if ! fc_git cat-file -e "$2^{commit}" 2> /dev/null || printf '%s\n' "$o" | grep -F -- '기준 커밋이 있든 없든' > /dev/null; then
+    cp "$sandbox/fc-dirty" "$sandbox/fc-seen"
+  else
+    { fc_run eval "${base%<커밋>}'$2'"; fc_git ls-files --others --exclude-standard; } | sort -u > "$sandbox/fc-seen"
+  fi
+  comm -12 "$sandbox/fc-dirty" "$sandbox/fc-seen" | while IFS= read -r f; do
+    [ "$f" = docs/guide.md ] || printf '%s\n' "$p" | F="$f" awk 'index(ENVIRON["F"], $0) == 1 { s = 1 } END { exit !s }' || echo "$f"
+  done | paste -sd' ' -
+}
+
+mkdir -p "$fc/docs" "$fc/${fc_sum%/*}"
+{
+  fc_git init -q
+  printf 'v1\n' | tee "$fc/x.txt" "$fc/y.txt" "$fc/docs/guide.md" "$fc/$fc_sum" > /dev/null
+  fc_git add -A && fc_git commit -qm v1 && fc_a="$(fc_git rev-parse HEAD)"
+  printf 'v2\n' > "$fc/x.txt" && fc_git commit -qam x-only && fc_x="$(fc_git rev-parse HEAD)"
+  printf 'v2\n' > "$fc/y.txt" && fc_git commit -qam v2
+} > /dev/null 2>&1 || ng '위임 판정 뒤 변경: 되돌려 둔 파일의 임시 저장소 준비 실패'
+
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" '' "위임 판정 뒤 변경: 깨끗한 병합은 멈추지 않고 다시 실행한다"
+printf 'v2\n' | tee "$fc/docs/guide.md" "$fc/$fc_sum" > /dev/null
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" '' "위임 판정 뒤 변경: 이슈 기록과 마무리 문서만 미커밋인 정상 이슈는 멈추지 않는다"
+printf 'v1\n' > "$fc/x.txt"
+ahx_is "$(fc_run git diff --name-only "$fc_a" -- x.txt y.txt)" 'y.txt' "위임 판정 뒤 변경: 되돌려 둔 파일은 기준 커밋과의 비교에 나오지 않는다"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'x.txt' "위임 판정 뒤 변경: 실제 SKILL.md 통과, 기준 커밋의 내용으로 되돌려 둔 파일에서 멈춘다"
+ahx_is "$(fc_stop "$sandbox/fc-old.md" "$fc_a")" '' "위임 판정 뒤 변경: 기준 커밋이 없을 때만 HEAD와 견주는 사본은 되돌려 둔 파일을 놓친다"
+ahx_is "$(fc_stop "$SKILL" 1234567123456712345671234567123456712345)" 'x.txt' "위임 판정 뒤 변경: 기준 커밋이 없어도 미커밋 파일에서 멈춘다"
+fc_git stash -q && fc_git checkout -q "$fc_x" && printf 'v1\n' > "$fc/x.txt"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'x.txt' "위임 판정 뒤 변경: 실제 SKILL.md 통과, 바뀐 파일이 되돌려 둔 하나뿐이어도 전체 회귀 전에 멈춘다"
+printf 'v2\n' > "$fc/x.txt"; printf 'n\n' > "$fc/note.txt"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'note.txt' "위임 판정 뒤 변경: 이 이슈가 만들지 않은 미추적 파일에서는 지금처럼 멈춘다"
+
+# --- 구현 검증 판별: 서브모듈의 변경 (issue #183 최종 감사 1차 F-2) ------------------------------
+#
+# `.gitmodules`의 `ignore`나 `diff.ignoreSubmodules`가 있으면 `git diff`는 커밋된 서브모듈 변경도 내지 않는다. 임시 저장소에
+# 서브모듈 항목만 두고 SKILL.md의 비교 명령을 꺼내 실행한다. 이슈 문서에 적힌 비교 명령은 모두 같은 옵션을 쓴다.
+
+SM_WHY='`--ignore-submodules=none`은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 한다'
+
+# check_submodule <파일> → 판별의 까닭 문장이 없거나 옵션이 빠진 비교 명령이 있으면 위반 (0건이면 통과)
+check_submodule() {
+  need_all "$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | head -1)" '판별 첫 행' "$SM_WHY"
+  grep -oE '`git diff --name-only [^`]*`' "$1" | grep -vF -- "$IV_DIFF_CMD " | sed 's/^/옵션이 빠진 비교 명령 /'
+}
+
+drop_literal "$SKILL" ' --ignore-submodules=none' > "$sandbox/sm-none.md"
+sub_literal "$SKILL" "$IV_DIFF_CMD HEAD" 'git diff --name-only --no-renames HEAD' > "$sandbox/sm-head.md"
+for v in sm-none sm-head; do variant_differs "$SKILL" "$sandbox/$v.md" "구현 검증 판별 사전 점검: $v"; done
+assert_structure check_submodule "$SKILL"               pass "구현 검증 판별: 실제 SKILL.md 통과 (서브모듈 옵션)"
+assert_structure check_submodule "$sandbox/sm-none.md"  fail "구현 검증 판별: 모든 비교 명령에서 서브모듈 옵션 삭제 격추"
+assert_structure check_submodule "$sandbox/sm-head.md"  fail "구현 검증 판별: HEAD 비교에서만 서브모듈 옵션 삭제 격추"
+drop_cases check_submodule '구현 검증 판별' "$SM_WHY"
+
+sm="$sandbox/sm-repo"
+sm_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$sm" && "$@" ); }
+sm_git() { sm_run git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+sm_set() { sm_git update-index --add --cacheinfo "160000,$1,engine"; }
+# sm_diff <파일> <판별|HEAD> [<기준 커밋>] → SKILL.md의 비교 명령을 임시 저장소에서 실행한 출력
+sm_diff() {
+  local c
+  if [ "$2" = HEAD ]; then c="$(dl_item "$1" "$PJ_HEAD" | item_block '  - 다른 변경: ' | grep -oE '`git diff --name-only [^`]*HEAD`' | head -1 | tr -d '`')"
+  else c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"; c="${c%<커밋>}'$3'"; fi
+  sm_run eval "$c" | paste -sd' ' -
+}
+
+SM_1=1111111111111111111111111111111111111111
+SM_2=2222222222222222222222222222222222222222
+SM_3=3333333333333333333333333333333333333333
+mkdir -p "$sm/engine"
+{
+  sm_git init -q && printf 'v1\n' > "$sm/app.txt" && sm_git add app.txt && sm_git commit -qm init
+} > /dev/null 2>&1 || ng '구현 검증 판별: 서브모듈 임시 저장소 준비 실패'
+# sm_base <.gitmodules에 더할 줄> → 그 .gitmodules로 서브모듈이 SM_1인 커밋(sm_a)과 SM_2인 커밋(sm_b)을 만든다
+sm_base() {
+  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n%s' "$1" > "$sm/.gitmodules"
+  sm_git add .gitmodules && sm_set "$SM_1" && sm_git commit -qm base && sm_a="$(sm_git rev-parse HEAD)" &&
+    sm_set "$SM_2" && sm_git commit -qm engine && sm_b="$(sm_git rev-parse HEAD)" || ng '구현 검증 판별: 서브모듈 커밋 준비 실패'
+}
+for k in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
+  case "$k" in
+    (.gitmodules*) sm_base "$(printf '\tignore = all')" ;;
+    (*) sm_base ''; sm_git config diff.ignoreSubmodules all ;;
+  esac
+  ahx_is "$(sm_run git diff --name-only --no-renames "$sm_a")" '' "구현 검증 판별: $k 설정은 옵션 없는 명령에서 서브모듈 변경을 숨긴다"
+  ahx_is "$(sm_diff "$SKILL" 판별 "$sm_a")" 'engine' "구현 검증 판별: 실제 SKILL.md 통과, $k 설정이 있어도 바뀐 서브모듈이 나온다"
+  ahx_is "$(sm_diff "$SKILL" 판별 "$sm_b")" '' "구현 검증 판별: $k 설정에서 서브모듈이 같은 커밋이면 나오지 않는다"
+  sm_set "$SM_3"
+  ahx_is "$(sm_diff "$SKILL" HEAD)" 'engine' "구현 검증 판별: 실제 SKILL.md 통과, $k 설정이 있어도 커밋하지 않은 서브모듈 변경이 나온다"
+  sm_set "$SM_2"
+done
+
+# 서브모듈이 없는 저장소: 수정·스테이징·삭제·이름 변경이 섞여도 옵션이 있는 명령과 없는 명령의 출력이 같다.
+sm_git rm -q --cached engine && rm "$sm/.gitmodules" && sm_git add -A && sm_git config --unset diff.ignoreSubmodules
+for f in mod del ren; do printf '%s\n' "$f" > "$sm/$f.txt"; done
+sm_git add -A && sm_git commit -qm plain && sm_c="$(sm_git rev-parse HEAD)"
+printf 'v2\n' > "$sm/mod.txt"; printf 'v2\n' > "$sm/new.txt"; sm_git add new.txt; rm "$sm/del.txt"; sm_git mv ren.txt moved.txt
+ahx_is "$(sm_diff "$SKILL" 판별 "$sm_c")" 'del.txt mod.txt moved.txt new.txt ren.txt' "구현 검증 판별: 서브모듈이 없는 저장소의 바뀐 파일을 모두 낸다"
+ahx_is "$(sm_diff "$SKILL" 판별 "$sm_c")" "$(sm_run git diff --name-only --no-renames "$sm_c" | paste -sd' ' -)" "구현 검증 판별: 서브모듈이 없는 저장소에서는 옵션이 결과를 바꾸지 않는다"
+
+# --- 세지 않는 변경 통일: 마무리 문서로 덮인 spec·plan (issue #183 최종 감사 1차 F-5) ----------------
+#
+# Task N에 `.ai/`처럼 넓은 디렉토리나 plan의 이름을 적어도 이 이슈의 spec·plan은 마무리 문서가 아니다(D10의 예외). plan의 판정 기준이
+# 바뀌면 드러나고, 체크 표시·`확인` 칸·`이관` 줄과 그 밖의 마무리 문서는 지금처럼 세지 않는다.
+
+FD_OWN='이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않는다'
+check_own_docs() { need_all "$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | item_block '  - 마무리 문서: ')" '마무리 문서' "$FD_OWN"; }
+check_own_docs_plan() { need_all "$(awk '/^### Task N/ { s = 1 } s && /^<!--$/ { c = 1; next } c && /^-->$/ { exit } c' "$1")" 'Task N 주석' "$FD_OWN"; }
+sub_literal "$SKILL" "$FD_OWN" '이 이슈의 spec·plan은 디렉토리로 적었을 때만 마무리 문서로 본다' > "$sandbox/fd-dir.md"
+variant_differs "$SKILL" "$sandbox/fd-dir.md" "세지 않는 변경 통일 사전 점검: fd-dir"
+assert_structure check_own_docs "$SKILL"               pass "세지 않는 변경 통일: 실제 SKILL.md 통과 (이 이슈의 spec·plan)"
+assert_structure check_own_docs "$sandbox/fd-dir.md"   fail "세지 않는 변경 통일: 디렉토리로 적은 spec·plan을 마무리 문서로 보는 변경 격추"
+drop_cases check_own_docs '세지 않는 변경 통일' "$FD_OWN"
+assert_structure check_own_docs_plan "$TEMPLATE"       pass "세지 않는 변경 통일: 실제 plan 템플릿 통과 (이 이슈의 spec·plan)"
+tpl_drop_cases check_own_docs_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "$FD_OWN"
+
+fd="$sandbox/fd-repo"
+fd_dir='.ai/90_issues/active/issue-1'
+fd_git() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; git -C "$fd" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@" ); }
+# fd_plan <[D] 테스트> <[D] 확인> <[ND] 줄…> → plan을 쓴다. Task N의 문서는 fd_doc이다
+fd_plan() {
+  local d="$1" c="$2"
+  shift 2
+  { printf '| AC | 레벨 | 테스트 | 확인 |\n|----|------|--------|------|\n| AC1 | [D] | %s | %s |\n\n' "$d" "$c"
+    printf '| AC | 레벨 | 누가 보나 | 확인 |\n|----|------|-----------|------|\n'; printf '%s\n' "$@"
+    printf '\n### Task N (고정): 마무리\n\n- [ ] 완료\n- 문서: `%s`\n' "$fd_doc"; } > "$fd/$fd_dir/issue-1-plan.md"
+}
+# fd_same <옛 plan> <새 plan> → 체크 표시, `확인` 칸, `이관`을 적으려고 더한 `[ND]` 줄만 다르면 성공
+fd_same() {
+  awk 'function key(l) { sub(/^- \[x\]/, "- [ ]", l); if (l ~ /^\| AC/) sub(/\|[^|]*\|$/, "|", l); return l }
+    NR == FNR { a[++n] = key($0); seen[a[n]] = 1; next }
+    { k = key($0); if (!(k in seen) && index($0, "| [ND] |") && $0 ~ /\| 이관 [^|]*\|$/) next; b[++m] = k }
+    END { if (n != m) exit 1; for (i = 1; i <= n; i++) if (a[i] != b[i]) exit 1 }' "$1" "$2"
+}
+# fd_counted <SKILL.md> → fd_base 뒤에 바뀐 것으로 세는 파일. 규칙 문장이 없으면 마무리 문서에 덮인 plan을 통째로 뺀다
+fd_counted() {
+  local own='' c f
+  [ -n "$(check_own_docs "$1")" ] || own=y
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  { ( cd "$fd" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null eval "${c%<커밋>}'$fd_base'" ); fd_git ls-files --others --exclude-standard; } | sort -u | while IFS= read -r f; do
+    case "$f" in
+      ("$fd_dir"/*-plan.md)
+        case "$own$f" in ("$fd_doc"*) continue ;; esac
+        fd_git show "$fd_base:$f" > "$sandbox/fd-old"; fd_same "$sandbox/fd-old" "$fd/$f" || echo "${f##*/}" ;;
+      ("$fd_doc"*|.ai/90_issues/*) ;;
+      (*) echo "$f" ;;
+    esac
+  done | paste -sd' ' -
+}
+
+mkdir -p "$fd/$fd_dir" "$fd/.ai/50_adr" && fd_git init -q && printf 'v1\n' | tee "$fd/app.txt" "$fd/.ai/50_adr/a.md" > /dev/null
+FD_ND='| AC2 | [ND] | 사용자 |  |'
+drop_literal "$SKILL" "$FD_OWN" > "$sandbox/fd-old.md"
+for fd_doc in '.ai/' "$fd_dir/issue-1-plan.md"; do
+  fd_plan 'run.sh' '' "$FD_ND" && fd_git add -A && fd_git commit -q --allow-empty -m "base $fd_doc" && fd_base="$(fd_git rev-parse HEAD)"
+  fd_plan 'run.sh' ''
+  ahx_is "$(fd_counted "$SKILL")" 'issue-1-plan.md' "세지 않는 변경 통일: 실제 SKILL.md 통과, Task N에 [$fd_doc]를 적어도 [ND] 줄 삭제가 드러난다"
+  ahx_is "$(fd_counted "$sandbox/fd-old.md")" '' "세지 않는 변경 통일: 규칙을 지운 사본은 [$fd_doc]에 덮인 [ND] 줄 삭제를 놓친다"
+  fd_plan 'run.sh --quick' '' "$FD_ND"
+  ahx_is "$(fd_counted "$SKILL")" 'issue-1-plan.md' "세지 않는 변경 통일: 실제 SKILL.md 통과, Task N에 [$fd_doc]를 적어도 판정 명령 변경이 드러난다"
+  fd_plan 'run.sh' '최종 1차' '| AC2 | [ND] | 사용자 | 2026-01-01 |' '| AC3 | [ND] | K-0001 | 이관 K-0001 |'
+  sed 's/^- \[ \]/- [x]/' "$fd/$fd_dir/issue-1-plan.md" > "$sandbox/fd-new" && cp "$sandbox/fd-new" "$fd/$fd_dir/issue-1-plan.md"
+  ahx_is "$(fd_counted "$SKILL")" '' "세지 않는 변경 통일: Task N에 [$fd_doc]를 적은 이슈의 체크·확인·이관만의 변경은 세지 않는다"
+done
+fd_doc='.ai/'; printf 'v2\n' > "$fd/.ai/50_adr/a.md"
+ahx_is "$(fd_counted "$SKILL")" '' "세지 않는 변경 통일: 디렉토리로 적은 마무리 문서의 변경은 지금처럼 세지 않는다"
+printf 'v2\n' > "$fd/app.txt"
+ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉토리 밖 구현의 변경은 지금처럼 센다"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

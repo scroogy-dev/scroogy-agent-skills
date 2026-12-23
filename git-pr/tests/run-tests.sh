@@ -1326,22 +1326,27 @@ DOD_WANT=$(cat <<'EOF'
   - 대조 목록의 AC와 리포트 표의 행은 표 첫 열의 AC 번호로 잇습니다. 번호가 같은 행이 하나가 아니면 판정이 없는 것으로 봅니다.
   - AC 상태는 `충족`·`부분 충족`·`미충족`·`미검증`·`이관` 5종이며, 아래 순서로 먼저 맞는 값을 씁니다.
     1. `이관`: 원장 등재나 새 이슈로 넘긴 AC
-    2. `미검증`: 최종 감사 리포트가 없거나(최종 감사 전 드래프트 PR 포함), 리포트에 판정이 없거나, 리포트 행의 AC 문장이 대조 목록의 AC 문장과 다르거나, 판정이 판정 불가(N/A)인 AC
+    2. `미검증`: 최종 감사 리포트가 없거나(최종 감사 전 드래프트 PR 포함), 리포트에 판정이 없거나, 리포트 행의 AC 문장이 대조 목록의 AC 문장과 다르거나, 판정이 판정 불가(N/A)이거나, 아래 `검증 뒤 변경`에서 `감사 대상 커밋` 뒤에 바뀐 것이 있거나 비교하지 못한 AC. 바뀌었거나 비교하지 못했으면 부분 충족(PARTIAL)과 미충족(FAIL) 판정도 옮기지 않습니다.
     3. 그 밖의 AC는 리포트 판정을 그대로 옮깁니다. 충족(PASS)은 `충족`, 부분 충족(PARTIAL)은 `부분 충족`, 미충족(FAIL)은 `미충족`입니다.
-  - 위임 경로 대조 근거: 최종 감사 리포트가 있는 이슈는 이 근거를 쓰지 않고 위 상태 순서대로 리포트 판정을 씁니다. 리포트가 없는 이슈는 plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다. 위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다.
+  - 위임 경로 대조 근거: 최종 감사 리포트가 있는 이슈는 이 근거를 쓰지 않고 위 상태 순서대로 리포트 판정을 씁니다. 리포트가 없는 이슈는 plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이며 아래 `검증 뒤 변경`에서 그 줄들의 커밋 뒤에 바뀐 것이 없을 때만 위 상태 순서보다 먼저 `충족`으로 두고, 근거 열에 줄의 테스트와 SHA를 적습니다. 하나라도 아니면 위 상태 순서를 따릅니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다. plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다. 위임 경로 PR이 아닌 PR에서도 위임 경로 이슈의 AC는 같은 근거로 대조합니다.
   - 자체 검증 대조 근거: 자체 검증 이슈("PR 제출"의 `자체 검증 이슈`)의 AC는 `이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건으로 판정합니다. 조건을 채운 AC는 `충족`으로 두고, 채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다. 근거 열에는 `자체 검증`을 적고 그 뒤에 아래 내용을 적습니다.
     - 기록이 있는 이슈: plan `테스트 계획`에 그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며, 그 밖의 줄이 있으면 모두 사용자 확인 날짜가 적혀 있고, 아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다. 근거 열에 줄의 테스트와 SHA, 사용자 확인 날짜를 적습니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰며 제출할 소스 SHA와 같을 필요는 없습니다.
-      - 검증 뒤 변경: 저장소 최상위에서 `git diff --name-only --no-renames '<자체 검증 SHA>' '<소스 SHA>'`로 `확인` 칸의 커밋과 제출할 소스 SHA를 비교합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다.
-      - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
-        - 이슈 작업 기록: `.ai/90_issues/`, `.ai/99_workspace/`, `.ai/70_ledger/` 아래 파일의 변경입니다. 이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다.
-        - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다.
-        - 체크박스: spec·plan에서 체크 표시만 바뀐 것입니다.
-        - `확인` 칸: plan `테스트 계획`에서 `확인` 칸만 바뀐 것입니다.
-        - `이관` 줄: `이관`을 적으려고 더한 `[ND]` 줄입니다. 그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다.
-      - 옮겨진 이슈 문서: spec·plan은 경로가 달라도 자체 검증 커밋의 내용과 소스 SHA의 내용을 견줍니다. issue-work `--clear`가 `active/issue-<번호>/`에서 `archive/issue-<번호>/`로 옮긴 것과 그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다.
     - 기록이 없는 이슈: 그 AC를 보는 명령이 통과한 결과가 같은 대화에 있고 검증한 파일 내용이 제출할 소스 SHA에 그대로 들어 있을 때만 `충족`입니다. 실행 뒤에 파일이 바뀌었거나, PR에서 제외한 미커밋 변경이 검증에 쓰였거나, 들어 있는지 확인할 수 없으면 `미검증`입니다. 근거 열에 명령과 실행 커밋을 적고, 실행 커밋을 모르면 `미확인`을 적습니다. git-pr은 테스트를 실행하지 않습니다.
+  - 검증 뒤 변경: 검증한 커밋 뒤에 구현이나 판정 기준이 바뀌었는지 봅니다. 위임 경로 대조 근거, 최종 감사 리포트, 자체 검증 대조 근거의 `기록이 있는 이슈`가 모두 이 항목을 씁니다.
+    - 기준 커밋: 근거마다 아래 커밋을 씁니다. 커밋이 여럿이면 하나라도 그 뒤에 바뀐 것이 있을 때 바뀐 것으로 봅니다.
+      - 위임 경로 대조 근거: 그 AC의 줄마다 `확인` 칸에 적힌 `위임 실행` 커밋입니다.
+      - 최종 감사 리포트: 리포트 머리말 `감사 대상 커밋` 줄의 커밋입니다. 그 줄이 없거나 줄에 `미커밋 포함`이 있으면 비교하지 못한 것이므로 바뀐 것으로 봅니다.
+      - 자체 검증 대조 근거: 그 AC의 `[D]` 줄마다 `확인` 칸에 적힌 `자체 검증` 커밋입니다.
+    - 비교: 저장소 최상위에서 `git diff --name-only --no-renames --ignore-submodules=none '<기준 커밋>' '<소스 SHA>'`로 기준 커밋과 제출할 소스 SHA를 비교합니다. `--ignore-submodules=none`은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다. 다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 셉니다. 통합 배포 PR에서는 먼저 검증한 이슈의 AC가 `미검증`이 될 수 있습니다.
+    - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+      - 이슈 작업 기록: `.ai/90_issues/`, `.ai/99_workspace/`, `.ai/70_ledger/` 아래 파일의 변경입니다. 이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다.
+      - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다. 파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않습니다. 디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다. 이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않습니다.
+      - 체크박스: spec·plan에서 체크 표시만 바뀐 것입니다.
+      - `확인` 칸: plan `테스트 계획`에서 `확인` 칸만 바뀐 것입니다.
+      - `이관` 줄: `이관`을 적으려고 더한 `[ND]` 줄입니다. 그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다.
+    - 옮겨진 이슈 문서: spec·plan은 경로가 달라도 기준 커밋의 내용과 소스 SHA의 내용을 견줍니다. issue-work `--clear`가 `active/issue-<번호>/`에서 `archive/issue-<번호>/`로 옮긴 것과 그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다.
   - 상태를 가르는 기록: `이관`은 plan `테스트 계획`에서 그 AC 줄의 `확인` 칸에 `이관`으로 시작하는 값이 적힌 AC입니다(issue-work 완료 확인이 적습니다). 리포트 행의 AC 문장은 `완료의 정의 항목` 칸이고, 대조 목록의 AC 문장은 spec AC 행에서 `AC<n>: ` 뒤부터 행 끝 `(R<n>)` 앞까지입니다. 두 문장은 앞뒤 공백을 빼고 글자 그대로 견주며, 표 칸의 `\|`는 `|`로 읽습니다. 체크 표시나 `확인` 칸만 바뀐 AC는 문장이 같아 리포트 판정을 그대로 씁니다.
-  - 근거 열에는 plan `테스트 계획`이 그 AC에 적은 테스트와 최종 감사 리포트 판정을 적습니다. `테스트로 못 보는 항목`에 있는 줄은 누가 보는지를 적고, 사용자가 확인한 줄은 확인 날짜도 적습니다. `이관` AC는 표지의 원장 항목이나 이슈 번호를 적고, 표지 뒤에 남긴 날짜도 확인 날짜로 옮깁니다.
+  - 근거 열에는 plan `테스트 계획`이 그 AC에 적은 테스트와 최종 감사 리포트 판정을 적습니다. `테스트로 못 보는 항목`에 있는 줄은 누가 보는지를 적고, 사용자가 확인한 줄은 확인 날짜도 적습니다. `이관` AC는 표지의 원장 항목이나 이슈 번호를 적고, 표지 뒤에 남긴 날짜도 확인 날짜로 옮깁니다. `검증 뒤 변경`에서 바뀌었거나 비교하지 못해 `미검증`이 된 AC는 기준 커밋과 바뀐 파일(많으면 대표 파일과 개수)이나 비교하지 못한 이유를 적습니다.
   - 실행 증거: 대조 목록이 비어 `없음`을 적은 PR은 첫 화면 요약 줄을 `없음` 그대로 두고, 접기 안 `완료의 정의 대조 표` 자리에 실행한 테스트 명령과 결과를 적습니다.
     - 대화와 작업 기록(issue-work summary 등)에 이미 있는 실행 결과만 옮깁니다. git-pr은 테스트를 실행하지 않습니다.
     - 형식은 머리 행 `| 명령 | 결과 | 실행 커밋 |` 표입니다. 실행 커밋 칸은 짧은 SHA이고, 2단계에서 고정한 기준 SHA와 다르면 버리지 않고 SHA 뒤에 `(기준 SHA와 다름)`을 붙입니다.
@@ -1892,7 +1897,7 @@ mkdir -p "$DB"
 DB_SUB='  - 위임 경로: '
 DB_DOD_HEAD='  - 위임 경로 대조 근거: '
 DB_DOD=('최종 감사 리포트가 있는 이슈는 이 근거를 쓰지 않고 위 상태 순서대로 리포트 판정을 씁니다'
-        'plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이면 위 상태 순서보다 먼저 `충족`으로 두고'
+        'plan `테스트 계획`에 그 AC의 줄이 하나 이상 있고 모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이며 아래 `검증 뒤 변경`에서 그 줄들의 커밋 뒤에 바뀐 것이 없을 때만 위 상태 순서보다 먼저 `충족`으로 두고'
         '근거 열에 줄의 테스트와 SHA를 적습니다' '하나라도 아니면 위 상태 순서를 따릅니다'
         'SHA는 그 줄이 통과한 커밋을 그대로 쓰고 PR head와 맞추지 않습니다'
         'plan은 "PR 제출"의 `이슈 문서 찾기`대로 찾습니다')
@@ -2061,7 +2066,7 @@ done
 # - 정의: `## PR 제출` 머리의 `- **자체 검증 이슈**: ` 항목과 하위 셋의 닫힌 목록. 위임 경로 PR의 판정 조건은 위 절이 고정한다.
 # - 안내: `목적·범위` 아래 `  - 자체 검증: ` 하위 항목. 충족인 AC의 수와 관계없이 이슈 단위로 붙인다.
 # - 근거: `완료의 정의 대조`의 상태 번호 목록 뒤 `  - 자체 검증 대조 근거: ` 하위 항목. 행 전체는 위 `DOD_WANT`가 고정하고,
-#   여기서는 자리와 판정이 갈리는 문구를 본다.
+#   여기서는 자리와 판정이 갈리는 문구를 본다. 검증 뒤 변경의 비교 규칙은 공통 항목 `  - 검증 뒤 변경: `에서 읽는다(issue #183).
 
 SV="$TMP/self-verify"
 mkdir -p "$SV"
@@ -2087,29 +2092,33 @@ SV_DOD_HEAD='  - 자체 검증 대조 근거: '
 SV_DOD=('`이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건으로 판정합니다'
         '채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다' '근거 열에는 `자체 검증`을 적고')
 SV_DOD_NAMES='기록이 있는 이슈|기록이 없는 이슈|'
-SV_DOD_REC='검증 뒤 변경|세지 않는 변경|옮겨진 이슈 문서|'
-# 세지 않는 변경 다섯과 issue-work 원본(`자체 검증으로 마치기`의 `Task N 진입`)의 목록 문장. 한쪽만 바뀌면 사본 대조가 걸린다.
+# 세 근거가 함께 쓰는 공통 항목과 그 하위 넷 (issue #183)
+SV_VC_HEAD='  - 검증 뒤 변경: '
+SV_DOD_REC='기준 커밋|비교|세지 않는 변경|옮겨진 이슈 문서|'
+# 세지 않는 변경 다섯과 issue-work 원본(`### 구현 검증`의 `바뀌었는지의 판별`)의 목록 문장. 한쪽만 바뀌면 사본 대조가 걸린다.
 SV_DOD_SKIP='이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|'
-SV_SRC='세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
-SV_SRC_COPY='git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다'
+SV_SRC='세지 않는 변경은 이 다섯이 전부다'
+SV_SRC_COPY='git-pr `SKILL.md` `완료의 정의 대조`의 `검증 뒤 변경`에 이 목록의 사본이 있다'
 WORK_SKILL="$HERE/../../issue-work/SKILL.md"
 SV_DOD_SUB=('    - 기록이 있는 이슈: |그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며'
             '    - 기록이 있는 이슈: |그 밖의 줄이 있으면 모두 사용자 확인 날짜가 적혀 있고'
             '    - 기록이 있는 이슈: |아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다'
             '    - 기록이 있는 이슈: |제출할 소스 SHA와 같을 필요는 없습니다'
-            '      - 검증 뒤 변경: |`git diff --name-only --no-renames '"'"'<자체 검증 SHA>'"'"' '"'"'<소스 SHA>'"'"'`로 `확인` 칸의 커밋과 제출할 소스 SHA를 비교합니다'
-            '      - 검증 뒤 변경: |아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다'
-            '      - 검증 뒤 변경: |커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다'
-            '      - 세지 않는 변경: |아래 다섯이 전부입니다'
-            '      - 세지 않는 변경: |issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다'
-            '        - 이슈 작업 기록: |이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다'
-            '        - 마무리 문서: |plan Task N이 마무리로 적은 문서의 변경입니다'
-            '        - `이관` 줄: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다'
-            '      - 옮겨진 이슈 문서: |spec·plan은 경로가 달라도 자체 검증 커밋의 내용과 소스 SHA의 내용을 견줍니다'
-            '      - 옮겨진 이슈 문서: |그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다'
             '    - 기록이 없는 이슈: |그 AC를 보는 명령이 통과한 결과가 같은 대화에 있고 검증한 파일 내용이 제출할 소스 SHA에 그대로 들어 있을 때만 `충족`입니다'
             '    - 기록이 없는 이슈: |실행 뒤에 파일이 바뀌었거나, PR에서 제외한 미커밋 변경이 검증에 쓰였거나, 들어 있는지 확인할 수 없으면 `미검증`입니다'
             '    - 기록이 없는 이슈: |실행 커밋을 모르면 `미확인`을 적습니다')
+# 공통 항목 `검증 뒤 변경`에서 읽는 문구 (issue #183 에서 자체 검증 대조 근거 안에서 옮겼다)
+SV_VC_SUB=('      - 자체 검증 대조 근거: |그 AC의 `[D]` 줄마다 `확인` 칸에 적힌 `자체 검증` 커밋입니다'
+           '    - 비교: |`git diff --name-only --no-renames --ignore-submodules=none '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
+           '    - 비교: |아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다'
+           '    - 비교: |커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다'
+           '    - 세지 않는 변경: |아래 다섯이 전부입니다'
+           '    - 세지 않는 변경: |issue-work `SKILL.md` `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다'
+           '      - 이슈 작업 기록: |이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다'
+           '      - 마무리 문서: |plan Task N이 마무리로 적은 문서의 변경입니다'
+           '      - `이관` 줄: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다'
+           '    - 옮겨진 이슈 문서: |spec·plan은 경로가 달라도 기준 커밋의 내용과 소스 SHA의 내용을 견줍니다'
+           '    - 옮겨진 이슈 문서: |그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다')
 
 # sv_names <들여쓰기 칸 수> → 표준 입력의 항목에서 그 깊이의 하위 이름을 `|`로 이어 출력
 sv_names() {
@@ -2141,19 +2150,38 @@ check_self_verify() {
   got=$(printf '%s\n' "$it" | sv_names 4)
   [ "$got" = "$SV_DOD_NAMES" ] || echo "자체 검증 근거: 하위 목록 [$got]"
   got=$(printf '%s\n' "$it" | item_of '    - 기록이 있는 이슈: ' | sv_names 6)
-  [ "$got" = "$SV_DOD_REC" ] || echo "자체 검증 근거: 기록이 있는 이슈의 하위 목록 [$got]"
-  got=$(printf '%s\n' "$it" | item_of '      - 세지 않는 변경: ' | sv_names 8)
-  [ "$got" = "$SV_DOD_SKIP" ] || echo "자체 검증 근거: 세지 않는 변경 목록 [$got]"
+  [ -z "$got" ] || echo "자체 검증 근거: 기록이 있는 이슈의 하위 목록 [$got] (기대 없음)"
   for e in "${SV_DOD_SUB[@]}"; do
+    dp_need "$(printf '%s\n' "$it" | item_of "${e%%|*}")" '자체 검증 근거' "[${e%%|*}] 하위 항목" "${e#*|}"
+  done
+  it=$(printf '%s\n' "$blk" | item_of "$SV_VC_HEAD")
+  got=$(printf '%s\n' "$it" | sv_names 4)
+  [ "$got" = "$SV_DOD_REC" ] || echo "자체 검증 근거: 검증 뒤 변경의 하위 목록 [$got]"
+  got=$(printf '%s\n' "$it" | item_of '    - 세지 않는 변경: ' | sv_names 6)
+  [ "$got" = "$SV_DOD_SKIP" ] || echo "자체 검증 근거: 세지 않는 변경 목록 [$got]"
+  for e in "${SV_VC_SUB[@]}"; do
     dp_need "$(printf '%s\n' "$it" | item_of "${e%%|*}")" '자체 검증 근거' "[${e%%|*}] 하위 항목" "${e#*|}"
   done
 }
 
-# check_sv_copy <issue-work SKILL.md> → `Task N 진입`의 목록 문장과 사본 위치 안내가 없으면 위반 (0건이면 통과)
+# sv_plain → 표준 입력의 높임 어미를 issue-work 의 평서형으로 바꾸고 들여쓰기를 뗀다 (두 스킬의 같은 규칙을 글자로 견주기 위함)
+sv_plain() { sed -e 's/^ *//' -e 's/입니다\./이다./g' -e 's/않습니다/않는다/g' -e 's/셉니다/센다/g'; }
+
+# check_sv_copy <issue-work SKILL.md> [<git-pr SKILL.md>] → `### 구현 검증`의 `바뀌었는지의 판별`에 목록 문장과 사본 위치 안내가 없거나,
+# 다섯의 이름이나 `이슈 작업 기록` 밖 네 항목의 규칙이 git-pr 사본과 다르면 위반 (0건이면 통과).
+# `이슈 작업 기록`은 issue-work 에만 이유 문장이 있어 이름만 견준다.
 check_sv_copy() {
-  local it
-  it=$(awk '/^- \*\*자체 검증으로 마치기\*\*: / { f = 1; next } f && /^[^ ]/ { exit } f' "$1" | item_of '  - Task N 진입: ')
-  dp_need "$it" '자체 검증 사본' 'issue-work Task N 진입' "$SV_SRC" "$SV_SRC_COPY"
+  local it cp got n a b
+  it=$(awk '/^### 구현 검증$/ { f = 1; next } f && /^##/ { exit } f' "$1" | item_of '- **바뀌었는지의 판별**: ')
+  dp_need "$(printf '%s\n' "$it" | head -1)" '자체 검증 사본' 'issue-work 바뀌었는지의 판별' "$SV_SRC" "$SV_SRC_COPY"
+  cp=$(dod_blk "${2:-$SKILL}" | item_of '    - 세지 않는 변경: ')
+  got=$(printf '%s\n' "$it" | sv_names 2)
+  [ "$got" = "$(printf '%s\n' "$cp" | sv_names 6)" ] || echo "자체 검증 사본: 세지 않는 변경의 이름이 issue-work 원본과 다름 [$got]"
+  for n in '마무리 문서' '체크박스' '`확인` 칸' '`이관` 줄'; do
+    a=$(printf '%s\n' "$it" | item_of "  - $n: " | sv_plain)
+    b=$(printf '%s\n' "$cp" | item_of "      - $n: " | sv_plain)
+    [ -n "$a" ] && [ "$a" = "$b" ] || echo "자체 검증 사본: [$n] 규칙이 issue-work 원본과 다름 [$a] [$b]"
+  done
 }
 
 # sv_case <판정> <설명> <사본>
@@ -2175,7 +2203,7 @@ sv_case '자체 검증 근거' '대조 근거의 상태 번호 목록 앞 이동
 db_move "$SKILL" "$SV_L" "$DB_SKIP_HEAD" > "$SV/dod-out.md"
 sv_case '자체 검증 근거' '대조 근거의 완료의 정의 대조 밖 이동 격추' "$SV/dod-out.md"
 
-sv_after '        - 체크박스: ' '        - 작은 수정: 테스트가 통과할 만한 작은 수정입니다.' > "$SV/skip-extra.md"
+sv_after '      - 체크박스: ' '      - 작은 수정: 테스트가 통과할 만한 작은 수정입니다.' > "$SV/skip-extra.md"
 sv_case '자체 검증 근거' '세지 않는 변경에 목록 밖 항목 추가 격추' "$SV/skip-extra.md"
 assert_rule check_sv_copy pass '자체 검증 이슈: 세지 않는 변경의 issue-work 원본 대조' "$WORK_SKILL"
 for p in "$SV_SRC" "$SV_SRC_COPY"; do
@@ -2186,7 +2214,7 @@ for p in "${SV_TEXT[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case
 for e in "${SV_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 정의' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
 for p in "${SV_NOTE[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 안내' "[$p] 삭제 격추" "$SV/drop.md"; done
 for p in "${SV_DOD[@]}"; do drop_literal "$SKILL" "$p" > "$SV/drop.md"; sv_case '자체 검증 근거' "[$p] 삭제 격추" "$SV/drop.md"; done
-for e in "${SV_DOD_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 근거' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
+for e in "${SV_DOD_SUB[@]}" "${SV_VC_SUB[@]}"; do drop_literal "$SKILL" "${e#*|}" > "$SV/drop.md"; sv_case '자체 검증 근거' "[${e#*|}] 삭제 격추" "$SV/drop.md"; done
 
 # --- 감사를 받은 위임 이슈 (issue #171) ----------------------------------------------------
 #
@@ -2318,6 +2346,473 @@ for p in "${AD_DEF[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case 
 for p in "${AD_COND[@]}" "${DP_S1[0]}" "${DP_S3[0]}" "${DP_ASK_TEXT[1]}"; do
   drop_literal "$SKILL" "$p" > "$AD/drop.md"; ads_case "[$p] 삭제 격추" "$AD/drop.md"
 done
+
+# --- 세지 않는 변경 통일 (issue #183) ------------------------------------------------------
+#
+# git-pr의 다섯은 issue-work `### 구현 검증`의 `바뀌었는지의 판별`의 사본이다(D2). 한쪽 스킬만 고친 사본을 위 check_sv_copy 로 격추한다.
+
+SU="$TMP/skip-unify"
+mkdir -p "$SU"
+SU_DIR=', 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 센다'
+SU_DIR_PR=', 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다'
+
+# su_case <설명> <원본> <사본> <issue-work SKILL.md> <git-pr SKILL.md> — 원본과 같은 사본은 실패다.
+su_case() {
+  if cmp -s "$2" "$3"; then ng "세지 않는 변경 통일: $1 (변형이 원본과 같음)"; return; fi
+  assert_rule check_sv_copy '자체 검증 사본' "세지 않는 변경 통일: $1" "$4" "$5"
+}
+
+assert_rule check_sv_copy pass '세지 않는 변경 통일: 다섯의 이름과 규칙이 issue-work 원본과 같은 실제 두 SKILL.md 통과' "$WORK_SKILL" "$SKILL"
+drop_literal "$WORK_SKILL" "$SU_DIR" '^  - 마무리 문서: ' > "$SU/w-dir.md"
+su_case 'issue-work 마무리 문서의 디렉토리 경계만 삭제 격추' "$WORK_SKILL" "$SU/w-dir.md" "$SU/w-dir.md" "$SKILL"
+drop_literal "$SKILL" "$SU_DIR_PR" '^      - 마무리 문서: ' > "$SU/p-dir.md"
+su_case 'git-pr 마무리 문서의 디렉토리 경계만 삭제 격추' "$SKILL" "$SU/p-dir.md" "$WORK_SKILL" "$SU/p-dir.md"
+awk 'index($0, "  - `이관` 줄: ") != 1' "$WORK_SKILL" > "$SU/w-less.md"
+su_case 'issue-work 목록에서만 이관 줄 삭제 격추' "$WORK_SKILL" "$SU/w-less.md" "$SU/w-less.md" "$SKILL"
+awk '{ print } index($0, "  - `이관` 줄: ") == 1 { print "  - 문서 파일: `.md` 파일의 변경이다." }' "$WORK_SKILL" > "$SU/w-extra.md"
+su_case 'issue-work 목록에만 항목 추가 격추' "$WORK_SKILL" "$SU/w-extra.md" "$SU/w-extra.md" "$SKILL"
+drop_literal "$WORK_SKILL" '삭제, 내용 변경, ' '^  - `이관` 줄: ' > "$SU/w-nd.md"
+su_case 'issue-work 이관 줄에서만 삭제와 내용 변경을 뺀 사본 격추' "$WORK_SKILL" "$SU/w-nd.md" "$SU/w-nd.md" "$SKILL"
+# 이 이슈의 spec·plan은 마무리 문서로 보지 않는다 (최종 감사 1차 F-5). 두 스킬의 문장은 사본 대조가 견주므로 여기서는 문장이 있는지와 한쪽만 지운 사본을 본다.
+SU_OWN='이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않'
+check_su_own() { dp_need "$(dod_blk "$1" | item_of '      - 마무리 문서: ')" '이슈 문서 범위' '마무리 문서' "${SU_OWN}습니다"; }
+assert_rule check_su_own pass '세지 않는 변경 통일: 실제 SKILL.md 통과 (이 이슈의 spec·plan)' "$SKILL"
+drop_literal "$SKILL" " ${SU_OWN}습니다." > "$SU/p-own.md"
+db_case check_su_own '이슈 문서 범위' '세지 않는 변경 통일' '이 이슈의 spec·plan 문장 삭제 격추' "$SU/p-own.md"
+su_case 'git-pr에서만 이 이슈의 spec·plan 문장 삭제 격추' "$SKILL" "$SU/p-own.md" "$WORK_SKILL" "$SU/p-own.md"
+drop_literal "$WORK_SKILL" " ${SU_OWN}는다." > "$SU/w-own.md"
+su_case 'issue-work에서만 이 이슈의 spec·plan 문장 삭제 격추' "$WORK_SKILL" "$SU/w-own.md" "$SU/w-own.md" "$SKILL"
+
+# --- 검증 뒤 변경 (issue #183) -------------------------------------------------------------
+#
+# 위임 실행 기록, 최종 감사 리포트, 자체 검증 기록은 모두 `완료의 정의 대조`의 공통 항목 `  - 검증 뒤 변경: `을 거쳐야 `충족`이 된다.
+# - 위임(AC1): 그 AC 줄마다 `위임 실행` 커밋 뒤에 바뀐 것이 없을 때만 `충족`이다.
+# - 감사(AC3): 리포트 머리말 `감사 대상 커밋` 뒤에 바뀌었으면 어느 판정이든 옮기지 않고 `미검증`이다.
+# - 통일(AC6): 세지 않는 변경의 목록은 공통 항목에 하나뿐이고 세 근거가 같은 항목을 가리킨다.
+# 비교하지 못하면 바뀐 것과 같고(D8), 다른 이슈의 커밋과 기본 브랜치 병합으로 바뀐 파일도 센다(D9).
+
+VC="$TMP/verify-change"
+mkdir -p "$VC"
+
+VC_BASES='위임 경로 대조 근거|최종 감사 리포트|자체 검증 대조 근거|'
+# 세 근거에 똑같이 걸리는 비교 규칙. 하나라도 빠지면 그 근거의 판정이 달라진다.
+VC_CMP=('저장소 최상위에서 `git diff --name-only --no-renames --ignore-submodules=none '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
+        '아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다'
+        '커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다'
+        '다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 셉니다')
+VC_ANY='커밋이 여럿이면 하나라도 그 뒤에 바뀐 것이 있을 때 바뀐 것으로 봅니다'
+VC_WHY='`검증 뒤 변경`에서 바뀌었거나 비교하지 못해 `미검증`이 된 AC는 기준 커밋과 바뀐 파일(많으면 대표 파일과 개수)이나 비교하지 못한 이유를 적습니다'
+VC_DLG_BASE='그 AC의 줄마다 `확인` 칸에 적힌 `위임 실행` 커밋입니다'
+VC_DLG=('모두 `확인` 칸이 `위임 실행 <짧은 SHA>`이며 아래 `검증 뒤 변경`에서 그 줄들의 커밋 뒤에 바뀐 것이 없을 때만 위 상태 순서보다 먼저 `충족`으로 두고'
+        '하나라도 아니면 위 상태 순서를 따릅니다')
+VC_AUD_BASE=('리포트 머리말 `감사 대상 커밋` 줄의 커밋입니다' '그 줄이 없거나 줄에 `미커밋 포함`이 있으면 비교하지 못한 것이므로 바뀐 것으로 봅니다')
+VC_AUD=('아래 `검증 뒤 변경`에서 `감사 대상 커밋` 뒤에 바뀐 것이 있거나 비교하지 못한 AC'
+        '바뀌었거나 비교하지 못했으면 부분 충족(PARTIAL)과 미충족(FAIL) 판정도 옮기지 않습니다')
+VC_USE='위임 경로 대조 근거, 최종 감사 리포트, 자체 검증 대조 근거의 `기록이 있는 이슈`가 모두 이 항목을 씁니다'
+VC_SELF='아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다'
+VC_MOVED='spec·plan은 경로가 달라도 기준 커밋의 내용과 소스 SHA의 내용을 견줍니다'
+
+# vc_item <SKILL.md> [<하위 행 머리>] → 공통 항목 `검증 뒤 변경` 전체나 그 하위 항목
+vc_item() { if [ -n "${2:-}" ]; then dod_blk "$1" | item_of "$SV_VC_HEAD" | item_of "$2"; else dod_blk "$1" | item_of "$SV_VC_HEAD"; fi; }
+
+# vc_rules <SKILL.md> <판정> → 근거와 관계없이 걸리는 비교 규칙과 근거 열 문장
+vc_rules() {
+  dp_need "$(vc_item "$1" '    - 비교: ')" "$2" '검증 뒤 변경의 비교' "${VC_CMP[@]}"
+  dp_need "$(vc_item "$1" '    - 기준 커밋: ' | head -1)" "$2" '검증 뒤 변경의 기준 커밋' "$VC_ANY"
+  dp_need "$(dod_blk "$1" | grep -E '^  - 근거 열')" "$2" '근거 열' "$VC_WHY"
+}
+
+# check_vc_delegate <SKILL.md> → `위임 실행` 커밋 뒤에 바뀐 AC가 `충족`이 될 수 있으면 위반 (0건이면 통과)
+check_vc_delegate() {
+  dp_need "$(vc_item "$1" '      - 위임 경로 대조 근거: ')" '위임 비교' '기준 커밋의 위임 경로 대조 근거' "$VC_DLG_BASE"
+  dp_need "$(dod_blk "$1" | item_of "$DB_DOD_HEAD")" '위임 비교' '위임 경로 대조 근거' "${VC_DLG[@]}"
+  vc_rules "$1" '위임 비교'
+}
+
+# check_vc_audit <SKILL.md> [<리포트 템플릿>] [<issue-audit SKILL.md>] → `감사 대상 커밋` 뒤에 바뀐 AC에 리포트 판정이 옮겨질 수 있거나,
+# git-pr 이 이름으로 읽는 머리말이 issue-audit 원본에 없으면 위반 (0건이면 통과)
+check_vc_audit() {
+  local l
+  dp_need "$(vc_item "$1" '      - 최종 감사 리포트: ')" '감사 비교' '기준 커밋의 최종 감사 리포트' "${VC_AUD_BASE[@]}"
+  dp_need "$(dod_blk "$1" | grep -E '^    2\. `미검증`: ')" '감사 비교' '상태 순서 2 미검증' "${VC_AUD[@]}"
+  vc_rules "$1" '감사 비교'
+  l=$(grep -E '^> 감사 대상 커밋: ' "${2:-$AUDIT_TPL}")
+  [ "$(printf '%s' "$l" | grep -c .)" -eq 1 ] || echo '감사 비교: 리포트 템플릿 머리말의 [> 감사 대상 커밋: ] 줄이 1개가 아님'
+  dp_need "$l" '감사 비교' '리포트 템플릿의 감사 대상 커밋 줄' '미커밋 포함: <파일 경로>'
+  dp_need "$(cat "${3:-$AUDIT_SKILL}")" '감사 비교' 'issue-audit SKILL.md' '리포트 머리말 `감사 대상 커밋` 줄에 적는다' '같은 줄에 `미커밋 포함: <파일 경로>`를 덧붙인다'
+}
+
+# check_vc_common <SKILL.md> → 공통 항목이 하나가 아니거나, 목록이 둘 이상이거나, 세 근거 가운데 이 항목을 거치지 않는 것이 있으면 위반
+check_vc_common() {
+  local blk it got n
+  blk=$(dod_blk "$1")
+  dp_one "$blk" '공통 항목' '완료의 정의 대조' "$SV_VC_HEAD"
+  printf '%s\n' "$blk" | A="$SV_DOD_HEAD" B="$SV_VC_HEAD" awk 'index($0, ENVIRON["A"]) == 1 { a = NR } index($0, ENVIRON["B"]) == 1 { b = NR }
+    END { if (!(a && b && b > a)) print "공통 항목: 검증 뒤 변경이 자체 검증 대조 근거 뒤가 아님" }'
+  it=$(vc_item "$1")
+  dp_need "$(printf '%s\n' "$it" | head -1)" '공통 항목' '검증 뒤 변경 첫 행' "$VC_USE"
+  got=$(printf '%s\n' "$it" | sv_names 4)
+  [ "$got" = "$SV_DOD_REC" ] || echo "공통 항목: 하위 목록 [$got]"
+  got=$(vc_item "$1" '    - 기준 커밋: ' | sv_names 6)
+  [ "$got" = "$VC_BASES" ] || echo "공통 항목: 기준 커밋을 정한 근거 [$got]"
+  got=$(vc_item "$1" '    - 세지 않는 변경: ' | sv_names 6)
+  [ "$got" = "$SV_DOD_SKIP" ] || echo "공통 항목: 세지 않는 변경 [$got]"
+  # 목록과 비교 명령은 블록에 하나뿐이다. 근거마다 따로 두면 한쪽만 바뀐다.
+  n=$(printf '%s\n' "$blk" | grep -cE '^ +- 세지 않는 변경: ')
+  [ "$n" -eq 1 ] || echo "공통 항목: 세지 않는 변경 목록 ${n}개 (기대 1개)"
+  n=$(printf '%s\n' "$blk" | grep -cF 'git diff --name-only')
+  [ "$n" -eq 1 ] || echo "공통 항목: 비교 명령을 적은 행 ${n}개 (기대 1개)"
+  dp_need "$(vc_item "$1" '    - 옮겨진 이슈 문서: ')" '공통 항목' '옮겨진 이슈 문서' "$VC_MOVED" '그 이관에 맞춰 고친 경로 참조는 바뀐 것으로 세지 않습니다'
+  dp_need "$(printf '%s\n' "$blk" | item_of "$DB_DOD_HEAD")" '공통 항목' '위임 경로 대조 근거' "${VC_DLG[0]}"
+  dp_need "$(printf '%s\n' "$blk" | grep -E '^    2\. `미검증`: ')" '공통 항목' '상태 순서 2 미검증' "${VC_AUD[0]}"
+  dp_need "$(printf '%s\n' "$blk" | item_of "$SV_DOD_HEAD" | item_of '    - 기록이 있는 이슈: ')" '공통 항목' '자체 검증 대조 근거' "$VC_SELF"
+}
+
+# vc_drops <검사 함수> <판정> <묶음> <문구…> → 문구마다 지운 사본의 격추
+vc_drops() {
+  local f="$1" j="$2" g="$3" p; shift 3
+  for p in "$@"; do drop_literal "$SKILL" "$p" > "$VC/drop.md"; db_case "$f" "$j" "$g" "[$p] 삭제 격추" "$VC/drop.md"; done
+}
+
+assert_rule check_vc_delegate pass '검증 뒤 변경 위임: 실제 SKILL.md 통과' "$SKILL"
+assert_rule check_vc_audit pass '검증 뒤 변경 감사: 실제 SKILL.md와 issue-audit 머리말 이름 통과' "$SKILL"
+assert_rule check_vc_common pass '세지 않는 변경 통일: 세 근거가 같은 공통 항목을 가리키는 실제 SKILL.md 통과' "$SKILL"
+
+# 위임: 문구 삭제와 조건을 느슨하게 바꾼 사본.
+vc_drops check_vc_delegate '위임 비교' '검증 뒤 변경 위임' "$VC_DLG_BASE" "${VC_DLG[@]}" "${VC_CMP[@]}" "$VC_ANY" "$VC_WHY"
+ad_swap '이며 아래 `검증 뒤 변경`에서 그 줄들의 커밋 뒤에 바뀐 것이 없을 때만 위 상태 순서보다 먼저' '이면 위 상태 순서보다 먼저' > "$VC/d-old.md"
+db_case check_vc_delegate '위임 비교' '검증 뒤 변경 위임' '바뀐 것을 보지 않는 옛 조건으로 되돌리기 격추' "$VC/d-old.md"
+ad_swap '비교하지 못해도 바뀐 것으로 봅니다' '비교하지 못하면 바뀌지 않은 것으로 봅니다' > "$VC/d-blind.md"
+db_case check_vc_delegate '위임 비교' '검증 뒤 변경 위임' '비교하지 못하면 바뀌지 않은 것으로 보기 격추' "$VC/d-blind.md"
+ad_swap '병합으로 바뀐 파일도 셉니다' '병합으로 바뀐 파일은 세지 않습니다' > "$VC/d-merge.md"
+db_case check_vc_delegate '위임 비교' '검증 뒤 변경 위임' '다른 이슈의 커밋과 병합을 세지 않기 격추' "$VC/d-merge.md"
+ad_swap '커밋이 여럿이면 하나라도' '커밋이 여럿이면 가장 최근 커밋 하나만 보고' > "$VC/d-last.md"
+db_case check_vc_delegate '위임 비교' '검증 뒤 변경 위임' '여러 커밋 가운데 하나만 비교하기 격추' "$VC/d-last.md"
+
+# 감사: 문구 삭제, 뜻을 바꾼 사본, 머리말 이름이 바뀐 issue-audit 원본.
+vc_drops check_vc_audit '감사 비교' '검증 뒤 변경 감사' "${VC_AUD_BASE[@]}" "${VC_AUD[@]}" "${VC_CMP[@]}" "$VC_WHY"
+ad_swap '바뀌었거나 비교하지 못했으면 부분 충족(PARTIAL)과 미충족(FAIL) 판정도 옮기지 않습니다' '부분 충족(PARTIAL)과 미충족(FAIL) 판정은 그대로 옮깁니다' > "$VC/a-partial.md"
+db_case check_vc_audit '감사 비교' '검증 뒤 변경 감사' '바뀐 뒤에도 부분 충족과 미충족 판정 옮기기 격추' "$VC/a-partial.md"
+ad_swap '`미커밋 포함`이 있으면 비교하지 못한 것이므로 바뀐 것으로 봅니다' '`미커밋 포함`이 있으면 앞의 커밋만 비교합니다' > "$VC/a-dirty.md"
+db_case check_vc_audit '감사 비교' '검증 뒤 변경 감사' '미커밋 산출물이 든 감사를 커밋만 비교하기 격추' "$VC/a-dirty.md"
+V="${VC_AUD[0]}" awk '/^    2\. `미검증`: / { i = index($0, ENVIRON["V"]); if (i) $0 = substr($0, 1, i - 1) "판정이 없는 AC" substr($0, i + length(ENVIRON["V"])) }
+  { print } /^    3\. / { print "       " ENVIRON["V"] }' "$SKILL" > "$VC/a-moved.md"
+db_case check_vc_audit '감사 비교' '검증 뒤 변경 감사' '미검증 조건을 판정 옮기기 행 뒤로 이동 격추' "$VC/a-moved.md"
+sed 's/^> 감사 대상 커밋: /> 대상 커밋: /' "$AUDIT_TPL" > "$VC/a-tpl.md"
+if cmp -s "$AUDIT_TPL" "$VC/a-tpl.md"; then ng '검증 뒤 변경 감사: 리포트 템플릿 머리말 이름 바꾸기 격추 (변형이 원본과 같음)'
+else assert_rule check_vc_audit '감사 비교' '검증 뒤 변경 감사: 리포트 템플릿 머리말 이름 바꾸기 격추' "$SKILL" "$VC/a-tpl.md"; fi
+
+# 통일: 공통 항목의 자리, 목록 늘리기, 근거마다 다른 목록, 한 근거만 빠진 사본.
+vc_drops check_vc_common '공통 항목' '세지 않는 변경 통일' "$VC_USE" "$VC_MOVED" "${VC_DLG[0]}" "${VC_AUD[0]}" "$VC_SELF"
+VC_L="$(vc_item "$SKILL" | head -1)"
+db_move "$SKILL" "$VC_L" "$DB_SKIP_HEAD" > "$VC/c-out.md"
+db_case check_vc_common '공통 항목' '세지 않는 변경 통일' '공통 항목의 완료의 정의 대조 밖 이동 격추' "$VC/c-out.md"
+for p in '위임 경로 대조 근거' '최종 감사 리포트' '자체 검증 대조 근거'; do
+  P="      - $p: " awk 'index($0, ENVIRON["P"]) != 1' "$SKILL" > "$VC/c-base.md"
+  db_case check_vc_common '공통 항목' '세지 않는 변경 통일' "기준 커밋에서 [$p] 행 삭제 격추" "$VC/c-base.md"
+done
+sv_after '    - 비교: ' '    - 리뷰 반영: 리뷰를 반영한 변경은 세지 않습니다.' > "$VC/c-extra.md"
+db_case check_vc_common '공통 항목' '세지 않는 변경 통일' '공통 항목에 리뷰 반영 예외 추가 격추' "$VC/c-extra.md"
+sv_after '      - 체크박스: ' '      - 문서 파일: `.md` 파일의 변경입니다.' > "$VC/c-skip.md"
+db_case check_vc_common '공통 항목' '세지 않는 변경 통일' '세지 않는 변경에 문서 파일 추가 격추' "$VC/c-skip.md"
+sv_after "$DB_DOD_HEAD" '    - 세지 않는 변경: 문서 파일의 변경입니다.' > "$VC/c-two.md"
+db_case check_vc_common '공통 항목' '세지 않는 변경 통일' '위임 경로 대조 근거에 따로 둔 목록 추가 격추' "$VC/c-two.md"
+
+# 사본 대조가 목록을 실제로 찾아 견주는지 본다. 자리를 잘못 읽어 빈 목록을 얻으면 아래 사본이 통과하거나 실제 파일이 실패한다.
+awk 'index($0, "      - `이관` 줄: ") != 1' "$SKILL" > "$VC/p-less.md"
+su_case 'git-pr 목록에서만 이관 줄 삭제 격추' "$SKILL" "$VC/p-less.md" "$WORK_SKILL" "$VC/p-less.md"
+sv_after '      - 체크박스: ' '      - 문서 파일: `.md` 파일의 변경입니다.' > "$VC/p-extra.md"
+su_case 'git-pr 목록에만 항목 추가 격추' "$SKILL" "$VC/p-extra.md" "$WORK_SKILL" "$VC/p-extra.md"
+drop_literal "$SKILL" '삭제, 내용 변경, ' '^      - `이관` 줄: ' > "$VC/p-nd.md"
+su_case 'git-pr 이관 줄에서만 삭제와 내용 변경을 뺀 사본 격추' "$SKILL" "$VC/p-nd.md" "$WORK_SKILL" "$VC/p-nd.md"
+H='    - 세지 않는 변경: ' awk 'index($0, ENVIRON["H"]) == 1 { s = 1; next } s && /^      / { next } { s = 0; print }' "$SKILL" > "$VC/p-none.md"
+su_case 'git-pr 목록 전체 삭제 격추' "$SKILL" "$VC/p-none.md" "$WORK_SKILL" "$VC/p-none.md"
+awk '/^- \*\*바뀌었는지의 판별\*\*: / { print; s = 1; next } s && /^  - / { next } { s = 0; print }' "$WORK_SKILL" > "$VC/w-none.md"
+su_case '두 목록을 모두 지워 빈 목록끼리 견주는 사본 격추' "$WORK_SKILL" "$VC/w-none.md" "$VC/w-none.md" "$VC/p-none.md"
+
+# --- 위임 경로 PR의 검증 뒤 변경 (issue #183) ----------------------------------------------
+#
+# 판정이나 감사 뒤에 바뀐 위임 이슈가 하나라도 든 PR은 위임 경로 PR이 아니어서 제출 승인을 받는다(AC2). 비교하지 못한 이슈도 같다(D8).
+# 규칙은 `위임 경로 PR` 둘째 조건 행의 끝 문장들이다. 비교 방법과 세지 않는 변경은 되풀이하지 않고 `검증 뒤 변경`을 가리킨다.
+# 예외 문장이 뒤에 붙어도 걸리게, 감사를 받은 위임 이슈의 조건 뒤부터 행 끝까지를 글자 그대로 견준다.
+
+VS_COND=('이슈마다 `완료의 정의 대조`의 `검증 뒤 변경`에서 바뀐 것이 없어야 합니다.'
+         '비교하지 못한 이슈도 바뀐 것으로 봅니다.'
+         '이 조건은 감사를 받은 위임 이슈에도 똑같이 적용하며, 이슈가 여럿이면 하나만 바뀌었어도 위임 경로 PR이 아닙니다.'
+         '기준 커밋은 감사를 받은 위임 이슈에서는 리포트 머리말의 `감사 대상 커밋`이고, 그 밖의 위임 이슈에서는 `테스트 계획`의 모든 줄에 적힌 `위임 실행` 커밋입니다.')
+# 감사를 생략한 위임에 감사 리포트가 있으면 본문은 리포트 판정을 쓰므로 `위임 실행` 기록만으로 승인을 생략하지 않는다 (최종 감사 1차 F-3)
+VS_REPORT=('감사를 받은 위임 이슈가 아닌 위임 이슈에 최종 감사 리포트가 있으면, 리포트의 판정과 관계없이 위임 경로 PR이 아닙니다.'
+           '리포트는 `완료의 정의 대조`의 대조 근거와 같은 순서로 찾습니다.'
+           '본문은 리포트 판정을 쓰는데 `위임 실행` 기록만 보고 승인 질의를 생략하지 않기 위해서입니다.')
+VS_SRC=('소스 SHA는 1단계 전에는 소스 브랜치의 현재 커밋을 쓰고, 다시 판정할 때는 2단계에서 고정한 기준 SHA를 씁니다.'
+        '2단계에서 고정한 기준 SHA가 앞선 판정에 쓴 커밋과 다르면 이슈 목록이 같아도 다시 판정합니다.')
+VS_STOP=('바뀐 것이 드러나면 git-pr은 AC 판정을 다시 실행하지 않고 issue-work의 다시 실행으로 되돌리지도 않습니다.'
+         '바뀐 파일이나 비교하지 못한 이유를 알린 뒤 1단계 유형 확인과 3단계 승인을 거칩니다.')
+
+# vs_cond <SKILL.md> → `위임 경로 PR`의 둘째 조건 행
+vs_cond() { dp_intro "$1" | dp_span "$DP_INTRO_HEAD" | dp_span "$DP_RUN_HEAD"; }
+
+# check_vs <SKILL.md> → 바뀌었거나 비교하지 못한 위임 이슈가 든 PR이 1·3단계 승인 없이 제출될 수 있으면 위반 (0건이면 통과)
+check_vs() {
+  local it p
+  it=$(vs_cond "$1")
+  for p in "${VS_COND[@]}" "${VS_REPORT[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}"; do
+    printf '%s\n' "$it" | grep -F -- "$p" > /dev/null || echo "승인 생략: 둘째 조건에 [$p] 없음"
+  done
+  printf '%s\n' "$it" | K="${AD_COND_KEEP[0]}. " W="${VS_COND[*]} ${VS_REPORT[*]} ${VS_SRC[*]} ${VS_STOP[*]}" awk '
+    { i = index($0, ENVIRON["K"]); if (i && substr($0, i + length(ENVIRON["K"])) == ENVIRON["W"]) ok = 1 }
+    END { if (NR != 1 || !ok) print "승인 생략: 둘째 조건의 끝 문장이 정한 글자와 다름" }'
+  # 조건을 채우지 못한 PR이 승인으로 가는 연결과, 조건이 가리키는 비교 규칙
+  dp_need "$(dp_intro "$1" | dp_span "$DP_INTRO_HEAD" | head -1)" '승인 생략' '위임 경로 PR 첫 행' "${DP_INTRO_TEXT[1]}" "${DP_TIMING[2]}" "${DP_TIMING[3]}"
+  dp_need "$(dp_step "$1" 1 | dp_span "$DP_STEP_HEAD")" '승인 생략' '1단계 위임 경로 행' "${DP_S1[0]}"
+  dp_need "$(dp_step "$1" 3 | dp_span "$DP_STEP_HEAD")" '승인 생략' '3단계 위임 경로 행' "${DP_S3[0]}"
+  dp_need "$(dp_intro "$1" | dp_span "$DP_ASK_HEAD")" '승인 생략' '위임 경로 PR의 질의' "${DP_ASK_TEXT[1]}"
+  dp_need "$(vc_item "$1" '      - 위임 경로 대조 근거: ')" '승인 생략' '기준 커밋의 위임 경로 대조 근거' "$VC_DLG_BASE"
+  dp_need "$(vc_item "$1" '      - 최종 감사 리포트: ')" '승인 생략' '기준 커밋의 최종 감사 리포트' "${VC_AUD_BASE[@]}"
+  vc_rules "$1" '승인 생략'
+}
+
+# vs_case <설명> <원래 문장> <바꾼 문장> → 뜻을 바꾼 사본의 격추
+vs_case() {
+  ad_swap "$2" "$3" > "$VC/s-swap.md"
+  db_case check_vs '승인 생략' '검증 뒤 변경 제출' "$1" "$VC/s-swap.md"
+}
+
+assert_rule check_vs pass '검증 뒤 변경 제출: 실제 SKILL.md 통과' "$SKILL"
+vc_drops check_vs '승인 생략' '검증 뒤 변경 제출' "${VS_COND[@]}" "${VS_REPORT[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}" \
+  "${DP_INTRO_TEXT[1]}" "${DP_TIMING[2]}" "${DP_TIMING[3]}" "${DP_S1[0]}" "${DP_S3[0]}" "${DP_ASK_TEXT[1]}" \
+  "$VC_DLG_BASE" "${VC_AUD_BASE[@]}" "${VC_CMP[@]}"
+vs_case '비교하지 못한 이슈를 바뀌지 않은 것으로 보기 격추' "${VS_COND[1]}" '비교하지 못한 이슈는 바뀌지 않은 것으로 봅니다.'
+vs_case '감사를 받은 위임 이슈를 조건에서 빼기 격추' '이 조건은 감사를 받은 위임 이슈에도 똑같이 적용하며' '이 조건은 감사를 받은 위임 이슈에는 적용하지 않으며'
+vs_case '여러 이슈 가운데 하나만 바뀌면 위임 경로 PR로 두기 격추' '하나만 바뀌었어도 위임 경로 PR이 아닙니다.' '모두 바뀌었을 때만 위임 경로 PR이 아닙니다.'
+vs_case '위임 실행 커밋을 한 줄에서만 읽기 격추' '모든 줄에 적힌 `위임 실행` 커밋입니다.' '마지막 줄에 적힌 `위임 실행` 커밋입니다.'
+vs_case '다시 판정할 때 처음 커밋을 그대로 쓰기 격추' '다시 판정할 때는 2단계에서 고정한 기준 SHA를 씁니다.' '다시 판정할 때도 같은 커밋을 씁니다.'
+vs_case 'git-pr이 다시 실행하고 승인 없이 제출하기 격추' "${VS_STOP[*]}" '바뀐 것이 드러나면 git-pr이 AC 판정을 다시 실행하고, 통과하면 위임 경로 PR로 제출합니다.'
+vs_case '감사가 충족으로 판정한 리포트를 조건에서 빼기 격추' '리포트의 판정과 관계없이 위임 경로 PR이 아닙니다.' '리포트의 1단계 상태가 충족이 아니면 위임 경로 PR이 아닙니다.'
+vs_case '끝에 병합 예외 추가 격추' "${VS_STOP[1]}" "${VS_STOP[1]} 기본 브랜치 병합으로만 바뀌었으면 위임 경로 PR로 봅니다."
+V=" ${VS_COND[*]} ${VS_REPORT[*]} ${VS_SRC[*]} ${VS_STOP[*]}" H="$DP_ISSUE_HEAD" awk '
+  (i = index($0, ENVIRON["V"])) { $0 = substr($0, 1, i - 1) substr($0, i + length(ENVIRON["V"])) }
+  index($0, ENVIRON["H"]) == 1 { $0 = $0 ENVIRON["V"] } { print }' "$SKILL" > "$VC/s-out.md"
+db_case check_vs '승인 생략' '검증 뒤 변경 제출' '조건을 위임 경로 이슈 항목으로 이동 격추' "$VC/s-out.md"
+
+# 후속 브랜치(K-0093): 원래 위임 PR이 머지되기 전에 갈라진 브랜치는 archive의 지난 위임 기록을 물려받는다. 임시 저장소에서
+# SKILL.md의 비교 명령을 꺼내 실행해, 갈라진 브랜치가 구현이나 판정 기준을 바꾸면 드러나 승인을 받는지 본다.
+# 세지 않는 변경만 더한 브랜치는 원래 위임 브랜치와 비교 결과가 같아 막지 못한다. 수용한 한계이며(D12) 아래에서 그대로 확인한다.
+# 물려받은 GIT_* 환경 변수를 모두 비우고 저장소 안 설정만 쓴다(K-0101).
+
+fb="$VC/repo"
+fb_a='.ai/90_issues/active'
+fb_z='.ai/90_issues/archive'
+fb_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$fb" && "$@" ); }
+fb_git() { fb_run git "$@"; }
+fb_commit() { fb_git add -A && fb_git commit -qm "$1"; }
+fb_is() { if [ "$1" = "$2" ]; then ok "검증 뒤 변경 후속 브랜치: $3"; else ng "검증 뒤 변경 후속 브랜치: $3 (기대 [$2], 실제 [$1])"; fi; }
+
+# fb_docs <이슈> → active에 spec·plan·summary를 쓴다. 마무리 문서는 docs/guide.md 하나다
+fb_docs() {
+  mkdir -p "$fb/$fb_a/$1"
+  printf -- '- [ ] AC1: 결과를 낸다. (R1)\n' > "$fb/$fb_a/$1/$1-spec.md"
+  printf '| AC | 레벨 | 확인 |\n|----|------|------|\n| AC1 | [D] |  |\n\n### Task N (고정): 마무리\n\n- 문서: `docs/guide.md`\n' > "$fb/$fb_a/$1/$1-plan.md"
+  printf -- '- **진행 경로**: 위임\n' > "$fb/$fb_a/$1/$1-summary.md"
+}
+# fb_record <이슈> <짧은 SHA> <전체 SHA> → 확인 칸·AC 체크·리포트를 적는다. 이슈 디렉토리가 있는 쪽을 고친다
+fb_record() {
+  local d="$fb/$fb_a/$1"
+  [ -d "$d" ] || d="$fb/$fb_z/$1"
+  S="$2" awk '/^\| AC1 / { $0 = "| AC1 | [D] | 위임 실행 " ENVIRON["S"] " |" } { print }' "$d/$1-plan.md" > "$VC/plan.tmp" && cp "$VC/plan.tmp" "$d/$1-plan.md"
+  sed 's/^- \[ \]/- [x]/' "$d/$1-spec.md" > "$VC/spec.tmp" && cp "$VC/spec.tmp" "$d/$1-spec.md"
+  printf '> 감사 회차: 1차 (최종)\n> 감사 대상 커밋: %s\n' "$3" > "$d/$1-audit-report.md"
+}
+# fb_finish <이슈> → HEAD를 검증 커밋으로 적고 archive로 옮겨 커밋한다
+fb_finish() {
+  fb_record "$1" "$(fb_git rev-parse --short HEAD)" "$(fb_git rev-parse HEAD)"
+  mkdir -p "$fb/$fb_z" && mv "$fb/$fb_a/$1" "$fb/$fb_z/$1" && fb_commit "finish $1"
+}
+
+# fb_bases <SKILL.md> <소스> <이슈> <위임|감사> → SKILL.md의 기준 커밋이 가리키는 표기 뒤의 SHA (줄마다 하나)
+fb_bases() {
+  local h f m
+  case "$4" in
+    (위임) h='      - 위임 경로 대조 근거: '; f="$3-plan.md" ;;
+    (*) h='      - 최종 감사 리포트: '; f="$3-audit-report.md" ;;
+  esac
+  m=$(vc_item "$1" "$h" | sed -n 's/.*`\([^`]*\)` \(줄의 \)\{0,1\}커밋입니다.*/\1/p')
+  [ -n "$m" ] || return
+  fb_git show "$2:$fb_z/$3/$f" | grep -oE "$m:? [0-9a-f]{7,40}" | awk '{ print $NF }' | sort -u
+}
+# fb_diff <SKILL.md> <기준 커밋> <소스> → SKILL.md의 비교 명령을 실행한 출력과 종료 코드
+fb_diff() {
+  local c
+  c=$(vc_item "$1" '    - 비교: ' | grep -oE '`git diff [^`]*`' | tr -d '`')
+  [ "$(printf '%s\n' "$c" | grep -c .)" -eq 1 ] || return 9
+  c=$(printf '%s\n' "$c" | A="$2" B="$3" awk '{ gsub(/<기준 커밋>/, ENVIRON["A"]); gsub(/<소스 SHA>/, ENVIRON["B"]); print }')
+  fb_run eval "$c" 2> /dev/null
+}
+# fb_norm → 체크 표시와 표의 마지막 칸(`확인`)을 지운 내용
+fb_norm() { sed -e 's/^- \[x\]/- [ ]/' -e 's/|[^|]*|$/|/'; }
+# fb_counted <SKILL.md> <소스> <이슈> <위임|감사> → 바뀐 것으로 세는 파일을 한 줄로. 비교하지 못하면 `비교 못함`
+fb_counted() {
+  local bases b out rec doc f n
+  bases=$(fb_bases "$@")
+  [ -n "$bases" ] || { echo '비교 못함'; return; }
+  rec=$(vc_item "$1" '      - 이슈 작업 기록: ' | grep -oE '`\.ai/[^`]*/`' | tr -d '`')
+  doc=$(fb_git show "$2:$fb_z/$3/$3-plan.md" | awk '/^### Task N/ { s = 1 } s' | grep -oE '`[^`]*`' | tr -d '`')
+  for b in $bases; do
+    out=$(fb_diff "$1" "$b" "$2") || { echo '비교 못함'; continue; }
+    printf '%s\n' "$out" | grep . | while IFS= read -r f; do
+      n="${f##*/}"
+      case "$n" in
+        ("$3-spec.md"|"$3-plan.md") cmp -s <(fb_git show "$b:$fb_a/$3/$n" | fb_norm) <(fb_git show "$2:$fb_z/$3/$n" | fb_norm) || echo "$n"; continue ;;
+      esac
+      printf '%s\n' "$rec" | F="$f" awk '$0 != "" && index(ENVIRON["F"], $0) == 1 { s = 1 } END { exit !s }' && continue
+      printf '%s\n' "$doc" | grep -xF -- "$f" > /dev/null || echo "$f"
+    done
+  done | sort -u | paste -sd' ' -
+}
+# fb_pr <SKILL.md> <소스> <위임|감사> <이슈…> → 둘째 조건에 변경 없음이 있을 때만 이슈마다 비교해 제출 방식을 정한다
+fb_pr() {
+  local s="$1" src="$2" k="$3" i c why=''
+  shift 3
+  if vs_cond "$s" | grep -F -- "${VS_COND[0]}" > /dev/null; then
+    for i in "$@"; do c=$(fb_counted "$s" "$src" "$i" "$k"); [ -z "$c" ] || why="$why $i($c)"; done
+  fi
+  if [ -n "$why" ]; then echo "승인:$why"; else echo '승인 없이 제출'; fi
+}
+
+mkdir -p "$fb/docs"
+{
+  fb_git init -q && fb_git config user.name t && fb_git config user.email t@example.com && fb_git config commit.gpgsign false
+  printf 'v0\n' | tee "$fb/app.sh" "$fb/other.sh" "$fb/docs/guide.md" > /dev/null
+  fb_commit init && fb_git branch -M main
+  # 원래 위임 브랜치: 구현 커밋, 이어서 마무리 문서·기록·archive 이관 커밋
+  fb_git checkout -q -b work && printf 'v1\n' > "$fb/app.sh" && fb_docs issue-0001 && fb_commit impl
+  printf 'v1\n' > "$fb/docs/guide.md" && fb_finish issue-0001
+  fb_sha=$(fb_git rev-parse work~1)
+  # 머지 전에 갈라진 브랜치: 구현 변경, 판정 기준 변경, 세지 않는 변경만, 찾을 수 없는 기준 커밋
+  fb_git checkout -q -b follow-impl work && printf 'v2\n' > "$fb/app.sh" && fb_commit impl2
+  fb_git checkout -q -b follow-spec work && printf -- '- [x] AC1: 다른 결과를 낸다. (R1)\n' > "$fb/$fb_z/issue-0001/issue-0001-spec.md" && fb_commit spec2
+  fb_git checkout -q -b follow-skip work && printf 'v2\n' > "$fb/docs/guide.md" && mkdir -p "$fb/.ai/70_ledger" && printf 'K\n' > "$fb/.ai/70_ledger/k.md" && fb_commit docs2
+  fb_git checkout -q -b follow-lost work && fb_record issue-0001 1234567 1234567123456712345671234567123456712345 && fb_commit lost
+  # 통합 배포: 먼저 검증한 issue-0001 뒤에 issue-0002를 구현하고 검증한다
+  fb_git checkout -q -b integ work && printf 'v1\n' > "$fb/other.sh" && fb_docs issue-0002 && fb_commit impl-2 && fb_finish issue-0002
+} > /dev/null 2>&1 || ng '검증 뒤 변경 후속 브랜치: 임시 저장소 준비 실패'
+
+fb_is "$(GIT_DIR="$TMP/work/.git" GIT_WORK_TREE="$TMP/work" fb_git rev-parse --show-toplevel)" "$(cd "$fb" && pwd -P)" '물려받은 GIT_DIR이 있어도 임시 저장소에서 실행한다'
+fb_is "$(fb_git diff --name-only main...follow-impl | grep -cxF "$fb_z/issue-0001/issue-0001-summary.md")" 1 '갈라진 브랜치의 main 대비 diff에 지난 위임 summary가 들어 있다'
+fb_is "$(fb_diff "$SKILL" "$fb_sha" work | grep -v "^\.ai/90_issues/")" 'docs/guide.md' '원래 위임 브랜치에서는 이슈 기록과 마무리 문서만 나온다'
+for k in 위임 감사; do
+  fb_is "$(fb_bases "$SKILL" work issue-0001 "$k" | wc -l | tr -d ' ')" 1 "$k: 기록에서 기준 커밋을 읽는다"
+  fb_is "$(fb_pr "$SKILL" work "$k" issue-0001)" '승인 없이 제출' "$k: 마무리만 한 원래 위임 브랜치는 승인 없이 제출한다"
+  fb_is "$(fb_pr "$SKILL" follow-impl "$k" issue-0001)" '승인: issue-0001(app.sh)' "$k: 실제 SKILL.md 통과, 구현을 고친 갈라진 브랜치는 승인을 받는다"
+  fb_is "$(fb_pr "$SKILL" follow-spec "$k" issue-0001)" '승인: issue-0001(issue-0001-spec.md)' "$k: 실제 SKILL.md 통과, 판정 기준을 고친 갈라진 브랜치는 승인을 받는다"
+  fb_is "$(fb_pr "$SKILL" follow-lost "$k" issue-0001)" '승인: issue-0001(비교 못함)' "$k: 실제 SKILL.md 통과, 기준 커밋을 찾을 수 없으면 승인을 받는다"
+  fb_is "$(fb_pr "$SKILL" integ "$k" issue-0001 issue-0002)" '승인: issue-0001(other.sh)' "$k: 실제 SKILL.md 통과, 두 이슈 가운데 하나만 바뀌어도 승인을 받는다"
+  fb_is "$(fb_pr "$SKILL" follow-skip "$k" issue-0001)" '승인 없이 제출' "$k: 남는 한계(K-0093), 세지 않는 변경만 더한 갈라진 브랜치는 막지 못한다"
+done
+
+# 위 판정이 SKILL.md의 문장과 명령을 실제로 쓰는지 본다.
+drop_literal "$SKILL" "${VS_COND[0]}" > "$VC/f-cond.md"
+fb_is "$(fb_pr "$VC/f-cond.md" follow-impl 위임 issue-0001)" '승인 없이 제출' '변경 없음 조건을 지운 사본은 고친 구현을 승인 없이 제출한다'
+ad_swap 'git diff --name-only --no-renames ' 'git diff --name-only --no-renames --diff-filter=A ' > "$VC/f-filter.md"
+fb_is "$(fb_counted "$VC/f-filter.md" follow-impl issue-0001 위임)" '' '더한 파일만 보는 명령으로 바꾼 사본은 고친 구현을 놓친다'
+H='    - 비교: ' awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$VC/f-none.md"
+fb_is "$(fb_counted "$VC/f-none.md" work issue-0001 위임)" '비교 못함' '비교 명령이 없는 사본은 원래 위임 브랜치도 비교하지 못한다'
+
+# 서브모듈의 변경을 숨기는 Git 설정 (최종 감사 1차 F-2): 검증 뒤에 구현 서브모듈의 커밋만 바꾼 브랜치도 드러나 승인을 받는다.
+# 서브모듈이 없는 저장소에서는 옵션이 비교 결과를 바꾸지 않는다.
+
+fb_is "$(fb_diff "$SKILL" "$fb_sha" follow-impl)" "$(fb_git diff --name-only --no-renames "$fb_sha" follow-impl)" '서브모듈이 없는 저장소에서는 옵션이 비교 결과를 바꾸지 않는다'
+
+fb="$VC/sub"
+fb_engine() { fb_git update-index --add --cacheinfo "160000,$1,engine"; }
+mkdir -p "$fb/engine"
+{
+  fb_git init -q && fb_git config user.name t && fb_git config user.email t@example.com && fb_git config commit.gpgsign false
+  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n\tignore = all\n' > "$fb/.gitmodules"
+  printf 'v0\n' > "$fb/app.sh" && fb_commit init && fb_git branch -M main
+  fb_git checkout -q -b work && printf 'v1\n' > "$fb/app.sh" && fb_docs issue-0001 && fb_git add -A && fb_engine 1111111111111111111111111111111111111111 && fb_git commit -qm impl
+  fb_finish issue-0001 && fb_sha=$(fb_git rev-parse work~1)
+  fb_git checkout -q -b follow-engine work && fb_engine 2222222222222222222222222222222222222222 && fb_git commit -qm engine
+} > /dev/null 2>&1 || ng '검증 뒤 변경 후속 브랜치: 서브모듈 임시 저장소 준비 실패'
+drop_literal "$SKILL" ' --ignore-submodules=none' '^    - 비교: ' > "$VC/f-sub.md"
+fb_is "$(cmp -s "$SKILL" "$VC/f-sub.md" && echo 같음)" '' '서브모듈 옵션을 지운 사본이 원본과 다르다'
+for c in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
+  # 서브모듈마다 정한 ignore가 diff.ignoreSubmodules보다 먼저 쓰이므로 둘째 설정에서는 작업 트리의 .gitmodules에서 ignore를 지운다
+  [ "$c" = 'diff.ignoreSubmodules' ] && { fb_git config -f .gitmodules --unset submodule.engine.ignore; fb_git config diff.ignoreSubmodules all; }
+  fb_is "$(fb_git diff --name-only --no-renames "$fb_sha" follow-engine | grep -cxF engine)" 0 "$c 설정은 옵션 없는 명령에서 서브모듈 변경을 숨긴다"
+  for k in 위임 감사; do
+    fb_is "$(fb_pr "$SKILL" work "$k" issue-0001)" '승인 없이 제출' "$k: $c 설정에서 서브모듈이 그대로면 승인 없이 제출한다"
+    fb_is "$(fb_pr "$SKILL" follow-engine "$k" issue-0001)" '승인: issue-0001(engine)' "$k: 실제 SKILL.md 통과, $c 설정이 있어도 서브모듈만 바꾼 브랜치는 승인을 받는다"
+  done
+done
+fb_is "$(fb_pr "$VC/f-sub.md" follow-engine 위임 issue-0001)" '승인 없이 제출' '서브모듈 옵션을 지운 사본은 바뀐 서브모듈을 승인 없이 제출한다'
+
+# 감사 리포트가 함께 있는 위임 이슈 (최종 감사 1차 F-3): 본문의 AC 상태와 제출 방식이 같은 근거를 쓰는지 본다.
+# 위 `fb_docs`와 달리 감사를 생략한 위임과 감사를 받은 위임을 실제 기록 형식의 별도 이슈로 만들고, 위임의 종류를 summary에서 읽는다.
+
+fb="$VC/report"
+# fr_issue <이슈> <감사 실행> <최종 audit 모델> <확인 칸> → archive에 spec·plan·summary를 쓴다
+fr_issue() {
+  local d="$fb/$fb_z/$1"
+  mkdir -p "$d"
+  printf -- '- [x] AC1: 결과를 낸다. (R1)\n' > "$d/$1-spec.md"
+  printf '| AC | 레벨 | 확인 |\n|----|------|------|\n| AC1 | [D] | %s |\n\n### Task N (고정): 마무리\n\n- 문서: `docs/guide.md`\n' "$4" > "$d/$1-plan.md"
+  printf '| 구분 | 모델 | effort |\n|------|------|--------|\n| 최종 audit 모델 | %s | high |\n\n- **진행 경로**: 위임\n- **감사 실행**: %s\n' "$3" "$2" > "$d/$1-summary.md"
+}
+# fr_report <이슈> <감사 대상 커밋 줄의 값> <AC1 판정> <1단계 상태> → 최종 감사 리포트를 쓴다
+fr_report() {
+  printf '> 감사 회차: 1차 (이전 리포트: 없음)\n> 감사 대상 커밋: %s\n\n- 1단계 적합성: %s\n- 2단계 위험도: 통과(PASS)\n\n| AC | 완료의 정의 항목 | 판정 | 근거 |\n|----|------------------|------|------|\n| AC1 | 결과를 낸다. | %s | 러너 |\n' \
+    "$2" "$4" "$3" > "$fb/$fb_z/$1/$1-audit-report.md"
+}
+# fr_judge <SKILL.md> <소스> <이슈> → `<본문의 AC1 상태> / <제출 방식>`. 위임의 종류, 확인 칸, 리포트는 소스 커밋의 기록에서 읽는다
+fr_judge() {
+  local d="$2:$fb_z/$3/$3" sum rep run model chk audited='' bad ac how='승인'
+  sum=$(fb_git show "$d-summary.md"); rep=$(fb_git show "$d-audit-report.md" 2> /dev/null)
+  model=$(printf '%s\n' "$sum" | awk -F' *[|] *' '$2 == "최종 audit 모델" { print $3 }')
+  chk=$(fb_git show "$d-plan.md" | awk -F' *[|] *' '$2 == "AC1" { print $4 }')
+  printf '%s\n' "$sum" | grep -xF -- '- **감사 실행**: 자동 호출' > /dev/null && [ -n "$model" ] && [ "$model" != 생략 ] && audited=y
+  if [ -n "$rep" ]; then
+    bad=$(fb_counted "$1" "$2" "$3" 감사)
+    ! printf '%s\n' "$rep" | grep -E '^> 감사 대상 커밋: .*미커밋 포함' > /dev/null || bad='비교 못함'
+    ac=$(printf '%s\n' "$rep" | awk -F' *[|] *' '$2 == "AC1" { print $4 }'); ac="${ac%(*}"
+  else
+    bad=$(fb_counted "$1" "$2" "$3" 위임); ac=충족
+  fi
+  [ -z "$bad" ] || ac=미검증
+  if [ -n "$audited" ]; then
+    [ -n "$rep" ] && [ "$chk" = '최종 1차' ] && [ -z "$bad" ] && printf '%s\n' "$rep" | grep -xF -- '- 1단계 적합성: 충족(PASS)' > /dev/null && how='승인 없이 제출'
+  else
+    run=$(fb_counted "$1" "$2" "$3" 위임)
+    case "$chk" in ('위임 실행 '*) [ -n "$run" ] || how='승인 없이 제출' ;; esac
+    [ -z "$rep" ] || ! vs_cond "$1" | grep -F -- "${VS_REPORT[0]}" > /dev/null || how='승인'
+  fi
+  echo "$ac / $how"
+}
+fr_is() { if [ "$1" = "$2" ]; then ok "검증 뒤 변경 제출: $3"; else ng "검증 뒤 변경 제출: $3 (기대 [$2], 실제 [$1])"; fi; }
+
+mkdir -p "$fb/docs"
+{
+  fb_git init -q && fb_git config user.name t && fb_git config user.email t@example.com && fb_git config commit.gpgsign false
+  printf 'v0\n' | tee "$fb/app.sh" "$fb/docs/guide.md" > /dev/null && fb_commit init
+  printf 'v1\n' > "$fb/app.sh" && mkdir -p "$fb/$fb_a"
+  # 판정 기준 커밋에는 active의 spec·plan이 있다. 확인 칸은 비어 있다
+  for i in 1 2 3 4 5; do fr_issue "issue-000$i" - - ''; mv "$fb/$fb_z/issue-000$i" "$fb/$fb_a/"; done
+  fb_commit impl && fr_s=$(fb_git rev-parse --short HEAD) && fr_l=$(fb_git rev-parse HEAD) && rm -r "$fb/$fb_a"
+  fr_issue issue-0001 '해당 없음' 생략 "위임 실행 $fr_s"
+  fr_issue issue-0002 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0002 "$fr_l (미커밋 포함: app.sh)" '충족(PASS)' '충족(PASS)'
+  fr_issue issue-0003 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0003 "$fr_l" '미충족(FAIL)' '미충족(FAIL)'
+  fr_issue issue-0004 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0004 "$fr_l" '충족(PASS)' '충족(PASS)'
+  fr_issue issue-0005 '자동 호출' 'OpenAI, GPT-6 (gpt-6-astra)' '최종 1차' && fr_report issue-0005 "$fr_l" '충족(PASS)' '충족(PASS)'
+  fb_commit finish
+} > /dev/null 2>&1 || ng '검증 뒤 변경 제출: 감사 리포트가 있는 위임의 임시 저장소 준비 실패'
+
+fr_is "$(fr_judge "$SKILL" HEAD issue-0001)" '충족 / 승인 없이 제출' '리포트가 없는 정상 위임은 지금처럼 승인 없이 제출한다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0002)" '미검증 / 승인' '실제 SKILL.md 통과, 미커밋 산출물을 감사한 리포트가 있는 위임은 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0003)" '미충족 / 승인' '실제 SKILL.md 통과, 미충족 리포트가 있는 위임은 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0004)" '충족 / 승인' '실제 SKILL.md 통과, 충족 리포트가 있는 위임도 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0005)" '충족 / 승인 없이 제출' '정상 감사 위임은 지금처럼 승인 없이 제출한다'
+drop_literal "$SKILL" "${VS_REPORT[0]}" > "$VC/r-drop.md"
+fr_is "$(fr_judge "$VC/r-drop.md" HEAD issue-0002)" '미검증 / 승인 없이 제출' '리포트 조건을 지운 사본은 본문이 미검증인데 승인 없이 제출한다'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

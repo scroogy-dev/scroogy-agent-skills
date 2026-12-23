@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/169
 related_jira:
-last_harvested: 2026-12-22
+last_harvested: 2026-12-23
 ---
 
 # ADR: 위임 경로로 고른 이슈는 시작할 때 한 번 승인받아 드래프트 PR까지 사용자를 기다리지 않고 진행하는 결정
@@ -27,6 +27,13 @@ last_harvested: 2026-12-22
 - 교차 감사는 받지 않고 사용자의 드래프트 PR 점검이 그 자리를 맡는다. 완료 확인에서 `결정`에 `마무리`를 적을 때 summary `최종 audit 모델` 행의 모델·effort 칸에 `생략`을 적고, 이 기록으로 이슈 완료 조건과 Task N의 교차 벤더 `[QD]` 두 줄을 채운다. 그 전에 위임 경로를 멈추면 비워 둔 채 기존 경로대로 교차 감사를 받고, Task N 전체 회귀가 실패해 멈추면 적어 둔 `생략`을 비운다 (D4). 최종 감사를 자동 호출로 정한 위임 이슈는 교차 감사를 생략하지 않고, `생략` 대신 감사 모델을 적는다 (#171, [ADR 0039](./0039-issue-work-audit-auto-call.md)).
 - 모든 AC의 판정을 실행해 plan `테스트 계획`의 `확인` 칸에 `위임 실행 <짧은 SHA>`(그 줄이 통과한 커밋)를 적는다. 감사 회차 대신 이 값이 PR 완료의 정의 대조 근거다. 통과하지 못한 AC가 있으면 드래프트 PR을 만들지 않는다 (D13). 최종 감사를 자동 호출한 이슈는 감사 회차를 적고 최종 감사 리포트를 대조 근거로 쓴다 (#171).
 - 모든 일반 Task가 완료되고 `테스트 계획`의 모든 줄이 통과하면 `결정`은 `마무리`다. `[QD]`·`[ND]` 줄이 필요해지면 명령으로 판정할 수 없는 AC가 생긴 것이라 중단한다. Task N에 들어가기 전 판별은 하지 않고 Task N 전체 회귀가 모든 줄을 다시 실행한다 (D12). 최종 감사를 자동 호출한 이슈는 기존 경로의 권장 기준과 들어가기 전 판별을 쓴다. `[QD]`·`[ND]` 줄에서 멈추는 것은 같다 (#171).
+- 판정 뒤의 변경은 git-pr을 부르기 전에 issue-work가 다룬다 (#183).
+  - 전체 회귀: 실행하기 전에 이 이슈가 만든 미커밋 변경을 커밋하고, 통과하면 모든 줄의 `위임 실행` SHA를 회귀를 실행한 커밋으로 고친다.
+  - 다시 실행: `결정`이 `마무리`인 이슈의 `--clear`에서 archive로 옮기기 전에 `위임 실행` 커밋 뒤의 변경을 본다. 바뀌었거나 기준 커밋이 없으면 모든 `[D]` 줄을 한 번 다시 실행한다. 이미 커밋된 병합은 지금 HEAD에서 실행한다. 다시 실행은 이슈마다 한 번이고, 실행할 커밋을 summary Task N의 `특이 사항`에 먼저 적는다.
+  - 멈춤: 다시 실행이 실패하면 고쳐서 또 실행하지 않고 판정 실패로 멈춘다. 비교 명령이 실패하거나, 한 번 다시 실행한 뒤 또 바뀌었거나, 이 이슈가 만들지 않은 미커밋 변경이 있거나 출처를 가릴 수 없으면 결정 필요로 멈춘다. 이전 내용으로 되돌려 둔 파일도 미커밋 변경으로 본다.
+  - 커밋: 전체 회귀 전과 다시 실행 전의 커밋은 [ADR 0039](./0039-issue-work-audit-auto-call.md)의 커밋 방법과 출처 확인을 따른다.
+  - 감사를 받은 위임 이슈: 다시 실행하지 않고 `진입 판별`을 `--clear`에서도 한다 ([ADR 0039](./0039-issue-work-audit-auto-call.md)).
+  - `--clear` 없이 `## 이슈 완료 시`만 따르면 판별해 미완료 항목으로 보여 주기만 하고 커밋이나 다시 실행을 하지 않는다.
 - `--clear`에서 이슈 댓글을 등록하지 않고 초안 파일을 남긴다. 99_workspace는 지우지 않고 파일명에 이 이슈 번호가 든 파일(`issue-<번호>-*`, `pr-<앞자리 0 제거한 번호>-*`)만 archive로 옮긴다 (D5, D11).
 
 ### 중단
@@ -40,7 +47,9 @@ last_harvested: 2026-12-22
 ### git-pr
 
 - 위임 경로 PR은 PR이 다루는 이슈가 모두 같은 저장소 이슈(`#n`)이고, 이슈마다 summary `진행 경로`가 `위임`이며 plan `테스트 계획`의 줄이 하나 이상이고 모든 줄의 `확인` 칸이 `위임 실행 <짧은 SHA>`이고, spec 완료의 정의의 AC마다 그 AC의 줄이 하나 이상 있는 PR이다. spec을 찾지 못하거나 AC 행이 없으면 아니다 (D19). 감사를 받은 위임 이슈는 `위임 실행` 조건 대신 최종 감사 리포트가 있음, 모든 줄이 그 리포트의 회차임, 1단계 충족과 2단계 통과나 주의임을 모두 볼 때만 위임으로 센다 (#171, [ADR 0039](./0039-issue-work-audit-auto-call.md)).
-- 판정은 1단계 전에 하고 이슈 목록을 처음 만들 때와 다시 만들 때마다 다시 한다. 아니게 되면 유형 확인과 승인을 받고, 한 번 아니라고 판정한 PR은 끝까지 승인을 받는다. 작성자가 정식 PR을 명시하면 위임 경로 PR이 아니다 (D19).
+- 이슈마다 검증한 커밋 뒤에 구현이나 판정 기준이 바뀌지 않아야 한다. 기준 커밋은 `위임 실행` 커밋이고 감사를 받은 위임 이슈는 리포트의 `감사 대상 커밋`이다. 하나라도 바뀌었거나 비교하지 못했으면 위임 경로 PR이 아니다. 세지 않는 변경은 [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)의 다섯이다. git-pr은 판정을 다시 실행하거나 issue-work로 되돌리지 않고, 바뀐 AC를 `미검증`으로 두고 승인을 받는다 (#183).
+- 감사를 받은 위임 이슈가 아닌 위임 이슈에 최종 감사 리포트가 있으면 리포트 판정과 관계없이 위임 경로 PR이 아니다 (#183).
+- 판정은 1단계 전에 하고 이슈 목록을 처음 만들 때와 다시 만들 때마다 다시 한다. 2단계에서 고정한 기준 SHA가 앞선 판정에 쓴 커밋과 다르면 목록이 같아도 다시 한다 (#183). 아니게 되면 유형 확인과 승인을 받고, 한 번 아니라고 판정한 PR은 끝까지 승인을 받는다. 작성자가 정식 PR을 명시하면 위임 경로 PR이 아니다 (D19).
 - 이슈 문서는 archive 다음 active에서 찾고, 판정할 때 이슈 목록을 만든 diff(`<베이스>...<소스 SHA>`)에 들어 있는 summary만 읽는다. 위임 경로 PR 판정과 위임 경로 이슈에 똑같이 적용한다 (D21).
 - 위임 경로 PR은 유형 확인(드래프트), 미커밋 변경(제외하고 진행), 메시지 승인(제시 내용은 보고로 남김), 임시 파일 삭제(보존)를 묻지 않고, 문서 동기화 점검은 권고만 남기며 원장 해소 기재를 하지 않는다. 값을 정하지 못해 묻는 질의와 4단계 확인 실패·강제 push의 중단 뒤 별도 승인은 그대로다. 대상 저장소·SHA 불변 보관과 실행 직전 재대조도 그대로 한다 (D18).
 - 위임 경로 이슈(같은 저장소 이슈이고 `진행 경로`가 `위임`)의 이슈 섹션에는 목적·범위 첫 줄의 위임 안내, 리뷰어 확인 요청의 구체화 결정, 완료의 정의 대조의 AC 판정 실행 기록 근거, 이번 PR에서 하지 않는 것의 건너뛴 원장 등재·원장 해소 기재·문서 동기화 반영을 적는다. 위임 경로 PR이 아니어도 같고, 승인·질의 생략은 위임 경로 PR에만 적용한다 (D20). 최종 감사 리포트가 있는 이슈에는 위임 안내와 실행 기록 근거를 쓰지 않고 리포트 판정을 쓴다 (#178). 감사를 받은 위임 이슈에는 다른 벤더 감사를 받았다는 안내와 변경 전부터 있던 결함의 원장 질문을 적는다 (#171).
@@ -71,7 +80,13 @@ last_harvested: 2026-12-22
 - 이름 없는 질의의 기본값을 되돌리기 쉬운 쪽으로 둔 이유(D11): 묻지 않고 정한 값이 틀려도 드래프트 PR 점검에서 되돌릴 수 있어야 한다. 원장 질의를 하지 않는 대신 PR 본문의 건너뛴 목록에 적어 리뷰어가 볼 수 있게 했다.
 - 중단 조건을 위임 가능 기준과 맞춘 이유(D6): 시작할 때 채운 기준이 진행 중에 깨지면 위임의 전제가 사라진다.
 - git-pr이 판정 조건을 다시 보는 이유(D19): AC 판정이 실패한 채 git-pr을 따로 실행하거나, 계획에서 한 AC의 줄이 빠지거나, 위임이 아닌 이슈가 섞여도 승인 없이 제출되지 않게 하기 위해서다. 최종 감사 1차 F-1·F-2, 2차 F-9를 계기로 보강했다.
-- 위임 기록의 유효 범위를 diff로 한정한 이유(D21): 위임 경로 PR을 만든 뒤에도 archive에 기록이 남아, 같은 이슈 번호를 단 후속 브랜치가 승인 없이 제출되지 않게 하기 위해서다(최종 감사 2차 F-10). 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 기본 브랜치를 베이스로 두면 diff에 같은 summary가 들어가 지난 기록을 쓰는 한계는 원장 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)으로 수용했다(최종 감사 3차 F-12).
+- 위임 기록의 유효 범위를 diff로 한정한 이유(D21): 위임 경로 PR을 만든 뒤에도 archive에 기록이 남아, 같은 이슈 번호를 단 후속 브랜치가 승인 없이 제출되지 않게 하기 위해서다(최종 감사 2차 F-10). 원래 위임 PR이 머지되기 전에 갈라진 브랜치가 기본 브랜치를 베이스로 두면 diff에 같은 summary가 들어가 지난 기록을 쓰는 한계는 원장 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)으로 수용했다(최종 감사 3차 F-12). #183이 검증 뒤 변경을 비교하게 해, 구현이나 판정 기준을 바꾼 브랜치는 막히고 세지 않는 변경만 더한 브랜치가 남는다.
+- 2026-12-23 #183에서 일부 변경: 판정한 뒤에 구현이 바뀌어도 `위임 실행` 표기만으로 `충족`이 적히고 승인 없이 제출될 수 있었다. 그래서 git-pr이 커밋을 비교하고, issue-work가 그 전에 한 번 다시 실행하게 했다. 승인 범위, 생략 단계, 중단 조건 넷은 그대로다.
+  - git-pr이 다시 실행하지 않는 이유: git-pr은 테스트를 실행하지 않고, 한 번 위임 경로 PR이 아니라고 판정한 PR은 끝까지 승인을 받는다.
+  - 다시 실행을 한 번으로 제한한 이유: 다시 실행한 뒤 세션이 끊기고 또 바뀐 경우까지 되풀이하지 않게 한다. 계획에 없던 동작이라 구현 중에 소유자가 정했다.
+  - 리포트가 함께 있으면 승인을 받는 이유: PR 본문은 리포트 판정을 쓰는데 `위임 실행` 기록만 보고 승인을 생략하지 않게 한다(최종 감사 1차 F-3).
+  - 남은 한계: 짧은 SHA와 이름이 같은 태그나 브랜치가 바뀐 커밋을 가리키면 비교가 비어, 바뀐 구현이 `충족`으로 적히고 승인 없이 제출된다([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)). Git이 변경을 보지 않도록 표시한 파일로 판정이 통과하면 그 내용이 없는 커밋이 `충족`으로 적히고 승인 없이 제출될 수 있다([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md)). 전체 회귀 뒤 `--clear` 전에 커밋한 변경을 작업 트리에서만 되돌려 두면 `--clear`가 놓치고 git-pr이 걸러 낸다([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)). 셋 다 수용했다.
+  - 마무리 커밋에 미리 스테이징한 변경이 들어가는 문제는 고치지 않았다([K-0100](../../70_ledger/active/K-0100-issue-work-delegation-finish-commit-includes-staged-changes.md)).
 - 위임 경로 이슈 단위로 본문 규칙을 적용한 이유(D20): 위임이 아닌 이슈와 함께 올리거나 정식 PR을 명시해도 그 이슈는 교차 감사를 받지 않았으므로 리뷰어가 같은 안내를 받아야 한다(최종 감사 1차 F-3).
 - 시험: #175에서 위임 경로를 즉석 표기로 한 번 시험했고(PR #176), `진행 경로`·`생략한 단계` 줄과 `위임 실행 <SHA>` 표기를 그대로 정식화했다. 구체화 결정을 리뷰어 확인 요청에 올리는 요구(AC13)도 이 시험에서 나왔다.
 - 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 1단계 충족 34건, 2단계 중간(MEDIUM) 1건으로 조건부 적합이었다. 남은 발견은 원장으로 수용했다: `--clear` 뒤 세션이 끊기면 `--resume`이 위임 기록을 찾지 못함([K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)), 저장소·SHA 보관 문장 삭제를 러너가 잡지 못함([K-0092](../../70_ledger/active/K-0092-git-pr-delegation-timing-sha-sentence-no-kill-case.md)), 머지 전 분기 브랜치의 위임 기록 재사용([K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)). 승인한 파일의 내용 동일성은 기존 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md)의 재검토로 계속 수용했다.
@@ -89,6 +104,7 @@ last_harvested: 2026-12-22
   - 위임 경로에서도 이슈 댓글을 등록하기(D5): 외부 쓰기가 둘로 늘고 내용이 PR 본문과 겹친다.
   - AC 판정 재시도 횟수로 중단하기(D9): 이슈마다 맞는 수치가 없어, 더 고치지 않기로 한 시점과 Task N 전체 회귀 실패를 멈추는 시점으로 정했다.
   - 위임 경로 PR 판정에 Task N 완료를 따로 요구하기: AC별 줄과 모든 줄의 통과로 판정이 닫혀 별도 조건이 필요 없다(최종 감사 1차 F-1 판정).
+  - git-pr이 바뀐 것을 찾으면 판정을 다시 실행하고 승인 없이 제출하기(#183): 바뀐 이슈의 PR은 제출 승인을 받는다는 완료의 정의와 부딪힌다.
   - 위임을 승인한 작업 브랜치 이름을 summary에 적고 git-pr이 소스 브랜치와 대조하기(최종 감사 3차 F-12 권장 조치): 같은 이름을 다른 복제본에서 쓰거나 이름을 바꾸면 통과해 이 종류를 닫지 못하고, 예외 조건만 늘어난다. 원장 K-0093으로 수용했다.
 - **대체로 넘김**: 교차 감사 자동 호출은 #171.
 
@@ -103,8 +119,9 @@ last_harvested: 2026-12-22
 - 시험: [Issue #175](https://github.com/scroogy-dev/scroogy-agent-skills/issues/175), [PR #176](https://github.com/scroogy-dev/scroogy-agent-skills/pull/176)
 - 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 - 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
+- 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 위임 경로`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `위임 경로 PR`·`이슈 문서 찾기`·`위임 경로 이슈`, [`issue-work/templates/`](../../../issue-work/templates/)
-- 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `위임 경로 권장:`·`위임 경로 기록:`·`위임 경로 승인 범위:`·`위임 경로 생략:`·`위임 경로 완료 조건:`·`위임 경로 AC 판정:`·`위임 경로 이슈 댓글:`·`위임 경로 중단:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `위임 경로 제출:`·`위임 경로 대조 근거:`·`위임 경로 첫 화면:`·`위임 경로 건너뛴 목록:`·`위임 경로 구체화 확인:` 묶음
+- 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `위임 경로 권장:`·`위임 경로 기록:`·`위임 경로 승인 범위:`·`위임 경로 생략:`·`위임 경로 완료 조건:`·`위임 경로 AC 판정:`·`위임 경로 이슈 댓글:`·`위임 경로 중단:`·`위임 판정 뒤 변경:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `위임 경로 제출:`·`위임 경로 대조 근거:`·`위임 경로 첫 화면:`·`위임 경로 건너뛴 목록:`·`위임 경로 구체화 확인:`·`검증 뒤 변경 위임:`·`검증 뒤 변경 제출:`·`검증 뒤 변경 후속 브랜치:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md), 정책: [외부 공개 행위 승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)
 - 일부 변경한 결정: [ADR 0004](./0004-cross-model-audit-and-response-gate.md), [ADR 0011](./0011-git-pr-submission-and-approval-gate.md), [ADR 0016](./0016-spec-requirements-layer-and-plan-audit.md), [ADR 0018](./0018-ledger-proactive-review-and-resolve-timing.md), [ADR 0026](./0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0035](./0035-ac-judgment-method-recommendation-and-user-decision.md)
 - 관련 결정: [ADR 0036 이슈 등록 때 위임 가능 기준과 agent-ready 라벨](./0036-issue-create-delegation-criteria-and-agent-ready-label.md)
