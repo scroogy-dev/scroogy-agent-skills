@@ -7746,7 +7746,8 @@ tpl_drop_cases check_done_changed_wf '이슈 완료 시의 검증 뒤 변경 wor
 #
 # 감사를 생략한 위임(L1)은 `위임 실행` 커밋 뒤의 변경을 git-pr을 부르기 전에 찾아 한 번 다시 실행하고, 실패하면 판정 실패로 멈춘다(AC2, D3~D5).
 # 규칙은 `## 위임 경로`의 `판정 뒤 변경` 한 곳에 두고 다른 자리는 그 항목을 가리킨다. 비교하지 못할 때는 D8, 병합과 다른 변경은 D9,
-# 새 자동 커밋 두 곳의 안전장치는 D13이다. 기준 커밋이 없으면 HEAD와 견줘 이 이슈가 만들지 않은 미커밋 변경을 찾는다(계획 감사 2차 F-10).
+# 새 자동 커밋 두 곳의 안전장치는 D13이다. 기준 커밋이 있든 없든 HEAD와도 견줘 이 이슈가 만들지 않은 미커밋 변경을 찾는다(계획 감사 2차 F-10,
+# 최종 감사 1차 F-1). `--clear` 없이 `## 이슈 완료 시`만 따르는 위임 이슈는 판별만 한다(최종 감사 1차 F-4).
 # 하위 항목에 예외를 덧붙이는 것은 문장 수로 막는다. SHA 갱신의 이유와 plan 템플릿은 아래 `세지 않는 변경 통일:` 묶음이 맡는다.
 
 PJ_HEAD='- **판정 뒤 변경**: '
@@ -7758,7 +7759,7 @@ PJ_NOBASE='줄의 기준 커밋이 하나라도 없으면(`git cat-file -e '"'<S
 PJ_CMDFAIL='커밋은 있는데 비교 명령이 실패하면 `중단 조건`의 결정 필요로 멈춘다'
 PJ_FAIL='다시 실행에서 한 줄이라도 실패하면 고쳐서 또 실행하지 않고 `중단 조건`의 판정 실패로 멈춘다'
 PJ_FOREIGN='이 이슈가 만들지 않은 것이 있거나 출처를 가릴 수 없으면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
-PJ_HEADDIFF='기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다'
+PJ_HEADDIFF='기준 커밋과 같은 내용으로 되돌린 파일은 앞의 비교에 나오지 않으므로, 기준 커밋이 있든 없든 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서도 세지 않는 변경 밖의 파일을 똑같이 본다'
 PJ_MERGED='이미 커밋된 변경은 여기에 들지 않는다'
 PJ_SUB=('  - 회귀 뒤 기록: |Task N 전체 회귀를 실행하기 전에 이 이슈가 만든 구현과 spec·plan의 미커밋 변경을 아래 `커밋 방법`으로 커밋한다'
         "  - 판별: |${PJ_ONLY} "'`--clear`의 완료 확인에서 archive로 옮기기 전에 한다'
@@ -7789,7 +7790,10 @@ PJ_PTR_FAIL='`판정 뒤 변경`의 다시 실행이 실패해도 같다'
 PJ_CLEAN_HEAD='    - 위임 이슈: '
 PJ_CLEAN=('`진행 경로`가 `위임`인 이슈다'
           '구현 값이 `생략`이면 `위임 실행` 커밋 뒤의 변경을 `## 위임 경로`의 `판정 뒤 변경`대로 다룬다'
-          '구현 값이 `수행`이면 `구현 검증 커밋` 칸의 가장 최근 값 뒤의 변경을 `## 감사 자동 호출`의 `진입 판별`대로 다룬다')
+          '구현 값이 `수행`이면 `구현 검증 커밋` 칸의 가장 최근 값 뒤의 변경을 `## 감사 자동 호출`의 `진입 판별`대로 다룬다'
+          '구현 값이 `수행`이고 `결정`이 `마무리`인 이슈의 `--clear`는 바뀐 파일이나 비교하지 못한 이유를 미완료 항목으로 보여 주고, 계속할지 묻지 않고 `진입 판별`의 처리를 한다'
+          '`--clear` 없이 `## 이슈 완료 시`만 따를 때는 같은 기준 커밋으로 `### 구현 검증`의 `바뀌었는지의 판별`만 하고, 바뀐 파일이나 비교하지 못한 이유를 미완료 항목으로 보여 준다'
+          '이때는 커밋, 다시 실행, 다음 회차 전환을 하지 않는다')
 
 # check_dlg_changed <파일> → 판정 뒤 변경 항목의 자리·하위 목록·문구·문장 수와 가리키는 자리 셋 (0건이면 통과)
 check_dlg_changed() {
@@ -7988,6 +7992,69 @@ ahx_is "$(ro_changed "$SKILL" "$ro_sha")" '' "위임 판정 뒤 변경: 기록�
 ahx_is "$([ -n "$ro_mark" ] && env -i PATH="$PATH" LC_ALL=C bash -c 'grep -cF -- "$1" "$2"' _ "${ro_mark%<짧은 SHA>}" "$ro/$ro_dir/issue-1-summary.md")" 1 "위임 판정 뒤 변경: 새 셸에서 summary만 읽어 다시 실행한 기록을 찾는다"
 printf 'v2\n' > "$ro/app.txt"
 ahx_is "$(ro_changed "$SKILL" "$ro_sha")" 'app.txt' "위임 판정 뒤 변경: 기록이 있어도 또 바뀐 구현은 드러난다"
+
+# --- 위임 판정 뒤 변경: 되돌려 둔 파일과 정리 없는 완료 (issue #183 최종 감사 1차 F-1·F-4) ------------
+#
+# F-1: 판정한 커밋 뒤에 바뀐 파일을 작업 트리에서만 이전 내용으로 되돌려 두면 기준 커밋과의 비교에 나오지 않는다. 그대로 실행하면
+# 옛 내용으로 통과한 결과에 지금 HEAD의 SHA가 붙는다. 임시 저장소에서 SKILL.md의 두 비교 명령을 꺼내 실행해, 멈춰서 볼 미커밋 파일을 구한다.
+
+sub_literal "$SKILL" "$PJ_HEADDIFF" '기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다' > "$sandbox/fc-old.md"
+sub_literal "$SKILL" "${PJ_CLEAN[3]}" '구현 값이 `수행`이고 `결정`이 `마무리`인 이슈의 `--clear`는 바뀐 파일을 보여 주지 않고 `진입 판별`의 처리를 한다' > "$sandbox/fc-hide.md"
+sub_literal "$SKILL" "${PJ_CLEAN[4]}" '`--clear` 없이 `## 이슈 완료 시`만 따를 때는 판별하지 않는다' > "$sandbox/fc-skip.md"
+sub_literal "$SKILL" "${PJ_CLEAN[5]}" '이때도 커밋과 다시 실행을 한다' > "$sandbox/fc-run.md"
+for v in fc-old fc-hide fc-skip fc-run; do variant_differs "$SKILL" "$sandbox/$v.md" "위임 판정 뒤 변경 사전 점검: $v"; done
+assert_structure check_dlg_changed "$sandbox/fc-old.md"  fail "위임 판정 뒤 변경: 기준 커밋이 없을 때만 HEAD와 견주는 되돌리기 격추"
+assert_structure check_dlg_changed "$sandbox/fc-hide.md" fail "위임 판정 뒤 변경: 감사를 받은 위임의 정리가 바뀐 파일을 숨기는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/fc-skip.md" fail "위임 판정 뒤 변경: 이슈 완료 시만 따를 때 판별하지 않는 변경 격추"
+assert_structure check_dlg_changed "$sandbox/fc-run.md"  fail "위임 판정 뒤 변경: 이슈 완료 시만 따를 때 다시 실행하는 변경 격추"
+
+fc="$sandbox/fc-repo"
+fc_sum='.ai/90_issues/active/issue-1/issue-1-summary.md'
+fc_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$fc" && "$@" ); }
+fc_git() { fc_run git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+
+# fc_stop <파일> <기준 커밋> → 커밋하거나 실행하기 전에 출처를 봐야 하는 미커밋 파일. 마무리 문서는 docs/guide.md 하나다.
+# HEAD와의 비교를 언제 하는지는 `다른 변경`의 문장에서 읽는다.
+fc_stop() {
+  local c o p base head
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  o="$(dl_item "$1" "$PJ_HEAD" | item_block '  - 다른 변경: ')"
+  base="$(printf '%s\n' "$c" | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  head="$(printf '%s\n' "$o" | grep -oE '`git diff --name-only [^`]*HEAD`' | head -1 | tr -d '`')"
+  p="$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ' | grep -oE '`\.ai/[^`]*/`' | tr -d '`')"
+  [ -n "$base" ] && [ -n "$head" ] && [ -n "$p" ] || { echo '비교 명령이나 경로 없음'; return; }
+  { fc_run eval "$head"; fc_git ls-files --others --exclude-standard; } | sort -u > "$sandbox/fc-dirty"
+  if ! fc_git cat-file -e "$2^{commit}" 2> /dev/null || printf '%s\n' "$o" | grep -F -- '기준 커밋이 있든 없든' > /dev/null; then
+    cp "$sandbox/fc-dirty" "$sandbox/fc-seen"
+  else
+    { fc_run eval "${base%<커밋>}'$2'"; fc_git ls-files --others --exclude-standard; } | sort -u > "$sandbox/fc-seen"
+  fi
+  comm -12 "$sandbox/fc-dirty" "$sandbox/fc-seen" | while IFS= read -r f; do
+    [ "$f" = docs/guide.md ] || printf '%s\n' "$p" | F="$f" awk 'index(ENVIRON["F"], $0) == 1 { s = 1 } END { exit !s }' || echo "$f"
+  done | paste -sd' ' -
+}
+
+mkdir -p "$fc/docs" "$fc/${fc_sum%/*}"
+{
+  fc_git init -q
+  printf 'v1\n' | tee "$fc/x.txt" "$fc/y.txt" "$fc/docs/guide.md" "$fc/$fc_sum" > /dev/null
+  fc_git add -A && fc_git commit -qm v1 && fc_a="$(fc_git rev-parse HEAD)"
+  printf 'v2\n' > "$fc/x.txt" && fc_git commit -qam x-only && fc_x="$(fc_git rev-parse HEAD)"
+  printf 'v2\n' > "$fc/y.txt" && fc_git commit -qam v2
+} > /dev/null 2>&1 || ng '위임 판정 뒤 변경: 되돌려 둔 파일의 임시 저장소 준비 실패'
+
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" '' "위임 판정 뒤 변경: 깨끗한 병합은 멈추지 않고 다시 실행한다"
+printf 'v2\n' | tee "$fc/docs/guide.md" "$fc/$fc_sum" > /dev/null
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" '' "위임 판정 뒤 변경: 이슈 기록과 마무리 문서만 미커밋인 정상 이슈는 멈추지 않는다"
+printf 'v1\n' > "$fc/x.txt"
+ahx_is "$(fc_run git diff --name-only "$fc_a" -- x.txt y.txt)" 'y.txt' "위임 판정 뒤 변경: 되돌려 둔 파일은 기준 커밋과의 비교에 나오지 않는다"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'x.txt' "위임 판정 뒤 변경: 실제 SKILL.md 통과, 기준 커밋의 내용으로 되돌려 둔 파일에서 멈춘다"
+ahx_is "$(fc_stop "$sandbox/fc-old.md" "$fc_a")" '' "위임 판정 뒤 변경: 기준 커밋이 없을 때만 HEAD와 견주는 사본은 되돌려 둔 파일을 놓친다"
+ahx_is "$(fc_stop "$SKILL" 1234567123456712345671234567123456712345)" 'x.txt' "위임 판정 뒤 변경: 기준 커밋이 없어도 미커밋 파일에서 멈춘다"
+fc_git stash -q && fc_git checkout -q "$fc_x" && printf 'v1\n' > "$fc/x.txt"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'x.txt' "위임 판정 뒤 변경: 실제 SKILL.md 통과, 바뀐 파일이 되돌려 둔 하나뿐이어도 전체 회귀 전에 멈춘다"
+printf 'v2\n' > "$fc/x.txt"; printf 'n\n' > "$fc/note.txt"
+ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'note.txt' "위임 판정 뒤 변경: 이 이슈가 만들지 않은 미추적 파일에서는 지금처럼 멈춘다"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
