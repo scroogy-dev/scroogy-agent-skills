@@ -1332,9 +1332,9 @@ DOD_WANT=$(cat <<'EOF'
   - 자체 검증 대조 근거: 자체 검증 이슈("PR 제출"의 `자체 검증 이슈`)의 AC는 `이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건으로 판정합니다. 조건을 채운 AC는 `충족`으로 두고, 채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다. 근거 열에는 `자체 검증`을 적고 그 뒤에 아래 내용을 적습니다.
     - 기록이 있는 이슈: plan `테스트 계획`에 그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며, 그 밖의 줄이 있으면 모두 사용자 확인 날짜가 적혀 있고, 아래 `검증 뒤 변경`에서 바뀐 것이 없을 때만 `충족`입니다. 근거 열에 줄의 테스트와 SHA, 사용자 확인 날짜를 적습니다. SHA는 그 줄이 통과한 커밋을 그대로 쓰며 제출할 소스 SHA와 같을 필요는 없습니다.
       - 검증 뒤 변경: 저장소 최상위에서 `git diff --name-only --no-renames '<자체 검증 SHA>' '<소스 SHA>'`로 `확인` 칸의 커밋과 제출할 소스 SHA를 비교합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다.
-      - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+      - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
         - 이슈 작업 기록: `.ai/90_issues/`, `.ai/99_workspace/`, `.ai/70_ledger/` 아래 파일의 변경입니다. 이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다.
-        - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다.
+        - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다. 파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않습니다. 디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다.
         - 체크박스: spec·plan에서 체크 표시만 바뀐 것입니다.
         - `확인` 칸: plan `테스트 계획`에서 `확인` 칸만 바뀐 것입니다.
         - `이관` 줄: `이관`을 적으려고 더한 `[ND]` 줄입니다. 그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다.
@@ -2088,9 +2088,9 @@ SV_DOD=('`이관`을 먼저 보고, `이관`이 아니면 AC마다 아래 조건
         '채우지 못한 AC는 위 상태 순서를 따라 `미검증`이 됩니다' '근거 열에는 `자체 검증`을 적고')
 SV_DOD_NAMES='기록이 있는 이슈|기록이 없는 이슈|'
 SV_DOD_REC='검증 뒤 변경|세지 않는 변경|옮겨진 이슈 문서|'
-# 세지 않는 변경 다섯과 issue-work 원본(`자체 검증으로 마치기`의 `Task N 진입`)의 목록 문장. 한쪽만 바뀌면 사본 대조가 걸린다.
+# 세지 않는 변경 다섯과 issue-work 원본(`### 구현 검증`의 `바뀌었는지의 판별`)의 목록 문장. 한쪽만 바뀌면 사본 대조가 걸린다.
 SV_DOD_SKIP='이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|'
-SV_SRC='세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
+SV_SRC='세지 않는 변경은 이 다섯이 전부다'
 SV_SRC_COPY='git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다'
 WORK_SKILL="$HERE/../../issue-work/SKILL.md"
 SV_DOD_SUB=('    - 기록이 있는 이슈: |그 AC의 `[D]` 줄이 하나 이상 있고 모두 `확인` 칸이 `자체 검증 <짧은 SHA>`이며'
@@ -2101,7 +2101,7 @@ SV_DOD_SUB=('    - 기록이 있는 이슈: |그 AC의 `[D]` 줄이 하나 이�
             '      - 검증 뒤 변경: |아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 보고 `미검증`으로 둡니다'
             '      - 검증 뒤 변경: |커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 `미검증`입니다'
             '      - 세지 않는 변경: |아래 다섯이 전부입니다'
-            '      - 세지 않는 변경: |issue-work `SKILL.md` `자체 검증으로 마치기`의 `Task N 진입`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다'
+            '      - 세지 않는 변경: |issue-work `SKILL.md` `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다'
             '        - 이슈 작업 기록: |이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다'
             '        - 마무리 문서: |plan Task N이 마무리로 적은 문서의 변경입니다'
             '        - `이관` 줄: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다'
@@ -2149,11 +2149,24 @@ check_self_verify() {
   done
 }
 
-# check_sv_copy <issue-work SKILL.md> → `Task N 진입`의 목록 문장과 사본 위치 안내가 없으면 위반 (0건이면 통과)
+# sv_plain → 표준 입력의 높임 어미를 issue-work 의 평서형으로 바꾸고 들여쓰기를 뗀다 (두 스킬의 같은 규칙을 글자로 견주기 위함)
+sv_plain() { sed -e 's/^ *//' -e 's/입니다\./이다./g' -e 's/않습니다/않는다/g' -e 's/셉니다/센다/g'; }
+
+# check_sv_copy <issue-work SKILL.md> [<git-pr SKILL.md>] → `### 구현 검증`의 `바뀌었는지의 판별`에 목록 문장과 사본 위치 안내가 없거나,
+# 다섯의 이름이나 `이슈 작업 기록` 밖 네 항목의 규칙이 git-pr 사본과 다르면 위반 (0건이면 통과).
+# `이슈 작업 기록`은 issue-work 에만 이유 문장이 있어 이름만 견준다.
 check_sv_copy() {
-  local it
-  it=$(awk '/^- \*\*자체 검증으로 마치기\*\*: / { f = 1; next } f && /^[^ ]/ { exit } f' "$1" | item_of '  - Task N 진입: ')
-  dp_need "$it" '자체 검증 사본' 'issue-work Task N 진입' "$SV_SRC" "$SV_SRC_COPY"
+  local it cp got n a b
+  it=$(awk '/^### 구현 검증$/ { f = 1; next } f && /^##/ { exit } f' "$1" | item_of '- **바뀌었는지의 판별**: ')
+  dp_need "$(printf '%s\n' "$it" | head -1)" '자체 검증 사본' 'issue-work 바뀌었는지의 판별' "$SV_SRC" "$SV_SRC_COPY"
+  cp=$(dod_blk "${2:-$SKILL}" | item_of '      - 세지 않는 변경: ')
+  got=$(printf '%s\n' "$it" | sv_names 2)
+  [ "$got" = "$(printf '%s\n' "$cp" | sv_names 8)" ] || echo "자체 검증 사본: 세지 않는 변경의 이름이 issue-work 원본과 다름 [$got]"
+  for n in '마무리 문서' '체크박스' '`확인` 칸' '`이관` 줄'; do
+    a=$(printf '%s\n' "$it" | item_of "  - $n: " | sv_plain)
+    b=$(printf '%s\n' "$cp" | item_of "        - $n: " | sv_plain)
+    [ -n "$a" ] && [ "$a" = "$b" ] || echo "자체 검증 사본: [$n] 규칙이 issue-work 원본과 다름 [$a] [$b]"
+  done
 }
 
 # sv_case <판정> <설명> <사본>
@@ -2318,6 +2331,33 @@ for p in "${AD_DEF[@]}"; do drop_literal "$SKILL" "$p" > "$AD/drop.md"; ad_case 
 for p in "${AD_COND[@]}" "${DP_S1[0]}" "${DP_S3[0]}" "${DP_ASK_TEXT[1]}"; do
   drop_literal "$SKILL" "$p" > "$AD/drop.md"; ads_case "[$p] 삭제 격추" "$AD/drop.md"
 done
+
+# --- 세지 않는 변경 통일 (issue #183) ------------------------------------------------------
+#
+# git-pr의 다섯은 issue-work `### 구현 검증`의 `바뀌었는지의 판별`의 사본이다(D2). 한쪽 스킬만 고친 사본을 위 check_sv_copy 로 격추한다.
+
+SU="$TMP/skip-unify"
+mkdir -p "$SU"
+SU_DIR=', 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 센다'
+SU_DIR_PR=', 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다'
+
+# su_case <설명> <원본> <사본> <issue-work SKILL.md> <git-pr SKILL.md> — 원본과 같은 사본은 실패다.
+su_case() {
+  if cmp -s "$2" "$3"; then ng "세지 않는 변경 통일: $1 (변형이 원본과 같음)"; return; fi
+  assert_rule check_sv_copy '자체 검증 사본' "세지 않는 변경 통일: $1" "$4" "$5"
+}
+
+assert_rule check_sv_copy pass '세지 않는 변경 통일: 다섯의 이름과 규칙이 issue-work 원본과 같은 실제 두 SKILL.md 통과' "$WORK_SKILL" "$SKILL"
+drop_literal "$WORK_SKILL" "$SU_DIR" '^  - 마무리 문서: ' > "$SU/w-dir.md"
+su_case 'issue-work 마무리 문서의 디렉토리 경계만 삭제 격추' "$WORK_SKILL" "$SU/w-dir.md" "$SU/w-dir.md" "$SKILL"
+drop_literal "$SKILL" "$SU_DIR_PR" '^        - 마무리 문서: ' > "$SU/p-dir.md"
+su_case 'git-pr 마무리 문서의 디렉토리 경계만 삭제 격추' "$SKILL" "$SU/p-dir.md" "$WORK_SKILL" "$SU/p-dir.md"
+awk 'index($0, "  - `이관` 줄: ") != 1' "$WORK_SKILL" > "$SU/w-less.md"
+su_case 'issue-work 목록에서만 이관 줄 삭제 격추' "$WORK_SKILL" "$SU/w-less.md" "$SU/w-less.md" "$SKILL"
+awk '{ print } index($0, "  - `이관` 줄: ") == 1 { print "  - 문서 파일: `.md` 파일의 변경이다." }' "$WORK_SKILL" > "$SU/w-extra.md"
+su_case 'issue-work 목록에만 항목 추가 격추' "$WORK_SKILL" "$SU/w-extra.md" "$SU/w-extra.md" "$SKILL"
+drop_literal "$WORK_SKILL" '삭제, 내용 변경, ' '^  - `이관` 줄: ' > "$SU/w-nd.md"
+su_case 'issue-work 이관 줄에서만 삭제와 내용 변경을 뺀 사본 격추' "$WORK_SKILL" "$SU/w-nd.md" "$SU/w-nd.md" "$SKILL"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

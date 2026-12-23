@@ -3334,15 +3334,17 @@ check_impl_verify() {
     '값이 있는 행이 없으면 받는다' '`(미커밋 포함)`이 있으면 diff로 가리지 않고 바뀐 것으로 본다' \
     'diff는 그 커밋과 지금 작업 트리의 차이' "\`$IV_DIFF_CMD <커밋>\`" "\`$IV_UNTRACKED_CMD\`" \
     '커밋하지 않은 변경, 지운 파일, Git이 무시하지 않는 미추적 파일' \
-    '아래 넷에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 넷이 전부다' '교차 감사가 읽는 구현과 spec·plan' '문서만 고친 회차도'
+    '아래 다섯에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 다섯이 전부다' '교차 감사가 읽는 구현과 spec·plan' '문서만 고친 회차도' \
+    'git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다' '한쪽을 고치면 다른 쪽도 함께 고친다'
   got="$(printf '%s\n' "$c" | item_names)"
-  [ "$got" = '이슈 작업 기록|마무리 문서|체크박스|`확인` 칸과 `[ND]` 줄|' ] || echo "세지 않는 변경 목록 [$got]"
+  [ "$got" = '이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|' ] || echo "세지 않는 변경 목록 [$got]"
   need_all "$(printf '%s\n' "$c" | item_block '  - 이슈 작업 기록: ')" '이슈 작업 기록' \
     '`.ai/90_issues/`' '`.ai/99_workspace/`' '`.ai/70_ledger/`' 'spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않는다'
   need_all "$(printf '%s\n' "$c" | item_block '  - 마무리 문서: ')" '마무리 문서' 'plan Task N이 마무리로 적은 문서'
   need_all "$(printf '%s\n' "$c" | item_block '  - 체크박스: ')" '체크박스' 'spec·plan에서 체크 표시만 바뀐 것'
-  need_all "$(printf '%s\n' "$c" | item_block '  - `확인` 칸과 `[ND]` 줄: ')" '확인 칸과 ND 줄' \
-    'plan `테스트 계획`에서 `확인` 칸만 바뀐 것' '`[ND]` 줄의 변경'
+  need_all "$(printf '%s\n' "$c" | item_block '  - `확인` 칸: ')" '확인 칸' 'plan `테스트 계획`에서 `확인` 칸만 바뀐 것'
+  need_all "$(printf '%s\n' "$c" | item_block '  - `이관` 줄: ')" '이관 줄' '`이관`을 적으려고 더한 `[ND]` 줄이다' \
+    '그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
   need_all "$(printf '%s\n' "$b" | item_block '- **검토**: ')" '검토' '`--response`'
   need_all "$(h2_section "$1" '관련 skill' | item_block '- issue-audit (권장): ')" '관련 skill의 issue-audit' \
     '구현 검증' '**구현 AI는 감사를 실행하지 않습니다.**'
@@ -3396,7 +3398,7 @@ check_done_check() {
   need_one "$d" '넘긴 AC' '    - **확인 날짜**: '
   need_all "$(printf '%s\n' "$d" | item_block '    - **줄이 없는 AC**: ')" '줄이 없는 AC' \
     '`테스트 계획`에 그 AC의 줄이 없으면 `테스트로 못 보는 항목`에 그 AC의 `[ND]` 줄을 하나 더해' '`확인` 칸에 표지를 적는다' \
-    '`[ND]` 줄의 변경이라 들어가기 전 판별에서 세지 않는다'
+    '`이관`을 적으려고 더한 줄이라 들어가기 전 판별에서 세지 않는다'
   need_all "$(printf '%s\n' "$d" | item_block '    - **확인 날짜**: ')" '확인 날짜' \
     '사용자 확인 날짜를 이미 적은 `[ND]` 줄은 `이관 K-<번호> · <날짜>`처럼 표지 뒤에 날짜를 남긴다' 'git-pr이 그 날짜를 PR 근거로 옮긴다'
   # 완화한 AC는 마무리 진입 판별에 걸려 새 기준으로 다시 판정받는다 (issue #145 최종 감사 5차 F-15·F-17).
@@ -3514,10 +3516,12 @@ drop_cases check_impl_verify '구현 검증 단계' \
   '`(미커밋 포함)`이 있으면 diff로 가리지 않고 바뀐 것으로 본다' \
   'diff는 그 커밋과 지금 작업 트리의 차이' "\`$IV_DIFF_CMD <커밋>\`" "\`$IV_UNTRACKED_CMD\`" \
   '커밋하지 않은 변경, 지운 파일, Git이 무시하지 않는 미추적 파일' \
-  '아래 넷에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 넷이 전부다' '교차 감사가 읽는 구현과 spec·plan' \
+  '아래 다섯에 들지 않는 변경이 하나라도 있으면 바뀐 것' '세지 않는 변경은 이 다섯이 전부다' '교차 감사가 읽는 구현과 spec·plan' \
+  'git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다' '한쪽을 고치면 다른 쪽도 함께 고친다' \
+  '`이관`을 적으려고 더한 `[ND]` 줄이다' '그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다' \
   'spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않는다' 'plan Task N이 마무리로 적은 문서' \
   'spec·plan에서 체크 표시만 바뀐 것' 'plan `테스트 계획`에서 `확인` 칸만 바뀐 것' '**구현 AI는 감사를 실행하지 않습니다.**'
-for p in '  - 이슈 작업 기록: ' '  - 마무리 문서: ' '  - 체크박스: ' '  - `확인` 칸과 `[ND]` 줄: '; do
+for p in '  - 이슈 작업 기록: ' '  - 마무리 문서: ' '  - 체크박스: ' '  - `확인` 칸: ' '  - `이관` 줄: '; do
   drop_row "$p" > "$sandbox/iv-no.md"
   assert_structure check_impl_verify "$sandbox/iv-no.md" fail "구현 검증 단계: 세지 않는 변경 [${p#  - }] 행 삭제 격추"
 done
@@ -3526,9 +3530,9 @@ for p in '`.ai/90_issues/`' '`.ai/99_workspace/`' '`.ai/70_ledger/`'; do
   assert_structure check_impl_verify "$sandbox/iv-path.md" fail "구현 검증 단계: 이슈 작업 기록 경로 [$p] 삭제 격추"
 done
 # 옛 열거로 되돌린 사본: 세지 않는 변경 목록이 달라져 걸린다.
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - `테스트 계획`의 줄 삭제: plan `테스트 계획`에서 줄이 지워진 것.' > "$sandbox/iv-del.md"
+add_after '  - `이관` 줄: ' '  - `테스트 계획`의 줄 삭제: plan `테스트 계획`에서 줄이 지워진 것.' > "$sandbox/iv-del.md"
 assert_structure check_impl_verify "$sandbox/iv-del.md" fail "구현 검증 단계: 세지 않는 변경에 줄 삭제 추가 격추"
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - 위험도: 낮음 발견만 고쳤다.' > "$sandbox/iv-extra.md"
+add_after '  - `이관` 줄: ' '  - 위험도: 낮음 발견만 고쳤다.' > "$sandbox/iv-extra.md"
 move_item '- **감사 실행**: ' '### 마무리' > "$sandbox/iv-moved.md"
 add_after '## 작업 진행 중' '- 계획의 마지막 Task는 교차모델 검증으로 고정한다.' > "$sandbox/iv-old.md"
 add_after '- **용도**: 세션 종료' '- 최종 감사는 Task N 교차모델 audit에서 받는다.' > "$sandbox/iv-old2.md"
@@ -3538,6 +3542,12 @@ assert_structure check_impl_verify "$sandbox/iv-extra.md" fail "구현 검증 �
 assert_structure check_impl_verify "$sandbox/iv-moved.md" fail "구현 검증 단계: 감사 실행 항목의 완료 확인 이동 격추"
 assert_structure check_impl_verify "$sandbox/iv-old.md"   fail "구현 검증 단계: 작업 진행 중의 옛 교차모델 검증 문구 되돌리기 격추"
 assert_structure check_impl_verify "$sandbox/iv-old2.md"  fail "구현 검증 단계: 옵션 절의 옛 Task N 교차모델 문구 되돌리기 격추"
+# `[ND]` 줄 변경 전체나 삭제만 세지 않는 변경으로 되돌린 사본 (issue #178 D29, 목록을 옮긴 issue #183 D2·D6).
+sed '/^  - `이관` 줄: /s/`이관`을 적으려고 더한 `\[ND\]` 줄이다/`[ND]` 줄의 변경이다/' "$SKILL" > "$sandbox/iv-nd-all.md"
+sed '/^  - `이관` 줄: /s/(삭제, 내용 변경, /(내용 변경, /' "$SKILL" > "$sandbox/iv-nd-del.md"
+for v in iv-nd-all iv-nd-del; do variant_differs "$SKILL" "$sandbox/$v.md" "구현 검증 단계 사전 점검: $v"; done
+assert_structure check_impl_verify "$sandbox/iv-nd-all.md" fail "구현 검증 단계: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
+assert_structure check_impl_verify "$sandbox/iv-nd-del.md" fail "구현 검증 단계: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
 
 # 판별의 diff 범위 실제 동작(issue #145 최종 감사 3차 F-10·F-11): 임시 저장소에서 커밋 뒤에
 # 수정·스테이징한 새 파일·삭제·이름 변경·미추적 파일·무시 파일을 만들고, SKILL.md가 적은 두 명령의 합이
@@ -3581,7 +3591,7 @@ drop_cases check_done_check '완료 확인 단계' \
   '이 결정으로 바뀐 파일은 `### 마무리`의 들어가기 전 판별이 본다' \
   '승인한 테스트 변경은 마지막 교차 감사 뒤의 구현 변경이라 `### 마무리`의 들어가기 전 판별에 걸리고' '다음 회차의 구현 검증을 거친 뒤에 마무리한다' \
   '    - **줄이 없는 AC**: ' '    - **확인 날짜**: ' '`테스트 계획`에 그 AC의 줄이 없으면 `테스트로 못 보는 항목`에 그 AC의 `[ND]` 줄을 하나 더해' \
-  '`확인` 칸에 표지를 적는다' '`[ND]` 줄의 변경이라 들어가기 전 판별에서 세지 않는다' \
+  '`확인` 칸에 표지를 적는다' '`이관`을 적으려고 더한 줄이라 들어가기 전 판별에서 세지 않는다' \
   '사용자 확인 날짜를 이미 적은 `[ND]` 줄은 `이관 K-<번호> · <날짜>`처럼 표지 뒤에 날짜를 남긴다' 'git-pr이 그 날짜를 PR 근거로 옮긴다' \
   '완화로 AC 문장이나 그 AC의 판정에 쓰는 `결정 사항`을 바꾸면' '마지막 교차 감사는 바뀐 기준으로 판정하지 않았다' \
   '`### 마무리`의 들어가기 전 판별에 걸려 다음 회차의 구현 검증에서 새 기준으로 다시 판정받는다' 'git-pr이 `미검증`으로 두는 규칙은 그대로 둔다'
@@ -3828,7 +3838,7 @@ check_workflow_iv() {
   names="$(loop_part "$IV_SKILL_MD" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | item_names)"
   if [ -z "$names" ]; then echo 'SKILL.md 구현 검증의 세지 않는 변경 이름 없음'; return; fi
   s="$(wf_step "$1" 4)"
-  need_all "$s" '4단계' '세지 않는 변경은' '넷이 전부' 'issue-work SKILL.md `### 구현 검증`'
+  need_all "$s" '4단계' '세지 않는 변경은' '다섯이 전부' 'issue-work SKILL.md `### 구현 검증`'
   while IFS= read -r n; do
     [ -n "$n" ] || continue
     printf '%s\n' "$s" | grep -qF -- "$n" || echo "4단계에 세지 않는 변경 [$n] 없음"
@@ -3839,14 +3849,14 @@ EOF
 }
 
 assert_structure check_workflow_iv "$WORKFLOW_TPL" pass "워크플로우 흐름: 4단계의 세지 않는 변경이 SKILL.md와 같은 실제 템플릿 통과"
-for n in '이슈 작업 기록' '마무리 문서' '체크박스' '`확인` 칸과 `[ND]` 줄'; do
+for n in '이슈 작업 기록' '마무리 문서' '체크박스' '`확인` 칸' '`이관` 줄'; do
   N="$n" awk 'index($0, "4. **구현 검증**") == 1 { n = ENVIRON["N"]; while ((i = index($0, n))) $0 = substr($0, 1, i - 1) substr($0, i + length(n)) } { print }' \
     "$WORKFLOW_TPL" > "$sandbox/wiv-no.md"
   assert_structure check_workflow_iv "$sandbox/wiv-no.md" fail "워크플로우 흐름: 4단계의 세지 않는 변경 [$n] 삭제 격추"
 done
 L="$IV_OLD_STEP4" awk 'index($0, "4. **구현 검증**") == 1 { $0 = ENVIRON["L"] } { print }' "$WORKFLOW_TPL" > "$sandbox/wiv-old.md"
 assert_structure check_workflow_iv "$sandbox/wiv-old.md" fail "워크플로우 흐름: 4단계를 3차 보정 때의 일부 예외 문장으로 되돌리기 격추"
-add_after '  - `확인` 칸과 `[ND]` 줄: ' '  - 원장 항목: `.ai/70_ledger/`의 항목만 바뀐 것이다.' > "$sandbox/wiv-skill5.md"
+add_after '  - `이관` 줄: ' '  - 원장 항목: `.ai/70_ledger/`의 항목만 바뀐 것이다.' > "$sandbox/wiv-skill5.md"
 IV_SKILL_MD="$sandbox/wiv-skill5.md"
 assert_structure check_workflow_iv "$WORKFLOW_TPL" fail "워크플로우 흐름: SKILL.md에만 세지 않는 변경을 하나 더하기 격추"
 IV_SKILL_MD="$SKILL"
@@ -6461,11 +6471,9 @@ MDV_SUB=('  - 실행 커밋: |`[D]` 줄은 모두 한 커밋에서 실행하고,
          '  - 루프 기록: |`구현 검증 커밋`은 `-`로 두고, `검증 결과`에 `자체 검증 <짧은 SHA>: 테스트 계획 n/m줄`을 적는다'
          '  - 루프 기록: |여기에 적은 커밋이 그 이슈의 자체 검증 커밋이다' '  - 루프 기록: |실행할 `[D]` 줄이 없으면 완료 확인 시점의 HEAD를 적는다'
          '  - Task N 진입: |`### 마무리`의 `들어가기 전 판별`에서 `구현 검증 커밋` 대신 자체 검증 커밋을 기준으로 쓴다'
-         '  - Task N 진입: |세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다'
-         '  - Task N 진입: |그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
+         '  - Task N 진입: |바뀌었는지와 세지 않는 변경은 `### 구현 검증`의 `바뀌었는지의 판별`을 그대로 따른다'
          '  - Task N 진입: |바뀌었으면 바뀐 파일을 사용자에게 보여 주고, `되돌릴 때 비우는 기록`과 그 회차의 `결정` 칸을 비운 뒤 자체 검증과 완료 확인을 다시 한다'
          '  - Task N 진입: |회차는 더하지 않는다'
-         '  - Task N 진입: |git-pr `SKILL.md` `완료의 정의 대조`의 `자체 검증 대조 근거`에 이 목록의 사본이 있다' '  - Task N 진입: |한쪽을 고치면 다른 쪽도 함께 고친다'
          '  - 남은 AC: |모든 AC가 `충족 기준`을 채웠거나 `이관`일 때만 Task N에 들어간다'
          '  - 남은 AC: |`Task N 진입`의 판별과 따로 보며, 남은 AC가 있으면 `마무리`로 정했어도 들어가지 않는다'
          '  - 남은 AC: |남은 항목을 AC마다 보여 주고, `최종 audit 모델` 행의 `생략`과 그 회차의 `결정` 칸을 비운 뒤 완료 확인을 다시 한다'
@@ -6482,7 +6490,7 @@ MDV_PICK=('위임 경로는 이 항목을 하지 않고 아래 `위임 경로` �
 MDV_DONE_HEAD='- **구현 감사를 생략한 이슈**: '
 MDV_DONE=('`확인 칸`, `보이는 값`, `권장`은 `## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
 MDV_ENTRY=('구현 감사를 생략한 이슈는 기준 커밋과 바뀌었을 때의 처리를 `## 진행 방식`의 `자체 검증으로 마치기`대로 한다'
-           '세지 않는 변경도 그 항목의 `Task N 진입`에 적힌 목록만 쓴다')
+           '세지 않는 변경은 이 이슈도 `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록만 쓴다')
 MDV_FIX=('구현 감사를 생략한 이슈는 `## 진행 방식`의 `되돌릴 때 비우는 기록`도 비운다')
 MDV_DONE1=('구현 감사를 생략한 이슈는 `최종 audit 모델` 행에 적은 `생략` 기록으로 이 조건을 채운다' '`## 진행 방식`의 `자체 검증으로 마치기`를 따른다')
 MDV_TPL_MODEL=('구현 감사를 생략한 이슈와 위임 경로는 완료 확인에서 `마무리`를 적을 때 `생략`')
@@ -6610,10 +6618,7 @@ move_item "$MDV_DONE_HEAD" '### PR 뒤 피드백' > "$sandbox/mdv-done-fin.md"
 add_after '  - 기준에 못 미친 마무리: ' '  - 작은 변경: 작은 변경은 자체 검증 없이 마친다.' > "$sandbox/mdv-self-extra.md"
 add_after '  - 생략한 대상: ' '  - 같은 벤더: 다른 벤더가 없으면 같은 벤더로 감사한다.' > "$sandbox/mdv-ind-extra.md"
 add_after '  - 번호가 없는 때: ' '  - 기록이 없는 이슈: 다른 active 이슈를 이어서 진행한다.' > "$sandbox/mdv-back-extra.md"
-# 변형: `[ND]` 줄 변경 전체나 삭제만 세지 않는 변경으로 되돌린 사본 (D29)
-sed '/^  - Task N 진입: /s/`이관`을 적으려고 더한 `\[ND\]` 줄이 전부다/`[ND]` 줄의 변경이 전부다/' "$SKILL" > "$sandbox/mdv-nd-all.md"
-sed '/^  - Task N 진입: /s/(삭제, 내용 변경, /(내용 변경, /' "$SKILL" > "$sandbox/mdv-nd-del.md"
-for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra mdv-nd-all mdv-nd-del; do
+for v in mdv-self-out mdv-ind-out mdv-back-out mdv-pick-done mdv-done-fin mdv-self-extra mdv-ind-extra mdv-back-extra; do
   variant_differs "$SKILL" "$sandbox/$v.md" "자체 검증 사전 점검: $v"
 done
 
@@ -6622,8 +6627,6 @@ assert_structure check_md_self "$sandbox/mdv-self-out.md"   fail "자체 검증�
 assert_structure check_md_self "$sandbox/mdv-self-extra.md" fail "자체 검증으로 마치기: 검증 없이 마치는 예외 추가 격추"
 assert_structure check_md_self "$sandbox/mdv-pick-done.md"  fail "자체 검증으로 마치기: 구현 감사 선택 항목의 완료 확인 이동 격추"
 assert_structure check_md_self "$sandbox/mdv-done-fin.md"   fail "자체 검증으로 마치기: 완료 확인 연결 항목의 마무리 이동 격추"
-assert_structure check_md_self "$sandbox/mdv-nd-all.md"     fail "자체 검증으로 마치기: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
-assert_structure check_md_self "$sandbox/mdv-nd-del.md"     fail "자체 검증으로 마치기: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
 drop_cases check_md_self '자체 검증으로 마치기' "$MD_HEAD_SELF" "$MDV_PICK_HEAD" "$MDV_DONE_HEAD" "${MDV_TEXT[@]}" "${MDV_PICK[@]}" "${MDV_DONE[@]}" \
   "${MDV_ENTRY[@]}" "${MDV_FIX[@]}" "${MDV_DONE1[@]}"
 md_sub_cases check_md_self '자체 검증으로 마치기' "${MDV_SUB[@]}"
@@ -7595,6 +7598,65 @@ assert_structure check_ah_dlg_stop "$sandbox/ah4-ask-old.md"      fail "위임 �
 assert_structure check_ah_dlg_stop "$sandbox/ah4-no-l1.md"        fail "위임 자동 멈춤: 위임을 멈춘 뒤의 L1 한정 삭제 격추"
 drop_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_PTR_STOP[@]}" "${AHG_PTR_QD[@]}" "${AHG_PTR_AFTER[@]}" "${AHG_REC_STOP[@]}"
 md_sub_cases check_ah_dlg_stop '위임 자동 멈춤' "${AHG_STOP_SUB[@]}"
+
+# --- 세지 않는 변경 통일 (issue #183) -------------------------------------------------------
+#
+# 세지 않는 변경은 `### 구현 검증`의 `바뀌었는지의 판별` 한 곳에서 다섯으로 정하고, 자체 검증 이슈의 `Task N 진입`과
+# `들어가기 전 판별`은 목록을 되풀이하지 않고 그 자리를 가리킨다(D2, D6). 비교하지 못하면 바뀐 것으로 본다(D8).
+# 마무리 문서는 디렉토리로 적을 수 있되 구현·테스트 파일과 일반 Task의 문서는 센다(D10). plan 템플릿 Task N 주석이 같은 경계를 안내한다.
+# 목록의 나머지 문구와 행 삭제 격추는 위 check_impl_verify·check_workflow_iv 가 맡는다.
+
+SU_NAMES='이슈 작업 기록|마무리 문서|체크박스|`확인` 칸|`이관` 줄|'
+SU_FAIL='기준 커밋을 찾을 수 없거나 비교 명령이 실패해도 바뀐 것으로 본다'
+SU_DOC=('파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않는다'
+        '디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 센다')
+SU_PTR='`### 구현 검증`의 `바뀌었는지의 판별`'
+SU_TPL=('경로는 디렉토리 단위로 적어도 된다'
+        '파일 이름을 직접 적은 문서는 일반 Task가 고친다고 적었어도 세지 않는다'
+        '디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 일반 Task가 고친다고 적은 문서는 센다')
+
+# check_skip_unify <파일> → 다섯의 정의와 그 정의를 쓰는 자리 (0건이면 통과)
+check_skip_unify() {
+  local c it p
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ')"
+  need_all "$(printf '%s\n' "$c" | head -1)" '판별 첫 행' '세지 않는 변경은 이 다섯이 전부다' "$SU_FAIL"
+  md_same "$(printf '%s\n' "$c" | item_names)" "$SU_NAMES" '세지 않는 변경 목록'
+  need_all "$(printf '%s\n' "$c" | item_block '  - 마무리 문서: ')" '마무리 문서' "${SU_DOC[@]}"
+  need_all "$(printf '%s\n' "$c" | item_block '  - `이관` 줄: ')" '이관 줄' '`이관`을 적으려고 더한 `[ND]` 줄이다' \
+    '(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 센다'
+  it="$(md_item "$1" "$MD_HEAD_SELF" | item_block '  - Task N 진입: ')"
+  need_all "$it" 'Task N 진입' "$SU_PTR"
+  for p in '이슈 작업 기록' '마무리 문서' '체크박스' '`이관`을 적으려고'; do
+    ! printf '%s\n' "$it" | grep -F -- "$p" > /dev/null || echo "Task N 진입이 목록을 되풀이함 [$p]"
+  done
+  need_all "$(loop_part "$1" '마무리' | item_block '- **들어가기 전 판별**: ')" '들어가기 전 판별' "세지 않는 변경은 이 이슈도 ${SU_PTR}에 적힌 목록만 쓴다"
+}
+
+# check_skip_unify_plan <plan 템플릿> → Task N 고정 블록 주석의 디렉토리 단위 안내와 경계 (0건이면 통과)
+check_skip_unify_plan() {
+  need_all "$(awk '/^### Task N/ { s = 1 } s && /^<!--$/ { c = 1; next } c && /^-->$/ { exit } c' "$1")" 'Task N 주석' "${SU_TPL[@]}"
+}
+
+# 변형: 목록 추가·행 삭제, `[ND]` 줄 되돌리기, 디렉토리 경계 되돌리기, 가리키는 자리에 옛 목록 되돌리기
+add_after '  - `이관` 줄: ' '  - 문서 파일: `.md` 파일의 변경이다.' > "$sandbox/su-extra.md"
+drop_row '  - `이관` 줄: ' > "$sandbox/su-less.md"
+sed '/^  - 마무리 문서: /s/세지 않되, 구현.*센다\./세지 않는다./' "$SKILL" > "$sandbox/su-dir-all.md"
+sed '/^  - 마무리 문서: /s/적었어도 세지 않는다/적었으면 센다/' "$SKILL" > "$sandbox/su-file-count.md"
+SU_OLD='세지 않는 변경은 `### 구현 검증`의 이슈 작업 기록·마무리 문서·체크박스, `테스트 계획`의 `확인` 칸만 바뀐 것, `이관`을 적으려고 더한 `[ND]` 줄이 전부다. '
+O="$SU_OLD" awk 'index($0, "  - Task N 진입: ") == 1 { l = "  - Task N 진입: "; $0 = l ENVIRON["O"] substr($0, length(l) + 1) } { print }' "$SKILL" > "$sandbox/su-two-lists.md"
+for v in su-extra su-less su-dir-all su-file-count su-two-lists; do variant_differs "$SKILL" "$sandbox/$v.md" "세지 않는 변경 통일 사전 점검: $v"; done
+
+assert_structure check_skip_unify "$SKILL"                     pass "세지 않는 변경 통일: 실제 SKILL.md 통과"
+assert_structure check_skip_unify "$sandbox/su-extra.md"       fail "세지 않는 변경 통일: 목록에 문서 파일 추가 격추"
+assert_structure check_skip_unify "$sandbox/su-less.md"        fail "세지 않는 변경 통일: 목록에서 이관 줄 삭제 격추"
+assert_structure check_skip_unify "$sandbox/iv-nd-all.md"      fail "세지 않는 변경 통일: [ND] 줄 변경 전체를 세지 않는 되돌리기 격추"
+assert_structure check_skip_unify "$sandbox/iv-nd-del.md"      fail "세지 않는 변경 통일: [ND] 줄 삭제를 세지 않는 되돌리기 격추"
+assert_structure check_skip_unify "$sandbox/su-dir-all.md"     fail "세지 않는 변경 통일: 디렉토리 아래의 구현·테스트 파일까지 세지 않는 완화 격추"
+assert_structure check_skip_unify "$sandbox/su-file-count.md"  fail "세지 않는 변경 통일: 이름을 직접 적은 문서를 세는 변경 격추"
+assert_structure check_skip_unify "$sandbox/su-two-lists.md"   fail "세지 않는 변경 통일: Task N 진입에 목록 되풀이 격추"
+drop_cases check_skip_unify '세지 않는 변경 통일' "$SU_FAIL" "${SU_DOC[@]}" "$SU_PTR"
+assert_structure check_skip_unify_plan "$TEMPLATE" pass "세지 않는 변경 통일: 실제 plan 템플릿 통과"
+tpl_drop_cases check_skip_unify_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "${SU_TPL[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
