@@ -2540,6 +2540,10 @@ VS_COND=('이슈마다 `완료의 정의 대조`의 `검증 뒤 변경`에서 �
          '비교하지 못한 이슈도 바뀐 것으로 봅니다.'
          '이 조건은 감사를 받은 위임 이슈에도 똑같이 적용하며, 이슈가 여럿이면 하나만 바뀌었어도 위임 경로 PR이 아닙니다.'
          '기준 커밋은 감사를 받은 위임 이슈에서는 리포트 머리말의 `감사 대상 커밋`이고, 그 밖의 위임 이슈에서는 `테스트 계획`의 모든 줄에 적힌 `위임 실행` 커밋입니다.')
+# 감사를 생략한 위임에 감사 리포트가 있으면 본문은 리포트 판정을 쓰므로 `위임 실행` 기록만으로 승인을 생략하지 않는다 (최종 감사 1차 F-3)
+VS_REPORT=('감사를 받은 위임 이슈가 아닌 위임 이슈에 최종 감사 리포트가 있으면, 리포트의 판정과 관계없이 위임 경로 PR이 아닙니다.'
+           '리포트는 `완료의 정의 대조`의 대조 근거와 같은 순서로 찾습니다.'
+           '본문은 리포트 판정을 쓰는데 `위임 실행` 기록만 보고 승인 질의를 생략하지 않기 위해서입니다.')
 VS_SRC=('소스 SHA는 1단계 전에는 소스 브랜치의 현재 커밋을 쓰고, 다시 판정할 때는 2단계에서 고정한 기준 SHA를 씁니다.'
         '2단계에서 고정한 기준 SHA가 앞선 판정에 쓴 커밋과 다르면 이슈 목록이 같아도 다시 판정합니다.')
 VS_STOP=('바뀐 것이 드러나면 git-pr은 AC 판정을 다시 실행하지 않고 issue-work의 다시 실행으로 되돌리지도 않습니다.'
@@ -2552,10 +2556,10 @@ vs_cond() { dp_intro "$1" | dp_span "$DP_INTRO_HEAD" | dp_span "$DP_RUN_HEAD"; }
 check_vs() {
   local it p
   it=$(vs_cond "$1")
-  for p in "${VS_COND[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}"; do
+  for p in "${VS_COND[@]}" "${VS_REPORT[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}"; do
     printf '%s\n' "$it" | grep -F -- "$p" > /dev/null || echo "승인 생략: 둘째 조건에 [$p] 없음"
   done
-  printf '%s\n' "$it" | K="${AD_COND_KEEP[0]}. " W="${VS_COND[*]} ${VS_SRC[*]} ${VS_STOP[*]}" awk '
+  printf '%s\n' "$it" | K="${AD_COND_KEEP[0]}. " W="${VS_COND[*]} ${VS_REPORT[*]} ${VS_SRC[*]} ${VS_STOP[*]}" awk '
     { i = index($0, ENVIRON["K"]); if (i && substr($0, i + length(ENVIRON["K"])) == ENVIRON["W"]) ok = 1 }
     END { if (NR != 1 || !ok) print "승인 생략: 둘째 조건의 끝 문장이 정한 글자와 다름" }'
   # 조건을 채우지 못한 PR이 승인으로 가는 연결과, 조건이 가리키는 비교 규칙
@@ -2575,7 +2579,7 @@ vs_case() {
 }
 
 assert_rule check_vs pass '검증 뒤 변경 제출: 실제 SKILL.md 통과' "$SKILL"
-vc_drops check_vs '승인 생략' '검증 뒤 변경 제출' "${VS_COND[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}" \
+vc_drops check_vs '승인 생략' '검증 뒤 변경 제출' "${VS_COND[@]}" "${VS_REPORT[@]}" "${VS_SRC[@]}" "${VS_STOP[@]}" \
   "${DP_INTRO_TEXT[1]}" "${DP_TIMING[2]}" "${DP_TIMING[3]}" "${DP_S1[0]}" "${DP_S3[0]}" "${DP_ASK_TEXT[1]}" \
   "$VC_DLG_BASE" "${VC_AUD_BASE[@]}" "${VC_CMP[@]}"
 vs_case '비교하지 못한 이슈를 바뀌지 않은 것으로 보기 격추' "${VS_COND[1]}" '비교하지 못한 이슈는 바뀌지 않은 것으로 봅니다.'
@@ -2584,8 +2588,9 @@ vs_case '여러 이슈 가운데 하나만 바뀌면 위임 경로 PR로 두기 
 vs_case '위임 실행 커밋을 한 줄에서만 읽기 격추' '모든 줄에 적힌 `위임 실행` 커밋입니다.' '마지막 줄에 적힌 `위임 실행` 커밋입니다.'
 vs_case '다시 판정할 때 처음 커밋을 그대로 쓰기 격추' '다시 판정할 때는 2단계에서 고정한 기준 SHA를 씁니다.' '다시 판정할 때도 같은 커밋을 씁니다.'
 vs_case 'git-pr이 다시 실행하고 승인 없이 제출하기 격추' "${VS_STOP[*]}" '바뀐 것이 드러나면 git-pr이 AC 판정을 다시 실행하고, 통과하면 위임 경로 PR로 제출합니다.'
+vs_case '감사가 충족으로 판정한 리포트를 조건에서 빼기 격추' '리포트의 판정과 관계없이 위임 경로 PR이 아닙니다.' '리포트의 1단계 상태가 충족이 아니면 위임 경로 PR이 아닙니다.'
 vs_case '끝에 병합 예외 추가 격추' "${VS_STOP[1]}" "${VS_STOP[1]} 기본 브랜치 병합으로만 바뀌었으면 위임 경로 PR로 봅니다."
-V=" ${VS_COND[*]} ${VS_SRC[*]} ${VS_STOP[*]}" H="$DP_ISSUE_HEAD" awk '
+V=" ${VS_COND[*]} ${VS_REPORT[*]} ${VS_SRC[*]} ${VS_STOP[*]}" H="$DP_ISSUE_HEAD" awk '
   (i = index($0, ENVIRON["V"])) { $0 = substr($0, 1, i - 1) substr($0, i + length(ENVIRON["V"])) }
   index($0, ENVIRON["H"]) == 1 { $0 = $0 ENVIRON["V"] } { print }' "$SKILL" > "$VC/s-out.md"
 db_case check_vs '승인 생략' '검증 뒤 변경 제출' '조건을 위임 경로 이슈 항목으로 이동 격추' "$VC/s-out.md"
@@ -2741,6 +2746,73 @@ for c in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
   done
 done
 fb_is "$(fb_pr "$VC/f-sub.md" follow-engine 위임 issue-0001)" '승인 없이 제출' '서브모듈 옵션을 지운 사본은 바뀐 서브모듈을 승인 없이 제출한다'
+
+# 감사 리포트가 함께 있는 위임 이슈 (최종 감사 1차 F-3): 본문의 AC 상태와 제출 방식이 같은 근거를 쓰는지 본다.
+# 위 `fb_docs`와 달리 감사를 생략한 위임과 감사를 받은 위임을 실제 기록 형식의 별도 이슈로 만들고, 위임의 종류를 summary에서 읽는다.
+
+fb="$VC/report"
+# fr_issue <이슈> <감사 실행> <최종 audit 모델> <확인 칸> → archive에 spec·plan·summary를 쓴다
+fr_issue() {
+  local d="$fb/$fb_z/$1"
+  mkdir -p "$d"
+  printf -- '- [x] AC1: 결과를 낸다. (R1)\n' > "$d/$1-spec.md"
+  printf '| AC | 레벨 | 확인 |\n|----|------|------|\n| AC1 | [D] | %s |\n\n### Task N (고정): 마무리\n\n- 문서: `docs/guide.md`\n' "$4" > "$d/$1-plan.md"
+  printf '| 구분 | 모델 | effort |\n|------|------|--------|\n| 최종 audit 모델 | %s | high |\n\n- **진행 경로**: 위임\n- **감사 실행**: %s\n' "$3" "$2" > "$d/$1-summary.md"
+}
+# fr_report <이슈> <감사 대상 커밋 줄의 값> <AC1 판정> <1단계 상태> → 최종 감사 리포트를 쓴다
+fr_report() {
+  printf '> 감사 회차: 1차 (이전 리포트: 없음)\n> 감사 대상 커밋: %s\n\n- 1단계 적합성: %s\n- 2단계 위험도: 통과(PASS)\n\n| AC | 완료의 정의 항목 | 판정 | 근거 |\n|----|------------------|------|------|\n| AC1 | 결과를 낸다. | %s | 러너 |\n' \
+    "$2" "$4" "$3" > "$fb/$fb_z/$1/$1-audit-report.md"
+}
+# fr_judge <SKILL.md> <소스> <이슈> → `<본문의 AC1 상태> / <제출 방식>`. 위임의 종류, 확인 칸, 리포트는 소스 커밋의 기록에서 읽는다
+fr_judge() {
+  local d="$2:$fb_z/$3/$3" sum rep run model chk audited='' bad ac how='승인'
+  sum=$(fb_git show "$d-summary.md"); rep=$(fb_git show "$d-audit-report.md" 2> /dev/null)
+  model=$(printf '%s\n' "$sum" | awk -F' *[|] *' '$2 == "최종 audit 모델" { print $3 }')
+  chk=$(fb_git show "$d-plan.md" | awk -F' *[|] *' '$2 == "AC1" { print $4 }')
+  printf '%s\n' "$sum" | grep -xF -- '- **감사 실행**: 자동 호출' > /dev/null && [ -n "$model" ] && [ "$model" != 생략 ] && audited=y
+  if [ -n "$rep" ]; then
+    bad=$(fb_counted "$1" "$2" "$3" 감사)
+    ! printf '%s\n' "$rep" | grep -E '^> 감사 대상 커밋: .*미커밋 포함' > /dev/null || bad='비교 못함'
+    ac=$(printf '%s\n' "$rep" | awk -F' *[|] *' '$2 == "AC1" { print $4 }'); ac="${ac%(*}"
+  else
+    bad=$(fb_counted "$1" "$2" "$3" 위임); ac=충족
+  fi
+  [ -z "$bad" ] || ac=미검증
+  if [ -n "$audited" ]; then
+    [ -n "$rep" ] && [ "$chk" = '최종 1차' ] && [ -z "$bad" ] && printf '%s\n' "$rep" | grep -xF -- '- 1단계 적합성: 충족(PASS)' > /dev/null && how='승인 없이 제출'
+  else
+    run=$(fb_counted "$1" "$2" "$3" 위임)
+    case "$chk" in ('위임 실행 '*) [ -n "$run" ] || how='승인 없이 제출' ;; esac
+    [ -z "$rep" ] || ! vs_cond "$1" | grep -F -- "${VS_REPORT[0]}" > /dev/null || how='승인'
+  fi
+  echo "$ac / $how"
+}
+fr_is() { if [ "$1" = "$2" ]; then ok "검증 뒤 변경 제출: $3"; else ng "검증 뒤 변경 제출: $3 (기대 [$2], 실제 [$1])"; fi; }
+
+mkdir -p "$fb/docs"
+{
+  fb_git init -q && fb_git config user.name t && fb_git config user.email t@example.com && fb_git config commit.gpgsign false
+  printf 'v0\n' | tee "$fb/app.sh" "$fb/docs/guide.md" > /dev/null && fb_commit init
+  printf 'v1\n' > "$fb/app.sh" && mkdir -p "$fb/$fb_a"
+  # 판정 기준 커밋에는 active의 spec·plan이 있다. 확인 칸은 비어 있다
+  for i in 1 2 3 4 5; do fr_issue "issue-000$i" - - ''; mv "$fb/$fb_z/issue-000$i" "$fb/$fb_a/"; done
+  fb_commit impl && fr_s=$(fb_git rev-parse --short HEAD) && fr_l=$(fb_git rev-parse HEAD) && rm -r "$fb/$fb_a"
+  fr_issue issue-0001 '해당 없음' 생략 "위임 실행 $fr_s"
+  fr_issue issue-0002 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0002 "$fr_l (미커밋 포함: app.sh)" '충족(PASS)' '충족(PASS)'
+  fr_issue issue-0003 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0003 "$fr_l" '미충족(FAIL)' '미충족(FAIL)'
+  fr_issue issue-0004 '해당 없음' 생략 "위임 실행 $fr_s" && fr_report issue-0004 "$fr_l" '충족(PASS)' '충족(PASS)'
+  fr_issue issue-0005 '자동 호출' 'OpenAI, GPT-6 (gpt-6-astra)' '최종 1차' && fr_report issue-0005 "$fr_l" '충족(PASS)' '충족(PASS)'
+  fb_commit finish
+} > /dev/null 2>&1 || ng '검증 뒤 변경 제출: 감사 리포트가 있는 위임의 임시 저장소 준비 실패'
+
+fr_is "$(fr_judge "$SKILL" HEAD issue-0001)" '충족 / 승인 없이 제출' '리포트가 없는 정상 위임은 지금처럼 승인 없이 제출한다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0002)" '미검증 / 승인' '실제 SKILL.md 통과, 미커밋 산출물을 감사한 리포트가 있는 위임은 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0003)" '미충족 / 승인' '실제 SKILL.md 통과, 미충족 리포트가 있는 위임은 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0004)" '충족 / 승인' '실제 SKILL.md 통과, 충족 리포트가 있는 위임도 승인을 받는다'
+fr_is "$(fr_judge "$SKILL" HEAD issue-0005)" '충족 / 승인 없이 제출' '정상 감사 위임은 지금처럼 승인 없이 제출한다'
+drop_literal "$SKILL" "${VS_REPORT[0]}" > "$VC/r-drop.md"
+fr_is "$(fr_judge "$VC/r-drop.md" HEAD issue-0002)" '미검증 / 승인 없이 제출' '리포트 조건을 지운 사본은 본문이 미검증인데 승인 없이 제출한다'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
