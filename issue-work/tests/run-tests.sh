@@ -8095,15 +8095,18 @@ SM_2=2222222222222222222222222222222222222222
 SM_3=3333333333333333333333333333333333333333
 mkdir -p "$sm/engine"
 {
-  sm_git init -q && printf 'v1\n' > "$sm/app.txt"
-  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n' > "$sm/.gitmodules"
-  sm_git add app.txt .gitmodules && sm_set "$SM_1" && sm_git commit -qm base && sm_a="$(sm_git rev-parse HEAD)"
-  sm_set "$SM_2" && sm_git commit -qm engine && sm_b="$(sm_git rev-parse HEAD)"
+  sm_git init -q && printf 'v1\n' > "$sm/app.txt" && sm_git add app.txt && sm_git commit -qm init
 } > /dev/null 2>&1 || ng '구현 검증 판별: 서브모듈 임시 저장소 준비 실패'
+# sm_base <.gitmodules에 더할 줄> → 그 .gitmodules로 서브모듈이 SM_1인 커밋(sm_a)과 SM_2인 커밋(sm_b)을 만든다
+sm_base() {
+  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n%s' "$1" > "$sm/.gitmodules"
+  sm_git add .gitmodules && sm_set "$SM_1" && sm_git commit -qm base && sm_a="$(sm_git rev-parse HEAD)" &&
+    sm_set "$SM_2" && sm_git commit -qm engine && sm_b="$(sm_git rev-parse HEAD)" || ng '구현 검증 판별: 서브모듈 커밋 준비 실패'
+}
 for k in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
   case "$k" in
-    (.gitmodules*) sm_git config submodule.engine.ignore all ;;
-    (*) sm_git config --unset submodule.engine.ignore; sm_git config diff.ignoreSubmodules all ;;
+    (.gitmodules*) sm_base "$(printf '\tignore = all')" ;;
+    (*) sm_base ''; sm_git config diff.ignoreSubmodules all ;;
   esac
   ahx_is "$(sm_run git diff --name-only --no-renames "$sm_a")" '' "구현 검증 판별: $k 설정은 옵션 없는 명령에서 서브모듈 변경을 숨긴다"
   ahx_is "$(sm_diff "$SKILL" 판별 "$sm_a")" 'engine' "구현 검증 판별: 실제 SKILL.md 통과, $k 설정이 있어도 바뀐 서브모듈이 나온다"

@@ -2732,13 +2732,14 @@ mkdir -p "$fb/engine"
 drop_literal "$SKILL" ' --ignore-submodules=none' '^    - 비교: ' > "$VC/f-sub.md"
 fb_is "$(cmp -s "$SKILL" "$VC/f-sub.md" && echo 같음)" '' '서브모듈 옵션을 지운 사본이 원본과 다르다'
 for c in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
-  [ "$c" = 'diff.ignoreSubmodules' ] && { fb_git config submodule.engine.ignore none; fb_git config diff.ignoreSubmodules all; }
+  # 서브모듈마다 정한 ignore가 diff.ignoreSubmodules보다 먼저 쓰이므로 둘째 설정에서는 작업 트리의 .gitmodules에서 ignore를 지운다
+  [ "$c" = 'diff.ignoreSubmodules' ] && { fb_git config -f .gitmodules --unset submodule.engine.ignore; fb_git config diff.ignoreSubmodules all; }
+  fb_is "$(fb_git diff --name-only --no-renames "$fb_sha" follow-engine | grep -cxF engine)" 0 "$c 설정은 옵션 없는 명령에서 서브모듈 변경을 숨긴다"
   for k in 위임 감사; do
     fb_is "$(fb_pr "$SKILL" work "$k" issue-0001)" '승인 없이 제출' "$k: $c 설정에서 서브모듈이 그대로면 승인 없이 제출한다"
     fb_is "$(fb_pr "$SKILL" follow-engine "$k" issue-0001)" '승인: issue-0001(engine)' "$k: 실제 SKILL.md 통과, $c 설정이 있어도 서브모듈만 바꾼 브랜치는 승인을 받는다"
   done
 done
-fb_git config --unset submodule.engine.ignore; fb_git config --unset diff.ignoreSubmodules
 fb_is "$(fb_pr "$VC/f-sub.md" follow-engine 위임 issue-0001)" '승인 없이 제출' '서브모듈 옵션을 지운 사본은 바뀐 서브모듈을 승인 없이 제출한다'
 
 echo "-----"
