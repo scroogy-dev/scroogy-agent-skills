@@ -1337,10 +1337,10 @@ DOD_WANT=$(cat <<'EOF'
       - 위임 경로 대조 근거: 그 AC의 줄마다 `확인` 칸에 적힌 `위임 실행` 커밋입니다.
       - 최종 감사 리포트: 리포트 머리말 `감사 대상 커밋` 줄의 커밋입니다. 그 줄이 없거나 줄에 `미커밋 포함`이 있으면 비교하지 못한 것이므로 바뀐 것으로 봅니다.
       - 자체 검증 대조 근거: 그 AC의 `[D]` 줄마다 `확인` 칸에 적힌 `자체 검증` 커밋입니다.
-    - 비교: 저장소 최상위에서 `git diff --name-only --no-renames '<기준 커밋>' '<소스 SHA>'`로 기준 커밋과 제출할 소스 SHA를 비교합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다. 다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 셉니다. 통합 배포 PR에서는 먼저 검증한 이슈의 AC가 `미검증`이 될 수 있습니다.
+    - 비교: 저장소 최상위에서 `git diff --name-only --no-renames --ignore-submodules=none '<기준 커밋>' '<소스 SHA>'`로 기준 커밋과 제출할 소스 SHA를 비교합니다. `--ignore-submodules=none`은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 합니다. 아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다. 커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다. 다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 셉니다. 통합 배포 PR에서는 먼저 검증한 이슈의 AC가 `미검증`이 될 수 있습니다.
     - 세지 않는 변경: 아래 다섯이 전부입니다. issue-work `SKILL.md` `### 구현 검증`의 `바뀌었는지의 판별`에 적힌 목록의 사본이며, 한쪽을 고치면 다른 쪽도 함께 고칩니다.
       - 이슈 작업 기록: `.ai/90_issues/`, `.ai/99_workspace/`, `.ai/70_ledger/` 아래 파일의 변경입니다. 이 이슈의 spec·plan과 plan 일반 Task가 고친다고 적은 파일은 여기에 들지 않습니다.
-      - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다. 파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않습니다. 디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다.
+      - 마무리 문서: plan Task N이 마무리로 적은 문서의 변경입니다. 파일 이름을 직접 적은 문서는 plan 일반 Task가 고친다고 적었어도 세지 않습니다. 디렉토리로 적으면 그 아래 문서도 세지 않되, 구현·테스트 파일과 plan 일반 Task가 고친다고 적은 문서는 셉니다. 이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않습니다.
       - 체크박스: spec·plan에서 체크 표시만 바뀐 것입니다.
       - `확인` 칸: plan `테스트 계획`에서 `확인` 칸만 바뀐 것입니다.
       - `이관` 줄: `이관`을 적으려고 더한 `[ND]` 줄입니다. 그 밖의 `[ND]` 줄 변경(삭제, 내용 변경, `이관` 없는 추가)은 판정 기준이 바뀐 것으로 셉니다.
@@ -2109,7 +2109,7 @@ SV_DOD_SUB=('    - 기록이 있는 이슈: |그 AC의 `[D]` 줄이 하나 이�
             '    - 기록이 없는 이슈: |실행 커밋을 모르면 `미확인`을 적습니다')
 # 공통 항목 `검증 뒤 변경`에서 읽는 문구 (issue #183 에서 자체 검증 대조 근거 안에서 옮겼다)
 SV_VC_SUB=('      - 자체 검증 대조 근거: |그 AC의 `[D]` 줄마다 `확인` 칸에 적힌 `자체 검증` 커밋입니다'
-           '    - 비교: |`git diff --name-only --no-renames '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
+           '    - 비교: |`git diff --name-only --no-renames --ignore-submodules=none '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
            '    - 비교: |아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다'
            '    - 비교: |커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다'
            '    - 세지 않는 변경: |아래 다섯이 전부입니다'
@@ -2373,6 +2373,15 @@ awk '{ print } index($0, "  - `이관` 줄: ") == 1 { print "  - 문서 파일: 
 su_case 'issue-work 목록에만 항목 추가 격추' "$WORK_SKILL" "$SU/w-extra.md" "$SU/w-extra.md" "$SKILL"
 drop_literal "$WORK_SKILL" '삭제, 내용 변경, ' '^  - `이관` 줄: ' > "$SU/w-nd.md"
 su_case 'issue-work 이관 줄에서만 삭제와 내용 변경을 뺀 사본 격추' "$WORK_SKILL" "$SU/w-nd.md" "$SU/w-nd.md" "$SKILL"
+# 이 이슈의 spec·plan은 마무리 문서로 보지 않는다 (최종 감사 1차 F-5). 두 스킬의 문장은 사본 대조가 견주므로 여기서는 문장이 있는지와 한쪽만 지운 사본을 본다.
+SU_OWN='이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않'
+check_su_own() { dp_need "$(dod_blk "$1" | item_of '      - 마무리 문서: ')" '이슈 문서 범위' '마무리 문서' "${SU_OWN}습니다"; }
+assert_rule check_su_own pass '세지 않는 변경 통일: 실제 SKILL.md 통과 (이 이슈의 spec·plan)' "$SKILL"
+drop_literal "$SKILL" " ${SU_OWN}습니다." > "$SU/p-own.md"
+db_case check_su_own '이슈 문서 범위' '세지 않는 변경 통일' '이 이슈의 spec·plan 문장 삭제 격추' "$SU/p-own.md"
+su_case 'git-pr에서만 이 이슈의 spec·plan 문장 삭제 격추' "$SKILL" "$SU/p-own.md" "$WORK_SKILL" "$SU/p-own.md"
+drop_literal "$WORK_SKILL" " ${SU_OWN}는다." > "$SU/w-own.md"
+su_case 'issue-work에서만 이 이슈의 spec·plan 문장 삭제 격추' "$WORK_SKILL" "$SU/w-own.md" "$SU/w-own.md" "$SKILL"
 
 # --- 검증 뒤 변경 (issue #183) -------------------------------------------------------------
 #
@@ -2387,7 +2396,7 @@ mkdir -p "$VC"
 
 VC_BASES='위임 경로 대조 근거|최종 감사 리포트|자체 검증 대조 근거|'
 # 세 근거에 똑같이 걸리는 비교 규칙. 하나라도 빠지면 그 근거의 판정이 달라진다.
-VC_CMP=('저장소 최상위에서 `git diff --name-only --no-renames '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
+VC_CMP=('저장소 최상위에서 `git diff --name-only --no-renames --ignore-submodules=none '"'"'<기준 커밋>'"'"' '"'"'<소스 SHA>'"'"'`로 기준 커밋과 제출할 소스 SHA를 비교합니다'
         '아래 `세지 않는 변경`에 들지 않는 변경이 하나라도 있으면 구현이나 판정 기준이 바뀐 것으로 봅니다'
         '커밋을 찾을 수 없거나 명령이 실패해 비교하지 못해도 바뀐 것으로 봅니다'
         '다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 셉니다')
@@ -2703,6 +2712,34 @@ ad_swap 'git diff --name-only --no-renames ' 'git diff --name-only --no-renames 
 fb_is "$(fb_counted "$VC/f-filter.md" follow-impl issue-0001 위임)" '' '더한 파일만 보는 명령으로 바꾼 사본은 고친 구현을 놓친다'
 H='    - 비교: ' awk 'index($0, ENVIRON["H"]) != 1' "$SKILL" > "$VC/f-none.md"
 fb_is "$(fb_counted "$VC/f-none.md" work issue-0001 위임)" '비교 못함' '비교 명령이 없는 사본은 원래 위임 브랜치도 비교하지 못한다'
+
+# 서브모듈의 변경을 숨기는 Git 설정 (최종 감사 1차 F-2): 검증 뒤에 구현 서브모듈의 커밋만 바꾼 브랜치도 드러나 승인을 받는다.
+# 서브모듈이 없는 저장소에서는 옵션이 비교 결과를 바꾸지 않는다.
+
+fb_is "$(fb_diff "$SKILL" "$fb_sha" follow-impl)" "$(fb_git diff --name-only --no-renames "$fb_sha" follow-impl)" '서브모듈이 없는 저장소에서는 옵션이 비교 결과를 바꾸지 않는다'
+
+fb="$VC/sub"
+fb_engine() { fb_git update-index --add --cacheinfo "160000,$1,engine"; }
+mkdir -p "$fb/engine"
+{
+  fb_git init -q && fb_git config user.name t && fb_git config user.email t@example.com && fb_git config commit.gpgsign false
+  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n\tignore = all\n' > "$fb/.gitmodules"
+  printf 'v0\n' > "$fb/app.sh" && fb_commit init && fb_git branch -M main
+  fb_git checkout -q -b work && printf 'v1\n' > "$fb/app.sh" && fb_docs issue-0001 && fb_git add -A && fb_engine 1111111111111111111111111111111111111111 && fb_git commit -qm impl
+  fb_finish issue-0001 && fb_sha=$(fb_git rev-parse work~1)
+  fb_git checkout -q -b follow-engine work && fb_engine 2222222222222222222222222222222222222222 && fb_git commit -qm engine
+} > /dev/null 2>&1 || ng '검증 뒤 변경 후속 브랜치: 서브모듈 임시 저장소 준비 실패'
+drop_literal "$SKILL" ' --ignore-submodules=none' '^    - 비교: ' > "$VC/f-sub.md"
+fb_is "$(cmp -s "$SKILL" "$VC/f-sub.md" && echo 같음)" '' '서브모듈 옵션을 지운 사본이 원본과 다르다'
+for c in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
+  [ "$c" = 'diff.ignoreSubmodules' ] && { fb_git config submodule.engine.ignore none; fb_git config diff.ignoreSubmodules all; }
+  for k in 위임 감사; do
+    fb_is "$(fb_pr "$SKILL" work "$k" issue-0001)" '승인 없이 제출' "$k: $c 설정에서 서브모듈이 그대로면 승인 없이 제출한다"
+    fb_is "$(fb_pr "$SKILL" follow-engine "$k" issue-0001)" '승인: issue-0001(engine)' "$k: 실제 SKILL.md 통과, $c 설정이 있어도 서브모듈만 바꾼 브랜치는 승인을 받는다"
+  done
+done
+fb_git config --unset submodule.engine.ignore; fb_git config --unset diff.ignoreSubmodules
+fb_is "$(fb_pr "$VC/f-sub.md" follow-engine 위임 issue-0001)" '승인 없이 제출' '서브모듈 옵션을 지운 사본은 바뀐 서브모듈을 승인 없이 제출한다'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

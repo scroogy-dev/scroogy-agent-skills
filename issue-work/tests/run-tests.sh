@@ -3318,7 +3318,8 @@ check_loop_stages() {
 
 # 구현 검증 판별의 diff 범위를 정하는 두 명령(issue #145 최종 감사 3차 F-10·F-11).
 # 구조 검사가 SKILL.md에서 찾는 문구와 아래 실제 동작 검사가 실행하는 명령이 같은 값을 쓴다.
-IV_DIFF_CMD='git diff --name-only --no-renames'
+# 옵션은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 한다 (issue #183 최종 감사 1차 F-2).
+IV_DIFF_CMD='git diff --name-only --no-renames --ignore-submodules=none'
 IV_UNTRACKED_CMD='git ls-files --others --exclude-standard'
 
 # check_impl_verify <파일> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
@@ -7759,7 +7760,7 @@ PJ_NOBASE='줄의 기준 커밋이 하나라도 없으면(`git cat-file -e '"'<S
 PJ_CMDFAIL='커밋은 있는데 비교 명령이 실패하면 `중단 조건`의 결정 필요로 멈춘다'
 PJ_FAIL='다시 실행에서 한 줄이라도 실패하면 고쳐서 또 실행하지 않고 `중단 조건`의 판정 실패로 멈춘다'
 PJ_FOREIGN='이 이슈가 만들지 않은 것이 있거나 출처를 가릴 수 없으면 커밋하지도 실행하지도 않고 `중단 조건`의 결정 필요로 멈춘다'
-PJ_HEADDIFF='기준 커밋과 같은 내용으로 되돌린 파일은 앞의 비교에 나오지 않으므로, 기준 커밋이 있든 없든 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서도 세지 않는 변경 밖의 파일을 똑같이 본다'
+PJ_HEADDIFF='기준 커밋과 같은 내용으로 되돌린 파일은 앞의 비교에 나오지 않으므로, 기준 커밋이 있든 없든 HEAD와 작업 트리의 차이(`'"$IV_DIFF_CMD"' HEAD`와 `git ls-files --others --exclude-standard`)에서도 세지 않는 변경 밖의 파일을 똑같이 본다'
 PJ_MERGED='이미 커밋된 변경은 여기에 들지 않는다'
 PJ_SUB=('  - 회귀 뒤 기록: |Task N 전체 회귀를 실행하기 전에 이 이슈가 만든 구현과 spec·plan의 미커밋 변경을 아래 `커밋 방법`으로 커밋한다'
         "  - 판별: |${PJ_ONLY} "'`--clear`의 완료 확인에서 archive로 옮기기 전에 한다'
@@ -7998,7 +7999,7 @@ ahx_is "$(ro_changed "$SKILL" "$ro_sha")" 'app.txt' "위임 판정 뒤 변경: �
 # F-1: 판정한 커밋 뒤에 바뀐 파일을 작업 트리에서만 이전 내용으로 되돌려 두면 기준 커밋과의 비교에 나오지 않는다. 그대로 실행하면
 # 옛 내용으로 통과한 결과에 지금 HEAD의 SHA가 붙는다. 임시 저장소에서 SKILL.md의 두 비교 명령을 꺼내 실행해, 멈춰서 볼 미커밋 파일을 구한다.
 
-sub_literal "$SKILL" "$PJ_HEADDIFF" '기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`git diff --name-only --no-renames HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다' > "$sandbox/fc-old.md"
+sub_literal "$SKILL" "$PJ_HEADDIFF" '기준 커밋이 없어 바뀐 파일을 모르면 HEAD와 작업 트리의 차이(`'"$IV_DIFF_CMD"' HEAD`와 `git ls-files --others --exclude-standard`)에서 세지 않는 변경 밖의 파일을 본다' > "$sandbox/fc-old.md"
 sub_literal "$SKILL" "${PJ_CLEAN[3]}" '구현 값이 `수행`이고 `결정`이 `마무리`인 이슈의 `--clear`는 바뀐 파일을 보여 주지 않고 `진입 판별`의 처리를 한다' > "$sandbox/fc-hide.md"
 sub_literal "$SKILL" "${PJ_CLEAN[4]}" '`--clear` 없이 `## 이슈 완료 시`만 따를 때는 판별하지 않는다' > "$sandbox/fc-skip.md"
 sub_literal "$SKILL" "${PJ_CLEAN[5]}" '이때도 커밋과 다시 실행을 한다' > "$sandbox/fc-run.md"
@@ -8055,6 +8056,139 @@ fc_git stash -q && fc_git checkout -q "$fc_x" && printf 'v1\n' > "$fc/x.txt"
 ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'x.txt' "위임 판정 뒤 변경: 실제 SKILL.md 통과, 바뀐 파일이 되돌려 둔 하나뿐이어도 전체 회귀 전에 멈춘다"
 printf 'v2\n' > "$fc/x.txt"; printf 'n\n' > "$fc/note.txt"
 ahx_is "$(fc_stop "$SKILL" "$fc_a")" 'note.txt' "위임 판정 뒤 변경: 이 이슈가 만들지 않은 미추적 파일에서는 지금처럼 멈춘다"
+
+# --- 구현 검증 판별: 서브모듈의 변경 (issue #183 최종 감사 1차 F-2) ------------------------------
+#
+# `.gitmodules`의 `ignore`나 `diff.ignoreSubmodules`가 있으면 `git diff`는 커밋된 서브모듈 변경도 내지 않는다. 임시 저장소에
+# 서브모듈 항목만 두고 SKILL.md의 비교 명령을 꺼내 실행한다. 이슈 문서에 적힌 비교 명령은 모두 같은 옵션을 쓴다.
+
+SM_WHY='`--ignore-submodules=none`은 서브모듈의 변경을 숨기는 Git 설정이 있어도 바뀐 서브모듈이 나오게 한다'
+
+# check_submodule <파일> → 판별의 까닭 문장이 없거나 옵션이 빠진 비교 명령이 있으면 위반 (0건이면 통과)
+check_submodule() {
+  need_all "$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | head -1)" '판별 첫 행' "$SM_WHY"
+  grep -oE '`git diff --name-only [^`]*`' "$1" | grep -vF -- "$IV_DIFF_CMD " | sed 's/^/옵션이 빠진 비교 명령 /'
+}
+
+drop_literal "$SKILL" ' --ignore-submodules=none' > "$sandbox/sm-none.md"
+sub_literal "$SKILL" "$IV_DIFF_CMD HEAD" 'git diff --name-only --no-renames HEAD' > "$sandbox/sm-head.md"
+for v in sm-none sm-head; do variant_differs "$SKILL" "$sandbox/$v.md" "구현 검증 판별 사전 점검: $v"; done
+assert_structure check_submodule "$SKILL"               pass "구현 검증 판별: 실제 SKILL.md 통과 (서브모듈 옵션)"
+assert_structure check_submodule "$sandbox/sm-none.md"  fail "구현 검증 판별: 모든 비교 명령에서 서브모듈 옵션 삭제 격추"
+assert_structure check_submodule "$sandbox/sm-head.md"  fail "구현 검증 판별: HEAD 비교에서만 서브모듈 옵션 삭제 격추"
+drop_cases check_submodule '구현 검증 판별' "$SM_WHY"
+
+sm="$sandbox/sm-repo"
+sm_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$sm" && "$@" ); }
+sm_git() { sm_run git -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@"; }
+sm_set() { sm_git update-index --add --cacheinfo "160000,$1,engine"; }
+# sm_diff <파일> <판별|HEAD> [<기준 커밋>] → SKILL.md의 비교 명령을 임시 저장소에서 실행한 출력
+sm_diff() {
+  local c
+  if [ "$2" = HEAD ]; then c="$(dl_item "$1" "$PJ_HEAD" | item_block '  - 다른 변경: ' | grep -oE '`git diff --name-only [^`]*HEAD`' | head -1 | tr -d '`')"
+  else c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"; c="${c%<커밋>}'$3'"; fi
+  sm_run eval "$c" | paste -sd' ' -
+}
+
+SM_1=1111111111111111111111111111111111111111
+SM_2=2222222222222222222222222222222222222222
+SM_3=3333333333333333333333333333333333333333
+mkdir -p "$sm/engine"
+{
+  sm_git init -q && printf 'v1\n' > "$sm/app.txt"
+  printf '[submodule "engine"]\n\tpath = engine\n\turl = ./engine\n' > "$sm/.gitmodules"
+  sm_git add app.txt .gitmodules && sm_set "$SM_1" && sm_git commit -qm base && sm_a="$(sm_git rev-parse HEAD)"
+  sm_set "$SM_2" && sm_git commit -qm engine && sm_b="$(sm_git rev-parse HEAD)"
+} > /dev/null 2>&1 || ng '구현 검증 판별: 서브모듈 임시 저장소 준비 실패'
+for k in '.gitmodules의 ignore' 'diff.ignoreSubmodules'; do
+  case "$k" in
+    (.gitmodules*) sm_git config submodule.engine.ignore all ;;
+    (*) sm_git config --unset submodule.engine.ignore; sm_git config diff.ignoreSubmodules all ;;
+  esac
+  ahx_is "$(sm_run git diff --name-only --no-renames "$sm_a")" '' "구현 검증 판별: $k 설정은 옵션 없는 명령에서 서브모듈 변경을 숨긴다"
+  ahx_is "$(sm_diff "$SKILL" 판별 "$sm_a")" 'engine' "구현 검증 판별: 실제 SKILL.md 통과, $k 설정이 있어도 바뀐 서브모듈이 나온다"
+  ahx_is "$(sm_diff "$SKILL" 판별 "$sm_b")" '' "구현 검증 판별: $k 설정에서 서브모듈이 같은 커밋이면 나오지 않는다"
+  sm_set "$SM_3"
+  ahx_is "$(sm_diff "$SKILL" HEAD)" 'engine' "구현 검증 판별: 실제 SKILL.md 통과, $k 설정이 있어도 커밋하지 않은 서브모듈 변경이 나온다"
+  sm_set "$SM_2"
+done
+
+# 서브모듈이 없는 저장소: 수정·스테이징·삭제·이름 변경이 섞여도 옵션이 있는 명령과 없는 명령의 출력이 같다.
+sm_git rm -q --cached engine && rm "$sm/.gitmodules" && sm_git add -A && sm_git config --unset diff.ignoreSubmodules
+for f in mod del ren; do printf '%s\n' "$f" > "$sm/$f.txt"; done
+sm_git add -A && sm_git commit -qm plain && sm_c="$(sm_git rev-parse HEAD)"
+printf 'v2\n' > "$sm/mod.txt"; printf 'v2\n' > "$sm/new.txt"; sm_git add new.txt; rm "$sm/del.txt"; sm_git mv ren.txt moved.txt
+ahx_is "$(sm_diff "$SKILL" 판별 "$sm_c")" 'del.txt mod.txt moved.txt new.txt ren.txt' "구현 검증 판별: 서브모듈이 없는 저장소의 바뀐 파일을 모두 낸다"
+ahx_is "$(sm_diff "$SKILL" 판별 "$sm_c")" "$(sm_run git diff --name-only --no-renames "$sm_c" | paste -sd' ' -)" "구현 검증 판별: 서브모듈이 없는 저장소에서는 옵션이 결과를 바꾸지 않는다"
+
+# --- 세지 않는 변경 통일: 마무리 문서로 덮인 spec·plan (issue #183 최종 감사 1차 F-5) ----------------
+#
+# Task N에 `.ai/`처럼 넓은 디렉토리나 plan의 이름을 적어도 이 이슈의 spec·plan은 마무리 문서가 아니다(D10의 예외). plan의 판정 기준이
+# 바뀌면 드러나고, 체크 표시·`확인` 칸·`이관` 줄과 그 밖의 마무리 문서는 지금처럼 세지 않는다.
+
+FD_OWN='이 이슈의 spec·plan은 이름으로 적든 디렉토리로 적든 마무리 문서로 보지 않는다'
+check_own_docs() { need_all "$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | item_block '  - 마무리 문서: ')" '마무리 문서' "$FD_OWN"; }
+check_own_docs_plan() { need_all "$(awk '/^### Task N/ { s = 1 } s && /^<!--$/ { c = 1; next } c && /^-->$/ { exit } c' "$1")" 'Task N 주석' "$FD_OWN"; }
+sub_literal "$SKILL" "$FD_OWN" '이 이슈의 spec·plan은 디렉토리로 적었을 때만 마무리 문서로 본다' > "$sandbox/fd-dir.md"
+variant_differs "$SKILL" "$sandbox/fd-dir.md" "세지 않는 변경 통일 사전 점검: fd-dir"
+assert_structure check_own_docs "$SKILL"               pass "세지 않는 변경 통일: 실제 SKILL.md 통과 (이 이슈의 spec·plan)"
+assert_structure check_own_docs "$sandbox/fd-dir.md"   fail "세지 않는 변경 통일: 디렉토리로 적은 spec·plan을 마무리 문서로 보는 변경 격추"
+drop_cases check_own_docs '세지 않는 변경 통일' "$FD_OWN"
+assert_structure check_own_docs_plan "$TEMPLATE"       pass "세지 않는 변경 통일: 실제 plan 템플릿 통과 (이 이슈의 spec·plan)"
+tpl_drop_cases check_own_docs_plan '세지 않는 변경 통일 plan 템플릿' "$TEMPLATE" "$FD_OWN"
+
+fd="$sandbox/fd-repo"
+fd_dir='.ai/90_issues/active/issue-1'
+fd_git() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; git -C "$fd" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false "$@" ); }
+# fd_plan <[D] 테스트> <[D] 확인> <[ND] 줄…> → plan을 쓴다. Task N의 문서는 fd_doc이다
+fd_plan() {
+  local d="$1" c="$2"
+  shift 2
+  { printf '| AC | 레벨 | 테스트 | 확인 |\n|----|------|--------|------|\n| AC1 | [D] | %s | %s |\n\n' "$d" "$c"
+    printf '| AC | 레벨 | 누가 보나 | 확인 |\n|----|------|-----------|------|\n'; printf '%s\n' "$@"
+    printf '\n### Task N (고정): 마무리\n\n- [ ] 완료\n- 문서: `%s`\n' "$fd_doc"; } > "$fd/$fd_dir/issue-1-plan.md"
+}
+# fd_same <옛 plan> <새 plan> → 체크 표시, `확인` 칸, `이관`을 적으려고 더한 `[ND]` 줄만 다르면 성공
+fd_same() {
+  awk 'function key(l) { sub(/^- \[x\]/, "- [ ]", l); if (l ~ /^\| AC/) sub(/\|[^|]*\|$/, "|", l); return l }
+    NR == FNR { a[++n] = key($0); seen[a[n]] = 1; next }
+    { k = key($0); if (!(k in seen) && index($0, "| [ND] |") && $0 ~ /\| 이관 [^|]*\|$/) next; b[++m] = k }
+    END { if (n != m) exit 1; for (i = 1; i <= n; i++) if (a[i] != b[i]) exit 1 }' "$1" "$2"
+}
+# fd_counted <SKILL.md> → fd_base 뒤에 바뀐 것으로 세는 파일. 규칙 문장이 없으면 마무리 문서에 덮인 plan을 통째로 뺀다
+fd_counted() {
+  local own='' c f
+  [ -n "$(check_own_docs "$1")" ] || own=y
+  c="$(loop_part "$1" '구현 검증' | item_block '- **바뀌었는지의 판별**: ' | grep -oE '`git diff --name-only [^`]*<커밋>`' | head -1 | tr -d '`')"
+  { ( cd "$fd" && GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null eval "${c%<커밋>}'$fd_base'" ); fd_git ls-files --others --exclude-standard; } | sort -u | while IFS= read -r f; do
+    case "$f" in
+      ("$fd_dir"/*-plan.md)
+        case "$own$f" in ("$fd_doc"*) continue ;; esac
+        fd_git show "$fd_base:$f" > "$sandbox/fd-old"; fd_same "$sandbox/fd-old" "$fd/$f" || echo "${f##*/}" ;;
+      ("$fd_doc"*|.ai/90_issues/*) ;;
+      (*) echo "$f" ;;
+    esac
+  done | paste -sd' ' -
+}
+
+mkdir -p "$fd/$fd_dir" "$fd/.ai/50_adr" && fd_git init -q && printf 'v1\n' | tee "$fd/app.txt" "$fd/.ai/50_adr/a.md" > /dev/null
+FD_ND='| AC2 | [ND] | 사용자 |  |'
+drop_literal "$SKILL" "$FD_OWN" > "$sandbox/fd-old.md"
+for fd_doc in '.ai/' "$fd_dir/issue-1-plan.md"; do
+  fd_plan 'run.sh' '' "$FD_ND" && fd_git add -A && fd_git commit -q --allow-empty -m "base $fd_doc" && fd_base="$(fd_git rev-parse HEAD)"
+  fd_plan 'run.sh' ''
+  ahx_is "$(fd_counted "$SKILL")" 'issue-1-plan.md' "세지 않는 변경 통일: 실제 SKILL.md 통과, Task N에 [$fd_doc]를 적어도 [ND] 줄 삭제가 드러난다"
+  ahx_is "$(fd_counted "$sandbox/fd-old.md")" '' "세지 않는 변경 통일: 규칙을 지운 사본은 [$fd_doc]에 덮인 [ND] 줄 삭제를 놓친다"
+  fd_plan 'run.sh --quick' '' "$FD_ND"
+  ahx_is "$(fd_counted "$SKILL")" 'issue-1-plan.md' "세지 않는 변경 통일: 실제 SKILL.md 통과, Task N에 [$fd_doc]를 적어도 판정 명령 변경이 드러난다"
+  fd_plan 'run.sh' '최종 1차' '| AC2 | [ND] | 사용자 | 2026-01-01 |' '| AC3 | [ND] | K-0001 | 이관 K-0001 |'
+  sed 's/^- \[ \]/- [x]/' "$fd/$fd_dir/issue-1-plan.md" > "$sandbox/fd-new" && cp "$sandbox/fd-new" "$fd/$fd_dir/issue-1-plan.md"
+  ahx_is "$(fd_counted "$SKILL")" '' "세지 않는 변경 통일: Task N에 [$fd_doc]를 적은 이슈의 체크·확인·이관만의 변경은 세지 않는다"
+done
+fd_doc='.ai/'; printf 'v2\n' > "$fd/.ai/50_adr/a.md"
+ahx_is "$(fd_counted "$SKILL")" '' "세지 않는 변경 통일: 디렉토리로 적은 마무리 문서의 변경은 지금처럼 세지 않는다"
+printf 'v2\n' > "$fd/app.txt"
+ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉토리 밖 구현의 변경은 지금처럼 센다"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
