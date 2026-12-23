@@ -126,6 +126,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0106](active/K-0106-clear-misses-committed-change-reverted-in-worktree.md) | 검증 뒤 커밋한 변경을 작업 트리에서만 되돌려 두면 `--clear`가 놓친다 | known issue | 중간(MEDIUM) | 수용 | issue-work `바뀌었는지의 판별`의 비교 대상을 바꿀 때, git-pr의 커밋 비교를 바꾸거나 없앨 때, 또는 정리에서는 완료였는데 PR에서 `미검증`이 된 사례가 나올 때 |
 | [K-0107](active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md) | Git이 변경을 보지 않도록 표시한 파일을 고치면 검증 뒤 변경 판별이 놓친다 | known issue | 중간(MEDIUM) | 수용 | issue-work `바뀌었는지의 판별`의 비교 명령을 바꿀 때, 구현이나 테스트 파일에 이 표시를 쓰는 저장소에서 위임 경로를 쓰기 시작할 때, 또는 통과 기록과 커밋의 실제 결과가 달랐던 사례가 나올 때 |
 | [K-0108](active/K-0108-issue-work-finish-dir-test-plan-lacks-directory.md) | issue-work 러너의 마무리 디렉토리 검사가 디렉토리를 적지 않은 plan으로 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `issue-work/tests/run-tests.sh`의 `fd_plan`·`fd_counted`·`fd_doc`을 고칠 때, 또는 `마무리 문서` 규칙을 바꿀 때 |
+| [K-0109](active/K-0109-open-pr-body-keeps-stale-fulfilled-after-review.md) | 이미 연 PR에 리뷰를 반영해도 본문의 지난 `충족`이 그대로 남는다 | known issue | 중간(MEDIUM) | 수용 | 리뷰를 반영한 PR의 본문에 지난 `충족`이 남아 리뷰어가 잘못 읽은 사례가 나올 때, git-pr이나 git-pr-feedback에 연 PR의 본문을 고치는 절차를 둘 때, 또는 git-pr `완료의 정의 대조`의 `검증 뒤 변경`을 바꿀 때 |
 
 ## 수명 주기
 
