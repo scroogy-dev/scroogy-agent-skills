@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/130
 related_jira:
-last_harvested: 2026-12-22
+last_harvested: 2026-12-23
 ---
 
 # ADR: 완료의 정의를 이슈 등록 때 AC로 정하고 spec·계획 감사·PR이 같은 AC 번호로 잇는 결정
@@ -47,6 +47,11 @@ last_harvested: 2026-12-22
   - 대조 목록은 이슈 본문의 AC 유무와 관계없이 spec의 AC 행이고, 리포트 표의 첫 열 AC 번호로 잇는다. spec이 없으면 이슈 본문의 AC 행을 쓴다 (#145).
   - 상태는 `이관` → `미검증` 순서로 먼저 맞는 값을 쓰고 그 밖은 리포트 판정(충족·부분 충족·미충족)을 그대로 옮긴다. 판정이 없거나 번호가 같은 행이 하나가 아닌 AC는 `미검증`이다 (#145).
   - spec 체크박스만으로 충족으로 세지 않는다. 근거는 감사 리포트 하나로 둔다 (#145).
+  - 검증 뒤 변경: 검증한 커밋 뒤에 구현이나 판정 기준이 바뀌었으면 지난 판정을 `충족`으로 옮기지 않고 `미검증`으로 둔다. 리뷰를 반영한 변경도 같다. `이관`은 먼저 보므로 그대로다 (#183).
+    - 기준 커밋: 최종 감사 리포트는 머리말의 `감사 대상 커밋`, 위임 경로는 그 AC 줄마다의 `위임 실행` 커밋, 자체 검증은 `자체 검증` 커밋이다.
+    - 세지 않는 변경: issue-work 구현 검증의 다섯과 같다 ([ADR 0031](./0031-issue-work-loop-and-one-sentence-requirements.md)). git-pr에는 그 목록의 사본을 둔다.
+    - 비교하지 못할 때: 커밋을 찾을 수 없거나, 비교 명령이 실패하거나, 감사 대상에 미커밋 산출물이 들어 있으면 바뀐 것과 같게 다룬다.
+    - 바뀐 까닭: 다른 이슈의 커밋이나 기본 브랜치 병합으로 바뀐 파일도 센다. 통합 배포 PR에서는 먼저 검증한 이슈가 `미검증`이 될 수 있다.
   - 대조 근거와 전후 예시는 diff·테스트·감사 리포트에서 확인한 것만 적는다.
 - **승인 게이트 대상**: 이슈 등록과 이슈 본문 갱신(6단계, 범위 확장, 재승인받은 완화)을 외부 공개 행위 승인 게이트 정책 대상에 넣는다.
 - **기존 ADR과의 관계**: ADR 0016의 "계획 감사를 건너뛰면 Task 0으로 간다"를 6단계를 거쳐 Task 0으로 가도록 일부 변경했다. ADR 0011(승인 게이트 절차)과 ADR 0013(파일 1회 생성)은 바꾸지 않는다. 승인 요약 항목을 더하고 같은 파일 규칙을 새 초안 파일에 적용할 뿐이다.
@@ -89,6 +94,7 @@ last_harvested: 2026-12-22
 - 2026-12-14 #169에서 일부 변경: 위임 경로의 6단계 질의 생략, 구체화의 PR 확인 요청, PR 완료의 정의 대조의 위임 경로 근거(`위임 실행 <짧은 SHA>`)를 더했다. 기존 경로의 AC 옮기기·변경 통제·대조 근거는 그대로다 ([ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)).
 - 2026-12-20 #178에서 일부 변경: PR 완료의 정의 대조에 자체 검증 근거(`자체 검증 <짧은 SHA>`)를 더하고 감사 리포트의 우선순위를 정했다. `--create`의 시작 질의는 시작 선택이 되어 등록 승인과 작업 시작을 나눈다. AC 옮기기와 변경 통제는 그대로다 ([ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)).
 - 2026-12-22 #171에서 일부 변경: 감사를 받은 위임 이슈의 PR 대조 근거를 최종 감사 리포트로 정하고, `이슈 본문 갱신`의 `생략` 값을 계획 감사가 읽는 기준을 더했다. AC 번호로 잇는 규칙과 변경 통제 3분류는 그대로다 ([ADR 0039](./0039-issue-work-audit-auto-call.md)).
+- 2026-12-23 #183에서 일부 변경: 자체 검증 이슈에만 있던 검증 뒤 변경의 비교를 위임 실행 기록과 최종 감사 리포트에도 적용했다. 감사 뒤에 스킬 파일을 고친 이슈가 이력에 있었고, 지난 판정이 그대로 `충족`으로 옮겨질 수 있었다. 상태 5종과 순서는 그대로다. 짧은 SHA와 이름이 같은 태그나 브랜치가 있으면 `위임 실행`과 `자체 검증` 기록의 비교가 변경을 놓치는 한계는 원장 [K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)로 수용했다. 감사 리포트의 커밋은 40자리라 이 한계가 없다.
 </details>
 
 ## 대안
@@ -127,5 +133,6 @@ last_harvested: 2026-12-22
 - 일부 변경: [Issue #169](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169), [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)
 - 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 - 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
+- 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
 
 </details>

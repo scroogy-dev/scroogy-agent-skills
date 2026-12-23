@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/171
 related_jira:
-last_harvested: 2026-12-22
+last_harvested: 2026-12-23
 ---
 
 # ADR: 사용자가 고른 이슈에서만 구현 AI가 다른 벤더 도구로 감사를 호출하고 기본값대로 결정하는 결정
@@ -45,13 +45,14 @@ last_harvested: 2026-12-22
 
 - 수행할 감사를 모두 자동 호출로 실행할 수 있으면 구현 감사(L2)와 계획·구현 감사(L3)도 위임으로 제안한다. 사용자가 직접 실행해야 하는 감사가 든 조합은 위임으로 제안하지 않는다. 자동 호출, 자동 결정, 커밋, push, 드래프트 PR 제출의 범위를 승인 전에 알린다 (D8, D9).
 - 최종 감사를 자동 호출한 위임 이슈는 `확인` 칸에 `위임 실행` 대신 감사 회차를 적고, `최종 audit 모델` 행에 `생략` 대신 감사 모델을 적는다. 권장이 `마무리`면 묻지 않고 Task N과 드래프트 PR까지 진행한다. Task N에 들어가기 전 판별은 한다 (D23).
+- 이 판별(`진입 판별`)은 `결정`이 `마무리`인 이슈의 `--clear`에서 archive로 옮기기 전에도 다시 한다. 바뀐 파일을 미완료 항목으로 보여 주고, 커밋 대상 파일이 바뀌었으면 다음 회차로 가고 모두 대상 밖이면 결정 필요로 멈춘다. `구현 검증 커밋`이 없거나 `(미커밋 포함)`이거나 비교하지 못하면 다음 회차로 가지 않고 결정 필요로 멈춘다. 어느 쪽이든 archive로 옮기지 않고 spec에서 체크한 AC의 체크를 지운다 (#183).
 - 멈추는 조건 다섯과 [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)의 중단 조건 넷을 함께 적용한다. `테스트 계획`에 `[QD]`·`[ND]` 줄이 필요해지면 권장을 보기 전에 결정 필요로 멈춘다 (D23, D25).
 - 자동 호출 위임이 멈추면 시작 선택에서 정한 계획 감사 값과 실행 방식을 그대로 둔다. 감사를 생략한 위임(L1)만 실행 방식을 `미정`으로 바꾼다 (D25).
 
 ### issue-audit과 git-pr
 
 - issue-audit은 자동 호출 여부를 판단하지 않는다. `--plan`은 위임 경로가 적은 `이슈 본문 갱신`의 `생략 · <AC 번호>`를 `거절 · <AC 번호>`와 같게 다룬다 (D23).
-- git-pr은 `진행 경로`가 `위임`, `감사 실행`이 `자동 호출`이고 `최종 audit 모델`에 감사 모델이 적힌 같은 저장소 이슈를 감사를 받은 위임 이슈로 본다. 위임 경로 PR 판정은 `위임 실행` 조건 대신 최종 감사 리포트가 있음, 모든 줄의 `확인` 칸이 그 리포트의 회차임, 1단계 충족과 2단계 통과나 주의임을 모두 볼 때만 위임으로 센다 (D24).
+- git-pr은 `진행 경로`가 `위임`, `감사 실행`이 `자동 호출`이고 `최종 audit 모델`에 감사 모델이 적힌 같은 저장소 이슈를 감사를 받은 위임 이슈로 본다. 위임 경로 PR 판정은 `위임 실행` 조건 대신 최종 감사 리포트가 있음, 모든 줄의 `확인` 칸이 그 리포트의 회차임, 1단계 충족과 2단계 통과나 주의임을 모두 볼 때만 위임으로 센다 (D24). 리포트의 `감사 대상 커밋` 뒤에 구현이나 판정 기준이 바뀌었거나 비교하지 못하면 위임 경로 PR이 아니고 그 AC는 `미검증`이다 (#183).
 - 첫 화면에는 다른 벤더 감사를 받은 위임 이슈임을 적고, 완료의 정의 대조는 최종 감사 리포트 판정을 쓴다. 판정, 결함의 확인 요청, 대조는 같은 리포트 하나를 읽는다 (D24).
 
 ### 기존 ADR과의 관계
@@ -89,6 +90,11 @@ last_harvested: 2026-12-22
 - `[QD]`·`[ND]` 줄에서 먼저 멈추는 이유(D23): 감사가 충족으로 판정해도 명령으로 판정할 수 없는 AC가 생긴 것이라 #169의 결정 필요 조건을 그대로 적용한다(최종 감사 1차 F-3).
 - 감사 결과: 계획 감사는 Google과 OpenAI 모델로 7회, 최종 감사는 OpenAI 모델로 2회 받았다. 최종 2차는 AC 15건이 모두 충족이고 새 발견 3건으로 조건부 적합이었다. 세 건은 원장 [K-0101](../../70_ledger/active/K-0101-runners-inherit-git-env-overwrite-outer-config.md)·[K-0102](../../70_ledger/active/K-0102-issue-work-runner-editor-path-single-quote.md)·[K-0103](../../70_ledger/active/K-0103-workflow-template-l3-plan-audit-skip-exception-absent.md)으로 수용했다.
 - 위임 경로의 마무리 커밋에 사용자가 미리 스테이징한 변경이 들어가는 기존 동작은 [K-0100](../../70_ledger/active/K-0100-issue-work-delegation-finish-commit-includes-staged-changes.md)으로, 머지 전 분기 브랜치의 지난 감사 기록 재사용은 [K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)으로 계속 수용한다.
+- 2026-12-23 #183에서 일부 변경: 감사를 받은 위임 이슈의 `진입 판별`을 `--clear`에서도 하고, git-pr이 `감사 대상 커밋` 뒤의 변경을 비교하게 했다. 감사 뒤에 바뀐 구현이 지난 감사 판정으로 승인 없이 제출될 수 있었다. 감사의 호출, 자동 결정, 멈추는 조건 다섯은 그대로다.
+  - 테스트를 다시 실행해 통과로 보지 않는 이유: 감사가 판정하지 않은 변경을 구현 AI의 실행으로 갈음하게 된다.
+  - 비교하지 못할 때 다음 회차로 가지 않는 이유: 바뀐 파일을 모르면 이 이슈의 변경인지 가릴 수 없고, 커밋되지 않은 파일이 원인이면 같은 결과가 되풀이된다.
+  - K-0093은 이 비교로 범위가 줄어, 세지 않는 변경만 더한 브랜치에서만 남는다.
+  - `--clear`의 판별은 짧은 SHA와 이름이 같은 태그나 브랜치([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)), 작업 트리에서만 되돌려 둔 변경([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)), Git이 보지 않도록 표시한 파일([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md))을 놓친다. 앞의 둘은 git-pr이 40자리 SHA로 커밋끼리 비교해 걸러 낸다. 셋 다 수용했다.
 - 확인하지 못한 것: 자동 호출 경로 전체를 실제 이슈에서 실행하지 않았다. 최종 감사를 비대화형으로 부를 때의 권한과 소요 시간도 재지 않았다. 이슈 본문 `## 배포 후 확인` 두 항목으로 본다.
 
 </details>
@@ -117,9 +123,10 @@ last_harvested: 2026-12-22
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171)
+- 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 감사 자동 호출`·`## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) `## 관련 skill`·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `감사를 받은 위임 이슈`
 - 템플릿: [`testing-principles-local.md`](../../../ai-workspace/templates/dev/.ai/10_rules/testing-principles-local.md) `## 감사 호출`, [`issue-summary-template.md`](../../../issue-work/templates/issue-summary-template.md) `감사 실행` 줄과 `## 자동 결정`
-- 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `감사 실행 선택:`·`감사 호출 명령:`·`감사 자동 호출:`·`감사 벤더 확인:`·`감사 모델 기록:`·`자동 결정:`·`자동 결정 기록:`·`자동 호출 커밋:`·`자동 호출 완료 확인:`·`자동 호출 멈춤:`·`위임 감사 선택:`·`위임 자동 호출:`·`위임 자동 마무리:`·`위임 자동 멈춤:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 자동 호출:`·`위임 본문 갱신 생략:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `감사 받은 위임:`·`감사 받은 위임 제출:` 묶음, [`ai-workspace/tests/run-tests.sh`](../../../ai-workspace/tests/run-tests.sh) `감사 호출 절:` 묶음
+- 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `감사 실행 선택:`·`감사 호출 명령:`·`감사 자동 호출:`·`감사 벤더 확인:`·`감사 모델 기록:`·`자동 결정:`·`자동 결정 기록:`·`자동 호출 커밋:`·`자동 호출 완료 확인:`·`자동 호출 멈춤:`·`위임 감사 선택:`·`위임 자동 호출:`·`위임 자동 마무리:`·`위임 자동 멈춤:`·`감사 위임의 판별:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 자동 호출:`·`위임 본문 갱신 생략:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `감사 받은 위임:`·`감사 받은 위임 제출:` 묶음, [`ai-workspace/tests/run-tests.sh`](../../../ai-workspace/tests/run-tests.sh) `감사 호출 절:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md), [.ai 작업공간과 안내도 요건](../../40_domain/specs/ai-workspace.md)
 - 정책: [외부 공개 행위 승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)
 
