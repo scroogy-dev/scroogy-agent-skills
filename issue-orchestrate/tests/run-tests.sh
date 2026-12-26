@@ -1185,6 +1185,326 @@ assert_reject '중단 조건: issue-work가 조건 이름을 바꾸면 어긋남
   rename_origin '## 위임 경로' '  - 판정 실패:' '  - 검증 실패:'
 ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
 
+# --- 대리 답변 표 (issue #182) ---
+
+ANSWER='## 대리 답변'
+A_TABLE='### 질의마다 답하는 쪽'
+A_HOW='### 답하는 방법'
+A_WRITE='### 승인 없이 하는 외부 쓰기'
+A_PUSH='### push하기 전의 확인'
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+
+# 행, 칸, 값이 모두 정해져 있어 전체를 견준다.
+ANSWER_TABLE='| 단계 | 자리 | 질의 | 답하는 쪽 | 답이나 묻는 때 |
+|------|------|------|-----------|----------------|
+| 시작 | `진행 방식` | 시작 선택(작업 방식, 독립 검증, 사용자 개입, 모델) | 소유자에게 올림 | 이슈 시작의 멈춤 |
+| 시작 | `진행 방식` | 시작할 때 정하지 않은 감사의 수행 여부 | 소유자에게 올림 | 그 감사 앞 |
+| 시작 | `진행 방식` | 감사 실행 방식 | bot이 답함 | `직접` |
+| 시작 | `--create` | 이슈 등록과 라벨 | 소유자에게 올림 | 물을 때마다 |
+| 모든 단계 | `--resume` | 재개 확인 | bot이 답함 | 진행한다. 기록하지 않는다 |
+| 모든 단계 | `질문 단계` | 답이 이슈 본문, spec, plan, `.ai` 문서에 적혀 있는 질문 | bot이 답함 | 근거 위치와 함께 답한다 |
+| 계획 | `질문 단계` | 문서에 답이 없는 질문 | 소유자에게 올림 | 물을 때마다 |
+| 계획 | `새 이슈 시작 시` | 요구사항 승인(판정 수단, 본문에 근거가 없는 요구사항, 원장 함께 해소 후보 포함) | 소유자에게 올림 | 요구사항 승인의 멈춤 |
+| 계획 | `새 이슈 시작 시` | 운영 의존 AC를 `배포 후 확인`으로 옮기기 | 소유자에게 올림 | 물을 때마다 |
+| 계획 | `새 이슈 시작 시` | 이슈 본문 갱신 | 소유자에게 올림 | 계획 확정의 멈춤에서 `확정`과 함께 |
+| 감사 | `새 이슈 시작 시` | 계획 감사 모델과 effort의 기록 | bot이 답함 | 리포트 머리말의 값을 지시문에 적는다 |
+| 감사 | `새 이슈 시작 시` | 재감사 없이 확정한 뒤의 계획 재감사 질의(확정한 커밋 뒤에 다시 받는 조건에 맞는 변경이 없을 때) | bot이 답함 | 받지 않는다 |
+| 감사 | `새 이슈 시작 시` | 재감사 없이 확정한 뒤의 계획 재감사 질의(확정한 커밋 뒤에 다시 받는 조건에 맞는 변경이 있을 때) | 소유자에게 올림 | 계획 확정의 멈춤 |
+| 구현 | `작업 진행 중` | Task 0에서 나온 전제 가운데 문서에 답이 없는 것 | 소유자에게 올림 | 물을 때마다 |
+| 구현 | `작업 진행 중` | 변경 통제의 확장과 완화 | 소유자에게 올림 | 물을 때마다 |
+| 구현 | `구현` | 기존 판정이 변경 전에 실패하지 않을 때의 판정 수단 | 소유자에게 올림 | 물을 때마다 |
+| 감사 | `진행 루프` | 감사 전 커밋 | bot이 답함 | 커밋한다 |
+| 감사 | `구현 검증` | 구현 감사 모델과 effort의 기록 | bot이 답함 | 리포트 머리말의 값을 지시문에 적는다 |
+| 감사 | `--response` | 검토할 리포트 고르기 | bot이 답함 | 방금 받은 리포트 |
+| 감사 | `--response` | 1단계 미충족·부분 충족의 결정 | 소유자에게 올림 | 2단계 발견보다 먼저 |
+| 감사 | `--response` | 등급별 기본 제시값이 있는 발견의 결정 | bot이 답함 | 기본값 |
+| 감사 | `--response` | 기본값이 없는 발견의 결정 | 소유자에게 올림 | 1단계 발견 다음 |
+| 감사 | `--response` | 변경 전부터 있던 결함의 결정 | 소유자에게 올림 | 2단계 발견 다음 |
+| 완료 확인 | `완료 확인` | 사용자 확인이 필요한 줄 | 소유자에게 올림 | 완료 확인 |
+| 완료 확인 | `완료 확인` | 권장이 `마무리`일 때의 `마무리` 결정 | bot이 답함 | `마무리` |
+| 완료 확인 | `완료 확인` | `다음 회차` 결정 | 소유자에게 올림 | 반복 멈춤 |
+| 완료 확인 | `완료 확인` | 기준에 못 미친 마무리와 남은 AC·발견의 결정 | 소유자에게 올림 | 반복 멈춤 |
+| 완료 확인 | `완료 확인` | 배포 후 확인 후보를 이슈 본문에 더하기 | 소유자에게 올림 | Task N 앞 |
+| 마무리 | `--clear` | 미완료 항목이 있을 때 계속할지 | 소유자에게 올림 | 물을 때마다 |
+| 마무리 | `--clear` | 이슈 댓글 등록 | bot이 답함 | 등록하지 않고 초안을 남긴다 |
+| 마무리 | `--clear` | 99_workspace 정리 | bot이 답함 | 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 |
+| 마무리 | `이슈 완료 시` | 보류 항목의 원장 등재 | bot이 답함 | 등재하지 않고 완료 보고서에 올린다 |
+| 마무리 | `이슈 완료 시` | 이동과 무관하게 끊겨 있던 원장 링크 고치기 | bot이 답함 | 고치지 않고 완료 보고서에 올린다 |
+| PR | git-pr `PR 제출` | PR 유형 | bot이 답함 | 드래프트 |
+| PR | git-pr `PR 제출` | `.ai/99_workspace/`에만 남은 미커밋 변경 | bot이 답함 | 제외하고 진행한다 |
+| PR | git-pr `PR 제출` | 모든 AC가 `충족`이거나 `이관`일 때의 push와 제출 승인 | bot이 답함 | 파일 목록을 확인한 뒤 승인한다 |
+| PR | git-pr `PR 제출` | 그 밖의 상태인 AC가 있을 때의 push와 제출 승인 | 소유자에게 올림 | 제출 앞 |
+| PR | git-pr `PR 제출` | 저장소나 베이스를 정하지 못했거나, 재확인이 실패했거나, 강제 push가 필요할 때 | 소유자에게 올림 | 물을 때마다 |
+| PR | git-pr `문서 동기화 점검` | 권고의 반영 | bot이 답함 | 반영하지 않고 완료 보고서에 올린다 |
+| PR | git-pr `PR 제출` | 임시 파일 삭제 | bot이 답함 | 보존한다 |'
+ANSWER_REST='워커가 묻는 질의는 아래 표로 답하는 쪽을 정한다. 표에 없는 질의는 소유자에게 올린다.'
+ANSWER_PLACE='`자리`는 질의가 나오는 절의 제목이며, 스킬 이름을 적지 않은 행은 issue-work의 절이다.'
+ANSWER_BASIS='- **답의 근거**: bot은 문서에 답이 있는 질의에 답하거나, 되돌리기 쉬운 쪽을 골라 답한다. 되돌리기 쉬운 쪽은 issue-work `위임 경로`의 `이름 없는 질의` 기본값과 같다.'
+ANSWER_LEFT='  - 하지 않기로 한 것: 완료 보고서의 `소유자가 정할 것`에 올린다.'
+ANSWER_WHO='- **정한 쪽 표시**: 워커에게 답할 때 소유자가 정했는지 bot이 정했는지를 함께 적는다.'
+ANSWER_ASK='- **소유자에게 묻는 글**: 이슈 진행에 대한 질문인지 구현 내용에 대한 질문인지로 시작한다.'
+ANSWER_MODEL='- **감사 모델의 기록**: 계획 감사와 구현 감사 모두 bot이 리포트 머리말의 감사 모델과 effort를 확인해, 그 리포트를 검토하는 워커(순서 4와 8)의 지시문에 값과 기록하라는 지시를 적는다.'
+ANSWER_MODEL_LINES='  - 대리: 소유자를 대리한 지시라는 것도 적는다.
+  - 워커가 적는 곳: 그 값을 고치지 않고 summary의 `계획 audit 모델`이나 `최종 audit 모델` 행에 적는다. 지시가 없으면 워커가 스스로 채우지 않는다.'
+
+# headings <파일> — 코드 블록 밖의 제목에서 `#`, 백틱, 뒤의 괄호 설명을 떼고 1행씩 출력한다.
+headings() {
+  awk '
+    /^[[:space:]]*```/ { code = !code }
+    !code && /^#+ / { sub(/^#+ /, ""); gsub(/`/, ""); sub(/ \([^()]*\)$/, ""); print }' "$1"
+}
+
+# lost_places <본문> — 표의 `자리` 가운데 issue-work 나 git-pr 의 제목에 없는 것을 1행씩 출력한다.
+lost_places() {
+  local w p place name
+  w="$(headings "$ISSUE_WORK")"
+  p="$(headings "$GIT_PR")"
+  printf '%s\n' "$1" | grep '^|' | sed 1,2d | awk -F'|' '{ gsub(/^ +| +$/, "", $3); print $3 }' | sort -u \
+    | while IFS= read -r place; do
+      name="$(printf '%s\n' "$place" | sed -E 's/^git-pr //; s/`//g')"
+      if [ "$place" = "git-pr \`${name}\`" ]; then
+        printf '%s\n' "$p" | grep -xF -- "$name" > /dev/null || echo "$place"
+      else
+        printf '%s\n' "$w" | grep -xF -- "$name" > /dev/null || echo "$place"
+      fi
+    done
+}
+
+answer_violations() {
+  local f="$1/SKILL.md" s table
+  s="$(sec "$f" "$A_TABLE")"
+  table="$(printf '%s\n' "$s" | grep '^|')"
+  [ "$table" = "$ANSWER_TABLE" ] || echo '행 목록'
+  [ -z "$(printf '%s\n' "$table" | sed 1,2d | awk -F'|' 'NF != 7 || ($5 != " bot이 답함 " && $5 != " 소유자에게 올림 ")')" ] \
+    && [ -n "$table" ] || echo '답하는 쪽의 값'
+  [ -n "$table" ] && lost_places "$s" | sed 's/^/자리: /'
+  has "$s" "$ANSWER_PLACE" || echo '자리의 뜻'
+  sec "$f" "$ANSWER" | sed '/^### /,$d' | grep -xF -- "$ANSWER_REST" > /dev/null || echo '표에 없는 질의'
+  s="$(sec "$f" "$A_HOW")"
+  has "$s" "$ANSWER_BASIS" || echo '답의 근거'
+  has "$s" "$ANSWER_LEFT" || echo '하지 않기로 한 것'
+  has "$s" "$ANSWER_WHO" || echo '정한 쪽 표시'
+  has "$s" "$ANSWER_ASK" || echo '묻는 글의 첫머리'
+  has "$s" "$ANSWER_MODEL" || echo '감사 모델의 기록'
+  [ "$(under "$s" '- **감사 모델의 기록**:')" = "$ANSWER_MODEL_LINES" ] || echo '감사 모델을 적는 곳'
+}
+
+# rename_heading <변수 이름> <제목 행> <바꿀 제목 행> — 다른 스킬의 사본에서 제목을 바꾸고 그 사본을 원본으로 견준다.
+rename_heading() {
+  cp "${!1}" "$TMP/$1.md" && sub_str "$TMP/$1.md" "$2" "$3" \
+    && printf -v "$1" '%s' "$TMP/$1.md"
+}
+
+assert_clean '대리 답변 표: 행 목록, 두 값, 자리, 답하는 방법' answer_violations
+assert_reject '대리 답변 표: 답하는 쪽을 비운 사본 격추' answer_violations '답하는 쪽의 값' \
+  sub_in "$C_SKILL" "$A_TABLE" '| 재개 확인 | bot이 답함 |' '| 재개 확인 |  |'
+assert_reject '대리 답변 표: 답하는 쪽에 다른 값을 적은 사본 격추' answer_violations '답하는 쪽의 값' \
+  sub_in "$C_SKILL" "$A_TABLE" '| PR 유형 | bot이 답함 |' '| PR 유형 | 워커가 정함 |'
+assert_reject '대리 답변 표: 행을 뺀 사본 격추' answer_violations '행 목록' \
+  drop_with "$C_SKILL" '| 이슈 등록과 라벨 |'
+assert_reject '대리 답변 표: 행을 더한 사본 격추' answer_violations '행 목록' \
+  add_after "$C_SKILL" '| 모든 단계 | `--resume` | 재개 확인 | bot이 답함 | 진행한다. 기록하지 않는다 |' \
+  '| 모든 단계 | `--resume` | 모델 바꾸기 | bot이 답함 | 바꾼다 |'
+while IFS='~' read -r name from to; do
+  assert_reject "대리 답변 표: 답을 바꾼 사본 격추 (${name})" answer_violations '행 목록' \
+    sub_in "$C_SKILL" "$A_TABLE" "$from" "$to"
+done <<'LIST'
+요구사항 승인~원장 함께 해소 후보 포함) | 소유자에게 올림 |~원장 함께 해소 후보 포함) | bot이 답함 |
+이슈 본문 갱신~| 이슈 본문 갱신 | 소유자에게 올림 |~| 이슈 본문 갱신 | bot이 답함 |
+확장과 완화~| 변경 통제의 확장과 완화 | 소유자에게 올림 |~| 변경 통제의 확장과 완화 | bot이 답함 |
+변경이 있을 때의 재감사~맞는 변경이 있을 때) | 소유자에게 올림 |~맞는 변경이 있을 때) | bot이 답함 |
+이슈 댓글~| 등록하지 않고 초안을 남긴다 |~| 등록한다 |
+강제 push~강제 push가 필요할 때 | 소유자에게 올림 |~강제 push가 필요할 때 | bot이 답함 |
+LIST
+assert_reject '대리 답변 표: 없는 절을 적은 사본 격추' answer_violations '자리: `재개 절차`' \
+  sub_in "$C_SKILL" "$A_TABLE" '| `--resume` |' '| `재개 절차` |'
+assert_reject '대리 답변 표: git-pr의 절에서 스킬 이름을 뺀 사본 격추' answer_violations '자리: `PR 제출`' \
+  sub_in "$C_SKILL" "$A_TABLE" '| git-pr `PR 제출` |' '| `PR 제출` |'
+assert_reject '대리 답변 표: issue-work가 제목을 바꾸면 어긋남을 찾음' answer_violations '자리: `완료 확인`' \
+  rename_heading ISSUE_WORK '### 완료 확인' '### 완료 판단'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+assert_reject '대리 답변 표: git-pr이 제목을 바꾸면 어긋남을 찾음' answer_violations '자리: git-pr `문서 동기화 점검`' \
+  rename_heading GIT_PR '## 문서 동기화 점검' '## 문서 점검'
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+assert_reject '대리 답변 표: 표에 없는 질의에 bot이 답하게 바꾼 사본 격추' answer_violations '표에 없는 질의' \
+  sub_in "$C_SKILL" "$ANSWER" '표에 없는 질의는 소유자에게 올린다.' '표에 없는 질의는 bot이 정한다.'
+assert_reject '대리 답변 표: 표에 없는 질의 문장을 뺀 사본 격추' answer_violations '표에 없는 질의' \
+  sub_in "$C_SKILL" "$ANSWER" ' 표에 없는 질의는 소유자에게 올린다.' ''
+assert_reject '대리 답변 표: 되돌리기 어려운 쪽도 고르게 바꾼 사본 격추' answer_violations '답의 근거' \
+  sub_in "$C_SKILL" "$A_HOW" '되돌리기 쉬운 쪽을 골라 답한다.' '알맞은 쪽을 골라 답한다.'
+assert_reject '대리 답변 표: 하지 않기로 한 것의 보고를 뺀 사본 격추' answer_violations '하지 않기로 한 것' \
+  drop_with "$C_SKILL" '  - 하지 않기로 한 것:'
+assert_reject '대리 답변 표: 정한 쪽을 적지 않게 바꾼 사본 격추' answer_violations '정한 쪽 표시' \
+  sub_in "$C_SKILL" "$A_HOW" '소유자가 정했는지 bot이 정했는지를 함께 적는다.' '답만 적는다.'
+assert_reject '대리 답변 표: 묻는 글의 첫머리를 뺀 사본 격추' answer_violations '묻는 글의 첫머리' \
+  drop_with "$C_SKILL" '- **소유자에게 묻는 글**:'
+assert_reject '대리 답변 표: 계획 감사 모델의 기록을 뺀 사본 격추' answer_violations '감사 모델의 기록' \
+  sub_in "$C_SKILL" "$A_HOW" '계획 감사와 구현 감사 모두 bot이' '구현 감사는 bot이'
+assert_reject '대리 답변 표: 구현 감사 모델의 기록을 뺀 사본 격추' answer_violations '감사 모델의 기록' \
+  sub_in "$C_SKILL" "$A_HOW" '계획 감사와 구현 감사 모두 bot이' '계획 감사는 bot이'
+assert_reject '대리 답변 표: 워커가 스스로 채우게 바꾼 사본 격추' answer_violations '감사 모델을 적는 곳' \
+  sub_in "$C_SKILL" "$A_HOW" '워커가 스스로 채우지 않는다.' '워커가 스스로 채운다.'
+assert_reject '대리 답변 표: 대리한 지시라는 것을 뺀 사본 격추' answer_violations '감사 모델을 적는 곳' \
+  drop_with "$C_SKILL" '  - 대리:'
+
+# --- 회차와 마무리 행 (issue #182) ---
+
+# answer_of <본문> <질의> — 그 질의 행의 답하는 쪽을 출력한다. 행이 없으면 출력하지 않는다.
+answer_of() {
+  printf '%s\n' "$1" | Q=" $2 " awk -F'|' '$4 == ENVIRON["Q"] { gsub(/^ +| +$/, "", $5); print $5 }'
+}
+
+Q_NEXT='`다음 회차` 결정'
+Q_SHORT='기준에 못 미친 마무리와 남은 AC·발견의 결정'
+Q_DONE='권장이 `마무리`일 때의 `마무리` 결정'
+DONE_RULE='- **`마무리` 결정**: issue-work `완료 확인`의 권장 기준 넷을 모두 채우면 bot이 `마무리`로 정한다. 하나라도 채우지 못하면 소유자에게 올린다.'
+DONE_SELF='  - 구현 감사를 생략한 이슈: issue-work `진행 방식`의 `자체 검증으로 마치기`에서 권장이 `마무리`일 때 bot이 정한다.'
+
+round_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$A_TABLE")"
+  [ "$(answer_of "$s" "$Q_NEXT")" = '소유자에게 올림' ] || echo '다음 회차'
+  [ "$(answer_of "$s" "$Q_SHORT")" = '소유자에게 올림' ] || echo '기준에 못 미친 마무리'
+  [ "$(answer_of "$s" "$Q_DONE")" = 'bot이 답함' ] || echo '권장대로의 마무리'
+  s="$(sec "$1/SKILL.md" "$A_HOW")"
+  has "$s" "$DONE_RULE" || echo '마무리의 기준'
+  has "$s" "$DONE_SELF" || echo '구현 감사를 생략한 이슈'
+}
+
+assert_clean '회차와 마무리 행: 두 행의 값과 마무리의 기준' round_violations
+assert_reject '회차와 마무리 행: 다음 회차를 뒤집은 사본 격추' round_violations '다음 회차' \
+  sub_in "$C_SKILL" "$A_TABLE" "| ${Q_NEXT} | 소유자에게 올림 |" "| ${Q_NEXT} | bot이 답함 |"
+assert_reject '회차와 마무리 행: 기준에 못 미친 마무리를 뒤집은 사본 격추' round_violations '기준에 못 미친 마무리' \
+  sub_in "$C_SKILL" "$A_TABLE" "| ${Q_SHORT} | 소유자에게 올림 |" "| ${Q_SHORT} | bot이 답함 |"
+assert_reject '회차와 마무리 행: 권장대로의 마무리를 뒤집은 사본 격추' round_violations '권장대로의 마무리' \
+  sub_in "$C_SKILL" "$A_TABLE" "| ${Q_DONE} | bot이 답함 |" "| ${Q_DONE} | 소유자에게 올림 |"
+assert_reject '회차와 마무리 행: 기준에 못 미쳐도 bot이 정하게 바꾼 사본 격추' round_violations '마무리의 기준' \
+  sub_in "$C_SKILL" "$A_HOW" '하나라도 채우지 못하면 소유자에게 올린다.' '채우지 못해도 bot이 정한다.'
+assert_reject '회차와 마무리 행: 구현 감사를 생략한 이슈를 뺀 사본 격추' round_violations '구현 감사를 생략한 이슈' \
+  drop_with "$C_SKILL" "$DONE_SELF"
+
+# --- 감사 발견 행 (issue #182) ---
+
+FINDING_ROWS='등급별 기본 제시값이 있는 발견의 결정~bot이 답함~소유자에게 올림
+1단계 미충족·부분 충족의 결정~소유자에게 올림~bot이 답함
+기본값이 없는 발견의 결정~소유자에게 올림~bot이 답함
+변경 전부터 있던 결함의 결정~소유자에게 올림~bot이 답함'
+FINDING_GRADE='- **감사 발견의 등급**: 감사 리포트의 등급과 스펙 결속을 그대로 써서 issue-work `--response`의 `등급별 기본 제시값`대로 정한다. 검토 워커의 의견이 달라도 값을 바꾸지 않고 다음 멈춤의 보고에 의견을 함께 적는다.'
+FINDING_REPORT='- **기본값대로 정한 결정의 보고**: 소유자가 뒤집을 수 있게 계획 감사의 결정은 계획 확정에서, 그 밖의 결정은 다음 반복 멈춤에서 보고한다. 그 뒤에 멈춤이 없으면 완료 보고서의 `소유자가 정할 것`에 적는다.'
+
+finding_violations() {
+  local s query want other
+  s="$(sec "$1/SKILL.md" "$A_TABLE")"
+  while IFS='~' read -r query want other; do
+    [ "$(answer_of "$s" "$query")" = "$want" ] || echo "$query"
+  done <<LIST
+$FINDING_ROWS
+LIST
+  s="$(sec "$1/SKILL.md" "$A_HOW")"
+  has "$s" "$FINDING_GRADE" || echo '등급'
+  has "$s" "$FINDING_REPORT" || echo '보고'
+}
+
+assert_clean '감사 발견 행: 네 행의 값, 등급, 보고' finding_violations
+while IFS='~' read -r query want other; do
+  assert_reject "감사 발견 행: 뒤집은 사본 격추 (${query})" finding_violations "$query" \
+    sub_in "$C_SKILL" "$A_TABLE" "| ${query} | ${want} |" "| ${query} | ${other} |"
+done <<LIST
+$FINDING_ROWS
+LIST
+assert_reject '감사 발견 행: 검토 워커의 의견으로 등급을 바꾸게 한 사본 격추' finding_violations '등급' \
+  sub_in "$C_SKILL" "$A_HOW" '의견이 달라도 값을 바꾸지 않고' '의견이 다르면 값을 바꾸고'
+assert_reject '감사 발견 행: 보고하지 않게 바꾼 사본 격추' finding_violations '보고' \
+  drop_with "$C_SKILL" '- **기본값대로 정한 결정의 보고**:'
+assert_reject '감사 발견 행: 멈춤이 없을 때의 보고를 뺀 사본 격추' finding_violations '보고' \
+  sub_in "$C_SKILL" "$A_HOW" ' 그 뒤에 멈춤이 없으면 완료 보고서의 `소유자가 정할 것`에 적는다.' ''
+
+# --- 외부 쓰기 (issue #182) ---
+
+WRITE_HEAD='- **승인 없이 하는 것**: bot이 소유자 승인 없이 하는 외부 쓰기는 아래 셋이 전부다. 워커에게 시킬 때도 같다.'
+WRITE_ITEMS='  - 커밋
+  - 작업 브랜치 push
+  - 드래프트 PR 제출'
+WRITE_OTHER='- **그 밖의 외부 쓰기**: 소유자가 그 건을 승인한 뒤에만 한다. 승인은 그 건에만 쓰고 다음 건에 이어 쓰지 않는다.'
+WRITE_FORCE='- **강제 push**: 작업 브랜치에도 하지 않고 소유자에게 올린다.'
+WRITE_PR='- **드래프트 PR의 조건**: 모든 AC가 `충족`이거나 소유자가 다른 이슈나 원장으로 넘기기로 한 `이관`일 때만 낸다. 그 밖의 상태인 AC가 있으면 소유자에게 올린다.'
+WRITE_GIVEN='- **드래프트 PR의 승인**: 소유자가 `SOUL.md`와 이 스킬로 미리 준 승인으로 보고 다시 묻지 않는다.'
+
+write_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$A_WRITE")"
+  has "$s" "$WRITE_HEAD" || echo '전부라는 문장'
+  [ "$(under "$s" '- **승인 없이 하는 것**:')" = "$WRITE_ITEMS" ] || echo '셋의 목록'
+  has "$s" "$WRITE_OTHER" || echo '그 밖의 외부 쓰기'
+  has "$s" "$WRITE_FORCE" || echo '강제 push'
+  has "$s" "$WRITE_PR" || echo '드래프트 PR의 조건'
+  has "$s" "$WRITE_GIVEN" || echo '드래프트 PR의 승인'
+}
+
+assert_clean '외부 쓰기: 셋의 닫힌 목록과 드래프트 PR의 조건' write_violations
+while IFS= read -r item; do
+  assert_reject "외부 쓰기: 하나를 뺀 사본 격추 (${item#  - })" write_violations '셋의 목록' drop_line "$C_SKILL" "$item"
+done <<LIST
+$WRITE_ITEMS
+LIST
+assert_reject '외부 쓰기: 하나를 더한 사본 격추' write_violations '셋의 목록' \
+  add_after "$C_SKILL" '  - 드래프트 PR 제출' '  - 이슈 댓글'
+assert_reject '외부 쓰기: 드래프트를 정식 PR로 바꾼 사본 격추' write_violations '셋의 목록' \
+  sub_in "$C_SKILL" "$A_WRITE" '  - 드래프트 PR 제출' '  - PR 제출'
+assert_reject '외부 쓰기: 셋을 예시로 바꾼 사본 격추' write_violations '전부라는 문장' \
+  sub_in "$C_SKILL" "$A_WRITE" '아래 셋이 전부다.' '아래 셋 같은 것이다.'
+assert_reject '외부 쓰기: 승인을 이어 쓰게 바꾼 사본 격추' write_violations '그 밖의 외부 쓰기' \
+  sub_in "$C_SKILL" "$A_WRITE" '다음 건에 이어 쓰지 않는다.' '다음 건에도 이어 쓴다.'
+assert_reject '외부 쓰기: 강제 push를 허용한 사본 격추' write_violations '강제 push' \
+  sub_in "$C_SKILL" "$A_WRITE" '작업 브랜치에도 하지 않고 소유자에게 올린다.' '작업 브랜치에는 해도 된다.'
+assert_reject '외부 쓰기: 드래프트 PR의 조건을 뺀 사본 격추' write_violations '드래프트 PR의 조건' \
+  drop_with "$C_SKILL" '- **드래프트 PR의 조건**:'
+assert_reject '외부 쓰기: 다른 상태의 AC가 있어도 내게 바꾼 사본 격추' write_violations '드래프트 PR의 조건' \
+  sub_in "$C_SKILL" "$A_WRITE" '그 밖의 상태인 AC가 있으면 소유자에게 올린다.' '그 밖의 상태인 AC는 PR 본문에 적고 낸다.'
+
+# --- push 전 확인 (issue #182) ---
+
+PUSH_WHEN='- **확인하는 때**: push하기 전마다 커밋에 든 파일 목록을 확인한다. PR을 맡은 워커가 push와 제출의 승인을 물으면 확인을 마친 뒤에 답한다.'
+PUSH_CMD='- **확인하는 명령**: 이슈의 worktree에서 `git diff --name-status -M <베이스>...HEAD`를 실행한다.'
+PUSH_ALLOW='- **허용하는 파일**: 아래 다섯이 전부다.'
+PUSH_FILES='  - plan의 일반 Task와 Task N이 적은 파일
+  - 이 이슈 디렉토리의 파일(`active/`와 `archive/`)
+  - 이 이슈가 등재하거나 갱신한 원장 항목과 원장 `index.md`
+  - issue-work가 시작할 때 갱신한 `issue-workflow.md`
+  - issue-work가 시작할 때 `archive/`로 옮긴 이전 이슈 디렉토리의 파일. 내용을 바꾸지 않고 옮기기만 한 파일(명령의 출력에서 `R100`)만 든다'
+PUSH_OTHER='- **그 밖의 파일**: 다섯에 들지 않는 파일이 하나라도 있으면 push하지 않고 소유자에게 묻는다.'
+
+push_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$A_PUSH")"
+  has "$s" "$PUSH_WHEN" || echo '확인하는 때'
+  has "$s" "$PUSH_CMD" || echo '확인하는 명령'
+  has "$s" "$PUSH_ALLOW" || echo '전부라는 문장'
+  [ "$(under "$s" '- **허용하는 파일**:')" = "$PUSH_FILES" ] || echo '허용하는 파일 다섯'
+  has "$s" "$PUSH_OTHER" || echo '그 밖의 파일'
+}
+
+assert_clean 'push 전 확인: 때, 명령, 허용하는 파일 다섯' push_violations
+assert_reject 'push 전 확인: push 뒤로 옮긴 사본 격추' push_violations '확인하는 때' \
+  sub_in "$C_SKILL" "$A_PUSH" 'push하기 전마다' 'push한 뒤에'
+assert_reject 'push 전 확인: 답한 뒤에 확인하게 바꾼 사본 격추' push_violations '확인하는 때' \
+  sub_in "$C_SKILL" "$A_PUSH" '확인을 마친 뒤에 답한다.' '답한 뒤에 확인한다.'
+assert_reject 'push 전 확인: 이동을 가리지 못하는 명령으로 바꾼 사본 격추' push_violations '확인하는 명령' \
+  sub_in "$C_SKILL" "$A_PUSH" '--name-status -M' '--name-only'
+while IFS= read -r item; do
+  assert_reject "push 전 확인: 하나를 뺀 사본 격추 (${item#  - })" push_violations '허용하는 파일 다섯' drop_line "$C_SKILL" "$item"
+done <<LIST
+$PUSH_FILES
+LIST
+assert_reject 'push 전 확인: 하나를 더한 사본 격추' push_violations '허용하는 파일 다섯' \
+  add_after "$C_SKILL" "$PUSH_ALLOW" '  - 워커가 필요하다고 본 파일'
+assert_reject 'push 전 확인: 고친 이전 이슈도 허용한 사본 격추' push_violations '허용하는 파일 다섯' \
+  sub_in "$C_SKILL" "$A_PUSH" ' 내용을 바꾸지 않고 옮기기만 한 파일(명령의 출력에서 `R100`)만 든다' ''
+assert_reject 'push 전 확인: 다섯을 예시로 바꾼 사본 격추' push_violations '전부라는 문장' \
+  sub_in "$C_SKILL" "$A_PUSH" '아래 다섯이 전부다.' '아래 다섯을 먼저 본다.'
+assert_reject 'push 전 확인: 그 밖의 파일이 있어도 push하게 바꾼 사본 격추' push_violations '그 밖의 파일' \
+  sub_in "$C_SKILL" "$A_PUSH" 'push하지 않고 소유자에게 묻는다.' '알리고 push한다.'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
