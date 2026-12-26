@@ -495,7 +495,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 13: 명령 예시의 빠진 범위와 인용, 실패 처리
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 병합에서 버린 베이스 변경도 push 전에 드러나고, 베이스 이름에 특수 문자가 있거나 명령이 실패해도 잘못된 목록으로 넘어가지 않게 한다(최종 감사 2차 F-6, F-8, D53).
 - **대상 요구사항**: R5, R20, R35
 - **대상 파일**: `issue-orchestrate/SKILL.md`(`### push하기 전의 확인`, `### 완료 보고서`, `## bot에 적용하기`), `issue-orchestrate/templates/completion-report-template.md`, `issue-orchestrate/tests/run-tests.sh`
@@ -512,7 +512,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 14: 고정 문구를 쓰지 않는 워커의 지시문
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 어느 순서의 워커든 답이 없을 때 스스로 정하지 않고 보고하고 끝내게 한다(최종 감사 2차 F-7, D38, D60).
 - **대상 요구사항**: R16, R17, R18, R36
 - **대상 파일**: `issue-orchestrate/SKILL.md`(`### 지시문`), `issue-orchestrate/tests/run-tests.sh`
@@ -529,7 +529,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 15: 템플릿 첫 행의 용도 주석
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 템플릿 네 개를 따로 열어도 용도를 알 수 있게 한다(최종 감사 2차 F-9, ADR 0010).
 - **대상 요구사항**: R2, R7, R28, R35
 - **대상 파일**: `issue-orchestrate/templates/`의 네 파일, `issue-orchestrate/SKILL.md`(`## bot에 적용하기`), `issue-orchestrate/tests/run-tests.sh`
