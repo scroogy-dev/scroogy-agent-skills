@@ -280,7 +280,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 1: 스킬 뼈대와 SOUL.md 템플릿
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 스킬이 Orca bot의 조율에 쓰이고, 같은 SOUL.md 템플릿을 bot 폴더에 적용할 수 있게 한다.
 - **대상 요구사항**: R1, R2, R3, R4, R5
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/templates/SOUL.md`, `issue-orchestrate/tests/run-tests.sh` (모두 새 파일)
