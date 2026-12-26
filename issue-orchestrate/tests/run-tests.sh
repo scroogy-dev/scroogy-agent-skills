@@ -1289,10 +1289,13 @@ answer_violations() {
   [ "$(under "$s" '- **감사 모델의 기록**:')" = "$ANSWER_MODEL_LINES" ] || echo '감사 모델을 적는 곳'
 }
 
-# rename_heading <변수 이름> <제목 행> <바꿀 제목 행> — 다른 스킬의 사본에서 제목을 바꾸고 그 사본을 원본으로 견준다.
+# rename_heading <변수 이름> <제목 행의 앞부분> <바꿀 앞부분> — 다른 스킬의 사본에서 제목을 바꾸고 그 사본을 원본으로 견준다.
+# 본문에도 제목과 같은 글자가 나오므로 그 글자로 시작하는 행만 바꾼다.
 rename_heading() {
-  cp "${!1}" "$TMP/$1.md" && sub_str "$TMP/$1.md" "$2" "$3" \
-    && printf -v "$1" '%s' "$TMP/$1.md"
+  S="$2" R="$3" awk '
+    !done && index($0, ENVIRON["S"]) == 1 { $0 = ENVIRON["R"] substr($0, length(ENVIRON["S"]) + 1); done = 1 }
+    { print }
+    END { exit !done }' "${!1}" > "$TMP/$1.md" && printf -v "$1" '%s' "$TMP/$1.md"
 }
 
 assert_clean '대리 답변 표: 행 목록, 두 값, 자리, 답하는 방법' answer_violations
