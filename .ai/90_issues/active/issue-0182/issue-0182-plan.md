@@ -353,7 +353,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 5: 결정 기록과 보고
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 누가 무엇을 근거로 정했는지가 이슈 디렉토리에 남고, 끝난 이슈를 같은 형식으로 보고한다.
 - **대상 요구사항**: R28, R29, R30, R31, R32, R33, R34, R35, R36
 - **대상 파일**: `issue-orchestrate/SKILL.md`(`## 결정 기록`, `## 보고`), `issue-orchestrate/templates/decisions-template.md`(새 파일), `issue-orchestrate/templates/completion-report-template.md`(새 파일), `issue-orchestrate/tests/run-tests.sh`
