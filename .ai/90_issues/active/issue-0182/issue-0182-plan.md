@@ -334,7 +334,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 4: 대리 답변과 외부 쓰기
 
-- [ ] 완료
+- [x] 완료
 - **목표**: bot이 대신 답할 질의와 소유자에게 올릴 질의, 승인 없이 하는 외부 쓰기를 가른다.
 - **대상 요구사항**: R18, R19, R20
 - **대상 파일**: `issue-orchestrate/SKILL.md`(`## 대리 답변`), `issue-orchestrate/tests/run-tests.sh`
