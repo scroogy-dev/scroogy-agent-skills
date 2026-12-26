@@ -22,7 +22,8 @@ fail=0
 ok() { echo "ok     - $1"; pass=$((pass + 1)); }
 ng() { echo "NOT OK - $1"; fail=$((fail + 1)); }
 
-TMP="$(mktemp -d)"
+# 만들지 못한 채 이어 가면 아래의 `$TMP/…`가 최상위 경로를 가리켜 엉뚱한 곳을 지운다.
+TMP="$(mktemp -d)" && [ -d "$TMP" ] || { echo '임시 디렉토리를 만들지 못해 끝낸다' >&2; exit 1; }
 trap 'rm -rf "$TMP"' EXIT
 
 # 사본은 디렉토리 이름까지 같게 둔다. 프론트매터 검사가 name 을 디렉토리 이름과 견준다.
@@ -1876,9 +1877,10 @@ assert_reject '완료 보고서 형식: SKILL.md의 통계에 .ai를 넣은 사�
 assert_reject '완료 보고서 형식: 실패 수를 뺀 사본 격추' report_form_violations '테스트 결과 문장' \
   sub_in "$C_SKILL" "$P_DONE" '통과·실패 수를' '통과 수를'
 
-# 템플릿에 적힌 통계 명령을 임시 저장소에서 실행해 `.ai` 아래가 빠지는지 본다.
+# 템플릿에 적힌 통계 명령을 임시 저장소에서 실행해 `.ai` 아래가 빠지는지 본다. 물려받은 Git 환경 변수와 설정은 쓰지 않는다 (K-0101).
 stat_files() {
   (
+    unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
     git init -q -b main "$TMP/stat" && cd "$TMP/stat" || exit
     git config user.name t; git config user.email t@example.com; git config commit.gpgsign false
     git commit -q --allow-empty -m base && git switch -q -c work
