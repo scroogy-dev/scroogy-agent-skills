@@ -2024,6 +2024,48 @@ assert_reject '즉시 수행의 worktree: 정리하는 때를 뺀 사본 격추'
 assert_reject '즉시 수행의 worktree: 보고한 뒤 바로 정리하게 바꾼 사본 격추' instant_tree_violations '정리' \
   sub_in "$C_SKILL" "$P_L0" '소유자가 요청할 때만 작업공간을 정리한다.' '보고한 뒤 작업공간을 정리한다.'
 
+# --- AC에 없는 규칙 (issue #182, K-0111) ---
+
+# AC를 보는 묶음이 다루지 않는 규칙 문장이다. 지워지거나 다른 절로 옮겨지면 드러나게 한다.
+RULE_FRONT='조율하는 bot만 쓰고 워커는 쓰지 않습니다.'
+RULE_USER='- **쓰는 쪽**: 조율하는 bot만 이 스킬을 따른다. 워커는 이 스킬을 쓰지 않고 bot이 준 지시문과 `issue-work`를 따른다.'
+RULE_CHECK='bot은 워커가 `끝났다고 보는 기준`을 채웠는지 확인한 뒤 다음으로 간다.'
+RULE_REAUDIT='- **다시 받는 조건**: 계획 감사를 다시 받는 조건이며 issue-work `새 이슈 시작 시` 5단계가 정한다. 계획 감사를 생략한 이슈는 이 조건으로 멈추지 않는다.'
+RULE_MODEL='- **모델과 effort**: 순서표의 `모델` 칸이 가리키는 단계의 값을 `고르는 순서`대로 정하고, 워커를 띄울 때마다 지정한다.'
+RULE_RECORD='- **워커**: 이 파일의 내용을 고치지 않는다. 순서 9의 워커만 `--clear`로 옮긴다.'
+RULE_WHEN='- **시점**: 날짜와 순서표의 순서나 멈춤의 이름을 적는다.'
+RULE_MAIN='  - 지시: 중요한 변경을 골라 변경마다 이전 동작과 이후 동작을 적으라고 지시문에 더 적는다.'
+RULE_PLACE='- **규칙을 두는 곳**: 항상 적용되는 규칙은 `SOUL.md`에, 이슈 작업 중에만 필요한 규칙은 이 스킬에 둔다.'
+RULE_SOUL='공통 모델 파일과 다른 값만 적는다. 빈 칸은 공통 모델 파일의 기본값을 쓴다.'
+
+rule_violations() {
+  local f="$1/SKILL.md"
+  has "$(front "$f" | grep '^description: ')" "$RULE_FRONT" || echo 'description의 쓰는 쪽'
+  has "$(sec "$f" '## 개요')" "$RULE_USER" || echo '쓰는 쪽'
+  has "$(sec "$f" "$FLOW" | sed '/^|/,$d')" "$RULE_CHECK" || echo '기준 확인'
+  has "$(sec "$f" "$FLOW")" "$RULE_REAUDIT" || echo '다시 받는 조건'
+  has "$(sec "$f" "$RUN" | sed '/^### /,$d')" "$RULE_MODEL" || echo '모델과 effort'
+  has "$(sec "$f" "$D_FILE")" "$RULE_RECORD" || echo '결정 기록과 워커'
+  has "$(sec "$f" "$D_CELL")" "$RULE_WHEN" || echo '시점'
+  has "$(sec "$f" "$P_DONE")" "$RULE_MAIN" || echo '중요 변경의 지시'
+  has "$(sec "$f" '## bot에 적용하기')" "$RULE_PLACE" || echo '규칙을 두는 곳'
+  has "$(sec "$1/templates/SOUL.md" '## 단계별 모델 예외')" "$RULE_SOUL" || echo 'SOUL.md의 빈 칸'
+}
+
+assert_clean 'AC에 없는 규칙: 프론트매터와 문장 아홉' rule_violations
+assert_reject 'AC에 없는 규칙: description에서 쓰는 쪽을 뺀 사본 격추' rule_violations 'description의 쓰는 쪽' \
+  sub_str "$C_SKILL" " $RULE_FRONT" ''
+assert_reject 'AC에 없는 규칙: 쓰는 쪽을 뺀 사본 격추' rule_violations '쓰는 쪽' drop_line "$C_SKILL" "$RULE_USER"
+assert_reject 'AC에 없는 규칙: 기준 확인을 뺀 사본 격추' rule_violations '기준 확인' \
+  sub_in "$C_SKILL" "$FLOW" " $RULE_CHECK" ''
+assert_reject 'AC에 없는 규칙: 다시 받는 조건을 뺀 사본 격추' rule_violations '다시 받는 조건' drop_line "$C_SKILL" "$RULE_REAUDIT"
+assert_reject 'AC에 없는 규칙: 모델과 effort를 뺀 사본 격추' rule_violations '모델과 effort' drop_line "$C_SKILL" "$RULE_MODEL"
+assert_reject 'AC에 없는 규칙: 결정 기록과 워커를 뺀 사본 격추' rule_violations '결정 기록과 워커' drop_line "$C_SKILL" "$RULE_RECORD"
+assert_reject 'AC에 없는 규칙: 시점을 뺀 사본 격추' rule_violations '시점' drop_line "$C_SKILL" "$RULE_WHEN"
+assert_reject 'AC에 없는 규칙: 중요 변경의 지시를 뺀 사본 격추' rule_violations '중요 변경의 지시' drop_line "$C_SKILL" "$RULE_MAIN"
+assert_reject 'AC에 없는 규칙: 규칙을 두는 곳을 뺀 사본 격추' rule_violations '규칙을 두는 곳' drop_line "$C_SKILL" "$RULE_PLACE"
+assert_reject 'AC에 없는 규칙: SOUL.md의 빈 칸 규칙을 뺀 사본 격추' rule_violations 'SOUL.md의 빈 칸' drop_line "$C_SOUL" "$RULE_SOUL"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
