@@ -1893,6 +1893,45 @@ else
   ng '완료 보고서 형식: 통계 명령이 .ai 아래를 빼고 세지 않음'
 fi
 
+# --- 러너의 격리 (issue #182) ---
+
+# 물려받은 Git 환경 변수가 바깥 저장소를 가리켜도 통계 검사가 그 저장소를 바꾸지 않는지 모의 저장소로 본다 (K-0101).
+iso="$TMP/iso"
+iso_git() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; git -C "$iso/outer" "$@" ); }
+iso_state() { cksum < "$iso/outer/.git/config"; cksum < "$iso/outer/.git/index"; cat "$iso/outer/.git/HEAD"; iso_git for-each-ref; }
+for var in GIT_CONFIG GIT_DIR GIT_COMMON_DIR GIT_INDEX_FILE; do
+  rm -rf "${TMP:?}/iso"; mkdir -p "$iso/outer" "$iso/tmp"
+  iso_git init -q -b main && iso_git config user.name owner && iso_git config user.email owner@example.com \
+    && iso_git config commit.gpgsign false && echo a > "$iso/outer/a" && iso_git add a && iso_git commit -qm base \
+    && echo staged > "$iso/outer/s" && iso_git add s || { ng "러너의 격리: ${var} — 모의 저장소를 만들지 못함"; continue; }
+  case "$var" in
+    (GIT_CONFIG) val="$iso/outer/.git/config" ;;
+    (GIT_INDEX_FILE) val="$iso/outer/.git/index" ;;
+    (*) val="$iso/outer/.git" ;;
+  esac
+  before="$(iso_state)"
+  got="$(TMP="$iso/tmp"; export "$var=$val"; stat_files "$stat_cmd" 2> /dev/null)"
+  if [ "$got" = 2 ]; then ok "러너의 격리: ${var}가 있어도 통계 결과가 같음"; else ng "러너의 격리: ${var}가 있으면 통계 결과가 다름 (실제 ${got})"; fi
+  if [ "$(iso_state)" = "$before" ]; then ok "러너의 격리: ${var}가 가리키는 저장소가 그대로임"; else ng "러너의 격리: ${var}가 가리키는 저장소가 바뀜"; fi
+done
+
+# 임시 디렉토리를 만들지 못하면 다른 명령을 실행하기 전에 끝나는지 러너의 앞부분만 실행해 본다.
+# 지우고 만드는 명령은 기록만 하는 가짜로 바꾼다. 고치기 전의 러너는 최상위 경로를 지우려 했다.
+hd="$TMP/head"
+mkdir -p "$hd/bin"
+for cmd in rm mkdir cp mv git; do printf '#!/bin/sh\necho "%s $*" >> "%s/log"\n' "$cmd" "$hd" > "$hd/bin/$cmd"; done
+{ awk '/^# --- 읽기 함수/ { exit } { print }' "$HERE/run-tests.sh"; echo 'echo 계속함; rm -rf "$COPY"; mkdir -p "$COPY"'; } > "$hd/head.sh"
+for kind in '실패' '빈 경로'; do
+  if [ "$kind" = '실패' ]; then rc=1; else rc=0; fi
+  printf '#!/bin/sh\nexit %s\n' "$rc" > "$hd/bin/mktemp"; chmod +x "$hd/bin/"*; : > "$hd/log"
+  out="$(PATH="$hd/bin:$PATH" bash "$hd/head.sh" 2> /dev/null)"; rc=$?
+  if [ "$rc" -ne 0 ] && [ -z "$out" ] && [ ! -s "$hd/log" ]; then
+    ok "러너의 격리: 임시 디렉토리를 만들지 못하면 바로 끝남 (${kind})"
+  else
+    ng "러너의 격리: 임시 디렉토리를 만들지 못해도 이어서 실행함 (${kind}, 종료 코드 ${rc}, 기록: $(tr '\n' ',' < "$hd/log"))"
+  fi
+done
+
 # --- 중요 변경 워커 (issue #182) ---
 
 MAIN_WORKER='- **중요 변경을 쓰는 워커**: 구현 워커와 다른 새 워커(순서 11)가 diff를 읽어 쓴다. 모델과 effort는 구현 검증의 값을 쓴다.'
