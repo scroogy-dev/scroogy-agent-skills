@@ -129,6 +129,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0109](active/K-0109-open-pr-body-keeps-stale-fulfilled-after-review.md) | 이미 연 PR에 리뷰를 반영해도 본문의 지난 `충족`이 그대로 남는다 | known issue | 중간(MEDIUM) | 수용 | 리뷰를 반영한 PR의 본문에 지난 `충족`이 남아 리뷰어가 잘못 읽은 사례가 나올 때, git-pr이나 git-pr-feedback에 연 PR의 본문을 고치는 절차를 둘 때, 또는 git-pr `완료의 정의 대조`의 `검증 뒤 변경`을 바꿀 때 |
 | [K-0110](active/K-0110-delegate-answer-table-stage-label-narrow.md) | 대리 답변 표의 `변경 통제의 확장과 완화` 행이 단계를 `구현`으로만 적는다 | 기술부채 | 정보(INFO) | 수용 | `issue-orchestrate` 스킬의 대리 답변 표에서 행이나 `단계` 칸을 고칠 때, 또는 bot이 계획 단계의 확장·완화 질의를 소유자에게 올리지 않은 사례가 나올 때 |
 | [K-0111](active/K-0111-issue-orchestrate-unguarded-rule-sentences.md) | `issue-orchestrate` 러너가 AC에 없는 규칙 문장 9곳이 지워져도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `issue-orchestrate`의 러너에 규칙 문장 검사를 더할 때, 아래 문장 가운데 하나가 실수로 지워지거나 뜻이 바뀐 사례가 나올 때, 또는 소유자가 고치기로 정할 때 |
+| [K-0112](active/K-0112-runners-delete-root-path-when-mktemp-fails.md) | ai-workspace·issue-work 러너가 임시 디렉토리를 만들지 못하면 최상위 바로 아래 경로를 지우려 한다 | known issue | 중간(MEDIUM) | 수용 | 두 러너의 임시 디렉토리 준비 절이나 아래에 적은 자리를 고칠 때, 관리자 권한으로 실행하는 컨테이너나 CI에서 러너를 부르게 될 때, 또는 러너가 임시 디렉토리 밖의 파일을 지운 사례가 나올 때 |
 
 ## 수명 주기
 
