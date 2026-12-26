@@ -296,6 +296,7 @@ APPLY_STEPS='1. 스킬 설치 확인
 6. `MEMORY.md` 정리
 7. 새 대화에서 확인'
 APPLY_MEMORY='- **`MEMORY.md`에 두는 것**: bot이 일하며 알게 된 사실만 둔다. 조율 규칙과 단계별 모델은 `MEMORY.md`에 적지 않는다.'
+APPLY_FORGET="값 속 작은따옴표는 \`'\\''\`로 바꾼다. 명령이 실패하면 지우지 못한 줄을 소유자에게 알린다."
 APPLY_FILES='- **고치지 않는 파일**: bot 폴더에서 `SOUL.md`와 `MEMORY.md` 밖의 파일은 고치지 않는다.'
 
 apply_violations() {
@@ -304,6 +305,7 @@ apply_violations() {
   [ "$(printf '%s\n' "$s" | sed -nE 's/^([0-9]+\. )\*\*([^*]+)\*\*:.*/\1\2/p')" = "$APPLY_STEPS" ] || echo '단계 순서'
   printf '%s\n' "$s" | grep -E '^3\. .*`templates/SOUL\.md`' > /dev/null || echo '템플릿 경로'
   printf '%s\n' "$s" | grep -E '^6\. .*`orca bot memory forget ' > /dev/null || echo '줄을 지우는 명령'
+  has "$(printf '%s\n' "$s" | grep '^6\. ')" "$APPLY_FORGET" || echo '지우는 명령의 인용과 실패'
   has "$s" "$APPLY_MEMORY" || echo 'MEMORY.md 기준'
   has "$s" "$APPLY_FILES" || echo '고치지 않는 파일'
 }
@@ -317,6 +319,8 @@ assert_reject '적용 안내: 템플릿 경로를 뺀 사본 격추' apply_viola
   sub_in "$C_SKILL" "$APPLY" '`templates/SOUL.md`' '템플릿'
 assert_reject '적용 안내: 지우는 명령을 뺀 사본 격추' apply_violations '줄을 지우는 명령' \
   sub_in "$C_SKILL" "$APPLY" 'orca bot memory forget' '편집기'
+assert_reject '적용 안내: 지우는 명령의 인용과 실패를 뺀 사본 격추' apply_violations '지우는 명령의 인용과 실패' \
+  sub_in "$C_SKILL" "$APPLY" " $APPLY_FORGET" ''
 assert_reject '적용 안내: 조율 규칙을 MEMORY.md에 적게 바꾼 사본 격추' apply_violations 'MEMORY.md 기준' \
   sub_in "$C_SKILL" "$APPLY" '`MEMORY.md`에 적지 않는다.' '`MEMORY.md`에 적는다.'
 assert_reject '적용 안내: 금지를 허용으로 약하게 바꾼 사본 격추' apply_violations 'MEMORY.md 기준' \
@@ -1522,7 +1526,9 @@ assert_reject '외부 쓰기: 다른 상태의 AC가 있어도 내게 바꾼 사
 # --- push 전 확인 (issue #182) ---
 
 PUSH_WHEN='- **확인하는 때**: push하기 전마다 커밋에 든 파일 목록을 확인한다. PR을 맡은 워커가 push와 제출의 승인을 물으면 확인을 마친 뒤에 답한다.'
-PUSH_CMD="- **확인하는 명령**: 이슈의 worktree에서 \`git log --format='%h %s' --name-status -M -c --ignore-submodules=dirty <베이스>..HEAD\`를 실행해 커밋마다 바뀐 파일을 본다."
+PUSH_CMD="- **확인하는 명령**: 이슈의 worktree에서 \`git -c merge.directoryRenames=false log --format='%h %s' --name-status -M --remerge-diff --ignore-submodules=dirty '<베이스>..HEAD'\`를 실행해 커밋마다 바뀐 파일을 본다. 병합 커밋에는 자동으로 합친 결과와 다른 파일만 나온다."
+PUSH_QUOTE="값 속 작은따옴표는 \`'\\''\`로 바꾼다."
+PUSH_FAIL='- **명령이 실패할 때**: 명령이 실패하거나 경고를 내면 출력이 비어 있어도 push하지 않고 소유자에게 묻는다.'
 PUSH_ALLOW='- **허용하는 파일**: 아래 다섯이 전부다.'
 PUSH_FILES='  - plan의 일반 Task와 Task N이 적은 파일
   - 이 이슈 디렉토리의 파일(`active/`와 `archive/`)
@@ -1537,6 +1543,8 @@ push_violations() {
   s="$(sec "$1/SKILL.md" "$A_PUSH")"
   has "$s" "$PUSH_WHEN" || echo '확인하는 때'
   has "$s" "$PUSH_CMD" || echo '확인하는 명령'
+  has "$(printf '%s\n' "$s" | grep -F -- '- **확인하는 명령**:')" "$PUSH_QUOTE" || echo '값의 인용'
+  has "$s" "$PUSH_FAIL" || echo '명령의 실패'
   has "$s" "$PUSH_ALLOW" || echo '전부라는 문장'
   [ "$(under "$s" '- **허용하는 파일**:')" = "$PUSH_FILES" ] || echo '허용하는 파일 다섯'
   has "$s" "$PUSH_OTHER" || echo '그 밖의 파일'
@@ -1565,9 +1573,18 @@ assert_reject 'push 전 확인: 그 밖의 파일이 있어도 push하게 바꾼
   sub_in "$C_SKILL" "$A_PUSH" 'push하지 않고 소유자에게 묻는다.' '알리고 push한다.'
 
 assert_reject 'push 전 확인: 최종 결과만 보는 명령으로 바꾼 사본 격추' push_violations '확인하는 명령' \
-  sub_in "$C_SKILL" "$A_PUSH" "git log --format='%h %s' --name-status -M -c --ignore-submodules=dirty <베이스>..HEAD" 'git diff --name-status -M <베이스>...HEAD'
+  sub_in "$C_SKILL" "$A_PUSH" "git -c merge.directoryRenames=false log --format='%h %s' --name-status -M --remerge-diff --ignore-submodules=dirty '<베이스>..HEAD'" 'git diff --name-status -M <베이스>...HEAD'
 assert_reject 'push 전 확인: 지운 파일은 묻지 않게 바꾼 사본 격추' push_violations '지우거나 되돌린 파일' \
   sub_in "$C_SKILL" "$A_PUSH" "$PUSH_PAST" '뒤 커밋에서 지우거나 되돌린 파일은 묻지 않는다.'
+
+assert_reject 'push 전 확인: 베이스의 인용을 뺀 사본 격추' push_violations '확인하는 명령' \
+  sub_in "$C_SKILL" "$A_PUSH" "'<베이스>..HEAD'" '<베이스>..HEAD'
+assert_reject 'push 전 확인: 작은따옴표를 바꾸는 문장을 뺀 사본 격추' push_violations '값의 인용' \
+  sub_in "$C_SKILL" "$A_PUSH" " $PUSH_QUOTE" ''
+assert_reject 'push 전 확인: 명령이 실패할 때의 문장을 뺀 사본 격추' push_violations '명령의 실패' \
+  drop_with "$C_SKILL" '- **명령이 실패할 때**:'
+assert_reject 'push 전 확인: 경고를 넘기게 바꾼 사본 격추' push_violations '명령의 실패' \
+  sub_in "$C_SKILL" "$A_PUSH" '실패하거나 경고를 내면' '실패하면'
 
 # SKILL.md에 적힌 확인 명령을 임시 저장소에서 실행한다. 물려받은 Git 환경 변수와 설정은 쓰지 않는다 (K-0101).
 pr="$TMP/push"
@@ -1610,9 +1627,62 @@ push_case '넣었다가 지운 파일이 나옴' '있음' "^A${T}leak\.txt$"
 push_case '고쳤다가 되돌린 이전 이슈가 나옴' '있음' "^M${T}\.ai/90_issues/active/issue-2/spec\.md$"
 push_case '옮기기만 한 이전 이슈는 R100으로 나옴' '있음' "^R100${T}\.ai/90_issues/active/issue-1/spec\.md${T}"
 push_case '옮기기만 한 이전 이슈는 다른 상태로 나오지 않음' '없음' "^[^R].*issue-1/spec\.md"
-push_case '병합 커밋에만 넣은 파일이 나옴' '있음' "^AA${T}merge-only$"
+push_case '병합 커밋에만 넣은 파일이 나옴' '있음' "^A${T}merge-only$"
 push_case '숨기는 설정이 있어도 서브모듈이 나옴' '있음' "^A${T}engine$"
 push_case '베이스에서 병합해 온 파일은 나오지 않음' '없음' "${T}main-only$"
+
+# 병합에서 베이스의 변경을 버리거나 되돌린 이력을 따로 만들어 plan `push 전 확인이 보장하는 것`을 본다.
+# 베이스 이름에는 셸이 다르게 읽는 문자를 넣는다.
+pr="$TMP/push-merge"
+ODD="origin/we\$PWD's"
+# fill <명령> <베이스> — 스킬이 적은 대로 값 속 작은따옴표를 바꿔 <베이스>에 넣는다.
+fill() { printf '%s' "${1%%<베이스>*}$(printf '%s' "$2" | sed "s/'/'\\\\''/g")${1#*<베이스>}"; }
+pr_link() { pr_git update-index --add --cacheinfo "160000,$1,engine"; }
+pr_merge_repo() {
+  local one two
+  mkdir -p "$pr/lib" && pr_git init -q -b main && pr_git config user.name t && pr_git config user.email t@example.com \
+    && pr_git config commit.gpgsign false || return 1
+  echo old > "$pr/outside"; echo old > "$pr/gone"; echo a > "$pr/lib/a"; echo b > "$pr/lib/b"
+  pr_commit first && one="$(pr_git rev-parse HEAD)" && pr_link "$one" && pr_git commit -qm base && two="$(pr_git rev-parse HEAD)" || return 1
+  pr_git switch -q -c work && pr_git mv lib lib2 && echo x > "$pr/allowed" && pr_git add allowed && pr_git commit -qm 'work' || return 1
+  pr_git switch -q main && echo v1 > "$pr/outside" && echo n > "$pr/base-new" && mkdir -p "$pr/lib" \
+    && echo c > "$pr/lib/new" && pr_git rm -q gone && pr_git add outside base-new lib && pr_link "$two" \
+    && pr_git commit -qm 'main 1' && pr_git switch -q work || return 1
+  pr_git merge --no-commit main > /dev/null 2>&1
+  pr_git checkout -q HEAD -- outside gone && pr_git add lib2 && pr_link "$one" && pr_git commit -qm 'merge 1' || return 1
+  pr_git switch -q main && echo v2 > "$pr/outside" && pr_git add outside && pr_git commit -qm 'main 2' && pr_git switch -q work || return 1
+  pr_git merge --no-commit main > /dev/null 2>&1
+  pr_git checkout -q main -- outside && pr_git rm -q gone && pr_link "$two" && pr_git commit -qm 'merge 2' || return 1
+  pr_git update-ref "refs/remotes/$ODD" main
+}
+push_raw="$(sec "$ROOT/SKILL.md" "$A_PUSH" | sed -n 's/^- \*\*확인하는 명령\*\*: [^`]*`\([^`]*\)`.*/\1/p')"
+if pr_merge_repo && [ -n "$push_raw" ]; then
+  push_all="$(pr_run eval "$(fill "$push_raw" "$ODD")" 2> /dev/null)"
+else
+  push_all='준비 실패'
+fi
+# push_at <커밋 제목> — push_out 을 그 커밋의 파일 목록으로 바꾼다.
+push_at() { [ "$push_all" = '준비 실패' ] || push_out="$(printf '%s\n' "$push_all" | S="$1" awk '/^[0-9a-f]+ / { f = (substr($0, index($0, " ") + 1) == ENVIRON["S"]) } f')"; }
+push_out="$push_all"
+push_at 'merge 1'
+push_case '병합에서 버린 베이스의 수정이 나옴' '있음' "^M${T}outside$"
+push_case '병합에서 버린 베이스의 삭제가 나옴' '있음' "^A${T}gone$"
+push_case '병합에서 버린 서브모듈 변경이 나옴' '있음' "^M${T}engine$"
+push_case '병합하며 옮겨진 베이스의 파일이 나옴' '있음' "^R100${T}lib/new${T}lib2/new$"
+push_case '병합에서 그대로 받은 파일은 나오지 않음' '없음' "${T}base-new$"
+push_at 'merge 2'
+push_case '다음 병합에서 되돌린 파일도 나옴' '있음' "^M${T}outside$"
+
+# same_as_direct <설명> <명령> <직접 넘긴 Git 인자...> — 셸로 읽은 명령과 인자를 직접 넘긴 Git의 결과가 같은지 본다.
+same_as_direct() {
+  local desc="$1" got want; got="$(pr_run eval "$(fill "$2" "$ODD")" 2> /dev/null)"; shift 2
+  want="$(pr_git "$@")"
+  if [ -n "$want" ] && [ "$got" = "$want" ]; then ok "$desc"; else ng "$desc"; fi
+}
+same_as_direct 'push 전 확인 실행: 특수 문자가 든 베이스도 그대로 넘어감' "$push_raw" \
+  -c merge.directoryRenames=false log --format='%h %s' --name-status -M --remerge-diff --ignore-submodules=dirty "$ODD..HEAD"
+out="$(pr_run eval "$(fill "$push_raw" 'origin/none')" 2> /dev/null)"; rc=$?
+if [ "$push_all" != '준비 실패' ] && [ "$rc" -ne 0 ] && [ -z "$out" ]; then ok 'push 전 확인 실행: 없는 베이스는 실패로 끝남'; else ng "push 전 확인 실행: 없는 베이스가 실패하지 않음 (종료 코드 ${rc})"; fi
 
 # --- 결정 기록 파일 (issue #182) ---
 
@@ -1840,7 +1910,8 @@ REP_HEADINGS='# 이슈 #<번호> 완료 보고서
 ## 건너뛴 것과 남은 것'
 REP_TABLE='| 변경 | 이전 동작 | 이후 동작 |
 |------|-----------|-----------|'
-REP_STAT="git diff --shortstat <베이스>...HEAD -- . ':(exclude).ai'"
+REP_STAT="git diff --shortstat '<베이스>...HEAD' -- . ':(exclude).ai'"
+REP_FAIL='명령이 실패하면 수 대신 실패했다고 적는다.'
 REP_FORMAT='- **형식**: 이 skill 디렉토리의 `templates/completion-report-template.md`를 따른다. 절은 `결론`, `소유자가 정할 것`, `중요 변경`, `변경 통계와 테스트 결과`, `건너뛴 것과 남은 것`의 순서다.'
 REP_COUNT="- **변경 통계**: worktree의 최상위에서 \`${REP_STAT}\`로 세어 \`.ai\` 아래를 뺀다."
 REP_TEST='- **테스트 결과**: 순서 9의 전체 회귀에서 실행한 명령과 통과·실패 수를 적는다.'
@@ -1850,6 +1921,7 @@ report_form_violations() {
   s="$(sec "$1/SKILL.md" "$P_DONE")"
   has "$s" "$REP_FORMAT" || echo '형식 문장'
   has "$s" "$REP_COUNT" || echo '변경 통계 문장'
+  has "$(printf '%s\n' "$s" | grep -F -- '- **변경 통계**:')" "$REP_FAIL" || echo '통계의 실패'
   has "$s" "$REP_TEST" || echo '테스트 결과 문장'
   [ -r "$f" ] || { echo '파일 없음'; return; }
   [ "$(grep -E '^[[:space:]]*#+ ' "$f")" = "$REP_HEADINGS" ] || echo '제목 순서'
@@ -1878,6 +1950,12 @@ assert_reject '완료 보고서 형식: SKILL.md의 절 순서를 바꾼 사본 
   sub_in "$C_SKILL" "$P_DONE" '절은 `결론`, `소유자가 정할 것`,' '절은 `소유자가 정할 것`, `결론`,'
 assert_reject '완료 보고서 형식: SKILL.md의 통계에 .ai를 넣은 사본 격추' report_form_violations '변경 통계 문장' \
   sub_in "$C_SKILL" "$P_DONE" " -- . ':(exclude).ai'" ''
+assert_reject '완료 보고서 형식: 통계가 실패할 때의 문장을 뺀 사본 격추' report_form_violations '통계의 실패' \
+  sub_in "$C_SKILL" "$P_DONE" " $REP_FAIL" ''
+assert_reject '완료 보고서 형식: SKILL.md의 통계에서 인용을 뺀 사본 격추' report_form_violations '변경 통계 문장' \
+  sub_in "$C_SKILL" "$P_DONE" "'<베이스>...HEAD'" '<베이스>...HEAD'
+assert_reject '완료 보고서 형식: 템플릿의 통계에서 인용을 뺀 사본 격추' report_form_violations '통계 명령' \
+  sub_str "$C_REP" "'<베이스>...HEAD'" '<베이스>...HEAD'
 assert_reject '완료 보고서 형식: 실패 수를 뺀 사본 격추' report_form_violations '테스트 결과 문장' \
   sub_in "$C_SKILL" "$P_DONE" '통과·실패 수를' '통과 수를'
 
@@ -1898,6 +1976,9 @@ if [ -n "$stat_cmd" ] && [ "$(stat_files "$stat_cmd")" = 2 ]; then
 else
   ng '완료 보고서 형식: 통계 명령이 .ai 아래를 빼고 세지 않음'
 fi
+
+same_as_direct '완료 보고서 형식: 특수 문자가 든 베이스도 통계 명령에 그대로 넘어감' "$stat_cmd" \
+  diff --shortstat "$ODD...HEAD" -- . ':(exclude).ai'
 
 # --- 러너의 격리 (issue #182) ---
 
