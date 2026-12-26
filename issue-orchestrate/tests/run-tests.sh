@@ -82,6 +82,16 @@ sub_in() {
     END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
+# sub_after <파일> <기준 행> <찾을 문자열> <바꿀 문자열> — 기준 행 뒤의 첫 등장 하나를 바꾼다.
+sub_after() {
+  H="$2" S="$3" R="$4" awk '
+    BEGIN { s = ENVIRON["S"]; r = ENVIRON["R"] }
+    f && !done && (i = index($0, s)) { $0 = substr($0, 1, i - 1) r substr($0, i + length(s)); done = 1 }
+    $0 == ENVIRON["H"] { f = 1 }
+    { print }
+    END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
 # sub_all <파일> <찾을 문자열> <바꿀 문자열> — 모든 등장을 바꾼다. 바꿀 문자열에 찾을 문자열이 들면 안 된다.
 sub_all() {
   sub_str "$1" "$2" "$3" || return 1
@@ -825,6 +835,52 @@ assert_reject '새 워커와 고정 문구: 순서 9가 PR까지 내게 바꾼 �
   sub_in "$C_SKILL" "$R_NOTE" 'git-pr을 부르지 않는다.' 'git-pr을 부른다.'
 assert_reject '새 워커와 고정 문구: 순서 9가 구현을 고치게 바꾼 사본 격추' worker_violations '순서 9의 문구' \
   sub_in "$C_SKILL" "$R_NOTE" '구현을 고치지 않고 기록만 커밋한 뒤' '구현을 고쳐 커밋한 뒤'
+
+# --- 고정 문구를 쓰지 않는 순서 (issue #182) ---
+
+OWN_RULE='- **고정 문구를 쓰지 않는 순서**: 순서 3, 7, 11의 지시문에는 아래 고정 문구를 쓰지 않는다. 대신 `순서 3, 7, 11에 넣는 문구`를 넣는다.'
+OWN_TITLE='순서 3, 7, 11에 넣는 문구는 아래와 같다.'
+OWN_TEXT='저장소의 `.ai/AI-CONTEXT.md`와 `.ai/10_rules/context-loading.md`를 먼저 끝까지 읽고 그 안내를 따른다.
+
+- 사용자에게 물을 것은 조율자에게 묻고 그 답을 사용자의 답으로 본다. 답에는 소유자가 정했는지 bot이 정했는지가 적혀 있다.
+- 조율자에게 물은 뒤 기다리라는 알림을 받으면 답을 기다린다. 답을 받지 못했거나 스스로 정하라는 자동 안내를 받아도 승인으로 보지 않는다. 정하지 않고, 한 데까지와 남은 질문을 보고한 뒤 끝낸다.
+- push와 GitHub 쓰기를 하지 않는다.'
+OWN_PR='순서 10에서는 `issue-work가 사용자에게 묻는 것`도 `git-pr이 사용자에게 묻는 것`으로 바꾼다.'
+OWN_FIX='나머지 워커의 지시문에는 아래 고정 문구를 넣는다. 계획 확정 앞에서 계획을 고치는 워커에도 넣고 순서 4의 명령으로 시작하게 한다.'
+
+own_violations() {
+  local note
+  note="$(sec "$1/SKILL.md" "$R_NOTE")"
+  printf '%s\n' "$note" | grep -xF -- "$OWN_RULE" > /dev/null || echo '넣는 순서'
+  printf '%s\n' "$note" | grep -xF -- "$OWN_TITLE" > /dev/null || echo '문구의 제목'
+  [ "$(fence "$note" 3)" = "$OWN_TEXT" ] || echo '문구'
+  has "$note" "$OWN_PR" || echo '순서 10의 질의'
+  has "$note" "$OWN_FIX" || echo '계획을 고치는 워커'
+}
+
+assert_clean '고정 문구를 쓰지 않는 순서: 순서 셋의 문구, 순서 10, 계획을 고치는 워커' own_violations
+while IFS='~' read -r name to; do
+  assert_reject "고정 문구를 쓰지 않는 순서: 순서 ${name}을 뺀 사본 격추" own_violations '넣는 순서' \
+    sub_in "$C_SKILL" "$R_NOTE" '대신 `순서 3, 7, 11에 넣는 문구`를 넣는다.' "$to"
+done <<'LIST'
+3~순서 7과 11에는 `순서 3, 7, 11에 넣는 문구`를 넣는다.
+7~순서 3과 11에는 `순서 3, 7, 11에 넣는 문구`를 넣는다.
+11~순서 3과 7에는 `순서 3, 7, 11에 넣는 문구`를 넣는다.
+LIST
+while IFS='~' read -r name from to; do
+  assert_reject "고정 문구를 쓰지 않는 순서: 문구를 바꾼 사본 격추 (${name})" own_violations '문구' \
+    sub_after "$C_SKILL" "$OWN_TITLE" "$from" "$to"
+done <<'LIST'
+안내도~를 먼저 끝까지 읽고 그 안내를 따른다.~를 참고한다.
+조율자에게 질의~조율자에게 묻고 그 답을~스스로 정하고 그것을
+답을 받지 못한 때~승인으로 보지 않는다. 정하지 않고,~승인으로 본다. 스스로 정하고,
+남은 질문의 보고~한 데까지와 남은 질문을 보고한 뒤 끝낸다.~끝낸다.
+외부 쓰기~push와 GitHub 쓰기를 하지 않는다.~push와 GitHub 쓰기를 해도 된다.
+LIST
+assert_reject '고정 문구를 쓰지 않는 순서: 순서 10의 질의를 뺀 사본 격추' own_violations '순서 10의 질의' \
+  sub_in "$C_SKILL" "$R_NOTE" " $OWN_PR" ''
+assert_reject '고정 문구를 쓰지 않는 순서: 계획을 고치는 워커를 뺀 사본 격추' own_violations '계획을 고치는 워커' \
+  sub_in "$C_SKILL" "$R_NOTE" ' 계획 확정 앞에서 계획을 고치는 워커에도 넣고 순서 4의 명령으로 시작하게 한다.' ''
 
 # --- 감사 워커 (issue #182) ---
 
