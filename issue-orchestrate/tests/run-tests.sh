@@ -1855,6 +1855,33 @@ assert_reject '즉시 수행: 완료 보고서를 만들게 바꾼 사본 격추
 assert_reject '즉시 수행: 묻지 않고 커밋하게 바꾼 사본 격추' instant_violations '커밋' \
   sub_in "$C_SKILL" "$P_L0" '소유자가 요청할 때만 한다.' 'bot이 정해 한다.'
 
+# --- 즉시 수행의 worktree (issue #182) ---
+
+L0_TREE_POINT='worktree는 `## 워커 운영`의 `즉시 수행(L0)의 worktree`를 따른다.'
+L0_TREE='- **즉시 수행(L0)의 worktree**: 새 Orca 작업공간(새 worktree)을 만들어 워커를 띄운다. 소유자가 쓰는 폴더와 브랜치에서는 고치지 않는다.'
+L0_KEEP='- **정리**: 커밋하지 않은 결과는 그 worktree에만 있으므로 소유자가 요청할 때만 작업공간을 정리한다.'
+
+instant_tree_violations() {
+  local f="$1/SKILL.md"
+  has "$(sec "$f" "$M_START" | grep -F -- '즉시 수행(L0)을 고르면:')" "$L0_TREE_POINT" || echo '가리키는 문장'
+  has "$(sec "$f" "$RUN")" "$L0_TREE" || echo '새 작업공간'
+  has "$(sec "$f" "$P_L0")" "$L0_KEEP" || echo '정리'
+}
+
+assert_clean '즉시 수행의 worktree: 새 작업공간과 정리하는 때' instant_tree_violations
+assert_reject '즉시 수행의 worktree: 가리키는 문장을 뺀 사본 격추' instant_tree_violations '가리키는 문장' \
+  sub_in "$C_SKILL" "$M_START" "$L0_TREE_POINT" ''
+assert_reject '즉시 수행의 worktree: 문장을 뺀 사본 격추' instant_tree_violations '새 작업공간' \
+  drop_with "$C_SKILL" '- **즉시 수행(L0)의 worktree**:'
+assert_reject '즉시 수행의 worktree: 소유자의 폴더에 띄우게 바꾼 사본 격추' instant_tree_violations '새 작업공간' \
+  sub_in "$C_SKILL" "$RUN" '새 Orca 작업공간(새 worktree)을 만들어' '소유자가 쓰는 폴더에'
+assert_reject '즉시 수행의 worktree: 소유자의 폴더와 브랜치를 고치게 바꾼 사본 격추' instant_tree_violations '새 작업공간' \
+  sub_in "$C_SKILL" "$RUN" '소유자가 쓰는 폴더와 브랜치에서는 고치지 않는다.' '소유자가 쓰는 폴더와 브랜치에서도 고친다.'
+assert_reject '즉시 수행의 worktree: 정리하는 때를 뺀 사본 격추' instant_tree_violations '정리' \
+  drop_with "$C_SKILL" '- **정리**: 커밋하지 않은 결과는'
+assert_reject '즉시 수행의 worktree: 보고한 뒤 바로 정리하게 바꾼 사본 격추' instant_tree_violations '정리' \
+  sub_in "$C_SKILL" "$P_L0" '소유자가 요청할 때만 작업공간을 정리한다.' '보고한 뒤 작업공간을 정리한다.'
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
