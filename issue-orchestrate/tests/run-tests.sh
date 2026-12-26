@@ -908,6 +908,55 @@ assert_reject '끝내지 못한 워커: bot이 모델을 바꾸는 사본 격추
 assert_reject '끝내지 못한 워커: 모델을 올린 뒤에도 세 번을 기다리게 바꾼 사본 격추' fail_violations '모델을 올린 뒤' \
   sub_in "$C_SKILL" "$R_FAIL" '끝내지 못할 때마다 멈춰' '다시 세 번 끝내지 못하면 멈춰'
 
+# --- 다시 띄울 때의 명령 (issue #182) ---
+
+RESTART_POINT='이슈 디렉토리가 아직 없으면 `끝내지 못한 워커`의 `다시 띄울 때의 명령`을 따른다.'
+RESTART_ITEM='- **다시 띄울 때의 명령**: 새 워커를 띄우기 전에 이슈 디렉토리가 어디에 있는지 보고 정한다. issue-work는 `active/`에 없는 이슈를 재개하지 않고 끝내기 때문이다.'
+RESTART_ACTIVE='  - `active/`에 있을 때: 계획과 구현 워커는 `/issue-work --resume <번호>`로, 감사 워커는 처음과 같은 명령으로 시작한다.'
+RESTART_NONE='  - 어디에도 없을 때(순서 1): 처음 명령 `/issue-work <번호>`로 시작한다.'
+RESTART_ARCHIVE='  - `archive/`로 옮겼는데 커밋이 남았을 때(순서 9): 재개 명령을 쓰지 않는다. 고정 문구의 첫 항목과 `순서 9에만 더하는 문구`를 아래로 바꿔 쓴다. 바꾼 파일의 커밋을 확인하기 전에는 순서 10을 띄우지 않는다.'
+RESTART_NOTE='- 이슈 디렉토리는 이미 `archive/`로 옮겨졌다. issue-work를 재개하지 않고 이슈 디렉토리를 다시 옮기지 않는다.
+- 전체 회귀를 다시 실행하고, issue-work `--clear`의 4~6단계에서 남은 것을 마친 뒤 바꾼 파일을 커밋하고 끝낸다. git-pr을 부르지 않는다.
+- 회귀가 실패하면 고치지 않고 조율자에게 묻는다.'
+
+restart_violations() {
+  local f="$1/SKILL.md" s
+  has "$(sec "$f" "$R_NOTE" | grep -F -- '- **순서 1을 되풀이할 때**:')" "$RESTART_POINT" || echo '가리키는 문장'
+  s="$(sec "$f" "$R_FAIL")"
+  has "$s" "$RESTART_ITEM" || echo '위치를 보고 정함'
+  has "$s" "$RESTART_ACTIVE" || echo 'active에 있을 때'
+  has "$s" "$RESTART_NONE" || echo '어디에도 없을 때'
+  has "$s" "$RESTART_ARCHIVE" || echo 'archive로 옮긴 때'
+  [ "$(printf '%s\n' "$s" | sed 's/^  *```/```/' | awk '/^```/ { code = !code; next } code' | sed 's/^    //')" = "$RESTART_NOTE" ] || echo '옮긴 뒤의 지시문'
+}
+
+assert_clean '다시 띄울 때의 명령: 이슈 디렉토리의 위치 셋' restart_violations
+assert_reject '다시 띄울 때의 명령: 가리키는 문장을 뺀 사본 격추' restart_violations '가리키는 문장' \
+  sub_in "$C_SKILL" "$R_NOTE" " $RESTART_POINT" ''
+assert_reject '다시 띄울 때의 명령: 위치를 보지 않게 바꾼 사본 격추' restart_violations '위치를 보고 정함' \
+  sub_in "$C_SKILL" "$R_FAIL" '이슈 디렉토리가 어디에 있는지 보고 정한다.' '순서표의 명령을 그대로 쓴다.'
+assert_reject '다시 띄울 때의 명령: active에 있어도 처음 명령을 쓴 사본 격추' restart_violations 'active에 있을 때' \
+  sub_in "$C_SKILL" "$R_FAIL" '계획과 구현 워커는 `/issue-work --resume <번호>`로' '계획과 구현 워커는 `/issue-work <번호>`로'
+assert_reject '다시 띄울 때의 명령: 디렉토리가 없는데 재개하게 바꾼 사본 격추' restart_violations '어디에도 없을 때' \
+  sub_in "$C_SKILL" "$R_FAIL" '처음 명령 `/issue-work <번호>`로 시작한다.' '`/issue-work --resume <번호>`로 시작한다.'
+assert_reject '다시 띄울 때의 명령: 옮긴 뒤에도 재개하게 바꾼 사본 격추' restart_violations 'archive로 옮긴 때' \
+  sub_in "$C_SKILL" "$R_FAIL" '재개 명령을 쓰지 않는다.' '재개 명령을 쓴다.'
+assert_reject '다시 띄울 때의 명령: 커밋을 확인하지 않고 PR로 가게 바꾼 사본 격추' restart_violations 'archive로 옮긴 때' \
+  sub_in "$C_SKILL" "$R_FAIL" ' 바꾼 파일의 커밋을 확인하기 전에는 순서 10을 띄우지 않는다.' ''
+assert_reject '다시 띄울 때의 명령: 이슈 디렉토리를 다시 옮기게 바꾼 사본 격추' restart_violations '옮긴 뒤의 지시문' \
+  sub_in "$C_SKILL" "$R_FAIL" '이슈 디렉토리를 다시 옮기지 않는다.' '이슈 디렉토리를 다시 옮긴다.'
+assert_reject '다시 띄울 때의 명령: 회귀를 다시 실행하지 않게 바꾼 사본 격추' restart_violations '옮긴 뒤의 지시문' \
+  sub_in "$C_SKILL" "$R_FAIL" '전체 회귀를 다시 실행하고, ' ''
+assert_reject '다시 띄울 때의 명령: 실패한 회귀를 고치게 바꾼 사본 격추' restart_violations '옮긴 뒤의 지시문' \
+  sub_in "$C_SKILL" "$R_FAIL" '고치지 않고 조율자에게 묻는다.' '고친 뒤 커밋한다.'
+
+# 위 명령의 이유가 되는 issue-work의 규칙이 원본에 있는지 본다.
+if has "$(sec "$ROOT/../issue-work/SKILL.md" '## 진행 방식')" '`active/`에 없는 이슈는 어느 경우든 재개하거나 정리하지 않고 끝낸다.'; then
+  ok '다시 띄울 때의 명령: issue-work가 active에 없는 이슈를 재개하지 않음'
+else
+  ng '다시 띄울 때의 명령: issue-work가 active에 없는 이슈를 재개하지 않는다는 문장이 없음'
+fi
+
 # --- 이슈 시작 멈춤 (issue #182) ---
 
 STOP_FIXED='고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 드래프트 PR을 제출한 뒤에는 멈추지 않고 보고하고 끝낸다.'
