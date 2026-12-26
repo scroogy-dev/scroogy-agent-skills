@@ -1406,9 +1406,13 @@ else
   ok '브랜치 수집: 커밋될 내용이 merge-base 와 같은 필터 파일이 출력에 없음 통과'
 fi
 
-# 하위 모듈이 새 커밋을 가리킨다. 커밋 이동이 커밋한 트리에 들어가는 상태인지 먼저 본다.
+# 하위 모듈이 새 커밋을 가리킨다. ignore = all 인 하위 모듈의 커밋 이동을 `git add -u`·`git add -A` 가 스테이징하는지는
+# Git 버전마다 다르다(2.50.1 은 스테이징하고 2.98.0 은 건너뛴다). 스테이징하기 전에는 어느 쪽이든 커밋한 트리와 같은지만 본다.
 { printf 'two\n' >> "$r4/modules/m.txt" && g "$r4/modules" commit -am m2; } || ng '브랜치 수집: 하위 모듈 커밋을 만들지 못함'
 sub_new="$(git -C "$r4/modules" rev-parse HEAD)"
+same_case '하위 모듈 커밋 이동, 스테이징 전'
+# `git add -f` 는 두 동작 모두에서 커밋 이동을 스테이징한다. 커밋 이동이 커밋한 트리에 들어가는 상태인지 먼저 본다.
+g "$r4" add -f modules || ng '브랜치 수집: 하위 모듈의 커밋 이동을 스테이징하지 못함'
 sub_moved=0
 if commit_copy "$r4" && has_line "$(tree_diff)" "M${TAB}modules"; then sub_moved=1; fi
 rm -rf "$cc_dir"
@@ -1434,8 +1438,8 @@ same_case '사용자 diff 설정'
 if [ -n "$plain_out" ] && [ "$out" = "$plain_out" ]; then ok '브랜치 수집: 사용자 diff 설정을 둬도 표준 출력이 같음 통과'
 else ng '브랜치 수집: 사용자 diff 설정을 둬도 표준 출력이 같음'; fi
 
-# 하위 모듈이 기준 커밋으로 돌아가고 안에 커밋하지 않은 변경(수정, 미추적 파일)만 있다.
-{ g "$r4/modules" checkout "$sub_old" && printf 'dirty\n' > "$r4/modules/untracked.txt" && printf 'dirty\n' >> "$r4/modules/m.txt"; } \
+# 하위 모듈이 기준 커밋으로 돌아가고 안에 커밋하지 않은 변경(수정, 미추적 파일)만 있다. 스테이징한 커밋 이동도 되돌린다.
+{ g "$r4/modules" checkout "$sub_old" && g "$r4" add -f modules && printf 'dirty\n' > "$r4/modules/untracked.txt" && printf 'dirty\n' >> "$r4/modules/m.txt"; } \
   || ng '브랜치 수집: 하위 모듈을 기준 커밋으로 되돌리지 못함'
 same_case '하위 모듈 내부 미커밋'
 if [ "$(git -C "$r4/modules" rev-parse HEAD)" = "$sub_old" ] && [ -n "$(git -C "$r4/modules" status --porcelain)" ] \
