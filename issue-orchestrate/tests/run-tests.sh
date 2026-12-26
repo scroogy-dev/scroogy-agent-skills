@@ -243,10 +243,11 @@ SOUL_TABLE='| 단계 | 모델 | effort |
 | 구현 |  |  |
 | 구현 검증 |  |  |'
 
+# 주석 표시(`<!--`)는 자리표시자로 세지 않는다. 주석 안의 `<…>`는 센다.
 placeholder_violations() {
   local f="$1/templates/SOUL.md"
   [ -r "$f" ] || { echo '파일 없음'; return; }
-  [ "$(grep -oE '<[^>]*>' "$f" | sort -u)" = "$SOUL_PLACEHOLDERS" ] || echo '자리표시자 집합'
+  [ "$(grep -oE '<[^!>][^>]*>' "$f" | sort -u)" = "$SOUL_PLACEHOLDERS" ] || echo '자리표시자 집합'
   [ "$(sec "$f" '## 단계별 모델 예외' | grep '^|')" = "$SOUL_TABLE" ] || echo '예외 표'
 }
 
@@ -1748,7 +1749,9 @@ D_WHAT='### 기록 대상'
 D_CELL='### 칸을 적는 방법'
 C_DEC="$COPY/templates/decisions-template.md"
 
-DEC_TABLE='| 번호 | 시점 | 결정 | 주체 | 모델 | effort | 근거 | 바뀐 결정 |
+DEC_TABLE='<!-- 결정 기록 형식. 칸을 적는 방법은 issue-orchestrate/SKILL.md "결정 기록" 참조 -->
+
+| 번호 | 시점 | 결정 | 주체 | 모델 | effort | 근거 | 바뀐 결정 |
 |------|------|------|------|------|--------|------|-----------|'
 DEC_PLACE='- **파일**: 이슈 디렉토리의 `issue-<번호>-decisions.md`에 결정을 한 행씩 적는다. 형식은 이 skill 디렉토리의 `templates/decisions-template.md`를 따른다.'
 DEC_BY='bot이 기록하고 issue-work의 템플릿과 절차는 바꾸지 않는다.'
@@ -2235,6 +2238,31 @@ assert_reject 'AC에 없는 규칙: 시점을 뺀 사본 격추' rule_violations
 assert_reject 'AC에 없는 규칙: 중요 변경의 지시를 뺀 사본 격추' rule_violations '중요 변경의 지시' drop_line "$C_SKILL" "$RULE_MAIN"
 assert_reject 'AC에 없는 규칙: 규칙을 두는 곳을 뺀 사본 격추' rule_violations '규칙을 두는 곳' drop_line "$C_SKILL" "$RULE_PLACE"
 assert_reject 'AC에 없는 규칙: SOUL.md의 빈 칸 규칙을 뺀 사본 격추' rule_violations 'SOUL.md의 빈 칸' drop_line "$C_SOUL" "$RULE_SOUL"
+
+# --- 템플릿의 용도 주석 (issue #182) ---
+
+NOTE_STEP='첫 행의 주석은 뺀다. 남기면 Orca가 주석을 bot의 소개로 보여 준다.'
+
+# 대상은 templates/ 의 모든 파일이다. 뒤에 더하는 템플릿도 걸리도록 목록으로 적지 않는다 (ADR 0010).
+usage_violations() {
+  local f
+  for f in "$1"/templates/*; do
+    head -n 1 "$f" | grep -E '^<!-- .*issue-orchestrate/SKILL\.md ".+" 참조 -->$' > /dev/null || echo "용도 주석: ${f##*/}"
+  done
+  has "$(sec "$1/SKILL.md" "$APPLY" | grep '^3\. ')" "$NOTE_STEP" || echo '복사할 때 주석을 뺌'
+  # Orca는 `#`로 시작하지 않는 첫 문단을 bot의 소개로 보여 준다. 주석을 빼면 역할 한 줄이 그 자리다.
+  [ "$(sed 1d "$1/templates/SOUL.md" | awk 'NF && !/^#/ { print; exit }')" = "$SOUL_ROLE" ] || echo 'bot의 소개'
+}
+
+assert_clean '템플릿의 용도 주석: 네 파일의 첫 행과 복사할 때' usage_violations
+for name in SOUL.md models.md decisions-template.md completion-report-template.md; do
+  assert_reject "템플릿의 용도 주석: 첫 행을 뺀 사본 격추 (${name})" usage_violations "용도 주석: ${name}" \
+    drop_line "$COPY/templates/${name}" "$(head -n 1 "$ROOT/templates/${name}")"
+done
+assert_reject '템플릿의 용도 주석: 주석 없는 새 템플릿 격추' usage_violations '용도 주석: new.md' \
+  write_line "$COPY/templates/new.md" '# 새 템플릿'
+assert_reject '템플릿의 용도 주석: 주석까지 복사하게 바꾼 사본 격추' usage_violations '복사할 때 주석을 뺌' \
+  sub_in "$C_SKILL" "$APPLY" " $NOTE_STEP" ''
 
 # --- 절의 순서 (issue #182) ---
 
