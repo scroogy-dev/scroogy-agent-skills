@@ -130,6 +130,9 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0110](active/K-0110-delegate-answer-table-stage-label-narrow.md) | 대리 답변 표의 `변경 통제의 확장과 완화` 행이 단계를 `구현`으로만 적는다 | 기술부채 | 정보(INFO) | 수용 | `issue-orchestrate` 스킬의 대리 답변 표에서 행이나 `단계` 칸을 고칠 때, 또는 bot이 계획 단계의 확장·완화 질의를 소유자에게 올리지 않은 사례가 나올 때 |
 | [K-0111](active/K-0111-issue-orchestrate-unguarded-rule-sentences.md) | `issue-orchestrate` 러너가 AC에 없는 규칙 문장 9곳이 지워져도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `issue-orchestrate`의 러너에 규칙 문장 검사를 더할 때, 아래 문장 가운데 하나가 실수로 지워지거나 뜻이 바뀐 사례가 나올 때, 또는 소유자가 고치기로 정할 때 |
 | [K-0112](active/K-0112-runners-delete-root-path-when-mktemp-fails.md) | ai-workspace·issue-work 러너가 임시 디렉토리를 만들지 못하면 최상위 바로 아래 경로를 지우려 한다 | known issue | 중간(MEDIUM) | 수용 | 두 러너의 임시 디렉토리 준비 절이나 아래에 적은 자리를 고칠 때, 관리자 권한으로 실행하는 컨테이너나 CI에서 러너를 부르게 될 때, 또는 러너가 임시 디렉토리 밖의 파일을 지운 사례가 나올 때 |
+| [K-0113](active/K-0113-orchestrate-push-check-r100-hides-content-change.md) | push 전 확인이 이전 이슈 파일을 옮기며 내용을 바꾼 것을 `R100`으로 보고 통과시킬 수 있다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `push하기 전의 확인`의 명령이나 허용하는 파일을 고칠 때, 이전 이슈 문서가 내용이 바뀐 채 확인 없이 push된 사례가 나올 때, 또는 issue-work가 시작할 때 이전 이슈를 옮기는 절차를 바꿀 때 |
+| [K-0114](active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md) | 완료 보고서의 변경 통계가 무시 설정이 있는 서브모듈의 커밋 변경을 세지 않는다 | known issue | 낮음(LOW) | 수용 | `issue-orchestrate`의 `변경 통계` 명령이나 완료 보고서 템플릿의 같은 줄을 고칠 때, 또는 서브모듈을 쓰는 저장소의 bot에 이 스킬을 적용할 때 |
+| [K-0115](active/K-0115-orchestrate-order9-committed-without-report.md) | 순서 9의 워커가 커밋까지 마치고 완료 보고 없이 끝나면 다시 띄울 명령이 없다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `끝내지 못한 워커`의 `다시 띄울 때의 명령`이나 순서표의 순서 9를 고칠 때, 순서 9의 워커가 커밋한 뒤 보고 없이 끝난 사례가 나올 때, 또는 issue-work가 `archive/`로 옮긴 이슈의 재개를 지원하게 될 때 |
 
 ## 수명 주기
 

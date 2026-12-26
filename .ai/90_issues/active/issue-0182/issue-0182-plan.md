@@ -188,44 +188,44 @@ plan 작성을 끝내기 직전에 수행하는 자기점검이며, 실행 Task�
 
 | AC | 레벨 | 층 | 테스트 | 단위로 못 보는 이유 | 확인 |
 |----|------|----|--------|---------------------|------|
-| AC1 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `프론트매터:` 묶음(`name`과 디렉토리 이름 일치, `description`의 Orca bot·이슈 작업 조율·사용 시점, 하나씩 바꾼 사본 격추) | - | 최종 2차 |
-| AC2 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 구성:` 묶음(제목 목록이 정한 셋과 같음, 역할 한 줄, 안내도와 스킬 문장, 절을 더하거나 뺀 사본 격추) | - | 최종 2차 |
-| AC3 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 자리표시자:` 묶음(`<…>`의 집합이 둘과 같음, 예외 표의 값 칸이 모두 빔, 자리표시자를 더한 사본 격추) | - | 최종 2차 |
-| AC4 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 금지 항목:` 묶음(항목 일곱의 닫힌 목록, 하나씩 지운 사본과 하나 더한 사본 격추) | - | 최종 2차 |
-| AC5 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `적용 안내:` 묶음(번호 단계의 순서, MEMORY.md에 조율 규칙을 두지 않는 문장, 단계 순서를 바꾼 사본 격추) | - | 최종 2차 |
-| AC6 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `공통 모델 파일:` 묶음(표 머리 다섯 칸, 단계 행 넷, 올릴 모델과 effort 상한 줄, 행·칸·줄을 뺀 사본 격추) | - | 최종 2차 |
-| AC7 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 이름 없음:` 묶음(SKILL.md와 `templates/` 전체에서 금지 이름 0건, 두 템플릿의 값 칸이 모두 빔, 이름이나 값을 넣은 사본 격추) | - | 최종 2차 |
-| AC8 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 우선순위:` 묶음(세 출처의 순서, 칸마다 따로 고름, 순서를 바꾼 사본 격추) | - | 최종 2차 |
-| AC9 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `시작 추천:` 묶음(기본 모델을 보여 줌, 바꿀 단계만 이유와 함께 추천, 문장 삭제 사본 격추) | - | 최종 2차 |
-| AC10 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `effort 추천:` 묶음(한 단계, 상한, 소유자 지정의 예외, 상한을 없앤 사본 격추) | - | 최종 2차 |
-| AC11 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `방식 추천:` 묶음(기본 추천, 관점 넷의 이름을 issue-work 원본과 대조, 관점을 뺀 사본 격추) | - | 최종 2차 |
-| AC35 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `공통 파일 위치:` 묶음(경로가 D1과 같고 한 곳, 이슈를 시작할 때 읽음, 스킬 폴더 안으로 바꾼 사본 격추) | - | 최종 2차 |
-| AC36 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `빈 값 질의:` 묶음(파일 없음과 빈 값 모두 묻고 저장, 필요한 값의 범위와 L1에서도 구현 검증이 드는 것, 저장 문장 삭제 사본 격추) | - | 최종 2차 |
-| AC37 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `이번 이슈만의 모델:` 묶음(저장하지 않음, 소유자가 기본값을 바꾸라고 할 때만 고침, 조건을 뺀 사본 격추) | - | 최종 2차 |
-| AC12 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `한 worktree:` 묶음(같은 worktree, 동시에 하나, worktree를 만드는 때, 문장 삭제 사본 격추) | - | 최종 2차 |
-| AC13 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `새 워커와 고정 문구:` 묶음(Task마다 새 워커, 코드 블록 안의 문구 셋, 승인받은 GitHub 쓰기의 예외, 되돌리기 어려운 변경은 고치기 전에 물음, 순서표의 행과 다섯 칸이 D37과 같고 빈칸이 없음, 2회차 계획의 워커, 순서 1을 되풀이할 때의 명령, 하나씩 뺀 사본과 순서표에 빈칸이 있는 사본과 마무리와 PR을 합친 사본과 이어 쓰기로 바꾼 사본 격추) | - | 최종 2차 |
-| AC14 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `감사 워커:` 묶음(두 감사 모두 다른 벤더의 새 워커, 소유자를 대리함, 감사마다의 시작 명령, 고정 문구를 쓰지 않고 리포트만 씀, 견줄 워커에 문서를 고친 워커가 듦, 벤더가 겹칠 때 묻기, 한쪽 감사만 남긴 사본과 시작 명령을 맞바꾼 사본 격추) | - | 최종 2차 |
-| AC20 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `이슈 시작 멈춤:` 묶음(모델과 방식의 추천, 선택을 받기 전에 워커를 띄우지 않음, 선택을 뺀 사본 격추) | - | 최종 2차 |
-| AC21 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `승인 멈춤:` 묶음(요구사항 승인과 계획 확정, 계획 확정의 선택지 셋, `확정` 전에 구현하지 않음, 확정한 뒤 계획이 바뀌면 돌아옴, 멈춤에서 정한 것을 옮길 워커 넷, bot이 승인하는 것으로 바꾼 사본과 돌아오는 문장을 지운 사본 격추) | - | 최종 2차 |
-| AC38 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 재확인:` 묶음(멈춤마다 보여 줄 단계, 구현과 구현 검증은 `확정`할 때 정함, 두 멈춤의 단계를 맞바꾼 사본 격추) | - | 최종 2차 |
-| AC22 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `반복 멈춤:` 묶음(2회차와 2차부터, 매번, 재감사 여부를 계획 확정에서 함께 물음, 재감사를 받지 않은 결정의 기록과 그 뒤 워커의 지시문에 적는 확정한 커밋, 순서 9의 실패에서 옴, 3회차로 늦추거나 한 번만으로 바꾼 사본 격추) | - | 최종 2차 |
-| AC23 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `반복 보고:` 묶음(보고 항목 다섯과 선택지 셋의 닫힌 목록, `중단` 뒤에 그대로 두고 요청받을 때만 정리함, 빼거나 더한 사본과 중단하면 바로 정리하게 바꾼 사본 격추) | - | 최종 2차 |
-| AC24 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `중단 조건:` 묶음(조건 넷의 이름을 issue-work 원본과 대조, 확장·완화, 되돌리기 어려운 변경을 계획 확정에서 승인받고 새로 생긴 것만 다시 물음, 하나를 뺀 사본 격추) | - | 최종 2차 |
-| AC25 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `끝내지 못한 워커:` 묶음(같은 모델의 새 워커, 세 번째에 멈춤, 순서표의 끝났다고 보는 기준으로 셈, 순서 9의 실패는 세지 않음, 모델을 올린 뒤에는 매번 멈춤, bot이 모델을 바꾸는 사본 격추) | - | 최종 2차 |
-| AC15 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `대리 답변 표:` 묶음(행마다 답하는 쪽이 두 값 가운데 하나, D49의 행 목록과 같음, `자리`의 절이 issue-work와 git-pr에 있음, 표에 없는 질의 문장, 두 감사 모델의 기록 방법, 값을 비우거나 문장을 지운 사본 격추) | - | 최종 2차 |
-| AC16 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `회차와 마무리 행:` 묶음(두 행의 값, 뒤집은 사본 격추) | - | 최종 2차 |
-| AC17 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `감사 발견 행:` 묶음(네 행의 값, 하나씩 뒤집은 사본 격추) | - | 최종 2차 |
-| AC18 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `외부 쓰기:` 묶음(셋의 닫힌 목록, 드래프트 PR의 AC 조건, 하나를 더한 사본과 조건을 뺀 사본 격추) | - | 최종 2차 |
-| AC19 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `push 전 확인:` 묶음(확인 명령과 시점, 허용하는 파일 다섯의 닫힌 목록, 그 밖의 파일이면 push하지 않음, 목록을 빼거나 더한 사본과 push 뒤로 옮긴 사본 격추) | - | 최종 2차 |
-| AC26 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `결정 기록 파일:` 묶음(파일 이름과 위치, 한 행씩, 순서 1이 끝난 뒤 처음 만듦, 마무리와 PR 사이의 커밋, 옮기면 끊기는 경로를 적지 않음, 템플릿의 표 머리 여덟 칸, 칸을 뺀 사본과 순서 1 앞에 만들게 바꾼 사본 격추) | - | 최종 2차 |
-| AC27 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `기록 대상:` 묶음(대상 셋의 닫힌 목록, 진행 확인 제외, 하나를 뺀 사본 격추) | - | 최종 2차 |
-| AC28 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `결정 주체:` 묶음(값 둘, AI 행의 세 칸, `재량`, 확인할 수 없을 때의 `-`, 값을 더한 사본 격추) | - | 최종 2차 |
-| AC29 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `워커의 결정:` 묶음(번호와 한 줄 제목만, 내용을 옮기게 바꾼 사본 격추) | - | 최종 2차 |
-| AC30 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `바뀐 결정:` 묶음(새 행, 행 번호, 기존 행을 고치게 바꾼 사본 격추) | - | 최종 2차 |
-| AC31 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `한 줄 알림:` 묶음(Task 완료와 회차 전환, 멈추지 않음, 멈추게 바꾼 사본 격추) | - | 최종 2차 |
-| AC32 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `완료 보고서 위치:` 묶음(시점, 경로, 채팅에 올릴 둘, 경로를 바꾼 사본 격추) | - | 최종 2차 |
-| AC33 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `완료 보고서 형식:` 묶음(제목 다섯의 순서, 이전·이후 칸, `.ai`를 뺀 통계, 순서를 바꾼 사본 격추) | - | 최종 2차 |
-| AC34 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `중요 변경 워커:` 묶음(구현 워커와 다른 새 워커, 구현 검증 모델, 구현 워커로 바꾼 사본 격추) | - | 최종 2차 |
+| AC1 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `프론트매터:` 묶음(`name`과 디렉토리 이름 일치, `description`의 Orca bot·이슈 작업 조율·사용 시점, 하나씩 바꾼 사본 격추) | - | 최종 3차 |
+| AC2 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 구성:` 묶음(제목 목록이 정한 셋과 같음, 역할 한 줄, 안내도와 스킬 문장, 절을 더하거나 뺀 사본 격추) | - | 최종 3차 |
+| AC3 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 자리표시자:` 묶음(`<…>`의 집합이 둘과 같음, 예외 표의 값 칸이 모두 빔, 자리표시자를 더한 사본 격추) | - | 최종 3차 |
+| AC4 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `SOUL 금지 항목:` 묶음(항목 일곱의 닫힌 목록, 하나씩 지운 사본과 하나 더한 사본 격추) | - | 최종 3차 |
+| AC5 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `적용 안내:` 묶음(번호 단계의 순서, MEMORY.md에 조율 규칙을 두지 않는 문장, 단계 순서를 바꾼 사본 격추) | - | 최종 3차 |
+| AC6 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `공통 모델 파일:` 묶음(표 머리 다섯 칸, 단계 행 넷, 올릴 모델과 effort 상한 줄, 행·칸·줄을 뺀 사본 격추) | - | 최종 3차 |
+| AC7 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 이름 없음:` 묶음(SKILL.md와 `templates/` 전체에서 금지 이름 0건, 두 템플릿의 값 칸이 모두 빔, 이름이나 값을 넣은 사본 격추) | - | 최종 3차 |
+| AC8 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 우선순위:` 묶음(세 출처의 순서, 칸마다 따로 고름, 순서를 바꾼 사본 격추) | - | 최종 3차 |
+| AC9 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `시작 추천:` 묶음(기본 모델을 보여 줌, 바꿀 단계만 이유와 함께 추천, 문장 삭제 사본 격추) | - | 최종 3차 |
+| AC10 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `effort 추천:` 묶음(한 단계, 상한, 소유자 지정의 예외, 상한을 없앤 사본 격추) | - | 최종 3차 |
+| AC11 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `방식 추천:` 묶음(기본 추천, 관점 넷의 이름을 issue-work 원본과 대조, 관점을 뺀 사본 격추) | - | 최종 3차 |
+| AC35 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `공통 파일 위치:` 묶음(경로가 D1과 같고 한 곳, 이슈를 시작할 때 읽음, 스킬 폴더 안으로 바꾼 사본 격추) | - | 최종 3차 |
+| AC36 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `빈 값 질의:` 묶음(파일 없음과 빈 값 모두 묻고 저장, 필요한 값의 범위와 L1에서도 구현 검증이 드는 것, 저장 문장 삭제 사본 격추) | - | 최종 3차 |
+| AC37 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `이번 이슈만의 모델:` 묶음(저장하지 않음, 소유자가 기본값을 바꾸라고 할 때만 고침, 조건을 뺀 사본 격추) | - | 최종 3차 |
+| AC12 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `한 worktree:` 묶음(같은 worktree, 동시에 하나, worktree를 만드는 때, 문장 삭제 사본 격추) | - | 최종 3차 |
+| AC13 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `새 워커와 고정 문구:` 묶음(Task마다 새 워커, 코드 블록 안의 문구 셋, 승인받은 GitHub 쓰기의 예외, 되돌리기 어려운 변경은 고치기 전에 물음, 순서표의 행과 다섯 칸이 D37과 같고 빈칸이 없음, 2회차 계획의 워커, 순서 1을 되풀이할 때의 명령, 하나씩 뺀 사본과 순서표에 빈칸이 있는 사본과 마무리와 PR을 합친 사본과 이어 쓰기로 바꾼 사본 격추) | - | 최종 3차 |
+| AC14 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `감사 워커:` 묶음(두 감사 모두 다른 벤더의 새 워커, 소유자를 대리함, 감사마다의 시작 명령, 고정 문구를 쓰지 않고 리포트만 씀, 견줄 워커에 문서를 고친 워커가 듦, 벤더가 겹칠 때 묻기, 한쪽 감사만 남긴 사본과 시작 명령을 맞바꾼 사본 격추) | - | 최종 3차 |
+| AC20 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `이슈 시작 멈춤:` 묶음(모델과 방식의 추천, 선택을 받기 전에 워커를 띄우지 않음, 선택을 뺀 사본 격추) | - | 최종 3차 |
+| AC21 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `승인 멈춤:` 묶음(요구사항 승인과 계획 확정, 계획 확정의 선택지 셋, `확정` 전에 구현하지 않음, 확정한 뒤 계획이 바뀌면 돌아옴, 멈춤에서 정한 것을 옮길 워커 넷, bot이 승인하는 것으로 바꾼 사본과 돌아오는 문장을 지운 사본 격추) | - | 최종 3차 |
+| AC38 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `모델 재확인:` 묶음(멈춤마다 보여 줄 단계, 구현과 구현 검증은 `확정`할 때 정함, 두 멈춤의 단계를 맞바꾼 사본 격추) | - | 최종 3차 |
+| AC22 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `반복 멈춤:` 묶음(2회차와 2차부터, 매번, 재감사 여부를 계획 확정에서 함께 물음, 재감사를 받지 않은 결정의 기록과 그 뒤 워커의 지시문에 적는 확정한 커밋, 순서 9의 실패에서 옴, 3회차로 늦추거나 한 번만으로 바꾼 사본 격추) | - | 최종 3차 |
+| AC23 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `반복 보고:` 묶음(보고 항목 다섯과 선택지 셋의 닫힌 목록, `중단` 뒤에 그대로 두고 요청받을 때만 정리함, 빼거나 더한 사본과 중단하면 바로 정리하게 바꾼 사본 격추) | - | 최종 3차 |
+| AC24 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `중단 조건:` 묶음(조건 넷의 이름을 issue-work 원본과 대조, 확장·완화, 되돌리기 어려운 변경을 계획 확정에서 승인받고 새로 생긴 것만 다시 물음, 하나를 뺀 사본 격추) | - | 최종 3차 |
+| AC25 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `끝내지 못한 워커:` 묶음(같은 모델의 새 워커, 세 번째에 멈춤, 순서표의 끝났다고 보는 기준으로 셈, 순서 9의 실패는 세지 않음, 모델을 올린 뒤에는 매번 멈춤, bot이 모델을 바꾸는 사본 격추) | - | 최종 3차 |
+| AC15 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `대리 답변 표:` 묶음(행마다 답하는 쪽이 두 값 가운데 하나, D49의 행 목록과 같음, `자리`의 절이 issue-work와 git-pr에 있음, 표에 없는 질의 문장, 두 감사 모델의 기록 방법, 값을 비우거나 문장을 지운 사본 격추) | - | 최종 3차 |
+| AC16 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `회차와 마무리 행:` 묶음(두 행의 값, 뒤집은 사본 격추) | - | 최종 3차 |
+| AC17 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `감사 발견 행:` 묶음(네 행의 값, 하나씩 뒤집은 사본 격추) | - | 최종 3차 |
+| AC18 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `외부 쓰기:` 묶음(셋의 닫힌 목록, 드래프트 PR의 AC 조건, 하나를 더한 사본과 조건을 뺀 사본 격추) | - | 최종 3차 |
+| AC19 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `push 전 확인:` 묶음(확인 명령과 시점, 허용하는 파일 다섯의 닫힌 목록, 그 밖의 파일이면 push하지 않음, 목록을 빼거나 더한 사본과 push 뒤로 옮긴 사본 격추) | - | 최종 3차 |
+| AC26 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `결정 기록 파일:` 묶음(파일 이름과 위치, 한 행씩, 순서 1이 끝난 뒤 처음 만듦, 마무리와 PR 사이의 커밋, 옮기면 끊기는 경로를 적지 않음, 템플릿의 표 머리 여덟 칸, 칸을 뺀 사본과 순서 1 앞에 만들게 바꾼 사본 격추) | - | 최종 3차 |
+| AC27 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `기록 대상:` 묶음(대상 셋의 닫힌 목록, 진행 확인 제외, 하나를 뺀 사본 격추) | - | 최종 3차 |
+| AC28 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `결정 주체:` 묶음(값 둘, AI 행의 세 칸, `재량`, 확인할 수 없을 때의 `-`, 값을 더한 사본 격추) | - | 최종 3차 |
+| AC29 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `워커의 결정:` 묶음(번호와 한 줄 제목만, 내용을 옮기게 바꾼 사본 격추) | - | 최종 3차 |
+| AC30 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `바뀐 결정:` 묶음(새 행, 행 번호, 기존 행을 고치게 바꾼 사본 격추) | - | 최종 3차 |
+| AC31 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `한 줄 알림:` 묶음(Task 완료와 회차 전환, 멈추지 않음, 멈추게 바꾼 사본 격추) | - | 최종 3차 |
+| AC32 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `완료 보고서 위치:` 묶음(시점, 경로, 채팅에 올릴 둘, 경로를 바꾼 사본 격추) | - | 최종 3차 |
+| AC33 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `완료 보고서 형식:` 묶음(제목 다섯의 순서, 이전·이후 칸, `.ai`를 뺀 통계, 순서를 바꾼 사본 격추) | - | 최종 3차 |
+| AC34 | [D] | 단위 | `issue-orchestrate/tests/run-tests.sh`: `중요 변경 워커:` 묶음(구현 워커와 다른 새 워커, 구현 검증 모델, 구현 워커로 바꾼 사본 격추) | - | 최종 3차 |
 
 ---
 
