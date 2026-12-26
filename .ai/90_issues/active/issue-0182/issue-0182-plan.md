@@ -372,7 +372,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 6: git-review 러너의 기존 실패 수정
 
-- [ ] 완료
+- [x] 완료
 - **목표**: git-review 러너가 `ignore = all`인 서브모듈을 다르게 다루는 Git 버전에서도 모두 통과한다.
 - **대상 요구사항**: 없음(D57)
 - **대상 파일**: `git-review/tests/run-tests.sh`
