@@ -298,7 +298,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 2: 모델 선택과 공통 모델 파일
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 모든 bot이 같은 공통 모델 파일을 읽고 같은 순서와 기준으로 모델을 고르고 추천한다.
 - **대상 요구사항**: R6, R7, R8, R9, R10, R11, R12, R13, R14
 - **대상 파일**: `issue-orchestrate/SKILL.md`(`## 모델 선택`), `issue-orchestrate/templates/models.md`(새 파일), `issue-orchestrate/tests/run-tests.sh`
