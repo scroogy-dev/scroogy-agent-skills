@@ -1508,6 +1508,375 @@ assert_reject 'push 전 확인: 다섯을 예시로 바꾼 사본 격추' push_v
 assert_reject 'push 전 확인: 그 밖의 파일이 있어도 push하게 바꾼 사본 격추' push_violations '그 밖의 파일' \
   sub_in "$C_SKILL" "$A_PUSH" 'push하지 않고 소유자에게 묻는다.' '알리고 push한다.'
 
+# --- 결정 기록 파일 (issue #182) ---
+
+REC='## 결정 기록'
+D_FILE='### 파일과 기록하는 때'
+D_WHAT='### 기록 대상'
+D_CELL='### 칸을 적는 방법'
+C_DEC="$COPY/templates/decisions-template.md"
+
+DEC_TABLE='| 번호 | 시점 | 결정 | 주체 | 모델 | effort | 근거 | 바뀐 결정 |
+|------|------|------|------|------|--------|------|-----------|'
+DEC_PLACE='- **파일**: 이슈 디렉토리의 `issue-<번호>-decisions.md`에 결정을 한 행씩 적는다. 형식은 이 skill 디렉토리의 `templates/decisions-template.md`를 따른다.'
+DEC_BY='bot이 기록하고 issue-work의 템플릿과 절차는 바꾸지 않는다.'
+DEC_FIRST='- **처음 만드는 때**: `## 진행 순서`의 순서 1이 끝난 뒤 만든다. 시작 선택부터 요구사항 승인까지의 결정을 적고 순서 2를 띄우기 전에 커밋한다.'
+DEC_WHY='  - 그 전에 만들지 않는 이유: issue-work가 이슈를 시작할 때 `active/`의 이슈 디렉토리를 모두 `archive/`로 옮긴다. 그래서 순서 1 앞에는 이슈 디렉토리도 만들지 않는다.'
+DEC_WHEN='- **기록하는 때**: 결정이 나온 때에 적고, 실행 중인 워커가 없을 때 이 파일만 커밋한다.'
+DEC_NINE='- **순서 9의 앞뒤**: 적은 것을 모두 커밋한 뒤 순서 9를 띄운다. 순서 9가 실행되는 동안 나온 결정은 그 워커가 끝난 뒤 옮겨진 파일에 적는다.'
+DEC_LAST='- **마지막 커밋**: `## 진행 순서`의 순서 9(마무리)와 순서 10(PR 제출) 사이에 한다. PR 단계에서 bot이 할 답은 `## 대리 답변`의 표에 정해져 있으므로 미리 적고 커밋한 뒤 순서 10을 띄운다.'
+DEC_AFTER='- **순서 10부터**: 이 파일을 고치지 않는다. 미리 적은 것과 다르게 정해졌거나 새로 나온 결정은 완료 보고서에만 적는다.'
+DEC_PATH='- **경로**: `active/issue-<번호>/`나 `99_workspace/`가 든 경로를 적지 않고 파일 이름만 적는다.'
+
+record_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$D_FILE")"
+  has "$s" "$DEC_PLACE" || echo '파일과 한 행씩'
+  sec "$1/SKILL.md" "$REC" | sed '/^### /,$d' | grep -F -- "$DEC_BY" > /dev/null || echo '기록하는 쪽'
+  has "$s" "$DEC_FIRST" || echo '처음 만드는 때'
+  has "$s" "$DEC_WHY" || echo '먼저 만들지 않는 이유'
+  has "$s" "$DEC_WHEN" || echo '기록하는 때'
+  has "$s" "$DEC_NINE" || echo '순서 9의 앞뒤'
+  has "$s" "$DEC_LAST" || echo '마지막 커밋'
+  has "$s" "$DEC_AFTER" || echo '순서 10부터'
+  has "$s" "$DEC_PATH" || echo '경로'
+  [ "$(cat "$1/templates/decisions-template.md" 2> /dev/null)" = "$DEC_TABLE" ] || echo '표 머리'
+}
+
+assert_clean '결정 기록 파일: 위치, 기록하는 때, 표 머리 여덟 칸' record_violations
+assert_reject '결정 기록 파일: 위치를 바꾼 사본 격추' record_violations '파일과 한 행씩' \
+  sub_in "$C_SKILL" "$D_FILE" '이슈 디렉토리의 `issue-<번호>-decisions.md`' '`.ai/99_workspace/decisions.md`'
+assert_reject '결정 기록 파일: 한 행에 모아 적게 바꾼 사본 격추' record_violations '파일과 한 행씩' \
+  sub_in "$C_SKILL" "$D_FILE" '결정을 한 행씩 적는다.' '결정을 모아 적는다.'
+assert_reject '결정 기록 파일: 워커가 기록하게 바꾼 사본 격추' record_violations '기록하는 쪽' \
+  sub_in "$C_SKILL" "$REC" 'bot이 기록하고' '워커가 기록하고'
+assert_reject '결정 기록 파일: 순서 1 앞에 만들게 바꾼 사본 격추' record_violations '처음 만드는 때' \
+  sub_in "$C_SKILL" "$D_FILE" '순서 1이 끝난 뒤 만든다.' '순서 1을 띄우기 전에 만든다.'
+assert_reject '결정 기록 파일: 순서 2 뒤에 커밋하게 바꾼 사본 격추' record_violations '처음 만드는 때' \
+  sub_in "$C_SKILL" "$D_FILE" '순서 2를 띄우기 전에 커밋한다.' '순서 2가 끝난 뒤 커밋한다.'
+assert_reject '결정 기록 파일: 먼저 만들지 않는 이유를 뺀 사본 격추' record_violations '먼저 만들지 않는 이유' \
+  drop_with "$C_SKILL" '  - 그 전에 만들지 않는 이유:'
+assert_reject '결정 기록 파일: 워커가 실행 중일 때도 커밋하게 바꾼 사본 격추' record_violations '기록하는 때' \
+  sub_in "$C_SKILL" "$D_FILE" '실행 중인 워커가 없을 때 이 파일만 커밋한다.' '바로 커밋한다.'
+assert_reject '결정 기록 파일: 커밋하지 않고 순서 9를 띄우게 바꾼 사본 격추' record_violations '순서 9의 앞뒤' \
+  sub_in "$C_SKILL" "$D_FILE" '적은 것을 모두 커밋한 뒤 순서 9를 띄운다.' '순서 9를 띄운다.'
+assert_reject '결정 기록 파일: PR 뒤에 커밋하게 바꾼 사본 격추' record_violations '마지막 커밋' \
+  sub_in "$C_SKILL" "$D_FILE" '미리 적고 커밋한 뒤 순서 10을 띄운다.' '순서 10이 끝난 뒤 적고 커밋한다.'
+assert_reject '결정 기록 파일: PR 뒤에도 고치게 바꾼 사본 격추' record_violations '순서 10부터' \
+  sub_in "$C_SKILL" "$D_FILE" '이 파일을 고치지 않는다. 미리' '이 파일에 이어 적는다. 미리'
+assert_reject '결정 기록 파일: 끊기는 경로를 적게 바꾼 사본 격추' record_violations '경로' \
+  sub_in "$C_SKILL" "$D_FILE" '경로를 적지 않고 파일 이름만 적는다.' '경로를 그대로 적는다.'
+for cell in 번호 시점 결정 주체 모델 effort 근거 '바뀐 결정'; do
+  assert_reject "결정 기록 파일: 칸을 뺀 사본 격추 (${cell})" record_violations '표 머리' \
+    sub_str "$C_DEC" "| ${cell} |" '|'
+done
+assert_reject '결정 기록 파일: 칸을 더한 사본 격추' record_violations '표 머리' \
+  sub_str "$C_DEC" '| 바뀐 결정 |' '| 바뀐 결정 | 비고 |'
+
+# --- 기록 대상 (issue #182) ---
+
+TARGET_HEAD='- **적는 것**: 아래 셋이 전부다.'
+TARGET_ITEMS='  - 소유자가 멈춤에서 내린 결정
+  - bot이 대신 답한 질의 가운데 선택지가 있던 것
+  - 워커가 spec·plan에 적은 결정과 변경'
+TARGET_NOT='- **적지 않는 것**: 재개 확인 같은 진행 확인은 적지 않는다.'
+
+target_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$D_WHAT")"
+  has "$s" "$TARGET_HEAD" || echo '전부라는 문장'
+  [ "$(under "$s" '- **적는 것**:')" = "$TARGET_ITEMS" ] || echo '대상 셋'
+  has "$s" "$TARGET_NOT" || echo '진행 확인'
+}
+
+assert_clean '기록 대상: 셋의 닫힌 목록과 진행 확인' target_violations
+while IFS= read -r item; do
+  assert_reject "기록 대상: 하나를 뺀 사본 격추 (${item#  - })" target_violations '대상 셋' drop_line "$C_SKILL" "$item"
+done <<LIST
+$TARGET_ITEMS
+LIST
+assert_reject '기록 대상: 하나를 더한 사본 격추' target_violations '대상 셋' \
+  add_after "$C_SKILL" '  - 워커가 spec·plan에 적은 결정과 변경' '  - 워커의 재시도'
+assert_reject '기록 대상: 셋을 예시로 바꾼 사본 격추' target_violations '전부라는 문장' \
+  sub_in "$C_SKILL" "$D_WHAT" '아래 셋이 전부다.' '아래 셋 같은 것이다.'
+assert_reject '기록 대상: 진행 확인도 적게 바꾼 사본 격추' target_violations '진행 확인' \
+  sub_in "$C_SKILL" "$D_WHAT" '진행 확인은 적지 않는다.' '진행 확인도 적는다.'
+
+# --- 결정 주체 (issue #182) ---
+
+WHO_VALUES='- **주체**: `소유자`와 `AI` 가운데 하나를 적는다. 값은 이 둘이 전부이고, bot과 워커가 정한 것은 모두 `AI`다.'
+WHO_MODEL='- **모델과 effort**: `AI`인 행에는 정한 bot이나 워커의 모델과 effort를 적는다. issue-work `작업 진행 중`의 `수행 effort` 규칙대로 실행 기록에서 읽고, 확인할 수 없으면 `-`를 적는다.'
+WHO_BASIS='- **근거**: `AI`인 행에는 따른 스킬 조항(스킬과 절의 이름)을 적고, 따른 조항이 없으면 `재량`을 적는다.'
+WHO_USE='  - 쓰임: 회고에서 고칠 곳을 가른다. 조항을 따른 결정이 틀렸으면 스킬을 고치고, `재량`이 틀렸으면 조항을 더한다.'
+WHO_OWNER='- **`소유자`인 행**: 모델, effort, 근거에 `-`를 적는다. 워커가 spec에 옮겨 적은 소유자의 결정은 이미 `소유자` 행이 있으면 다시 적지 않는다.'
+
+who_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$D_CELL")"
+  has "$s" "$WHO_VALUES" || echo '값 둘'
+  has "$s" "$WHO_MODEL" || echo '모델과 effort'
+  has "$s" "$WHO_BASIS" || echo '근거'
+  has "$s" "$WHO_USE" || echo '근거의 쓰임'
+  has "$s" "$WHO_OWNER" || echo '소유자 행'
+  grep -F -- '| 주체 | 모델 | effort | 근거 |' "$1/templates/decisions-template.md" > /dev/null 2>&1 || echo '주체 칸'
+}
+
+assert_clean '결정 주체: 값 둘과 AI 행의 세 칸' who_violations
+assert_reject '결정 주체: 값을 더한 사본 격추' who_violations '값 둘' \
+  sub_in "$C_SKILL" "$D_CELL" '`소유자`와 `AI` 가운데' '`소유자`, `bot`, `워커` 가운데'
+assert_reject '결정 주체: 모델을 적지 않게 바꾼 사본 격추' who_violations '모델과 effort' \
+  sub_in "$C_SKILL" "$D_CELL" '워커의 모델과 effort를 적는다.' '워커의 이름을 적는다.'
+assert_reject '결정 주체: 확인할 수 없는 값을 짐작하게 바꾼 사본 격추' who_violations '모델과 effort' \
+  sub_in "$C_SKILL" "$D_CELL" '확인할 수 없으면 `-`를 적는다.' '확인할 수 없으면 짐작해 적는다.'
+assert_reject '결정 주체: 재량을 뺀 사본 격추' who_violations '근거' \
+  sub_in "$C_SKILL" "$D_CELL" '따른 조항이 없으면 `재량`을 적는다.' '따른 조항이 없으면 비워 둔다.'
+assert_reject '결정 주체: 근거의 쓰임을 뺀 사본 격추' who_violations '근거의 쓰임' \
+  drop_with "$C_SKILL" '  - 쓰임: 회고에서'
+assert_reject '결정 주체: 소유자의 결정을 두 번 적게 바꾼 사본 격추' who_violations '소유자 행' \
+  sub_in "$C_SKILL" "$D_CELL" '행이 있으면 다시 적지 않는다.' '행이 있어도 다시 적는다.'
+assert_reject '결정 주체: 템플릿에서 주체 칸을 뺀 사본 격추' who_violations '주체 칸' \
+  sub_str "$C_DEC" '| 주체 |' '|'
+
+# --- 워커의 결정 (issue #182) ---
+
+BY_WORKER='  - 워커의 결정: 내용을 옮기지 않고 spec·plan의 번호와 한 줄 제목만 적는다. 번호가 없는 항목은 번호 대신 절 이름을 적는다.'
+
+by_worker_violations() {
+  has "$(under "$(sec "$1/SKILL.md" "$D_CELL")" '- **결정**:')" "$BY_WORKER" || echo '번호와 한 줄 제목'
+}
+
+assert_clean '워커의 결정: 번호와 한 줄 제목만' by_worker_violations
+assert_reject '워커의 결정: 내용을 옮기게 바꾼 사본 격추' by_worker_violations '번호와 한 줄 제목' \
+  sub_in "$C_SKILL" "$D_CELL" '내용을 옮기지 않고 spec·plan의 번호와 한 줄 제목만 적는다.' 'spec·plan의 번호와 내용을 옮겨 적는다.'
+assert_reject '워커의 결정: 제목만 적게 바꾼 사본 격추' by_worker_violations '번호와 한 줄 제목' \
+  sub_in "$C_SKILL" "$D_CELL" '번호와 한 줄 제목만' '한 줄 제목만'
+assert_reject '워커의 결정: 문장을 뺀 사본 격추' by_worker_violations '번호와 한 줄 제목' \
+  drop_with "$C_SKILL" '  - 워커의 결정:'
+
+# --- 바뀐 결정 (issue #182) ---
+
+CHANGED_ROW='- **바뀐 결정**: 결정이 바뀌면 기존 행을 고치지 않고 새 행을 더해, 이 칸에 바뀐 결정의 행 번호를 적는다. 바꾼 것이 없는 행은 `-`를 적는다.'
+CHANGED_NO='- **번호**: 1부터 차례로 붙이고 다시 매기지 않는다.'
+
+changed_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$D_CELL")"
+  has "$s" "$CHANGED_ROW" || echo '새 행과 행 번호'
+  has "$s" "$CHANGED_NO" || echo '번호 유지'
+}
+
+assert_clean '바뀐 결정: 새 행과 행 번호' changed_violations
+assert_reject '바뀐 결정: 기존 행을 고치게 바꾼 사본 격추' changed_violations '새 행과 행 번호' \
+  sub_in "$C_SKILL" "$D_CELL" '기존 행을 고치지 않고 새 행을 더해, 이 칸에' '기존 행을 고치고, 이 칸에'
+assert_reject '바뀐 결정: 행 번호를 뺀 사본 격추' changed_violations '새 행과 행 번호' \
+  sub_in "$C_SKILL" "$D_CELL" '바뀐 결정의 행 번호를 적는다.' '바뀌었다고 적는다.'
+assert_reject '바뀐 결정: 번호를 다시 매기게 바꾼 사본 격추' changed_violations '번호 유지' \
+  sub_in "$C_SKILL" "$D_CELL" '붙이고 다시 매기지 않는다.' '붙이고 행을 지우면 다시 매긴다.'
+
+# --- 한 줄 알림 (issue #182) ---
+
+REPORT='## 보고'
+P_LINE='### 진행 알림'
+P_DONE='### 완료 보고서'
+P_L0='### 즉시 수행(L0)의 보고'
+LINE_RULE='- **한 줄 알림**: Task 완료와 회차 전환은 멈추지 않고 한 줄로 알린다.'
+LINE_STOP='회차를 시작하기 전의 멈춤은 `반복 멈춤`이 따로 정한다.'
+
+line_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$P_LINE")"
+  has "$s" "$LINE_RULE" || echo '한 줄 알림'
+  has "$s" "$LINE_STOP" || echo '반복 멈춤과의 구분'
+}
+
+assert_clean '한 줄 알림: Task 완료와 회차 전환' line_violations
+assert_reject '한 줄 알림: 멈추게 바꾼 사본 격추' line_violations '한 줄 알림' \
+  sub_in "$C_SKILL" "$P_LINE" '멈추지 않고 한 줄로 알린다.' '한 줄로 알리고 답을 기다린다.'
+assert_reject '한 줄 알림: Task 완료를 뺀 사본 격추' line_violations '한 줄 알림' \
+  sub_in "$C_SKILL" "$P_LINE" 'Task 완료와 회차 전환은' '회차 전환은'
+assert_reject '한 줄 알림: 회차 전환을 뺀 사본 격추' line_violations '한 줄 알림' \
+  sub_in "$C_SKILL" "$P_LINE" 'Task 완료와 회차 전환은' 'Task 완료는'
+assert_reject '한 줄 알림: 반복 멈춤과의 구분을 뺀 사본 격추' line_violations '반복 멈춤과의 구분' \
+  sub_in "$C_SKILL" "$P_LINE" "$LINE_STOP" ''
+
+# --- 완료 보고서 위치 (issue #182) ---
+
+DONE_PLACE='- **쓰는 때와 위치**: 드래프트 PR을 제출하고 순서 11이 끝난 뒤 이슈의 worktree에 있는 `.ai/99_workspace/issue-<번호>-completion-report.md`에 쓴다. PR 뒤에 쓰는 파일이므로 커밋하지 않는다.'
+DONE_CHAT='- **채팅에 올릴 것**: 보고서의 `결론`과 `소유자가 정할 것` 둘을 올리고 보고서의 위치를 알린다.'
+
+done_place_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$P_DONE")"
+  has "$s" "$DONE_PLACE" || echo '때와 위치'
+  has "$s" "$DONE_CHAT" || echo '채팅에 올릴 둘'
+}
+
+assert_clean '완료 보고서 위치: 때, 경로, 채팅에 올릴 둘' done_place_violations
+assert_reject '완료 보고서 위치: 경로를 바꾼 사본 격추' done_place_violations '때와 위치' \
+  sub_in "$C_SKILL" "$P_DONE" '.ai/99_workspace/issue-<번호>-completion-report.md' '.ai/99_workspace/report.md'
+assert_reject '완료 보고서 위치: PR 앞에 쓰게 바꾼 사본 격추' done_place_violations '때와 위치' \
+  sub_in "$C_SKILL" "$P_DONE" '드래프트 PR을 제출하고 순서 11이 끝난 뒤' '드래프트 PR을 제출하기 전에'
+assert_reject '완료 보고서 위치: PR 뒤에 커밋하게 바꾼 사본 격추' done_place_violations '때와 위치' \
+  sub_in "$C_SKILL" "$P_DONE" '커밋하지 않는다.' '따로 커밋한다.'
+assert_reject '완료 보고서 위치: 결론만 올리게 바꾼 사본 격추' done_place_violations '채팅에 올릴 둘' \
+  sub_in "$C_SKILL" "$P_DONE" '`결론`과 `소유자가 정할 것` 둘을' '`결론`을'
+assert_reject '완료 보고서 위치: 전문을 올리게 바꾼 사본 격추' done_place_violations '채팅에 올릴 둘' \
+  sub_in "$C_SKILL" "$P_DONE" '보고서의 `결론`과 `소유자가 정할 것` 둘을' '보고서의 전문을'
+
+# --- 완료 보고서 형식 (issue #182) ---
+
+C_REP="$COPY/templates/completion-report-template.md"
+REP_HEADINGS='# 이슈 #<번호> 완료 보고서
+## 결론
+## 소유자가 정할 것
+## 중요 변경
+## 변경 통계와 테스트 결과
+## 건너뛴 것과 남은 것'
+REP_TABLE='| 변경 | 이전 동작 | 이후 동작 |
+|------|-----------|-----------|'
+REP_STAT="git diff --shortstat <베이스>...HEAD -- . ':(exclude).ai'"
+REP_FORMAT='- **형식**: 이 skill 디렉토리의 `templates/completion-report-template.md`를 따른다. 절은 `결론`, `소유자가 정할 것`, `중요 변경`, `변경 통계와 테스트 결과`, `건너뛴 것과 남은 것`의 순서다.'
+REP_COUNT="- **변경 통계**: worktree의 최상위에서 \`${REP_STAT}\`로 세어 \`.ai\` 아래를 뺀다."
+REP_TEST='- **테스트 결과**: 순서 9의 전체 회귀에서 실행한 명령과 통과·실패 수를 적는다.'
+
+report_form_violations() {
+  local f="$1/templates/completion-report-template.md" s
+  s="$(sec "$1/SKILL.md" "$P_DONE")"
+  has "$s" "$REP_FORMAT" || echo '형식 문장'
+  has "$s" "$REP_COUNT" || echo '변경 통계 문장'
+  has "$s" "$REP_TEST" || echo '테스트 결과 문장'
+  [ -r "$f" ] || { echo '파일 없음'; return; }
+  [ "$(grep -E '^[[:space:]]*#+ ' "$f")" = "$REP_HEADINGS" ] || echo '제목 순서'
+  [ "$(sec "$f" '## 중요 변경' | grep '^|')" = "$REP_TABLE" ] || echo '이전과 이후 칸'
+  s="$(sec "$f" '## 변경 통계와 테스트 결과')"
+  has "$s" "$REP_STAT" || echo '통계 명령'
+  has "$s" '- **테스트 결과**:' || echo '테스트 결과 줄'
+}
+
+assert_clean '완료 보고서 형식: 제목 다섯, 이전과 이후, 통계' report_form_violations
+assert_reject '완료 보고서 형식: 제목의 순서를 바꾼 사본 격추' report_form_violations '제목 순서' \
+  swap_str "$C_REP" '## 결론' '## 소유자가 정할 것'
+for heading in '결론' '소유자가 정할 것' '중요 변경' '변경 통계와 테스트 결과' '건너뛴 것과 남은 것'; do
+  assert_reject "완료 보고서 형식: 제목을 뺀 사본 격추 (${heading})" report_form_violations '제목 순서' \
+    drop_line "$C_REP" "## ${heading}"
+done
+assert_reject '완료 보고서 형식: 제목을 더한 사본 격추' report_form_violations '제목 순서' \
+  add_after "$C_REP" '## 건너뛴 것과 남은 것' '## 회고'
+assert_reject '완료 보고서 형식: 이전 동작 칸을 뺀 사본 격추' report_form_violations '이전과 이후 칸' \
+  sub_str "$C_REP" '| 이전 동작 |' '|'
+assert_reject '완료 보고서 형식: 템플릿의 통계에 .ai를 넣은 사본 격추' report_form_violations '통계 명령' \
+  sub_str "$C_REP" " -- . ':(exclude).ai'" ''
+assert_reject '완료 보고서 형식: 테스트 결과 줄을 뺀 사본 격추' report_form_violations '테스트 결과 줄' \
+  drop_with "$C_REP" '- **테스트 결과**:'
+assert_reject '완료 보고서 형식: SKILL.md의 절 순서를 바꾼 사본 격추' report_form_violations '형식 문장' \
+  sub_in "$C_SKILL" "$P_DONE" '절은 `결론`, `소유자가 정할 것`,' '절은 `소유자가 정할 것`, `결론`,'
+assert_reject '완료 보고서 형식: SKILL.md의 통계에 .ai를 넣은 사본 격추' report_form_violations '변경 통계 문장' \
+  sub_in "$C_SKILL" "$P_DONE" " -- . ':(exclude).ai'" ''
+assert_reject '완료 보고서 형식: 실패 수를 뺀 사본 격추' report_form_violations '테스트 결과 문장' \
+  sub_in "$C_SKILL" "$P_DONE" '통과·실패 수를' '통과 수를'
+
+# 템플릿에 적힌 통계 명령을 임시 저장소에서 실행해 `.ai` 아래가 빠지는지 본다.
+stat_files() {
+  (
+    git init -q -b main "$TMP/stat" && cd "$TMP/stat" || exit
+    git config user.name t; git config user.email t@example.com; git config commit.gpgsign false
+    git commit -q --allow-empty -m base && git switch -q -c work
+    mkdir -p .ai src && echo a > .ai/a.md && echo b > src/b && echo c > c && git add -A && git commit -q -m work
+    eval "$(printf '%s\n' "$1" | sed 's/<베이스>/main/')" | sed -E 's/^ *([0-9]+) files? changed.*/\1/'
+  )
+}
+stat_cmd="$(grep -oE "git diff --shortstat [^\`]*" "$ROOT/templates/completion-report-template.md" 2> /dev/null)"
+if [ -n "$stat_cmd" ] && [ "$(stat_files "$stat_cmd")" = 2 ]; then
+  ok '완료 보고서 형식: 통계 명령이 .ai 아래를 빼고 셈'
+else
+  ng '완료 보고서 형식: 통계 명령이 .ai 아래를 빼고 세지 않음'
+fi
+
+# --- 중요 변경 워커 (issue #182) ---
+
+MAIN_WORKER='- **중요 변경을 쓰는 워커**: 구현 워커와 다른 새 워커(순서 11)가 diff를 읽어 쓴다. 모델과 effort는 구현 검증의 값을 쓴다.'
+MAIN_COPY='  - 옮기기: bot은 그 워커가 완료 보고에 담은 변경마다의 이전 동작과 이후 동작을 고치지 않고 표에 옮긴다.'
+
+main_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$P_DONE")"
+  has "$s" "$MAIN_WORKER" || echo '새 워커와 모델'
+  has "$s" "$MAIN_COPY" || echo '옮기기'
+}
+
+assert_clean '중요 변경 워커: 다른 새 워커와 구현 검증 모델' main_violations
+assert_reject '중요 변경 워커: 구현 워커로 바꾼 사본 격추' main_violations '새 워커와 모델' \
+  sub_in "$C_SKILL" "$P_DONE" '구현 워커와 다른 새 워커(순서 11)가' '마지막 구현 워커가'
+assert_reject '중요 변경 워커: 구현 모델로 바꾼 사본 격추' main_violations '새 워커와 모델' \
+  sub_in "$C_SKILL" "$P_DONE" '구현 검증의 값을 쓴다.' '구현의 값을 쓴다.'
+assert_reject '중요 변경 워커: diff를 읽지 않게 바꾼 사본 격추' main_violations '새 워커와 모델' \
+  sub_in "$C_SKILL" "$P_DONE" 'diff를 읽어 쓴다.' 'summary를 읽어 쓴다.'
+assert_reject '중요 변경 워커: bot이 고쳐 쓰게 바꾼 사본 격추' main_violations '옮기기' \
+  sub_in "$C_SKILL" "$P_DONE" '고치지 않고 표에 옮긴다.' '다듬어 표에 옮긴다.'
+
+# --- 즉시 수행 (issue #182) ---
+
+L0_POINT='  - 즉시 수행(L0)을 고르면: 구현 모델의 워커 하나로 진행하고 결과를 채팅에 보고한다. 이슈 디렉토리와 PR이 없으므로 결정 기록 파일과 완료 보고서를 만들지 않는다. 지시문은 `즉시 수행(L0)의 지시문`을, 보고는 `즉시 수행(L0)의 보고`를 따른다.'
+R_L0='### 즉시 수행(L0)의 지시문'
+L0_SWAP='고정 문구의 첫 두 항목을 아래로 바꿔 쓰고 나머지 항목은 그대로 넣는다.'
+L0_WHY='issue-work의 `즉시 수행`은 문서를 쓰지 않고 사용자가 요청할 때만 커밋한다.'
+L0_NOTE='- `/issue-work <번호>`로 시작해 즉시 수행(L0)으로 진행한다. 소유자가 방식을 이미 골랐으므로 시작 선택을 다시 묻지 않는다.
+- 커밋하지 않고, 결과를 완료 보고에 담은 뒤 끝낸다. 소유자가 커밋을 요청했다고 조율자가 알린 때만 커밋한다.'
+L0_REPORT='- **알릴 것**: 워커가 완료 보고에 담은 결과(바뀐 파일, AC별 결과, 실행한 명령과 결과, 확인하지 못한 항목)와 변경이 있는 worktree의 위치를 채팅에 알린다.'
+L0_FILES='- **만들지 않는 것**: 결정 기록 파일과 완료 보고서를 만들지 않는다.'
+L0_COMMIT='- **커밋**: 소유자가 요청할 때만 한다. 커밋하지 않은 변경이 있으면 있다고 함께 알린다.'
+
+instant_violations() {
+  local f="$1/SKILL.md" s
+  has "$(sec "$f" "$M_START")" "$L0_POINT" || echo '가리키는 문장'
+  s="$(sec "$f" "$R_L0")"
+  has "$s" "$L0_SWAP" || echo '바꿔 쓰는 항목'
+  has "$s" "$L0_WHY" || echo '이유'
+  [ "$(fence "$s" 1)" = "$L0_NOTE" ] || echo '지시문'
+  s="$(sec "$f" "$P_L0")"
+  has "$s" "$L0_REPORT" || echo '알릴 것'
+  has "$s" "$L0_FILES" || echo '만들지 않는 것'
+  has "$s" "$L0_COMMIT" || echo '커밋'
+}
+
+assert_clean '즉시 수행: 지시문과 보고' instant_violations
+assert_reject '즉시 수행: 가리키는 문장을 뺀 사본 격추' instant_violations '가리키는 문장' \
+  sub_in "$C_SKILL" "$M_START" ' 지시문은 `즉시 수행(L0)의 지시문`을, 보고는 `즉시 수행(L0)의 보고`를 따른다.' ''
+assert_reject '즉시 수행: 나머지 고정 문구를 빼게 바꾼 사본 격추' instant_violations '바꿔 쓰는 항목' \
+  sub_in "$C_SKILL" "$R_L0" '나머지 항목은 그대로 넣는다.' '나머지 항목은 뺀다.'
+assert_reject '즉시 수행: 커밋하고 끝내게 바꾼 사본 격추' instant_violations '지시문' \
+  sub_in "$C_SKILL" "$R_L0" '- 커밋하지 않고, 결과를' '- 커밋하고, 결과를'
+assert_reject '즉시 수행: 재개 명령으로 바꾼 사본 격추' instant_violations '지시문' \
+  sub_in "$C_SKILL" "$R_L0" '`/issue-work <번호>`로 시작해' '`/issue-work --resume <번호>`로 재개해'
+assert_reject '즉시 수행: worktree의 위치를 뺀 사본 격추' instant_violations '알릴 것' \
+  sub_in "$C_SKILL" "$P_L0" '와 변경이 있는 worktree의 위치를' '를'
+assert_reject '즉시 수행: 완료 보고서를 만들게 바꾼 사본 격추' instant_violations '만들지 않는 것' \
+  sub_in "$C_SKILL" "$P_L0" '완료 보고서를 만들지 않는다.' '완료 보고서를 만든다.'
+assert_reject '즉시 수행: 묻지 않고 커밋하게 바꾼 사본 격추' instant_violations '커밋' \
+  sub_in "$C_SKILL" "$P_L0" '소유자가 요청할 때만 한다.' 'bot이 정해 한다.'
+
+# --- 절의 순서 (issue #182) ---
+
+SKILL_HEADINGS='## 개요
+## 관련 skill
+## 참조 문서
+## 진행 순서
+## 모델 선택
+## 워커 운영
+## 멈추는 시점
+## 대리 답변
+## 결정 기록
+## 보고
+## bot에 적용하기'
+
+heading_violations() {
+  [ "$(awk '/^```/ { code = !code } !code && /^## /' "$1/SKILL.md")" = "$SKILL_HEADINGS" ] || echo '절의 순서'
+}
+
+assert_clean '절의 순서: 열한 절' heading_violations
+assert_reject '절의 순서: 절의 이름을 바꾼 사본 격추' heading_violations '절의 순서' \
+  sub_str "$C_SKILL" '## 보고' '## 알림'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
