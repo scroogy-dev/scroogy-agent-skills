@@ -1468,7 +1468,7 @@ assert_reject '외부 쓰기: 다른 상태의 AC가 있어도 내게 바꾼 사
 # --- push 전 확인 (issue #182) ---
 
 PUSH_WHEN='- **확인하는 때**: push하기 전마다 커밋에 든 파일 목록을 확인한다. PR을 맡은 워커가 push와 제출의 승인을 물으면 확인을 마친 뒤에 답한다.'
-PUSH_CMD='- **확인하는 명령**: 이슈의 worktree에서 `git diff --name-status -M <베이스>...HEAD`를 실행한다.'
+PUSH_CMD="- **확인하는 명령**: 이슈의 worktree에서 \`git log --format='%h %s' --name-status -M -c --ignore-submodules=dirty <베이스>..HEAD\`를 실행해 커밋마다 바뀐 파일을 본다."
 PUSH_ALLOW='- **허용하는 파일**: 아래 다섯이 전부다.'
 PUSH_FILES='  - plan의 일반 Task와 Task N이 적은 파일
   - 이 이슈 디렉토리의 파일(`active/`와 `archive/`)
@@ -1476,6 +1476,7 @@ PUSH_FILES='  - plan의 일반 Task와 Task N이 적은 파일
   - issue-work가 시작할 때 갱신한 `issue-workflow.md`
   - issue-work가 시작할 때 `archive/`로 옮긴 이전 이슈 디렉토리의 파일. 내용을 바꾸지 않고 옮기기만 한 파일(명령의 출력에서 `R100`)만 든다'
 PUSH_OTHER='- **그 밖의 파일**: 다섯에 들지 않는 파일이 하나라도 있으면 push하지 않고 소유자에게 묻는다.'
+PUSH_PAST='뒤 커밋에서 지우거나 되돌린 파일도 앞 커밋에 남아 함께 공개되므로 똑같이 묻는다.'
 
 push_violations() {
   local s
@@ -1485,6 +1486,7 @@ push_violations() {
   has "$s" "$PUSH_ALLOW" || echo '전부라는 문장'
   [ "$(under "$s" '- **허용하는 파일**:')" = "$PUSH_FILES" ] || echo '허용하는 파일 다섯'
   has "$s" "$PUSH_OTHER" || echo '그 밖의 파일'
+  has "$s" "$PUSH_PAST" || echo '지우거나 되돌린 파일'
 }
 
 assert_clean 'push 전 확인: 때, 명령, 허용하는 파일 다섯' push_violations
@@ -1507,6 +1509,56 @@ assert_reject 'push 전 확인: 다섯을 예시로 바꾼 사본 격추' push_v
   sub_in "$C_SKILL" "$A_PUSH" '아래 다섯이 전부다.' '아래 다섯을 먼저 본다.'
 assert_reject 'push 전 확인: 그 밖의 파일이 있어도 push하게 바꾼 사본 격추' push_violations '그 밖의 파일' \
   sub_in "$C_SKILL" "$A_PUSH" 'push하지 않고 소유자에게 묻는다.' '알리고 push한다.'
+
+assert_reject 'push 전 확인: 최종 결과만 보는 명령으로 바꾼 사본 격추' push_violations '확인하는 명령' \
+  sub_in "$C_SKILL" "$A_PUSH" "git log --format='%h %s' --name-status -M -c --ignore-submodules=dirty <베이스>..HEAD" 'git diff --name-status -M <베이스>...HEAD'
+assert_reject 'push 전 확인: 지운 파일은 묻지 않게 바꾼 사본 격추' push_violations '지우거나 되돌린 파일' \
+  sub_in "$C_SKILL" "$A_PUSH" "$PUSH_PAST" '뒤 커밋에서 지우거나 되돌린 파일은 묻지 않는다.'
+
+# SKILL.md에 적힌 확인 명령을 임시 저장소에서 실행한다. 물려받은 Git 환경 변수와 설정은 쓰지 않는다 (K-0101).
+pr="$TMP/push"
+pr_run() { ( unset "${!GIT_@}"; export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null; cd "$pr" && "$@" ); }
+pr_git() { pr_run git "$@"; }
+pr_commit() { pr_git add -A && pr_git commit -qm "$1"; }
+pr_repo() {
+  local a='.ai/90_issues/active' z='.ai/90_issues/archive' base
+  mkdir -p "$pr/$a/issue-1" "$pr/$a/issue-2" "$pr/$z" && pr_git init -q -b main \
+    && pr_git config user.name t && pr_git config user.email t@example.com && pr_git config commit.gpgsign false \
+    && pr_git config diff.ignoreSubmodules all || return 1
+  printf '%s\n' 1 2 3 4 > "$pr/$a/issue-1/spec.md"; printf '%s\n' 5 6 7 8 > "$pr/$a/issue-2/spec.md"; echo base > "$pr/app"
+  pr_commit base && base="$(pr_git rev-parse HEAD)" && pr_git switch -q -c work || return 1
+  pr_git mv "$a/issue-1" "$z/issue-1" && pr_commit 'clean move' || return 1
+  echo edit >> "$pr/$a/issue-2/spec.md"; pr_commit 'edit old issue' || return 1
+  pr_git checkout -q "$base" -- "$a/issue-2/spec.md" && pr_commit 'revert old issue' || return 1
+  pr_git mv "$a/issue-2" "$z/issue-2" && pr_commit 'move after edit' || return 1
+  echo leak > "$pr/leak.txt"; pr_commit 'add leak' && pr_git rm -q leak.txt && pr_commit 'drop leak' || return 1
+  pr_git update-index --add --cacheinfo "160000,$base,engine" && pr_git commit -qm 'add engine' \
+    && pr_git update-index --force-remove engine && pr_git commit -qm 'drop engine' || return 1
+  echo work > "$pr/app"; pr_commit 'work on app' && pr_git switch -q main || return 1
+  echo main > "$pr/app"; echo m > "$pr/main-only"; pr_commit 'main work' && pr_git switch -q work || return 1
+  pr_git merge -q main > /dev/null 2>&1 && return 1
+  echo merged > "$pr/app"; echo evil > "$pr/merge-only"; pr_commit merge && pr_git rm -q merge-only && pr_commit 'drop merge-only'
+}
+push_cmd="$(sec "$ROOT/SKILL.md" "$A_PUSH" | sed -n 's/^- \*\*확인하는 명령\*\*: [^`]*`\([^`]*\)`.*/\1/p' | sed 's/<베이스>/main/')"
+if pr_repo && [ -n "$push_cmd" ]; then
+  push_out="$(pr_run eval "$push_cmd")"
+else
+  push_out='준비 실패'
+fi
+# push_case <설명> <있음|없음> <출력 행의 ERE>
+push_case() {
+  local got='없음'
+  printf '%s\n' "$push_out" | grep -E -- "$3" > /dev/null && got='있음'
+  if [ "$push_out" != '준비 실패' ] && [ "$got" = "$2" ]; then ok "push 전 확인 실행: $1"; else ng "push 전 확인 실행: $1 (기대 $2, 실제 ${got})"; fi
+}
+T="$(printf '\t')"
+push_case '넣었다가 지운 파일이 나옴' '있음' "^A${T}leak\.txt$"
+push_case '고쳤다가 되돌린 이전 이슈가 나옴' '있음' "^M${T}\.ai/90_issues/active/issue-2/spec\.md$"
+push_case '옮기기만 한 이전 이슈는 R100으로 나옴' '있음' "^R100${T}\.ai/90_issues/active/issue-1/spec\.md${T}"
+push_case '옮기기만 한 이전 이슈는 다른 상태로 나오지 않음' '없음' "^[^R].*issue-1/spec\.md"
+push_case '병합 커밋에만 넣은 파일이 나옴' '있음' "^AA${T}merge-only$"
+push_case '숨기는 설정이 있어도 서브모듈이 나옴' '있음' "^A${T}engine$"
+push_case '베이스에서 병합해 온 파일은 나오지 않음' '없음' "${T}main-only$"
 
 # --- 결정 기록 파일 (issue #182) ---
 
