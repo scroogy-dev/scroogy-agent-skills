@@ -70,3 +70,13 @@
 | 66 | 2026-12-27 2회차 계획 | plan `Tasks` 고칠 발견을 Task 6(F-1, F-2)과 Task 7(F-3~F-6)로 나눔 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | 재량 | - |
 | 67 | 2026-12-28 순서 8 | 최종 감사 2차 F-7, F-8, F-9(중간)와 거기서 나온 부분 충족 4건(D14, D18, D24, D28)을 고치지 않고 원장에 올린다(K-0118, K-0119, K-0120) | 소유자 | - | - | - | - |
 | 68 | 2026-12-28 반복 멈춤 | 완료 확인의 결정을 `마무리`로 한다. 권장은 `다음 회차`였고 기준에 못 미친 것을 알고 정했다 | 소유자 | - | - | - | - |
+| 69 | 2026-12-28 순서 9 | 이슈 댓글을 등록하지 않고 초안을 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 70 | 2026-12-28 순서 9 | 임시 작업공간의 파일을 지우지 않고 이 이슈 번호가 든 파일만 이슈 디렉토리와 함께 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 71 | 2026-12-28 순서 9 | 보류 항목을 원장에 새로 올리지 않는다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 72 | 2026-12-28 순서 9 | issue-work 명세의 게이트 요약 표에 `재평가와 모델 확인` 한 행을 더함 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 73 | 2026-12-28 순서 9 | 용어 사전에 재평가, 인계, 인계 글, 지킬 조건, 쓰지 않는 리포트를 더함 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 74 | 2026-12-28 순서 9 | summary `루프 기록` 계획 확정과 2회차 계획 감사를 다시 받지 않은 이유를 `다음 작업`에서 옮김 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 75 | 2026-12-28 순서 10 | PR 유형은 드래프트로 한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 76 | 2026-12-28 순서 10 | 모든 AC가 충족이고 push 전 파일 확인을 마치면 작업 브랜치 push와 드래프트 PR 제출을 승인한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, `승인 없이 하는 외부 쓰기` | - |
+| 77 | 2026-12-28 순서 10 | 문서 동기화 점검의 권고는 반영하지 않고 완료 보고서에 올린다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 78 | 2026-12-28 순서 10 | PR 본문의 임시 파일은 지우지 않는다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
