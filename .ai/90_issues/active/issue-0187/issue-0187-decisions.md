@@ -44,3 +44,4 @@
 | 40 | 2026-12-27 순서 8(2회차) | 최종 감사 2차의 F-5는 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response`의 등급별 기본 제시값 | - |
 | 41 | 2026-12-27 순서 8(2회차) | 최종 감사 2차의 F-6은 K-0115를 계속 수용하고 재검토 조건을 구체화한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response`의 등급별 기본 제시값(결정 9를 따름) | - |
 | 42 | 2026-12-27 순서 8(2회차) | 권장 기준 넷을 모두 채우면 완료 확인을 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `마무리` 결정 | - |
+| 43 | 2026-12-27 순서 8(2회차) | 배포 후 확인 후보 1건(재설치 뒤 단계별 모델의 상태 표시)을 이슈 본문 `배포 후 확인`에 더한다 | 소유자 | - | - | - | - |
