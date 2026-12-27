@@ -8199,7 +8199,7 @@ ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉�
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(RE_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위 안에서 어미까지 적고(K-0071), 행마다 문장 수를 견줘 문구를 남긴 채 예외 문장을 덧붙인 변형도 잡는다.
 
-RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|지킬 조건|'
+RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|지킬 조건|검증 결과의 유효성|인계|전환 방법|'
 RE_HEAD_TRIG='- **재평가 계기**: '
 RE_HEAD_JUDGE='- **재평가**: '
 RE_HEAD_ALT='- **대안**: '
@@ -8482,7 +8482,7 @@ check_re_keep() {
 
 # `계획 모델` 행에 쓰거나 고친 모델을 모두, 고치기 전에 적고 계획 감사를 그 모든 벤더와 견준다 (AC8, D10, D23, D28)
 RPM_HEAD='  - **구현 AI가 채운다**: '
-RPM_NAMES='계획 모델 행|이어 적기|재개한 모델|'
+RPM_NAMES='계획 모델 행|이어 적기|재개한 모델|고치기 전에 적기|summary가 없던 때|'
 RPM_SUB=('    - 계획 모델 행: |대표값 하나만 두지 않고 spec이나 plan을 쓰거나 고친 모델을 모두 적는다'
          '    - 계획 모델 행: |spec이나 plan을 고치는 모델은 고치기 전에 자기 모델과 effort를 적는다'
          '    - 계획 모델 행: |계획 단계를 이어 가기로 사용자가 정한 모델은 문서를 고치기 전이라도 그때 더한다'
@@ -8596,6 +8596,231 @@ for p in "${RPM_TPL[@]}" "$RPM_TPL_MODEL" "$RPM_TPL_EFFORT"; do
   variant_differs "$SUMMARY_TPL" "$sandbox/rp-tpl.md" "계획 모델 기록 사전 점검: summary 템플릿 [${p}] 삭제"
   assert_structure check_re_plan_model_tpl "$sandbox/rp-tpl.md" fail "계획 모델 기록: summary 템플릿 [${p}] 삭제 격추"
 done
+
+# --- 재평가와 인계: 검증 결과의 유효성, 인계, 전환 방법 (issue #179) ------------------------------
+#
+# 모델을 바꿔도 완료한 작업과 유효한 검증 결과는 이어 쓴다(AC4, D20). 유효한지는 이미 있는 판별을 가리키기만 하고,
+# 비교 명령과 세지 않는 변경의 이름을 이 절에 옮겨 적지 않는다(#183이 한 곳으로 모은 정의의 사본을 만들지 않는다).
+
+RE_HEAD_VALID='- **검증 결과의 유효성**: '
+REV_TEXT=('검증 결과를 이어 쓸지는 검증한 커밋 뒤의 변경으로만 정한다'
+          '모델이 바뀌었다는 이유만으로 완료한 작업이나 검증을 다시 하지 않는다')
+REV_NAMES='판별|유효한 결과|무효가 된 결과|다시 검증할 부분|'
+REV_SUB=('  - 판별: |검증마다 아래 자리의 기준을 그대로 쓴다'
+         '  - 판별: |커밋 없이 검증한 결과는 비교할 기준이 없으므로 바뀐 것으로 본다'
+         '  - 판별: |즉시 수행에서 넘긴 결과는 `즉시 수행의 인계`를 따른다'
+         '  - 유효한 결과: |바뀐 것이 없으면 그대로 이어 쓰고 다시 검증하지 않는다'
+         '  - 유효한 결과: |결과가 `완료`인 Task는 다시 구현하지 않는다'
+         '  - 유효한 결과: |그 뒤의 변경은 구현 검증과 Task N 전체 회귀가 본다'
+         '  - 무효가 된 결과: |바뀐 것으로 판별한 결과는 검증 근거로 쓰지 않고, 바뀐 파일과 함께 미해결 사항에 적는다'
+         '  - 다시 검증할 부분: |아직 받지 않았거나 지금 규칙이 늘 요구하는 검증이며, 다시 받을 감사와 Task N 전체 회귀가 여기에 든다'
+         '  - 다시 검증할 부분: |`무효가 된 결과`와 나눠 남은 작업에 적는다')
+REV_DEEP_NAMES='계획 감사|구현 감사와 자체 검증|위임 판정|'
+REV_DEEP=('    - 계획 감사: |"새 이슈 시작 시" 5단계의 `다시 받는 조건`에 맞는 변경이 있는지를 같은 단계의 `바뀌었는지의 판별`로 본다'
+          '    - 구현 감사와 자체 검증: |`### 구현 검증`의 `바뀌었는지의 판별`로 본다'
+          '    - 위임 판정: |`## 위임 경로`의 `판정 뒤 변경`으로 본다')
+REV_SENT=("$RE_HEAD_VALID|2" '  - 판별: |3' '  - 유효한 결과: |3' '  - 무효가 된 결과: |1' '  - 다시 검증할 부분: |2'
+          '    - 계획 감사: |1' '    - 구현 감사와 자체 검증: |1' '    - 위임 판정: |1')
+REV_JUDGE_HEAD='- **바뀌었는지의 판별**: '
+
+# check_re_valid <파일> → 검증 결과의 유효성 항목, 가리키는 판별의 원본, 판별의 사본 없음 (0건이면 통과)
+check_re_valid() {
+  local it names n
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_VALID")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '검증 결과의 유효성 첫 행' "${REV_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REV_NAMES" '검증 결과의 유효성 하위 목록'
+  md_subs "$it" "${REV_SUB[@]}" "${REV_DEEP[@]}"
+  md_same "$(printf '%s\n' "$it" | re_deep_names)" "$REV_DEEP_NAMES" '판별 목록'
+  re_sents "$it" "${REV_SENT[@]}"
+  need_one "$(start_step "$1" 5)" '5단계' '   - **다시 받는 조건**: '
+  need_one "$(start_step "$1" 5)" '5단계' "   $REV_JUDGE_HEAD"
+  need_one "$(loop_part "$1" '구현 검증')" '구현 검증' "$REV_JUDGE_HEAD"
+  need_one "$(dl_section "$1")" '위임 경로' "$PJ_HEAD"
+  re_section "$1" | grep -E 'git diff --|git ls-files' | cut -c1-90 | sed 's/^/재평가와 인계 절에 비교 명령 사본: /'
+  names="$(loop_part "$1" '구현 검증' | item_block "$REV_JUDGE_HEAD" | md_names)"
+  md_same "$(printf '%s' "$names" | awk -F'|' '{ print NF - 1 }')" 5 '세지 않는 변경의 수'
+  while IFS= read -r n; do
+    [ -z "$n" ] || printf '%s\n' "$it" | grep -F -- "$n" | cut -c1-90 | sed "s/^/검증 결과의 유효성에 세지 않는 변경 [${n}] 사본: /"
+  done <<< "$(printf '%s' "$names" | tr '|' '\n')"
+}
+
+# 넘길 것 넷, 적는 곳, 진행 중이던 Task, summary가 없던 때, 미커밋 변경, 바꾼 값의 기록 (AC3, D2, D28)
+RE_HEAD_HAND='- **인계**: '
+REH_TEXT=('모델을 바꿔 이어 갈 때 아래대로 넘긴다' '인계를 위한 새 파일을 만들지 않고 summary에 지금 있는 자리를 쓴다' '즉시 수행은 `즉시 수행의 인계`를 따른다')
+REH_NAMES='넘길 것|적는 곳|진행 중이던 Task|summary가 없던 때|미커밋 변경|바꾼 값의 기록|'
+REH_SUB=('  - 넘길 것: |완료한 작업, 남은 작업, 유효한 검증 결과, 미해결 사항 넷이 전부다'
+         '  - 넘길 것: |새 모델은 이어 가기 전에 넘겨받은 내용이 커밋과 작업 트리에 맞는지 보고, 어긋난 것은 미해결 사항에 더한다'
+         '  - 적는 곳: |완료한 작업과 유효한 검증 결과는 이미 적힌 Task 블록과 `루프 기록`을 가리킨다'
+         '  - 적는 곳: |남은 작업, 미해결 사항, 미커밋 변경의 파일 목록은 summary `다음 작업`에 적는다'
+         '  - 진행 중이던 Task: |`결과`에 `부분 완료`를, `특이 사항`에 테스트 커밋, 구현, 통과 확인 가운데 어디까지 했는지를 적는다'
+         '  - 진행 중이던 Task: |넘기는 모델은 고치기 전에 적은 자기 `수행 모델`·`수행 effort`를 그대로 두고, 만든 테스트 커밋이 있으면 `테스트`에 그 커밋을 적고 넘긴다'
+         '  - 진행 중이던 Task: |이어받은 모델은 `## 작업 진행 중`의 `구현 AI가 채운다`대로 고치기 전에 자기 모델과 effort를 이어 적는다'
+         '  - summary가 없던 때: |summary를 만드는 모델은 summary가 없는 동안 파일을 고친 모델과 effort를 자기보다 먼저 적는다'
+         '  - 미커밋 변경: |파일 목록을 넘긴다' '  - 미커밋 변경: |모델을 바꾼다는 이유로 커밋하지 않고, 커밋은 이미 받은 승인 범위에서만 한다'
+         '  - 바꾼 값의 기록: |바꾼 값과 이유를 summary의 아래 자리에 적는다')
+REH_DEEP_NONE='적는 칸|알 수 없을 때|넘기는 모델|'
+REH_DEEP_VAL='구현 모델|진행 방식|새로 받을 감사|바꾼 이유|'
+REH_DEEP=('    - 적는 칸: |spec을 고친 모델은 `계획 모델` 행에, 즉시 수행에서 구현을 고친 모델은 그 변경을 적은 Task의 `수행 모델`·`수행 effort`에 적는다'
+          '    - 알 수 없을 때: |대화와 인계 글에서 알 수 없으면 사용자에게 묻는다'
+          '    - 알 수 없을 때: |이 질문은 시작 선택을 다시 받거나 방식을 바꿀 때 함께 한다'
+          '    - 알 수 없을 때: |모델 ID를 모르면 `(-)`를, effort를 모르면 `-`를 적고, 사용자도 모델을 모르면 미해결 사항에 적는다'
+          '    - 넘기는 모델: |인계와 spec을 고친 모델과 effort를 대화에 적고, `--resume`이 시작 선택을 다시 받는다고 알린다'
+          '    - 구현 모델: |구현 모델을 바꾸면 새 모델이 이어 가기 전에 `진행 방식` 줄의 구현 모델을 고친다'
+          '    - 구현 모델: |수동 전환이면 넘기는 모델이 고치고 멈춘다'
+          '    - 진행 방식: |방식을 바꿨으면 `진행 방식`·`독립 검증`·`감사 실행`·`진행 경로` 줄을 `## 진행 방식`의 `선택 기록`이 정한 값으로 고친다'
+          '    - 진행 방식: |조정한 조합이 L1~L3에 맞지 않으면 `직접 설정`을 적는다'
+          '    - 새로 받을 감사: |`감사 실행` 줄의 `해당 없음`을 `미정`으로 고친다'
+          '    - 새로 받을 감사: |그 감사의 audit 모델 행에서 모델 칸과 effort 칸의 `생략`을 비우고, 계획 감사면 `계획 감사` 줄의 `생략`도 비운다'
+          '    - 바꾼 이유: |그때의 Task 블록 `특이 사항`에 `재평가: <계기>, <유지나 이전 값 → 바꾼 값>, <정한 쪽>`을 한 줄로 적는다'
+          '    - 바꾼 이유: |Task 0 전이면 Task 0 블록에 적는다' '    - 바꾼 이유: |재평가 결과가 `유지`여도 적는다' '    - 바꾼 이유: |즉시 수행은 결과 보고에 적는다')
+REH_SENT=("$RE_HEAD_HAND|3" '  - 넘길 것: |2' '  - 적는 곳: |2' '  - 진행 중이던 Task: |3' '  - summary가 없던 때: |1' '  - 미커밋 변경: |2' '  - 바꾼 값의 기록: |1'
+          '    - 적는 칸: |1' '    - 알 수 없을 때: |3' '    - 넘기는 모델: |1' '    - 구현 모델: |2' '    - 진행 방식: |2' '    - 새로 받을 감사: |2' '    - 바꾼 이유: |4')
+# `구현 AI가 채운다`와 `고른 기록이 없는 이슈`의 연결 문장
+REH_FILL=('    - 고치기 전에 적기: |구현이나 테스트를 고치는 모델은 고치기 전에 그 Task의 `수행 모델`·`수행 effort`에 자기 모델과 effort를 적는다'
+          '    - summary가 없던 때: |summary가 없는 동안 파일을 고친 모델은 `## 재평가와 인계`의 `인계`에 있는 `summary가 없던 때`대로 적는다')
+REH_FILL_SENT=('    - 고치기 전에 적기: |1' '    - summary가 없던 때: |1')
+REH_NOREC='  - 고른 기록이 없는 이슈: |spec을 쓴 모델을 대화에서 알 수 없으면 시작 선택과 함께 묻는다'
+
+# check_re_hand <파일> → 인계 항목, 수행 모델을 적는 때와 이어 적기, 시작 선택의 연결 문장 (0건이면 통과)
+check_re_hand() {
+  local it w
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_HAND")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '인계 첫 행' "${REH_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REH_NAMES" '인계 하위 목록'
+  md_subs "$it" "${REH_SUB[@]}" "${REH_DEEP[@]}"
+  md_same "$(printf '%s\n' "$it" | item_block '  - summary가 없던 때: ' | re_deep_names)" "$REH_DEEP_NONE" 'summary가 없던 때 목록'
+  md_same "$(printf '%s\n' "$it" | item_block '  - 바꾼 값의 기록: ' | re_deep_names)" "$REH_DEEP_VAL" '바꾼 값의 기록 목록'
+  re_sents "$it" "${REH_SENT[@]}"
+  w="$(h2_section "$1" '작업 진행 중' | item_block "$RPM_HEAD")"
+  md_subs "$w" "${REH_FILL[@]}" "${RPM_SUB[4]}" "${RPM_SUB[5]}" "${RPM_SUB[6]}" "${RPM_SUB[7]}"
+  re_sents "$w" "${REH_FILL_SENT[@]}"
+  w="$(md_item "$1" "$MD_HEAD_BACK")"
+  md_subs "$w" "$REH_NOREC"
+  re_sents "$w" '  - 고른 기록이 없는 이슈: |4'
+  need_one "$(md_section "$1")" '진행 방식' "$MD_HEAD_REC"
+}
+
+# 자동 전환과 수동 전환의 구분, 안내 다섯, 이어서 실행할 명령, 모델 이름과 벤더별 명령 없음 (AC7, D9, ADR 0005)
+RE_HEAD_SWITCH='- **전환 방법**: '
+RES_TEXT=('모델을 바꾸기로 정하면 `지킬 조건`을 확인하고 `인계`를 적은 뒤 전환한다' '실행 환경에 따라 자동 전환과 수동 전환을 나눠 안내한다')
+RES_NAMES='자동 전환|수동 전환|이어서 실행할 명령|'
+RES_SUB=('  - 자동 전환: |실행 환경이 지원한다고 확인했고 사용자가 그 모델을 골랐을 때만 한다' '  - 자동 전환: |새 모델에 `인계`의 `넘길 것`을 넘긴다'
+         '  - 수동 전환: |자동 전환을 지원한다고 확인하지 못했으면 수동 전환으로 안내하고 멈춘다' '  - 수동 전환: |안내는 아래 다섯이 전부다'
+         '  - 이어서 실행할 명령: |문서가 있는 이슈는 `/issue-work --resume <번호>`다' '  - 이어서 실행할 명령: |즉시 수행은 `/issue-work <번호>`에 인계 글을 붙인다')
+RES_DEEP_NAMES='바꿀 모델|바꾸는 방법|인계를 적은 곳|실행할 명령|첫 작업|'
+RES_DEEP=('    - 바꿀 모델: |사용자가 고른 모델을 적는다' '    - 바꾸는 방법: |지금 실행 환경에서 모델을 바꾸는 방법을 적고, 모르면 `확인 필요`로 적는다'
+          '    - 인계를 적은 곳: |summary 경로를 적고, summary가 없으면 대화에 적었다고 알린다' '    - 실행할 명령: |아래 `이어서 실행할 명령`을 적는다'
+          '    - 첫 작업: |새 모델이 이어서 할 첫 작업을 적는다')
+RES_SENT=("$RE_HEAD_SWITCH|2" '  - 자동 전환: |2' '  - 수동 전환: |2' '  - 이어서 실행할 명령: |2'
+          '    - 바꿀 모델: |1' '    - 바꾸는 방법: |1' '    - 인계를 적은 곳: |1' '    - 실행할 명령: |1' '    - 첫 작업: |1')
+RES_PTR='전환 시점@그 뒤에 모델을 바꿀 때는 `## 재평가와 인계`를 따른다'
+
+# check_re_switch <파일> → 전환 방법 항목, 전환 시점의 연결 문장, 절 전체의 모델 이름과 벤더별 명령 (0건이면 통과)
+check_re_switch() {
+  local it
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_SWITCH")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '전환 방법 첫 행' "${RES_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$RES_NAMES" '전환 방법 하위 목록'
+  md_subs "$it" "${RES_SUB[@]}" "${RES_DEEP[@]}"
+  md_same "$(printf '%s\n' "$it" | item_block '  - 수동 전환: ' | re_deep_names)" "$RES_DEEP_NAMES" '수동 전환의 안내 목록'
+  re_sents "$it" "${RES_SENT[@]}"
+  need_all "$(md_item "$1" "$MD_HEAD_MODEL" | item_block "  - **${RES_PTR%%@*}**: ")" "${RES_PTR%%@*} 하위 항목" "${RES_PTR#*@}"
+  re_section "$1" | grep -niE -- "$MDM_BAN" | cut -c1-90 | sed 's/^/재평가와 인계 절에 모델 이름이나 전환 명령: /'
+}
+
+# 변형: 자리 이동, 목록 추가·삭제, 뜻을 바꾼 문장, 예외 문장, 판별의 사본, 연결 문장의 다른 자리
+move_item "$RE_HEAD_VALID"  '## 진행 루프' > "$sandbox/rv-out.md"
+sub_literal "$SKILL" "${REV_TEXT[1]}" '모델이 바뀌면 완료한 작업과 검증을 새 모델이 다시 한다' > "$sandbox/rv-redo.md"
+sub_literal "$SKILL" "${REV_TEXT[1]}." "${REV_TEXT[1]}. 벤더가 바뀌면 다시 검증한다." > "$sandbox/rv-except.md"
+sub_literal "$SKILL" "${REV_SUB[1]#*|}" '커밋 없이 검증한 결과도 그대로 이어 쓴다' > "$sandbox/rv-nocommit.md"
+sub_literal "$SKILL" "${REV_SUB[4]#*|}" '결과가 `완료`인 Task도 새 모델이 다시 구현한다' > "$sandbox/rv-rebuild.md"
+sub_literal "$SKILL" "${REV_SUB[6]#*|}" '바뀐 것으로 판별한 결과도 검증 근거로 쓴다' > "$sandbox/rv-stale.md"
+drop_row '  - 무효가 된 결과: ' > "$sandbox/rv-merge.md"
+add_after '    - 위임 판정: ' '    - 모델: 모델이 바뀌면 바뀐 것으로 본다.' > "$sandbox/rv-model.md"
+add_after '    - 구현 감사와 자체 검증: ' '      - 이슈 작업 기록: `.ai/90_issues/` 아래 파일의 변경은 세지 않는다.' > "$sandbox/rv-copy.md"
+sub_literal "$SKILL" "${REV_DEEP[1]#*|}" '`git diff --name-only <커밋>`의 출력으로 본다' > "$sandbox/rv-cmd.md"
+P="   $REV_JUDGE_HEAD" awk 'index($0, ENVIRON["P"]) != 1' "$SKILL" > "$sandbox/rv-nosrc.md"
+move_item "$RE_HEAD_HAND"   '## 진행 루프' > "$sandbox/rh-out.md"
+sub_literal "$SKILL" "${REH_TEXT[1]}" '인계를 `issue-<번호>-handoff.md`에 새로 적는다' > "$sandbox/rh-file.md"
+sub_literal "$SKILL" "${REH_SUB[0]#*|}" '완료한 작업과 남은 작업 둘이 전부다' > "$sandbox/rh-two.md"
+sub_literal "$SKILL" "${REH_SUB[9]#*|}" '모델을 바꾸기 전에 미커밋 변경을 커밋한다' > "$sandbox/rh-commit.md"
+sub_literal "$SKILL" "${REH_SUB[9]#*|}." "${REH_SUB[9]#*|}. 급하면 묻지 않고 커밋한다." > "$sandbox/rh-except.md"
+sub_literal "$SKILL" "${REH_FILL[0]#*|}" '구현이나 테스트를 고친 모델은 Task를 마칠 때 그 Task의 `수행 모델`·`수행 effort`에 자기 모델과 effort를 적는다' > "$sandbox/rh-late.md"
+sub_literal "$SKILL" "${REH_FILL[0]#*|}." "${REH_FILL[0]#*|}. 앞 모델이 적혀 있으면 적지 않는다." > "$sandbox/rh-skip.md"
+sub_literal "$SKILL" "${RPM_SUB[4]#*|}" '`계획 모델` 행이나 Task별 `수행 모델`·`수행 effort`에 앞 모델이 적혀 있으면 적지 않는다' > "$sandbox/rh-skip2.md"
+sub_literal "$SKILL" "${RPM_SUB[7]#*|}" '`## 재평가와 인계`의 `재개할 때의 대조`보다 먼저 적는다' > "$sandbox/rh-before.md"
+sub_literal "$SKILL" "${REH_SUB[7]#*|}" 'summary를 만드는 모델은 자기 모델과 effort만 적는다' > "$sandbox/rh-self.md"
+sub_literal "$SKILL" "${REH_DEEP[5]#*|}" '구현 모델을 바꾸면 새 모델이 Task를 마친 뒤에 `진행 방식` 줄의 구현 모델을 고친다' > "$sandbox/rh-value-late.md"
+sub_literal "$SKILL" "${REH_DEEP[13]#*|}" '재평가 결과가 `유지`면 적지 않는다' > "$sandbox/rh-keep-norec.md"
+drop_row '    - 새로 받을 감사: ' > "$sandbox/rh-audit.md"
+add_after '  - 미커밋 변경: ' '  - 검증 로그: 실행한 출력을 모두 넘긴다.' > "$sandbox/rh-extra.md"
+drop_literal "$SKILL" " ${REH_NOREC#*|}." | P="${REH_NOREC#*|}" awk '{ print } index($0, "  - 번호가 없는 때: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/rh-norec-sub.md"
+move_item "$RE_HEAD_SWITCH" '## 진행 루프' > "$sandbox/rs-out.md"
+sub_literal "$SKILL" "${RES_SUB[0]#*|}" '실행 환경이 지원하면 사용자가 고르지 않아도 한다' > "$sandbox/rs-auto.md"
+sub_literal "$SKILL" "${RES_SUB[0]#*|}." "${RES_SUB[0]#*|}. 급하면 고르지 않은 모델로도 바꾼다." > "$sandbox/rs-except.md"
+sub_literal "$SKILL" "${RES_SUB[2]#*|}" '자동 전환을 지원하는지 모르면 자동 전환을 해 본다' > "$sandbox/rs-try.md"
+drop_row '    - 첫 작업: ' > "$sandbox/rs-less.md"
+add_after '    - 첫 작업: ' '    - 승인: 바꾼 모델에 새 승인을 준다.' > "$sandbox/rs-extra.md"
+sub_literal "$SKILL" "${RES_SUB[5]#*|}" '즉시 수행도 `/issue-work --resume <번호>`다' > "$sandbox/rs-l0.md"
+add_after "$RE_HEAD_SWITCH" '  벤더별 전환 명령은 `/model`이다.' > "$sandbox/rs-vendor.md"
+add_after "$RE_HEAD_ALT" '  어려운 작업은 Opus로 바꾼다.' > "$sandbox/rs-name.md"
+drop_literal "$SKILL" " ${RES_PTR#*@}." | P="${RES_PTR#*@}" awk '{ print } index($0, "  - **전환 구분**: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/rs-ptr-sub.md"
+for v in rv-out rv-redo rv-except rv-nocommit rv-rebuild rv-stale rv-merge rv-model rv-copy rv-cmd rv-nosrc \
+         rh-out rh-file rh-two rh-commit rh-except rh-late rh-skip rh-skip2 rh-before rh-self rh-value-late rh-keep-norec rh-audit rh-extra rh-norec-sub \
+         rs-out rs-auto rs-except rs-try rs-less rs-extra rs-l0 rs-vendor rs-name rs-ptr-sub; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "인계 사전 점검: $v"
+done
+
+assert_structure check_re_valid "$SKILL"                    pass "검증 결과 이어 쓰기: 실제 SKILL.md 통과"
+assert_structure check_re_valid "$sandbox/rv-out.md"        fail "검증 결과 이어 쓰기: 항목의 자리 이동 격추"
+assert_structure check_re_valid "$sandbox/rv-redo.md"       fail "검증 결과 이어 쓰기: 모델이 바뀌면 다시 검증하게 한 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-except.md"     fail "검증 결과 이어 쓰기: 벤더를 이유로 다시 검증하는 예외 문장 추가 격추"
+assert_structure check_re_valid "$sandbox/rv-nocommit.md"   fail "검증 결과 이어 쓰기: 커밋 없이 검증한 결과를 이어 쓰는 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-rebuild.md"    fail "검증 결과 이어 쓰기: 완료한 Task를 다시 구현하는 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-stale.md"      fail "검증 결과 이어 쓰기: 바뀐 뒤에도 근거로 쓰는 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-merge.md"      fail "검증 결과 이어 쓰기: 무효가 된 결과의 구분 삭제 격추"
+assert_structure check_re_valid "$sandbox/rv-model.md"      fail "검증 결과 이어 쓰기: 모델을 판별 기준에 더한 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-copy.md"       fail "검증 결과 이어 쓰기: 세지 않는 변경 목록을 옮긴 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-cmd.md"        fail "검증 결과 이어 쓰기: 비교 명령을 옮긴 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-nosrc.md"      fail "검증 결과 이어 쓰기: 가리키는 계획 감사의 판별이 없는 사본 격추"
+drop_cases check_re_valid '검증 결과 이어 쓰기' "$RE_HEAD_VALID" "${REV_TEXT[@]}" '   - **다시 받는 조건**: ' "$PJ_HEAD"
+md_sub_cases check_re_valid '검증 결과 이어 쓰기' "${REV_SUB[@]}" "${REV_DEEP[@]}"
+
+assert_structure check_re_hand "$SKILL"                     pass "모델 인계: 실제 SKILL.md 통과"
+assert_structure check_re_hand "$sandbox/rh-out.md"         fail "모델 인계: 항목의 자리 이동 격추"
+assert_structure check_re_hand "$sandbox/rh-file.md"        fail "모델 인계: 새 파일을 만드는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-two.md"         fail "모델 인계: 넘길 것을 둘로 줄인 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-commit.md"      fail "모델 인계: 모델을 바꾼다는 이유로 커밋하는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-except.md"      fail "모델 인계: 묻지 않고 커밋하는 예외 문장 추가 격추"
+assert_structure check_re_hand "$sandbox/rh-late.md"        fail "모델 인계: Task를 마칠 때 적게 한 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-skip.md"        fail "모델 인계: 앞 모델이 적혀 있으면 적지 않는 예외 문장 추가 격추"
+assert_structure check_re_hand "$sandbox/rh-skip2.md"       fail "모델 인계: 앞 모델이 적혀 있으면 적지 않게 한 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-before.md"      fail "모델 인계: 재개한 모델이 대조보다 먼저 적는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-self.md"        fail "모델 인계: summary가 없던 때 고친 모델을 빼는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-value-late.md"  fail "모델 인계: 구현 모델을 Task를 마친 뒤에 고치는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-keep-norec.md"  fail "모델 인계: 유지한 재평가를 적지 않는 사본 격추"
+assert_structure check_re_hand "$sandbox/rh-audit.md"       fail "모델 인계: 새로 받을 감사의 기록 삭제 격추"
+assert_structure check_re_hand "$sandbox/rh-extra.md"       fail "모델 인계: 목록 밖 하위 항목 추가 격추"
+assert_structure check_re_hand "$sandbox/rh-norec-sub.md"   fail "모델 인계: 시작 선택 연결 문장의 다른 항목 이동 격추"
+drop_cases check_re_hand '모델 인계' "$RE_HEAD_HAND" "${REH_TEXT[@]}" "$MD_HEAD_REC"
+md_sub_cases check_re_hand '모델 인계' "${REH_SUB[@]}" "${REH_DEEP[@]}" "${REH_FILL[@]}" "$REH_NOREC"
+
+assert_structure check_re_switch "$SKILL"                   pass "모델 전환 안내: 실제 SKILL.md 통과"
+assert_structure check_re_switch "$sandbox/rs-out.md"       fail "모델 전환 안내: 항목의 자리 이동 격추"
+assert_structure check_re_switch "$sandbox/rs-auto.md"      fail "모델 전환 안내: 사용자가 고르지 않은 자동 전환을 허용한 사본 격추"
+assert_structure check_re_switch "$sandbox/rs-except.md"    fail "모델 전환 안내: 고르지 않은 모델로 바꾸는 예외 문장 추가 격추"
+assert_structure check_re_switch "$sandbox/rs-try.md"       fail "모델 전환 안내: 지원을 확인하지 못했는데 자동 전환하는 사본 격추"
+assert_structure check_re_switch "$sandbox/rs-less.md"      fail "모델 전환 안내: 수동 전환의 안내 삭제 격추"
+assert_structure check_re_switch "$sandbox/rs-extra.md"     fail "모델 전환 안내: 수동 전환의 안내 추가 격추"
+assert_structure check_re_switch "$sandbox/rs-l0.md"        fail "모델 전환 안내: 즉시 수행을 --resume으로 잇는 사본 격추"
+assert_structure check_re_switch "$sandbox/rs-vendor.md"    fail "모델 전환 안내: 벤더별 전환 명령 추가 격추"
+assert_structure check_re_switch "$sandbox/rs-name.md"      fail "모델 전환 안내: 절의 다른 항목에 모델 이름 추가 격추"
+assert_structure check_re_switch "$sandbox/rs-ptr-sub.md"   fail "모델 전환 안내: 전환 시점 연결 문장의 다른 항목 이동 격추"
+drop_cases check_re_switch '모델 전환 안내' "$RE_HEAD_SWITCH" "${RES_TEXT[@]}" "${RES_PTR#*@}"
+md_sub_cases check_re_switch '모델 전환 안내' "${RES_SUB[@]}" "${RES_DEEP[@]}"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
