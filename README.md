@@ -24,7 +24,7 @@ Agent Skills는 특정 벤더에 종속되지 않는 오픈 포맷으로, Claude
 | [git-review-quiz](./git-review-quiz/) | PR 변경의 배경·목적·변경 설명을 먼저 보여 주고 이해도를 문항으로 점검 (대화형·PR 댓글 게시, 대상별 로컬 md·HTML 산출) |
 | [install-skills](./install-skills/) | repo의 skill을 5개 AI 도구 경로에 선택 설치 (self-install형, `--all`/`--clear`/`--self`) |
 | [issue-audit](./issue-audit/) | 이슈 스펙(완료의 정의·결정 사항) 대비 구현을 독립 감사인 관점에서 검증(최종 감사). `--plan`은 구현 전 spec·plan을 이슈 본문(완료의 정의 AC 포함)·`.ai` 문서에 대조하는 계획 감사 |
-| [issue-orchestrate](./issue-orchestrate/) | Orca bot이 이슈 작업을 워커에게 맡겨 조율할 때 따르는 규칙과 bot의 `SOUL.md`·공통 모델 파일 템플릿. 단계별 모델 선택, 멈추는 시점, 대리 답변, 결정 기록, 완료 보고를 정함 (조율하는 bot 전용, 워커는 issue-work를 따름) |
+| [issue-orchestrate](./issue-orchestrate/) | Orca bot이 이슈 작업을 워커에게 맡겨 조율할 때 따르는 규칙과 bot의 `SOUL.md`·공통 모델 파일 템플릿. 단계별 모델 선택과 쓸 수 있는지의 확인, 멈추는 시점, 대리 답변, 결정 기록, 완료 보고를 정함 (조율하는 bot 전용, 워커는 issue-work를 따름) |
 | [issue-work](./issue-work/) | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우. 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로 진행 (즉시 수행, 자율 개발, 감사 포함, 드래프트 PR까지 위임). 이슈마다 고르면 다른 벤더 도구로 감사를 자동 호출하고 기본값대로 결정 |
 | [readme-sync](./readme-sync/) | 프로젝트 분석 후 README.md 생성/재작성 |
 
