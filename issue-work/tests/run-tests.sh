@@ -8193,6 +8193,247 @@ ahx_is "$(fd_counted "$SKILL")" '' "세지 않는 변경 통일: 디렉토리로
 printf 'v2\n' > "$fd/app.txt"
 ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉토리 밖 구현의 변경은 지금처럼 센다"
 
+# --- 재평가와 인계: 재평가 (issue #179) ---------------------------------------------------------
+#
+# 작업 도중의 재평가와 인계는 SKILL.md `## 작업 진행 중`과 `## 이슈 완료 시` 사이의 `## 재평가와 인계` 절 한 곳에 둔다(plan `설계 결정` 시스템 구성).
+# 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(RE_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
+# 문구는 그 항목 범위 안에서 어미까지 적고(K-0071), 행마다 문장 수를 견줘 문구를 남긴 채 예외 문장을 덧붙인 변형도 잡는다.
+
+RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|'
+RE_HEAD_TRIG='- **재평가 계기**: '
+RE_HEAD_JUDGE='- **재평가**: '
+RE_HEAD_ALT='- **대안**: '
+RE_HEAD_ASK='- **질문 합치기**: '
+
+# re_section <파일> → `## 재평가와 인계` 절, re_item <파일> <행 머리> → 그 절에서 그 머리의 항목 범위
+re_section() { h2_section "$1" '재평가와 인계'; }
+re_item() { re_section "$1" | item_span "$2"; }
+
+# re_sents <항목 범위> <행 머리|문장 수…> → 그 머리의 행 1개의 문장 수. 하위 항목이 있어도 머리 행만 센다
+re_sents() {
+  local it="$1" e
+  shift
+  for e in "$@"; do sent_count "$(printf '%s\n' "$it" | item_block "${e%%|*}" | head -1)" "[${e%%|*}] 행" "${e#*|}"; done
+}
+
+# re_deep_names → 표준 입력에서 `    - <이름>: ` 하위 항목 이름을 `|`로 이어 출력
+re_deep_names() { grep -E '^    - [^*]' | sed -E 's/^    - //; s/: .*//' | tr '\n' '|'; }
+
+# check_re_place <파일> → 절 1개, 작업 진행 중과 이슈 완료 시 사이의 자리, 항목 이름과 순서, 첫 문단 (0건이면 통과)
+RE_INTRO=('시작할 때의 진행 방식과 구현 모델은 `## 진행 방식`이 정하고' '이 절은 시작한 뒤에 그 값을 유지할지 바꿀지와 남은 작업을 넘기는 방법을 정한다'
+          '다른 절은 달라지는 자리에 이 절을 가리키는 문장만 둔다')
+check_re_place() {
+  local got
+  got="$(grep -c '^## 재평가와 인계$' "$1")"
+  [ "$got" -eq 1 ] || echo "## 재평가와 인계 제목 ${got}개 (기대 1개)"
+  got="$(grep -E '^## ' "$1" | sed 's/^## //' | tr '\n' '|')"
+  case "$got" in
+    (*'|작업 진행 중|재평가와 인계|이슈 완료 시|'*) ;;
+    (*) echo '## 재평가와 인계의 자리가 작업 진행 중과 이슈 완료 시 사이가 아님' ;;
+  esac
+  md_same "$(re_section "$1" | grep -oE '^- \*\*[^*]+\*\*: ' | sed -E 's/^- \*\*//; s/\*\*: $//' | tr '\n' '|')" "$RE_ITEMS" '재평가와 인계 항목 목록'
+  need_all "$(re_section "$1" | awk '/^- / { exit } { print }')" '재평가와 인계 첫 문단' "${RE_INTRO[@]}"
+}
+
+# 계기 다섯의 닫힌 목록과 이슈 본문이 든 계기 넷, 횟수 기준 없음 (AC1, D1, D8)
+RET_TEXT=('아래 다섯 가운데 하나가 드러나면 `재평가`를 한다' '계기는 이 다섯이 전부다')
+RET_NAMES='범위와 위험의 변화|반복 실패|도구나 권한 부족|모델 변경 요청|재개할 때의 어긋남|'
+RET_SUB=('  - 범위와 위험의 변화: |작업 범위나 위험이 시작할 때의 판단과 달라진다'
+         '  - 범위와 위험의 변화: |예상 밖의 범위 증가' '  - 범위와 위험의 변화: |데이터 구조 변경' '  - 범위와 위험의 변화: |공개 계약 변경'
+         '  - 범위와 위험의 변화: |새로운 설계나 사용자 정책 결정도 여기에 든다'
+         '  - 반복 실패: |원인이 같은 실패가 되풀이되어 지금 방법으로 진행하기 어렵다' '  - 반복 실패: |횟수 기준은 두지 않는다'
+         '  - 도구나 권한 부족: |남은 작업이나 필수 검증에 필요한 도구나 권한이 없어 지금대로 진행하기 어렵다'
+         '  - 모델 변경 요청: |사용자가 모델을 바꾸자고 요청한다'
+         '  - 재개할 때의 어긋남: |`재개할 때의 대조`에서 지금 모델이나 실행 환경이 기존 진행 방식과 맞지 않는다')
+RET_SENT=("$RE_HEAD_TRIG|2" '  - 범위와 위험의 변화: |2' '  - 반복 실패: |2' '  - 도구나 권한 부족: |1' '  - 모델 변경 요청: |1' '  - 재개할 때의 어긋남: |1')
+
+# check_re_trigger <파일> → 재평가 계기 항목 (0건이면 통과)
+check_re_trigger() {
+  local it
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_TRIG")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '재평가 계기 첫 행' "${RET_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$RET_NAMES" '재평가 계기 목록'
+  md_subs "$it" "${RET_SUB[@]}"
+  re_sents "$it" "${RET_SENT[@]}"
+  printf '%s\n' "$it" | grep -E '[0-9]+ ?(번|회|차례)|(두|세|네|다섯|여섯|열) (번|회|차례)' | cut -c1-90 | sed 's/^/재평가 계기에 횟수 기준: /'
+}
+
+# 남은 작업만 보는 판단, 유지와 변경, AI가 스스로 바꾸지 않음 (AC1, D1, D9, D11, D12)
+REJ_TEXT=('남은 작업만 보고 지금의 진행 방식, 검증 수준, 구현 모델을 `유지`할지 `변경`할지 판단한다'
+          '`## 진행 방식`의 `검토`에 있는 관점 넷과 `실행할 수 없는 조합`을 남은 작업에 적용한다'
+          'AI는 모델과 진행 방식을 추천만 하고 스스로 바꾸지 않는다')
+REJ_NAMES='유지|변경|모델 변경 요청|'
+REJ_SUB=('  - 유지: |묻지 않고 이어 가며 계기와 이유를 한 줄로 남긴다'
+         '  - 변경: |달라진 것, 바꿔야 하는 이유, `대안`을 보여 준다' '  - 변경: |사용자만 정할 수 있는 사항에는 추천안과 이유를 함께 낸다'
+         '  - 변경: |사용자가 고를 때까지 그 계기에 걸린 작업을 이어 가지 않는다'
+         '  - 변경: |`반복 실패`와 `도구나 권한 부족`은 지금대로 진행하기 어려운 계기이므로 `변경`으로 판단한다'
+         '  - 모델 변경 요청: |`유지`로 판단해도 `대안`을 보여 준다'
+         '  - 모델 변경 요청: |사용자가 바꿀 모델을 이미 정했고 `지킬 조건`을 지킬 수 있으면 다시 묻지 않고 `인계`로 간다')
+REJ_SENT=("$RE_HEAD_JUDGE|3" '  - 유지: |1' '  - 변경: |4' '  - 모델 변경 요청: |2')
+
+# check_re_judge <파일> → 재평가 항목과 그 항목이 가리키는 `## 진행 방식`의 관점 넷·조합 (0건이면 통과)
+check_re_judge() {
+  local it
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_JUDGE")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '재평가 첫 행' "${REJ_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REJ_NAMES" '재평가 하위 목록'
+  md_subs "$it" "${REJ_SUB[@]}"
+  re_sents "$it" "${REJ_SENT[@]}"
+  need_one "$(md_section "$1")" '진행 방식' "$MD_HEAD_REVIEW"
+  need_one "$(md_section "$1")" '진행 방식' "$MD_HEAD_LIMIT"
+  md_same "$(md_item "$1" "$MD_HEAD_REVIEW" | md_names | awk -F'|' '{ print NF - 1 }')" 4 '검토의 관점 수'
+}
+
+# 대안 셋, 실행할 수 없는 대안의 제외, 필수 검증 유지, 바꾼 방식의 적용 (AC2, D13, D14, D28)
+REA_TEXT=('재평가가 `변경`이거나 사용자가 모델 변경을 요청하면' '`현재 모델의 계속 수행`, `모델 변경`, `검증 수준 조정` 가운데 할 수 있는 것을 추천과 함께 보여 준다' '셋은 함께 고를 수 있다'
+          '실행할 수 없는 대안은 빼고 뺀 이유를 적는다' '셋 다 할 수 없으면 `## 진행 방식`의 `완료 보고`에 있는 `지킬 수 없을 때`를 따른다')
+REA_NAMES='현재 모델의 계속 수행|모델 변경|검증 수준 조정|바꾼 방식의 적용|'
+REA_SUB=('  - 현재 모델의 계속 수행: |지금 모델로 남은 작업을 이어 간다' '  - 현재 모델의 계속 수행: |effort를 바꾸는 것도 여기에 든다'
+         '  - 모델 변경: |모델 후보와 역량의 근거는 `## 진행 방식`의 `구현 모델 후보`를 따른다' '  - 모델 변경: |바꾸기 전에 `지킬 조건`을 확인한다'
+         '  - 검증 수준 조정: |독립 검증을 더하거나 뺄 수 있다'
+         '  - 검증 수준 조정: |AC 판정에 필요한 `필수 검증`(`## 진행 방식`의 `완료 보고`)은 줄이지 않는다'
+         '  - 바꾼 방식의 적용: |바꾼 값은 남은 단계부터 적용한다')
+REA_DEEP_NAMES='새로 받는 계획 감사|기록을 남기는 방식으로 바꾼 즉시 수행|함께 보여 줄 것|'
+REA_DEEP=('    - 새로 받는 계획 감사: |다음 일반 Task를 시작하기 전에 받는다'
+          '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |"새 이슈 시작 시" 1단계부터 진행한다'
+          '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |이미 고친 변경은 되돌리지 않고 계획에 적는다'
+          '    - 함께 보여 줄 것: |즉시 수행에서 기록을 남기는 방식으로 바꾸는 대안에는 `## 진행 방식`의 `제시`에 있는 `옮겨질 active 이슈`를 함께 적는다'
+          '    - 함께 보여 줄 것: |앞서 파일을 고친 모델을 대화에서 알 수 없으면 이때 함께 묻는다')
+REA_SENT=("$RE_HEAD_ALT|4" '  - 현재 모델의 계속 수행: |2' '  - 모델 변경: |2' '  - 검증 수준 조정: |2' '  - 바꾼 방식의 적용: |1'
+          '    - 새로 받는 계획 감사: |1' '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |2' '    - 함께 보여 줄 것: |2')
+
+# check_re_alt <파일> → 대안 항목, 대안을 내는 계기, 가리키는 `## 진행 방식`의 자리 (0건이면 통과)
+check_re_alt() {
+  local it s
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_ALT")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '대안 첫 행' "${REA_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REA_NAMES" '대안 하위 목록'
+  md_subs "$it" "${REA_SUB[@]}" "${REA_DEEP[@]}"
+  md_same "$(printf '%s\n' "$it" | item_block '  - 바꾼 방식의 적용: ' | re_deep_names)" "$REA_DEEP_NAMES" '바꾼 방식의 적용 목록'
+  re_sents "$it" "${REA_SENT[@]}"
+  # 반복 실패·도구 부족·모델 변경 요청에서 대안을 낸다 (AC2)
+  it="$(re_item "$1" "$RE_HEAD_JUDGE")"
+  md_subs "$it" "${REJ_SUB[1]}" "${REJ_SUB[4]}" "${REJ_SUB[5]}"
+  s="$(md_section "$1")"
+  need_one "$s" '진행 방식' "$MD_HEAD_MODEL"
+  need_one "$(printf '%s\n' "$s" | item_span "$MD_HEAD_SHOW")" '제시' '  - 옮겨질 active 이슈: '
+  need_one "$(printf '%s\n' "$s" | item_span "$MD_HEAD_DONE")" '완료 보고' '  - 필수 검증: '
+  need_one "$(printf '%s\n' "$s" | item_span "$MD_HEAD_DONE")" '완료 보고' '  - 지킬 수 없을 때: '
+}
+
+# 이미 묻거나 멈추는 자리의 질문에 합치고 재개 확인과는 따로 묻는다. 연결 문장 셋 (AC1, D6, D15)
+REQ_TEXT=('같은 일로 이미 묻거나 멈추기로 정한 자리가 있으면 그 질문에 재평가의 결과를 더해 한 번에 묻는다' '그 자리의 선택지와 처리 규칙은 바꾸지 않는다')
+REQ_NAMES='합치는 자리|재개 확인|'
+REQ_SUB=('  - 합치는 자리: |`## 작업 진행 중`의 `변경 통제`에 있는 확장과 완화, `## 위임 경로`의 `중단 조건`, `## 감사 자동 호출`의 `멈추는 조건`, `## 진행 방식`의 `즉시 수행`에 있는 `범위 이탈`이다'
+         '  - 재개 확인: |모델이나 진행 방식을 바꿀지 묻는 질문은 `--resume`의 재개 확인에 합치지 않고 그보다 먼저 따로 묻는다')
+REQ_SENT=("$RE_HEAD_ASK|2" '  - 합치는 자리: |1' '  - 재개 확인: |1')
+REQ_PTR_HEAD='- **재평가와 인계**: '
+REQ_PTR='`## 재평가와 인계`의 `재평가 계기`가 드러나거나 모델을 바꾸면 그 절을 따른다'
+REQ_CTRL='확장과 완화를 물을 때는 `## 재평가와 인계`의 `질문 합치기`대로 재평가의 결과를 더한다'
+REQ_L0='이유와 대안은 `## 재평가와 인계`의 `재평가`와 `대안`대로 낸다'
+
+# check_re_ask <파일> → 질문 합치기 항목, 합치는 자리의 이름, 연결 문장 셋의 자리 (0건이면 통과)
+check_re_ask() {
+  local it w
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_ASK")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '질문 합치기 첫 행' "${REQ_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REQ_NAMES" '질문 합치기 하위 목록'
+  md_subs "$it" "${REQ_SUB[@]}"
+  re_sents "$it" "${REQ_SENT[@]}"
+  w="$(h2_section "$1" '작업 진행 중')"
+  need_one "$w" '작업 진행 중' "$REQ_PTR_HEAD"
+  need_all "$(printf '%s\n' "$w" | item_block "$REQ_PTR_HEAD")" '작업 진행 중의 재평가와 인계 항목' "$REQ_PTR"
+  need_one "$(control_block "$1")" '변경 통제' '  - **확장**: '
+  need_one "$(control_block "$1")" '변경 통제' '  - **완화**: '
+  need_all "$(control_block "$1" | head -1)" '변경 통제 첫 행' "$REQ_CTRL"
+  need_all "$(md_item "$1" "$MD_HEAD_L0" | item_block '  - 범위 이탈: ')" '즉시 수행의 범위 이탈' "$REQ_L0"
+  need_one "$(dl_section "$1")" '위임 경로' "$DS_STOP_HEAD"
+  need_one "$(ah_section "$1")" '감사 자동 호출' '- **멈추는 조건**: '
+}
+
+# 변형: 절의 자리, 항목 순서, 목록 추가·삭제, 뜻을 바꾼 문장, 예외 문장, 연결 문장의 다른 자리
+awk '/^## 재평가와 인계$/ { s = 1 } s && /^## / && !/^## 재평가와 인계$/ { s = 0 } s { buf = buf $0 "\n"; next } { print } END { printf "%s", buf }' \
+  "$SKILL" > "$sandbox/re-sec-end.md"
+move_item "$RE_HEAD_JUDGE" "$RE_HEAD_TRIG" > "$sandbox/re-swap.md"
+add_after "$RE_HEAD_ASK" '- **점수**: 남은 작업에 점수를 매긴다.' > "$sandbox/re-extra-item.md"
+move_item "$RE_HEAD_TRIG"  '## 진행 루프' > "$sandbox/re-trig-out.md"
+move_item "$RE_HEAD_JUDGE" '## 진행 루프' > "$sandbox/re-judge-out.md"
+move_item "$RE_HEAD_ALT"   '## 진행 루프' > "$sandbox/re-alt-out.md"
+move_item "$RE_HEAD_ASK"   '## 진행 루프' > "$sandbox/re-ask-out.md"
+add_after '  - 재개할 때의 어긋남: ' '  - 작업량 증가: 바꿀 파일이 많아진다.' > "$sandbox/re-trig-extra.md"
+drop_row '  - 도구나 권한 부족: ' > "$sandbox/re-trig-less.md"
+sub_literal "$SKILL" '횟수 기준은 두지 않는다' '같은 실패가 세 번 이어지면 계기로 본다' > "$sandbox/re-trig-count.md"
+sub_literal "$SKILL" '지금 방법으로 진행하기 어렵다. 횟수' '지금 방법으로 진행하기 어렵다(3회 이상). 횟수' > "$sandbox/re-trig-count2.md"
+sub_literal "$SKILL" '추천만 하고 스스로 바꾸지 않는다' '추천하고, 사용자가 답하지 않으면 스스로 바꾼다' > "$sandbox/re-judge-self.md"
+sub_literal "$SKILL" '추천만 하고 스스로 바꾸지 않는다.' '추천만 하고 스스로 바꾸지 않는다. 작은 변경은 스스로 바꾼다.' > "$sandbox/re-judge-except.md"
+sub_literal "$SKILL" '남은 작업만 보고 지금의' '이슈 전체를 보고 지금의' > "$sandbox/re-judge-all.md"
+sub_literal "$SKILL" '그 계기에 걸린 작업을 이어 가지 않는다' '그 계기에 걸린 작업을 이어 간다' > "$sandbox/re-judge-go.md"
+sub_literal "$SKILL" '  - 유지: 묻지 않고 이어 가며' '  - 유지: 이어 갈지 물은 뒤' > "$sandbox/re-judge-askkeep.md"
+sub_literal "$SKILL" '(`## 진행 방식`의 `완료 보고`)은 줄이지 않는다' '(`## 진행 방식`의 `완료 보고`)도 줄일 수 있다' > "$sandbox/re-alt-cut.md"
+sub_literal "$SKILL" '실행할 수 없는 대안은 빼고 뺀 이유를 적는다' '실행할 수 없는 대안도 함께 보여 준다' > "$sandbox/re-alt-all.md"
+drop_row '  - 현재 모델의 계속 수행: ' > "$sandbox/re-alt-less.md"
+add_after '  - 검증 수준 조정: ' '  - 검증 생략: 검증을 건너뛰고 완료로 적는다.' > "$sandbox/re-alt-extra.md"
+drop_row '    - 함께 보여 줄 것: ' > "$sandbox/re-alt-noshow.md"
+sub_literal "$SKILL" '재평가의 결과를 더해 한 번에 묻는다' '재평가의 결과를 따로 한 번 더 묻는다' > "$sandbox/re-ask-twice.md"
+sub_literal "$SKILL" '재개 확인에 합치지 않고 그보다 먼저 따로 묻는다' '재개 확인에 합쳐 묻는다' > "$sandbox/re-ask-resume.md"
+sub_literal "$SKILL" '그 자리의 선택지와 처리 규칙은 바꾸지 않는다' '그 자리의 선택지는 `대안`으로 바꾼다' > "$sandbox/re-ask-options.md"
+move_item "$REQ_PTR_HEAD" '## 작업 진행 중' > "$sandbox/re-ask-ptr-out.md"
+drop_literal "$SKILL" " ${REQ_CTRL}." | P="$REQ_CTRL" awk '{ print } index($0, "  - **구체화**: AC가") == 1 { print "  - **재평가**: " ENVIRON["P"] "." }' > "$sandbox/re-ask-ctrl-sub.md"
+drop_literal "$SKILL" " ${REQ_L0}." | P="$REQ_L0" awk '{ print } index($0, "  - 결과 보고: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/re-ask-l0-sub.md"
+for v in re-sec-end re-swap re-extra-item re-trig-out re-judge-out re-alt-out re-ask-out re-trig-extra re-trig-less re-trig-count re-trig-count2 \
+         re-judge-self re-judge-except re-judge-all re-judge-go re-judge-askkeep re-alt-cut re-alt-all re-alt-less re-alt-extra re-alt-noshow \
+         re-ask-twice re-ask-resume re-ask-options re-ask-ptr-out re-ask-ctrl-sub re-ask-l0-sub; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "재평가 사전 점검: $v"
+done
+
+assert_structure check_re_trigger "$SKILL"                      pass "재평가 계기: 실제 SKILL.md 통과"
+assert_structure check_re_trigger "$sandbox/re-sec-end.md"      fail "재평가 계기: 절을 파일 끝으로 이동 격추"
+assert_structure check_re_trigger "$sandbox/re-swap.md"         fail "재평가 계기: 항목 순서 교환 격추"
+assert_structure check_re_trigger "$sandbox/re-extra-item.md"   fail "재평가 계기: 목록 밖 항목 추가 격추"
+assert_structure check_re_trigger "$sandbox/re-trig-out.md"     fail "재평가 계기: 항목의 자리 이동 격추"
+assert_structure check_re_trigger "$sandbox/re-trig-extra.md"   fail "재평가 계기: 계기 추가 격추"
+assert_structure check_re_trigger "$sandbox/re-trig-less.md"    fail "재평가 계기: 계기 삭제 격추"
+assert_structure check_re_trigger "$sandbox/re-trig-count.md"   fail "재평가 계기: 횟수 기준으로 바꾸기 격추"
+assert_structure check_re_trigger "$sandbox/re-trig-count2.md"  fail "재평가 계기: 문구를 남긴 채 횟수 기준 추가 격추"
+drop_cases check_re_trigger '재평가 계기' "$RE_HEAD_TRIG" "${RE_INTRO[@]}" "${RET_TEXT[@]}"
+md_sub_cases check_re_trigger '재평가 계기' "${RET_SUB[@]}"
+
+assert_structure check_re_judge "$SKILL"                        pass "재평가 판단: 실제 SKILL.md 통과"
+assert_structure check_re_judge "$sandbox/re-judge-out.md"      fail "재평가 판단: 항목의 자리 이동 격추"
+assert_structure check_re_judge "$sandbox/re-judge-self.md"     fail "재평가 판단: AI가 스스로 바꾸게 한 사본 격추"
+assert_structure check_re_judge "$sandbox/re-judge-except.md"   fail "재평가 판단: 스스로 바꾸는 예외 문장 추가 격추"
+assert_structure check_re_judge "$sandbox/re-judge-all.md"      fail "재평가 판단: 이슈 전체를 보게 한 사본 격추"
+assert_structure check_re_judge "$sandbox/re-judge-go.md"       fail "재평가 판단: 고르기 전에 이어 가게 한 사본 격추"
+assert_structure check_re_judge "$sandbox/re-judge-askkeep.md"  fail "재평가 판단: 유지여도 묻게 한 사본 격추"
+assert_structure check_re_judge "$sandbox/md-extra-view.md"     fail "재평가 판단: 가리키는 검토 관점의 수가 달라진 사본 격추"
+drop_cases check_re_judge '재평가 판단' "$RE_HEAD_JUDGE" "${REJ_TEXT[@]}" "$MD_HEAD_LIMIT"
+md_sub_cases check_re_judge '재평가 판단' "${REJ_SUB[@]}"
+
+assert_structure check_re_alt "$SKILL"                       pass "재평가 대안: 실제 SKILL.md 통과"
+assert_structure check_re_alt "$sandbox/re-alt-out.md"       fail "재평가 대안: 항목의 자리 이동 격추"
+assert_structure check_re_alt "$sandbox/re-alt-cut.md"       fail "재평가 대안: 필수 검증을 줄이는 사본 격추"
+assert_structure check_re_alt "$sandbox/re-alt-all.md"       fail "재평가 대안: 실행할 수 없는 대안을 보여 주는 사본 격추"
+assert_structure check_re_alt "$sandbox/re-alt-less.md"      fail "재평가 대안: 대안 삭제 격추"
+assert_structure check_re_alt "$sandbox/re-alt-extra.md"     fail "재평가 대안: 목록 밖 대안 추가 격추"
+assert_structure check_re_alt "$sandbox/re-alt-noshow.md"    fail "재평가 대안: 옮겨질 이슈와 앞 모델의 질문 삭제 격추"
+drop_cases check_re_alt '재평가 대안' "$RE_HEAD_ALT" "${REA_TEXT[@]}" '  - 옮겨질 active 이슈: '
+md_sub_cases check_re_alt '재평가 대안' "${REA_SUB[@]}" "${REA_DEEP[@]}" "${REJ_SUB[4]}" "${REJ_SUB[5]}"
+
+assert_structure check_re_ask "$SKILL"                       pass "재평가 질문: 실제 SKILL.md 통과"
+assert_structure check_re_ask "$sandbox/re-ask-out.md"       fail "재평가 질문: 항목의 자리 이동 격추"
+assert_structure check_re_ask "$sandbox/re-ask-twice.md"     fail "재평가 질문: 같은 일을 두 번 묻게 한 사본 격추"
+assert_structure check_re_ask "$sandbox/re-ask-resume.md"    fail "재평가 질문: 재개 확인에 합친 사본 격추"
+assert_structure check_re_ask "$sandbox/re-ask-options.md"   fail "재평가 질문: 그 자리의 선택지를 바꾸는 사본 격추"
+assert_structure check_re_ask "$sandbox/re-ask-ptr-out.md"   fail "재평가 질문: 작업 진행 중 연결 문장의 다른 절 이동 격추"
+assert_structure check_re_ask "$sandbox/re-ask-ctrl-sub.md"  fail "재평가 질문: 변경 통제 연결 문장의 하위 항목 이동 격추"
+assert_structure check_re_ask "$sandbox/re-ask-l0-sub.md"    fail "재평가 질문: 범위 이탈 연결 문장의 다른 항목 이동 격추"
+drop_cases check_re_ask '재평가 질문' "$RE_HEAD_ASK" "${REQ_TEXT[@]}" "$REQ_PTR_HEAD" "$REQ_PTR" "$REQ_CTRL" "$REQ_L0"
+md_sub_cases check_re_ask '재평가 질문' "${REQ_SUB[@]}"
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
