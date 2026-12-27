@@ -8199,7 +8199,7 @@ ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉�
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(RE_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위 안에서 어미까지 적고(K-0071), 행마다 문장 수를 견줘 문구를 남긴 채 예외 문장을 덧붙인 변형도 잡는다.
 
-RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|지킬 조건|검증 결과의 유효성|인계|전환 방법|재개할 때의 대조|위임 경로|'
+RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|지킬 조건|검증 결과의 유효성|인계|전환 방법|재개할 때의 대조|위임 경로|즉시 수행의 인계|'
 RE_HEAD_TRIG='- **재평가 계기**: '
 RE_HEAD_JUDGE='- **재평가**: '
 RE_HEAD_ALT='- **대안**: '
@@ -9013,6 +9013,220 @@ assert_structure check_re_dlg "$sandbox/rd-extra.md"       fail "위임 재평�
 assert_structure check_re_dlg "$sandbox/rd-ptr-out.md"     fail "위임 재평가: 대조 없이 이어 가는 사본(재개의 연결 문장 이동) 격추"
 drop_cases check_re_dlg '위임 재평가' "${RED_TEXT[@]}" "$RED_PTR" '  - 위임의 방식: ' '  - **위임을 멈춘 뒤**: ' "$DS_AFTER_HEAD"
 md_sub_cases check_re_dlg '위임 재평가' "${RED_SUB[@]}"
+
+# --- 재평가와 인계: 즉시 수행의 인계와 가리키는 이름 (issue #179) ---------------------------------
+#
+# 작업 문서가 없는 즉시 수행도 확인할 수 있는 변경과 검증 근거로 넘기고 이어받는다(AC6, D3, D5, D21, D22, D27, D28).
+# 문서를 만들지 않으므로 인계 글에 담을 것, 이어받은 변경과 기존 변경의 구분, 확인하지 못한 내용을 닫힌 목록으로 본다.
+
+RE_HEAD_L0H='- **즉시 수행의 인계**: '
+REL_TEXT=('작업 문서가 없는 즉시 수행은 확인할 수 있는 변경과 검증 근거로 아래대로 넘기고 이어받는다' '인계를 위해 spec·plan·summary를 쓰지 않는다'
+          '문서가 없다는 이유로 위임을 승인받았거나 검증을 통과한 것으로 보지 않는다')
+REL_NAMES='인계 글|받을 때|이어받은 변경|확인하지 못한 내용|커밋에서 검증한 결과|같은 대화|인계 글이 없을 때|'
+REL_SUB=('  - 인계 글: |대화에 적고 파일을 만들지 않는다' '  - 인계 글: |`인계`의 `넘길 것` 넷에 아래 다섯을 더해 적는다'
+         '  - 받을 때: |인계 글을 붙인 `/issue-work <번호>`는 즉시 수행을 명시한 요청으로 본다'
+         '  - 받을 때: |시작 선택은 다시 묻지 않고, `## 진행 방식`의 `이미 정한 사항`에 있는 `즉시 수행 명시`의 허용 범위를 지금 환경에서 다시 본다'
+         '  - 이어받은 변경: |작업 트리의 미커밋 변경을 아래 둘로 나눈다'
+         '  - 이어받은 변경: |`git status`와 `git diff HEAD`를 인계 글의 파일 목록과 완료한 작업에 견줘 보고, 가릴 수 없으면 기존 변경으로 본다'
+         '  - 확인하지 못한 내용: |인계 글과 작업 트리가 다른 것과 커밋 없이 검증한 결과다' '  - 확인하지 못한 내용: |확인한 내용과 나눠 사용자에게 알린다'
+         '  - 확인하지 못한 내용: |검증 결과는 적힌 명령을 다시 실행해 통과한 뒤에만 근거로 쓴다'
+         '  - 커밋에서 검증한 결과: |`### 구현 검증`의 `바뀌었는지의 판별`로 보아 그 커밋 뒤에 바뀐 것이 없으면 다시 실행하지 않고 이어 쓴다'
+         '  - 커밋에서 검증한 결과: |바뀌었으면 `무효가 된 결과`로 다룬다'
+         '  - 커밋에서 검증한 결과: |이어 쓴 결과가 있으면 PR을 내기 전에 그 명령을 다시 실행해야 한다고 결과 보고에 적는다'
+         '  - 같은 대화: |같은 대화에서 모델만 바꿨으면 대화에 남은 결과를 `## 진행 방식`의 `즉시 수행`에 있는 `자체 검증`대로 쓴다'
+         '  - 같은 대화: |커밋 없이 검증한 결과도 같다'
+         '  - 인계 글이 없을 때: |고른 기록이 없으므로 시작 선택을 받고, 미커밋 변경이 있으면 이 이슈에서 만든 변경인지 함께 묻는다'
+         '  - 인계 글이 없을 때: |작업 트리에서 확인되는 변경만 이어받고, 검증 결과는 확인하지 못했다고 알린다'
+         '  - 인계 글이 없을 때: |기록을 남기는 방식을 고르면 앞서 파일을 고친 모델은 `인계`의 `summary가 없던 때`를 따른다')
+REL_DEEP_NOTE='이슈 번호|작업 위치|변경의 구분|고친 모델|검증 기록|'
+REL_DEEP_OWN='이 이슈의 변경|기존 변경|'
+REL_DEEP=('    - 이슈 번호: |이어받을 명령에 쓸 이슈 번호를 적는다' '    - 작업 위치: |저장소 경로와 브랜치를 적는다'
+          '    - 변경의 구분: |이번 작업이 바꾼 파일과 기존 미커밋 변경을 나눠 적는다' '    - 변경의 구분: |한 파일에 두 변경이 함께 있으면 그 파일 안에서 나눠 적는다'
+          '    - 고친 모델: |이번 작업의 파일을 고친 모델과 effort를 모두 적는다'
+          '    - 검증 기록: |검증마다 명령과 결과, 검증한 커밋을 적고, 커밋 없이 검증했으면 `커밋 없음`을 적는다'
+          '    - 이 이슈의 변경: |인계 글에 이번 작업이 바꾼 파일로 적혀 있고 작업 트리와 맞는 변경이다'
+          '    - 이 이슈의 변경: |인계 글이 없으면 사용자가 이 이슈에서 만들었다고 확인한 변경이다'
+          '    - 이 이슈의 변경: |`즉시 수행`에 있는 `기존 변경`으로 보지 않고 이어서 고친다'
+          '    - 기존 변경: |그 밖의 미커밋 변경이며, 인계 글에 기존 변경으로 적힌 것, 인계 글에 없는 것, 인계 글과 다른 것이 든다'
+          '    - 기존 변경: |되돌리거나 덮어쓰지 않는다' '    - 기존 변경: |`즉시 수행 명시`의 허용 범위와 `즉시 수행`에 있는 `기존 변경`은 이것만 가리킨다')
+REL_SENT=("$RE_HEAD_L0H|3" '  - 인계 글: |2' '  - 받을 때: |2' '  - 이어받은 변경: |2' '  - 확인하지 못한 내용: |3' '  - 커밋에서 검증한 결과: |3' '  - 같은 대화: |2' '  - 인계 글이 없을 때: |3'
+          '    - 이슈 번호: |1' '    - 작업 위치: |1' '    - 변경의 구분: |2' '    - 고친 모델: |1' '    - 검증 기록: |1' '    - 이 이슈의 변경: |3' '    - 기존 변경: |3')
+# 연결 문장: `즉시 수행 명시`(허용 범위를 정하는 문장 앞), `즉시 수행`의 `기존 변경`. `--resume`의 규칙은 그대로다(D5)
+REL_PTR_ASK='인계 글을 붙인 요청은 `## 재평가와 인계`의 `즉시 수행의 인계`를 따른다'
+REL_PTR_OWN='  - 기존 변경: |앞 대화에서 이어받은 변경은 `## 재평가와 인계`의 `즉시 수행의 인계`에 있는 `이어받은 변경`대로 가린다'
+REL_RESUME='  - 번호를 받은 때: |`active/`에 없는 이슈는 어느 경우든 재개하거나 정리하지 않고 끝낸다'
+
+# check_re_l0 <파일> → 즉시 수행의 인계 항목, 연결 문장 둘과 그 자리, 그대로인 `--resume` 문장 (0건이면 통과)
+check_re_l0() {
+  local it b
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_L0H")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '즉시 수행의 인계 첫 행' "${REL_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REL_NAMES" '즉시 수행의 인계 하위 목록'
+  md_subs "$it" "${REL_SUB[@]}" "${REL_DEEP[@]}"
+  md_same "$(printf '%s\n' "$it" | item_block '  - 인계 글: ' | re_deep_names)" "$REL_DEEP_NOTE" '인계 글에 더할 것 목록'
+  md_same "$(printf '%s\n' "$it" | item_block '  - 이어받은 변경: ' | re_deep_names)" "$REL_DEEP_OWN" '이어받은 변경 목록'
+  re_sents "$it" "${REL_SENT[@]}"
+  b="$(md_item "$1" "$MD_HEAD_KNOWN" | item_block "$MDK_L0" | head -1)"
+  need_all "$b" '즉시 수행 명시' "$REL_PTR_ASK"
+  printf '%s\n' "$b" | A="$REL_PTR_ASK" B="${MDK_L0_TEXT[1]}" awk '{ i = index($0, ENVIRON["A"]); j = index($0, ENVIRON["B"]) } END { if (!(i && j && i < j)) print "즉시 수행 명시의 연결 문장이 허용 범위 문장 앞이 아님" }'
+  sent_count "$b" '즉시 수행 명시' 3
+  b="$(md_item "$1" "$MD_HEAD_L0")"
+  md_subs "$b" "$REL_PTR_OWN"
+  re_sents "$b" '  - 기존 변경: |3'
+  md_subs "$(md_item "$1" "$MD_HEAD_BACK")" "$REL_RESUME"
+}
+
+# 이 절이 백틱으로 가리키는 이름. 절 제목 뒤에 적은 이름은 그 절에서, 절 제목 없이 적은 이름은 이 절에서 찾는다.
+# 이 절 밖의 이름을 절 제목 없이 적은 것은 RE_REF_FAR에 있는 절에서 찾고, 이름이 아닌 값·기록 칸·명령은 RE_REF_WORDS에 적는다. 그 밖은 위반이다.
+# 다른 절의 연결 문장이 `## 재평가와 인계` 뒤에 적은 이름과 `그 절의` 뒤에 적은 이름도 이 절에서 찾는다
+RE_REF_FAR='실행할 수 없는 조합=## 진행 방식|필수 검증=## 진행 방식|중단 조건=## 위임 경로|결정 필요=## 위임 경로|이미 건너뛴 단계=## 위임 경로|바뀌었는지의 판별=### 구현 검증|다시 받는 조건=## 새 이슈 시작 시|즉시 수행 명시=## 진행 방식|즉시 수행=## 진행 방식|'
+RE_REF_WORDS='진행 방식|독립 검증|감사 실행|진행 경로|계획 감사|계획 모델|구현 모델|감사 모델|수행 모델|수행 effort|모델 기록|루프 기록|다음 작업|특이 사항|결과|테스트|확인 필요|완료|부분 완료|생략|미정|해당 없음|직접 설정|위임|커밋 없음|-|(-)|--resume|/issue-work <번호>|/issue-work --resume <번호>|git status|git diff HEAD|재평가: <계기>, <유지나 이전 값 → 바꾼 값>, <정한 쪽>|'
+
+# check_re_refs <파일> → 이 절이 가리키는 절 제목과 항목 이름, 다른 절이 가리키는 이 절의 항목 이름이 모두 있음 (0건이면 통과)
+check_re_refs() {
+  FAR="$RE_REF_FAR" WORDS="$RE_REF_WORDS" awk '
+    function bare(s) { gsub(/[*`]/, "", s); return s }
+    function known(sec, up, n) { return up == "" ? ((sec, n) in at) : ((sec, up, n) in under) }
+    function miss(w) { if (!(w in told)) { told[w] = 1; print "재평가와 인계가 가리키는 이름이 없음: " w } }
+    BEGIN { self = "## 재평가와 인계"
+      k = split(ENVIRON["FAR"], f, "|"); for (i = 1; i < k; i++) { split(f[i], g, "="); far[g[1]] = g[2] }
+      k = split(ENVIRON["WORDS"], f, "|"); for (i = 1; i < k; i++) word[f[i]] = 1 }
+    FNR == 1 { pass++ }
+    /^##+ / { h = $0; if (/^## /) { h2 = $0; h3 = "" } else h3 = $0; if (pass == 1) head[h] = 1; top = 0; next }
+    pass == 1 && /^ *- / && index($0, ": ") {
+      match($0, /^ */); d = RLENGTH; n = substr($0, d + 3); n = bare(substr(n, 1, index(n, ": ") - 1))
+      while (top && dep[top] >= d) top--
+      at[h2, n] = 1; if (h3 != "") at[h3, n] = 1
+      for (i = 1; i <= top; i++) { under[h2, nam[i], n] = 1; if (h3 != "") under[h3, nam[i], n] = 1 }
+      dep[++top] = d; nam[top] = n; next }
+    pass == 2 && h2 == self {
+      # 백틱 이름과 그 사이의 글을 번갈아 읽는다. 사이의 글이 `의`나 `에 있는`이면 앞 이름 아래에서 찾는다
+      k = split($0, t, "`"); sec = ""; up = ""
+      for (i = 2; i < k; i += 2) {
+        n = t[i]; j = t[i - 1]; tied = (i > 2 && (j == "의 " || j == "에 있는 "))
+        if (n ~ /^##+ /) { if (!(n in head)) miss(n); sec = n; up = ""; continue }
+        if (!tied) { sec = ""; up = "" }
+        if (sec != "") { if (!known(sec, up, n)) miss(sec " > " up " > " n) }
+        else if ((self, n) in at) sec = self
+        else if (n in far) { sec = far[n]; if (!known(sec, "", n)) miss(sec " > " n) }
+        else if (!(n in word)) miss(n)
+        up = n
+      }
+      next }
+    pass == 2 && index($0, "`" self "`") {
+      k = split($0, t, "`"); on = 0; up = ""
+      for (i = 2; i < k; i += 2) {
+        n = t[i]; j = t[i - 1]
+        if (n == self) { on = 1; up = ""; continue }
+        if (on && (j == "의 " || j == "에 있는 ")) { if (!known(self, up, n)) miss("(" h ") " self " > " up " > " n); up = n }
+        else if (on && ((j == "와 " && up != "") || j ~ /그 절의 $/)) { if (!known(self, "", n)) miss("(" h ") " self " > " n); up = n }
+        else { up = ""; if (j !~ /^[^.]*$/) on = 0 }
+      } }' "$1" "$1"
+}
+
+# workflow 템플릿: 진행 루프의 단계 목록 뒤 단락 1개. 계기, 인계, 재개할 때의 대조를 한 문장씩 적고 새 절을 가리킨다
+REL_WF_HEAD='재평가와 인계: '
+REL_WF=('작업 범위나 위험이 달라지거나, 같은 실패가 되풀이되거나, 도구나 권한이 부족하거나, 사용자가 모델 변경을 요청하면'
+        '남은 작업만 보고 진행 방식을 다시 판단하고, 바꿔야 하면 이유와 대안을 보여 준 뒤 사용자 결정을 받는다'
+        '완료한 작업, 남은 작업, 유효한 검증 결과, 미해결 사항을 나눠 넘기고' '모델이 바뀌었다는 이유만으로 완료한 작업이나 검증을 다시 하지 않는다'
+        '`--resume`은 이어 가기 전에 지금 모델과 실행 환경에서 기존 진행 방식과 승인 범위를 유지할 수 있는지 확인한다'
+        '상세는 issue-work SKILL.md `## 재평가와 인계`를 따른다')
+
+# check_re_wf <workflow 템플릿> → 재평가와 인계 단락의 수와 자리, 문구, 문장 수 (0건이면 통과)
+check_re_wf() {
+  local b p
+  b="$(loop_section "$1")"
+  printf '%s\n' "$b" | awk -v h="$REL_WF_HEAD" '/^5\. \*\*/ { five = NR } index($0, "감사 자동 호출: ") == 1 { call = NR } index($0, h) == 1 { n++; at = NR }
+    END { if (n != 1) print "진행 루프의 재평가와 인계 단락 " n + 0 "개 (기대 1개)"
+          else if (!(five && call > five && at > call)) print "재평가와 인계 단락이 단계 목록과 감사 자동 호출 단락 뒤가 아님" }'
+  p="$(printf '%s\n' "$b" | awk -v h="$REL_WF_HEAD" 'index($0, h) == 1')"
+  need_all "$p" '재평가와 인계 단락' "${REL_WF[@]}"
+  sent_count "$p" '재평가와 인계 단락' 4
+}
+
+# 변형: 자리 이동, 목록 추가·삭제, 뜻을 바꾼 문장, 예외 문장, 연결 문장의 다른 자리, 가리키는 이름의 원본 변경
+move_item "$RE_HEAD_L0H" '## 진행 루프' > "$sandbox/rl-out.md"
+sub_literal "$SKILL" "${REL_TEXT[1]}" '인계를 위해 summary를 새로 쓴다' > "$sandbox/rl-doc.md"
+sub_literal "$SKILL" "${REL_TEXT[2]}." "${REL_TEXT[2]}. 앞 모델이 통과했다고 적었으면 통과한 것으로 본다." > "$sandbox/rl-except.md"
+sub_literal "$SKILL" "${REL_SUB[0]#*|}" '`.ai/99_workspace/`에 파일로 적는다' > "$sandbox/rl-file.md"
+drop_row '    - 고친 모델: ' > "$sandbox/rl-nomodel.md"
+sub_literal "$SKILL" "${REL_DEEP[4]#*|}" '지금 모델과 effort만 적는다' > "$sandbox/rl-lastmodel.md"
+add_after '    - 검증 기록: ' '    - 승인: 새 모델에 커밋과 push를 승인한다고 적는다.' > "$sandbox/rl-approve.md"
+sub_literal "$SKILL" "${REL_SUB[2]#*|}" '인계 글을 붙인 `/issue-work --resume <번호>`는 즉시 수행을 명시한 요청으로 본다' > "$sandbox/rl-resume.md"
+sub_literal "$SKILL" "${REL_SUB[3]#*|}" '시작 선택과 허용 범위를 다시 보지 않고 이어 간다' > "$sandbox/rl-noscope.md"
+sub_literal "$SKILL" "${REL_DEEP[8]#*|}" '`즉시 수행`에 있는 `기존 변경`으로 보고 고치지 않는다' > "$sandbox/rl-asold.md"
+sub_literal "$SKILL" "${REL_SUB[5]#*|}" '가릴 수 없으면 이 이슈의 변경으로 본다' > "$sandbox/rl-guess.md"
+sub_literal "$SKILL" "${REL_DEEP[10]#*|}" '이어 가는 데 필요하면 덮어쓴다' > "$sandbox/rl-overwrite.md"
+sub_literal "$SKILL" "${REL_SUB[8]#*|}" '검증 결과는 인계 글에 통과로 적혀 있으면 통과로 적는다' > "$sandbox/rl-pass.md"
+sub_literal "$SKILL" "${REL_SUB[7]#*|}" '확인한 내용과 나누지 않고 알린다' > "$sandbox/rl-mixed.md"
+sub_literal "$SKILL" "${REL_SUB[9]#*|}" '커밋이 있어도 모두 다시 실행한다' > "$sandbox/rl-rerun.md"
+sub_literal "$SKILL" "${REL_SUB[11]#*|}" '이어 쓴 결과로 PR을 낸다' > "$sandbox/rl-pr.md"
+sub_literal "$SKILL" "${REL_SUB[14]#*|}" '시작 선택을 받지 않고 미커밋 변경을 모두 이 이슈에서 만든 변경으로 본다' > "$sandbox/rl-nonote.md"
+drop_row '  - 확인하지 못한 내용: ' > "$sandbox/rl-less.md"
+add_after '  - 인계 글이 없을 때: ' '  - 작은 변경: 작은 변경은 확인하지 않고 이어받는다.' > "$sandbox/rl-extra.md"
+drop_literal "$SKILL" " ${REL_PTR_ASK}." | A="${MDK_L0_TEXT[1]}." P="$REL_PTR_ASK" awk '{ if (i = index($0, ENVIRON["A"])) $0 = substr($0, 1, i + length(ENVIRON["A"]) - 1) " " ENVIRON["P"] "." substr($0, i + length(ENVIRON["A"])); print }' > "$sandbox/rl-ptr-late.md"
+drop_literal "$SKILL" " ${REL_PTR_OWN#*|}." | P="${REL_PTR_OWN#*|}" awk '{ print } index($0, "  - 그대로 두는 것: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/rl-own-sub.md"
+sub_literal "$SKILL" "${REL_RESUME#*|}" '`active/`에 없는 이슈는 인계 글이 있으면 재개한다' > "$sandbox/rl-back.md"
+# 가리키는 이름의 원본을 바꾸거나 이 절에 없는 이름을 적은 사본
+sub_literal "$SKILL" "$PJ_HEAD" '- **판정한 뒤의 변경**: ' > "$sandbox/rn-item.md"
+awk '$0 == "## 감사 자동 호출" { $0 = "## 감사 호출" } { print }' "$SKILL" > "$sandbox/rn-head.md"
+move_item '  - 범위 이탈: ' '  - 필수 검증: ' > "$sandbox/rn-under.md"
+sub_literal "$SKILL" '- **재개할 때의 대조**: ' '- **재개 대조**: ' > "$sandbox/rn-self.md"
+sub_literal "$SKILL" "${REL_SUB[10]#*|}" '바뀌었으면 `낡은 결과`로 다룬다' > "$sandbox/rn-new.md"
+sub_literal "$SKILL" '- **실행할 수 없는 조합**: ' '- **빼는 조합**: ' > "$sandbox/rn-far.md"
+sub_literal "$SKILL" '`재개할 때의 대조`를 하고 그 결과를' '`재개 점검`을 하고 그 결과를' > "$sandbox/rn-in.md"
+sub_literal "$SKILL" '`즉시 수행의 인계`에 있는 `이어받은 변경`대로' '`즉시 수행의 인계`에 있는 `넘겨받은 변경`대로' > "$sandbox/rn-in-sub.md"
+for v in rl-out rl-doc rl-except rl-file rl-nomodel rl-lastmodel rl-approve rl-resume rl-noscope rl-asold rl-guess rl-overwrite rl-pass rl-mixed rl-rerun rl-pr rl-nonote \
+         rl-less rl-extra rl-ptr-late rl-own-sub rl-back rn-item rn-head rn-under rn-self rn-new rn-far rn-in rn-in-sub; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "즉시 수행 인계 사전 점검: $v"
+done
+
+assert_structure check_re_l0 "$SKILL"                     pass "즉시 수행 인계: 실제 SKILL.md 통과"
+assert_structure check_re_l0 "$sandbox/rl-out.md"         fail "즉시 수행 인계: 항목의 자리 이동 격추"
+assert_structure check_re_l0 "$sandbox/rl-doc.md"         fail "즉시 수행 인계: 인계를 위해 문서를 만드는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-except.md"      fail "즉시 수행 인계: 앞 모델의 말로 통과시키는 예외 문장 추가 격추"
+assert_structure check_re_l0 "$sandbox/rl-file.md"        fail "즉시 수행 인계: 인계 글을 파일로 만드는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-nomodel.md"     fail "즉시 수행 인계: 인계 글에서 고친 모델 삭제 격추"
+assert_structure check_re_l0 "$sandbox/rl-lastmodel.md"   fail "즉시 수행 인계: 지금 모델만 적는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-approve.md"     fail "즉시 수행 인계: 인계 글로 승인을 더하는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-resume.md"      fail "즉시 수행 인계: 받는 명령을 --resume으로 바꾼 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-noscope.md"     fail "즉시 수행 인계: 허용 범위를 다시 보지 않는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-asold.md"       fail "즉시 수행 인계: 이어받은 변경을 기존 변경으로 보게 한 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-guess.md"       fail "즉시 수행 인계: 가릴 수 없는 변경을 이 이슈의 변경으로 보는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-overwrite.md"   fail "즉시 수행 인계: 기존 변경을 덮어쓰는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-pass.md"        fail "즉시 수행 인계: 확인하지 못한 결과를 통과로 적는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-mixed.md"       fail "즉시 수행 인계: 확인하지 못한 내용을 나누지 않는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-rerun.md"       fail "즉시 수행 인계: 유효한 결과를 다시 실행하는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-pr.md"          fail "즉시 수행 인계: PR 전에 다시 실행하라는 안내를 뺀 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-nonote.md"      fail "즉시 수행 인계: 인계 글 없이 묻지 않고 이어받는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-less.md"        fail "즉시 수행 인계: 확인하지 못한 내용 삭제 격추"
+assert_structure check_re_l0 "$sandbox/rl-extra.md"       fail "즉시 수행 인계: 목록 밖 하위 항목 추가 격추"
+assert_structure check_re_l0 "$sandbox/rl-ptr-late.md"    fail "즉시 수행 인계: 즉시 수행 명시 연결 문장을 허용 범위 뒤로 옮긴 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-own-sub.md"     fail "즉시 수행 인계: 기존 변경 연결 문장의 다른 항목 이동 격추"
+assert_structure check_re_l0 "$sandbox/rl-back.md"        fail "즉시 수행 인계: active에 없는 이슈를 재개하는 사본 격추"
+drop_cases check_re_l0 '즉시 수행 인계' "$RE_HEAD_L0H" "${REL_TEXT[@]}" "$REL_PTR_ASK"
+md_sub_cases check_re_l0 '즉시 수행 인계' "${REL_SUB[@]}" "${REL_DEEP[@]}" "$REL_PTR_OWN" "$REL_RESUME"
+
+assert_structure check_re_refs "$SKILL"                   pass "즉시 수행 인계: 절이 가리키는 이름, 실제 SKILL.md 통과"
+assert_structure check_re_refs "$sandbox/rn-item.md"      fail "즉시 수행 인계: 다른 절의 가리키는 항목 이름 변경 격추"
+assert_structure check_re_refs "$sandbox/rn-head.md"      fail "즉시 수행 인계: 가리키는 절 제목 변경 격추"
+assert_structure check_re_refs "$sandbox/rn-under.md"     fail "즉시 수행 인계: 가리키는 하위 항목의 다른 항목 이동 격추"
+assert_structure check_re_refs "$sandbox/rn-self.md"      fail "즉시 수행 인계: 이 절의 가리키는 항목 이름 변경 격추"
+assert_structure check_re_refs "$sandbox/rn-new.md"       fail "즉시 수행 인계: 없는 이름을 가리키는 사본 격추"
+assert_structure check_re_refs "$sandbox/rn-far.md"       fail "즉시 수행 인계: 절 제목 없이 적은 다른 절의 이름 변경 격추"
+assert_structure check_re_refs "$sandbox/rn-in.md"        fail "즉시 수행 인계: 다른 절이 이 절에 없는 항목을 가리키는 사본 격추"
+assert_structure check_re_refs "$sandbox/rn-in-sub.md"    fail "즉시 수행 인계: 다른 절이 이 절에 없는 하위 항목을 가리키는 사본 격추"
+
+assert_structure check_re_wf "$WORKFLOW_TPL" pass "즉시 수행 인계: 실제 workflow 템플릿 통과"
+tpl_drop_cases check_re_wf '즉시 수행 인계 workflow' "$WORKFLOW_TPL" "$REL_WF_HEAD" "${REL_WF[@]}"
+awk -v h="$REL_WF_HEAD" 'index($0, h) == 1 { buf = $0; next } { print } /^## 작업 진행 중$/ && buf != "" { print ""; print buf }' "$WORKFLOW_TPL" > "$sandbox/rw-out.md"
+awk -v h="$REL_WF_HEAD" '{ print } index($0, h) == 1 { print ""; print }' "$WORKFLOW_TPL" > "$sandbox/rw-twice.md"
+sub_literal "$WORKFLOW_TPL" "${REL_WF[5]}." "${REL_WF[5]}. 급하면 묻지 않고 모델을 바꾼다." > "$sandbox/rw-except.md"
+for v in rw-out rw-twice rw-except; do variant_differs "$WORKFLOW_TPL" "$sandbox/$v.md" "즉시 수행 인계 workflow 사전 점검: $v"; done
+assert_structure check_re_wf "$sandbox/rw-out.md"    fail "즉시 수행 인계: workflow 단락의 다른 절 이동 격추"
+assert_structure check_re_wf "$sandbox/rw-twice.md"  fail "즉시 수행 인계: workflow 단락 중복 격추"
+assert_structure check_re_wf "$sandbox/rw-except.md" fail "즉시 수행 인계: workflow 단락에 예외 문장 추가 격추"
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
