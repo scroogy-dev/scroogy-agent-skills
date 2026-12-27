@@ -41,3 +41,6 @@
 | 37 | 2026-12-27 2회차의 계획 | spec D27 정해진 모델의 벤더가 겹칠 때 가운데 (소유자 결정)이 붙지 않은 세부 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 38 | 2026-12-27 2회차의 계획 | spec D28 `확인 필요`인 후보만 남았을 때 가운데 (소유자 결정)이 붙지 않은 세부 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 39 | 2026-12-27 2회차의 계획 | spec D29 순서 10과 11을 다시 띄울 때 가운데 (소유자 결정)이 붙지 않은 세부 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 40 | 2026-12-27 순서 8(2회차) | 최종 감사 2차의 F-5는 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response`의 등급별 기본 제시값 | - |
+| 41 | 2026-12-27 순서 8(2회차) | 최종 감사 2차의 F-6은 K-0115를 계속 수용하고 재검토 조건을 구체화한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response`의 등급별 기본 제시값(결정 9를 따름) | - |
+| 42 | 2026-12-27 순서 8(2회차) | 권장 기준 넷을 모두 채우면 완료 확인을 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `마무리` 결정 | - |
