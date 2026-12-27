@@ -1,6 +1,6 @@
 # AI-CONTEXT.md
 
-> last updated: 2026-12-23
+> last updated: 2026-12-27
 > SSoT: 소스 코드. 이 파일은 안내도일 뿐 진실의 원천이 아니다.
 
 이 파일은 AI 어시스턴트를 위한 프로젝트 가이드입니다.
@@ -109,6 +109,9 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 │   ├── scripts/                # 위험도·상태·판정 산출·발견 번호 계승·계획 추적성·AC 대조 헬퍼 (classify-risk.sh, next-finding-number.sh, check-plan.sh)
 │   ├── templates/              # 감사 리포트 템플릿
 │   └── tests/                  # 헬퍼 테스트(추적성·AC 대조의 새 구조 fixture 포함) + 리포트 템플릿·감사 조항(감사 대상 선택·감사 생략 표시·자동 호출의 실행 주체 예외, AC·결정 사항 대조, 테스트 계획, 관점 3 범위, 판정 수단 결정 기준, 스펙 결속, 변경 전부터 있던 결함의 산출 제외 등) 구조 검사 + git-review 정의 사본 대조 (배포 제외)
+├── issue-orchestrate/          # Orca bot의 이슈 작업 조율 스킬 (조율하는 bot 전용)
+│   ├── templates/              # bot의 SOUL.md·공통 모델 파일·결정 기록·완료 보고서 템플릿
+│   └── tests/                  # SKILL.md 조항·템플릿 구조 검사 + issue-work·git-pr의 이름과 절 제목 대조 + push 전 확인·변경 통계 명령을 임시 저장소에서 실행하는 검사 (배포 제외)
 ├── issue-work/                 # 이슈 단위 작업 워크플로우 스킬
 │   ├── scripts/                # --clear 완료·경로 검사, 지표 집계, 원장 링크 검사 헬퍼 (check-clear.sh, summarize-metrics.sh, check-ledger-links.sh)
 │   ├── templates/              # 이슈 작업 문서(spec·plan·summary·workflow)·이슈 본문 템플릿
@@ -139,6 +142,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 | `git-review-quiz` | PR 변경의 배경·목적·변경 설명을 먼저 정리하고 비즈니스·테크 문항을 만들어 대화형으로 풀거나 PR 댓글로 게시 (대상별 로컬 md·HTML 산출, 문항별 변경 위치 표시, 힌트·정답 접기) |
 | `install-skills` | repo의 skill을 5개 AI 도구 경로에 선택 설치 (self-install형, `--all`/`--clear`/`--self`) |
 | `issue-audit` | 이슈 스펙(완료의 정의·결정 사항) 대비 구현을 독립 감사인 관점에서 검증(최종 감사). `--plan`은 구현 전 spec·plan을 이슈 본문(완료의 정의 AC 포함)·`.ai` 문서에 대조하는 계획 감사 |
+| `issue-orchestrate` | Orca bot이 이슈 작업을 워커에게 맡겨 조율할 때 따르는 규칙과 bot의 `SOUL.md`·공통 모델 파일 템플릿. 단계별 모델 선택, 멈추는 시점, 대리 답변, 결정 기록, 완료 보고를 정함 (조율하는 bot 전용, 워커는 issue-work를 따름) |
 | `issue-work` | 이슈 등록(`--create`)과 이슈 단위 스펙/계획/요약 관리, 계획·검증·구현 루프 진행 워크플로우. 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로 진행 (즉시 수행, 자율 개발, 감사 포함, 드래프트 PR까지 위임). 이슈마다 고르면 다른 벤더 도구로 감사를 자동 호출하고 기본값대로 결정 |
 | `readme-sync` | 프로젝트를 분석하여 README.md 생성 또는 최신화 (init/update 모드, individual/business 프로파일) |
 
@@ -170,6 +174,7 @@ description: <한 줄 설명>   # AI 도구가 스킬 선택 시 참고하는 �
 ### 스킬 독립성
 
 각 스킬은 AI-CONTEXT.md에 의존하지 않고 단독 실행 가능해야 합니다.
+다른 스킬의 절차를 조율하는 `issue-orchestrate`만 예외로 issue-work·issue-audit·git-pr을 필수로 둡니다 ([ADR 0040](50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md)).
 공통 규칙(`context-loading.md`)은 스킬 본문에서도 명시적으로 참조하되,
 이미 컨텍스트에 적재되어 있으면 재로딩하지 않습니다.
 스킬 본문에는 해당 스킬의 고유 참조·단계만 기재합니다.

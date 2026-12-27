@@ -2,14 +2,14 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/13
 related_jira:
-last_harvested: 2026-09-09
+last_harvested: 2026-12-27
 ---
 
 # ADR: 스킬 독립성과 공통 규칙의 의도적 중복
 
 ## 결정
 
-- 각 스킬은 `.ai/AI-CONTEXT.md`에 의존하지 않고 단독 실행·단독 설치가 가능해야 한다. 공통 규칙은 `context-loading.md`만 명시적으로 참조한다.
+- 각 스킬은 `.ai/AI-CONTEXT.md`에 의존하지 않고 단독 실행·단독 설치가 가능해야 한다. 공통 규칙은 `context-loading.md`만 명시적으로 참조한다. 다른 스킬의 절차를 조율하는 `issue-orchestrate`만 예외로 issue-work·issue-audit·git-pr과 Orca의 `orchestration` 스킬을 필수 의존으로 두고 그 절차를 옮겨 적지 않는다 (#182, [ADR 0040](./0040-issue-orchestrate-bot-coordination-skill.md)).
 - 여러 스킬이 공유하는 규칙(디렉토리 트리 정렬, 색인 갱신 문구, 위험도 매트릭스, 카테고리 7종, 접기 기준)은 각 스킬 SKILL.md에 같은 문구로 복제한다. 참조 링크로 대체하지 않는다.
 - 복제한 표에는 원본 위치와 "한쪽 변경 시 양쪽 동기화" 주석을 남긴다. 위험도 매트릭스의 원본은 `issue-audit`, 카테고리 7종의 원본은 `git-review`다.
 - 공통 규칙을 `.ai/10_rules/`에 두어 스킬이 참조하게 하지 않는다. 그 디렉토리는 사용자 repo로 자동 전파되지 않아 스킬 자기완결성을 해친다.
@@ -25,6 +25,7 @@ last_harvested: 2026-09-09
 - 2026-06-12 Fable 5 감사(#13)에서 교차 중복 3건(트리 정렬 규칙·색인 갱신 문구·ASCII 지침)을 지적받았으나, 위 이유로 의도적 중복 유지를 결정하고 변경 시 grep 동시 수정 절차를 issue summary에 기록했다.
 - 같은 감사에서 대형 본문을 `references/`로 분리해 SKILL.md 합계를 3,383줄에서 2,288줄로 줄이고 전 스킬을 500줄 미만으로 맞췄다.
 - 트리 정렬 규칙(#11)은 영향 범위가 좁아 각 스킬에 동일 문장으로 명시했다.
+- 2026-12-27 #182에서 일부 변경: 조율 스킬은 워커가 다른 스킬을 실행하는 것을 전제로 하므로 그 스킬 없이는 할 일이 없다. 절차를 복제하면 원본이 바뀔 때 어긋나 절 이름으로 가리키고, 러너가 이름과 절 제목을 원본과 견준다.
 
 </details>
 
