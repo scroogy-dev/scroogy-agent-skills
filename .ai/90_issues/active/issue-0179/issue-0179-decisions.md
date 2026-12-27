@@ -38,3 +38,10 @@
 | 34 | 2026-12-27 순서 2 | plan `설계 결정` 다른 시스템과의 연결 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 35 | 2026-12-27 순서 2 | plan `설계 결정` 애플리케이션 구조 안의 자리 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 36 | 2026-12-27 순서 2 | plan `설계 결정` 영향 모듈, 순서의 근거, 관례 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 37 | 2026-12-27 순서 4 | 계획 감사 1차 F-5~F-8(낮음)을 원장 이관으로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response` | - |
+| 38 | 2026-12-27 순서 4 | 계획 감사 1차 F-1~F-4(중간)를 모두 반영한다. F-1의 벤더 확인 자리는 한 곳, F-4는 기록 없이 끊긴 경우까지 포함한다(spec D24~D28) | 소유자 | - | - | - | 29, 30, 31, 32, 33, 34 |
+| 39 | 2026-12-27 순서 4 | 계획 감사 1차 F-5~F-8(낮음)은 원장에 올리지 않고 계획 문장을 고친다(spec D14, D17, D21) | 소유자 | - | - | - | 19, 22, 26, 37 |
+| 40 | 2026-12-27 순서 4 | plan `지킬 조건` 쓰지 않는 리포트의 감사 모델 기록을 비움 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 41 | 2026-12-27 순서 4 | spec D27 가릴 수 없는 변경은 원래 있던 변경으로 봄 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 42 | 2026-12-27 순서 4 | spec D28 알 수 없는 앞 모델은 미해결 사항에 적음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 43 | 2026-12-27 순서 4 | plan `바꾼 값` 최종 감사 행의 `생략` 표시도 지움 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
