@@ -133,6 +133,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0113](active/K-0113-orchestrate-push-check-r100-hides-content-change.md) | push 전 확인이 이전 이슈 파일을 옮기며 내용을 바꾼 것을 `R100`으로 보고 통과시킬 수 있다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `push하기 전의 확인`의 명령이나 허용하는 파일을 고칠 때, 이전 이슈 문서가 내용이 바뀐 채 확인 없이 push된 사례가 나올 때, 또는 issue-work가 시작할 때 이전 이슈를 옮기는 절차를 바꿀 때 |
 | [K-0114](active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md) | 완료 보고서의 변경 통계가 무시 설정이 있는 서브모듈의 커밋 변경을 세지 않는다 | known issue | 낮음(LOW) | 수용 | `issue-orchestrate`의 `변경 통계` 명령이나 완료 보고서 템플릿의 같은 줄을 고칠 때, 또는 서브모듈을 쓰는 저장소의 bot에 이 스킬을 적용할 때 |
 | [K-0115](active/K-0115-orchestrate-order9-committed-without-report.md) | 순서 9의 워커가 커밋까지 마치고 완료 보고 없이 끝나면 다시 띄울 명령이 없다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `끝내지 못한 워커`의 `다시 띄울 때의 명령`이나 순서표의 순서 9를 고칠 때, 순서 9의 워커가 커밋한 뒤 보고 없이 끝난 사례가 나올 때, 또는 issue-work가 `archive/`로 옮긴 이슈의 재개를 지원하게 될 때 |
+| [K-0116](active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md) | 순서 3에서 계획 감사를 포기하면 계획 확정 때 이슈 본문 갱신 여부와 초안이 없다 | known issue | 낮음(LOW) | 수용 | `issue-orchestrate/SKILL.md`의 `이슈 본문 갱신`, `건너뛰는 순서`나 `모델 확인이 먼저`의 `감사가 없는 방식을 고르면`을 고칠 때, 또는 계획 감사를 포기한 이슈에서 이슈 본문 갱신을 묻지 않고 구현을 시작한 사례가 나올 때 |
 
 ## 수명 주기
 
