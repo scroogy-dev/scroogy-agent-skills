@@ -45,3 +45,4 @@
 | 41 | 2026-12-27 순서 4 | spec D27 가릴 수 없는 변경은 원래 있던 변경으로 봄 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 42 | 2026-12-27 순서 4 | spec D28 알 수 없는 앞 모델은 미해결 사항에 적음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 43 | 2026-12-27 순서 4 | plan `바꾼 값` 최종 감사 행의 `생략` 표시도 지움 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 44 | 2026-12-27 계획 확정 | 계획을 확정하지 않고 계획 감사를 한 번 더 받는다(2차) | 소유자 | - | - | - | - |
