@@ -46,3 +46,11 @@
 | 42 | 2026-12-27 순서 4 | spec D28 알 수 없는 앞 모델은 미해결 사항에 적음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 43 | 2026-12-27 순서 4 | plan `바꾼 값` 최종 감사 행의 `생략` 표시도 지움 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 44 | 2026-12-27 계획 확정 | 계획을 확정하지 않고 계획 감사를 한 번 더 받는다(2차) | 소유자 | - | - | - | - |
+| 45 | 2026-12-27 순서 4 | 계획 감사 2차 F-9(중간)는 모든 모델이 파일을 고치기 전에 자기 모델과 effort를 먼저 적게 해서 고친다. 1차 F-4에서 정한 두 규칙을 대체한다(spec D23, D28) | 소유자 | - | - | - | 28, 32, 38 |
+| 46 | 2026-12-27 순서 4 | plan `기록하는 자리` 이미 적힌 모델과 effort의 조합은 다시 더하지 않음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 47 | 2026-12-27 순서 4 | plan `기록하는 자리` 재개한 모델은 기존 기록과의 대조를 마친 뒤 적음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 48 | 2026-12-27 순서 4 | plan `기록하는 자리` summary가 없는 동안 고친 모델을 적는 곳 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 49 | 2026-12-27 순서 4 | plan `기록하는 자리` 알 수 없는 앞 모델은 시작 선택이나 방식 변경과 함께 묻고, 사용자도 모르면 미해결 사항에 적음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | 42 |
+| 50 | 2026-12-27 순서 4 | plan `설계 결정` 즉시 수행의 인계 글에 파일을 고친 모델과 effort를 넣음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 51 | 2026-12-27 순서 4 | spec D28 만든 테스트 커밋을 적고 넘기는 1차의 결정은 유지 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 52 | 2026-12-27 순서 4 | plan `연결 문장` 먼저 적는 규칙을 issue-work의 `구현 AI가 채운다`에 둠 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
