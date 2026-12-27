@@ -2385,6 +2385,174 @@ done
 assert_reject '확인 필요: 확인하지 못한 모델을 쓸 수 있음으로 표시하게 바꾼 사본 격추' unknown_violations '확인 필요의 기준' \
   sub_in "$C_SKILL" "$M_CHECK" '쓸 수 있음으로 표시하지 않는다.' '쓸 수 있음으로 표시한다.'
 
+# --- 쓸 수 없는 모델의 추천 (issue #187) ---
+
+M_SWAP='### 쓸 수 없는 모델의 추천'
+SWAP_LEAD='`쓸 수 있는지 확인`에서 쓸 수 없음으로 정한 모델이 있으면 그 단계마다 아래대로 다른 모델을 이유와 함께 추천하고 소유자의 선택을 받는다. bot이 스스로 모델을 바꾸지 않는다.'
+SWAP_POINT='  - 쓸 수 없는 모델: 그 단계에는 `쓸 수 없는 모델의 추천`대로 다른 모델을 추천한다.'
+SWAP_WHO='- **추천 대상**: 쓸 수 있음으로 확인한 모델만 추천한다. 아직 확인하지 않은 후보와 소유자가 새로 말한 모델은 같은 방법으로 확인한 뒤 추천한다.'
+SWAP_WHO_SUB='  - `확인 필요`인 단계: 다른 모델을 추천하지 않는다. 벤더를 견줄 때는 그 모델을 쓰는 것으로 본다.
+  - 대안: `시작할 때의 추천`에서 중요한 이슈에 추천하는 대안도 쓸 수 있음으로 확인하고 아래 `벤더`를 지키는 모델만 추천한다.
+  - 실패했을 때 올릴 모델: `끝내지 못한 워커`의 `세 번째`가 정한 대로 추천하고 이 절의 순서로 찾지 않는다.'
+SWAP_ORDER='- **찾는 순서**: 아래 순서로 보아 `벤더`를 지키는 쓸 수 있는 모델 가운데 먼저 나온 것을 추천한다.'
+SWAP_ORDER_SUB='  1. 공통 모델 파일에 적힌 그 단계의 기본 모델. 쓸 수 없는 모델이 `SOUL.md`의 예외나 소유자가 이번 이슈에서 고른 값일 때 본다.
+  2. 공통 모델 파일에 적힌 그 단계의 대안 모델
+  3. 공통 모델 파일의 다른 단계에 적힌 모델. 표를 위에서부터 보고, 한 행에서는 기본 모델을 대안 모델보다 먼저 본다. 다른 단계의 `SOUL.md` 예외에만 적힌 모델은 후보에 넣지 않는다.
+  4. 소유자에게 묻기. 아래 `추천할 모델이 없을 때`를 따른다.'
+SWAP_EFFORT='- **effort**: 추천하는 모델이 적힌 칸의 effort를 함께 추천한다. 소유자가 새로 말한 모델이면 effort도 묻는다.'
+SWAP_KEEP='- **바꾼 모델**: `고르는 순서`의 `이번 이슈에만 바꾼 값`을 따른다.'
+
+# numbered <본문> <항목 행의 앞부분> — 그 항목 아래 번호가 붙은 행을 출력한다.
+numbered() {
+  printf '%s\n' "$1" | P="$2" awk 'index($0, ENVIRON["P"]) == 1 { f = 1; next } f && !/^  [0-9]+\. / { exit } f'
+}
+
+swap_violations() {
+  local f="$1/SKILL.md" s
+  s="$(sec "$f" "$M_SWAP")"
+  has_line "$s" "$SWAP_LEAD" || echo '단계마다 이유와 함께'
+  has_line "$(under "$(sec "$f" "$M_START")" '- **모델**:')" "$SWAP_POINT" || echo '시작할 때의 추천에서 가리킴'
+  has_line "$s" "$SWAP_WHO" || echo '추천 대상'
+  [ "$(under "$s" '- **추천 대상**:')" = "$SWAP_WHO_SUB" ] || echo '추천 대상의 조건'
+  has_line "$s" "$SWAP_ORDER" || echo '찾는 순서의 문장'
+  [ "$(numbered "$s" '- **찾는 순서**:')" = "$SWAP_ORDER_SUB" ] || echo '찾는 순서'
+  has_line "$s" "$SWAP_EFFORT" || echo 'effort'
+  has_line "$s" "$SWAP_KEEP" || echo '바꾼 모델'
+}
+
+assert_clean '쓸 수 없는 모델의 추천: 추천 대상과 찾는 순서' swap_violations
+assert_reject '쓸 수 없는 모델의 추천: 이유를 뺀 사본 격추' swap_violations '단계마다 이유와 함께' \
+  sub_in "$C_SKILL" "$M_SWAP" '다른 모델을 이유와 함께 추천하고' '다른 모델을 추천하고'
+assert_reject '쓸 수 없는 모델의 추천: bot이 스스로 바꾸게 한 사본 격추' swap_violations '단계마다 이유와 함께' \
+  sub_in "$C_SKILL" "$M_SWAP" '추천하고 소유자의 선택을 받는다. bot이 스스로 모델을 바꾸지 않는다.' '골라 바꾼다.'
+assert_reject '쓸 수 없는 모델의 추천: 시작할 때의 추천에서 가리키지 않는 사본 격추' swap_violations '시작할 때의 추천에서 가리킴' \
+  drop_line "$C_SKILL" "$SWAP_POINT"
+assert_reject '쓸 수 없는 모델의 추천: 확인 필요인 모델도 추천하게 바꾼 사본 격추' swap_violations '추천 대상' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 있음으로 확인한 모델만 추천한다. 아직' '쓸 수 있음과 `확인 필요`인 모델을 추천한다. 아직'
+assert_reject '쓸 수 없는 모델의 추천: 확인하지 않고 추천하게 바꾼 사본 격추' swap_violations '추천 대상' \
+  sub_in "$C_SKILL" "$M_SWAP" '같은 방법으로 확인한 뒤 추천한다.' '확인하지 않고 추천한다.'
+assert_reject '쓸 수 없는 모델의 추천: 확인 필요인 단계에도 추천하게 바꾼 사본 격추' swap_violations '추천 대상의 조건' \
+  sub_in "$C_SKILL" "$M_SWAP" '단계: 다른 모델을 추천하지 않는다.' '단계: 다른 모델을 추천한다.'
+assert_reject '쓸 수 없는 모델의 추천: 확인 필요인 모델과 견주지 않게 바꾼 사본 격추' swap_violations '추천 대상의 조건' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 모델을 쓰는 것으로 본다.' '그 모델을 뺀다.'
+assert_reject '쓸 수 없는 모델의 추천: 대안의 조건을 뺀 사본 격추' swap_violations '추천 대상의 조건' \
+  drop_with "$C_SKILL" '  - 대안: `시작할 때의 추천`에서'
+assert_reject '쓸 수 없는 모델의 추천: 올릴 모델의 구분을 뺀 사본 격추' swap_violations '추천 대상의 조건' \
+  drop_with "$C_SKILL" '  - 실패했을 때 올릴 모델: '
+for step in 1 2 3 4; do
+  assert_reject "쓸 수 없는 모델의 추천: 찾는 순서의 ${step}을 뺀 사본 격추" swap_violations '찾는 순서' \
+    drop_line "$C_SKILL" "$(printf '%s\n' "$SWAP_ORDER_SUB" | sed -n "${step}p")"
+done
+assert_reject '쓸 수 없는 모델의 추천: 다른 단계를 대안보다 먼저 보게 바꾼 사본 격추' swap_violations '찾는 순서' \
+  swap_str "$C_SKILL" '그 단계의 대안 모델' '다른 단계에 적힌 모델'
+assert_reject '쓸 수 없는 모델의 추천: 기본 모델을 나중에 보게 바꾼 사본 격추' swap_violations '찾는 순서' \
+  sub_in "$C_SKILL" "$M_SWAP" '기본 모델을 대안 모델보다 먼저' '대안 모델을 기본 모델보다 먼저'
+assert_reject '쓸 수 없는 모델의 추천: 다른 단계의 예외를 후보에 넣은 사본 격추' swap_violations '찾는 순서' \
+  sub_in "$C_SKILL" "$M_SWAP" '예외에만 적힌 모델은 후보에 넣지 않는다.' '예외에만 적힌 모델도 후보에 넣는다.'
+assert_reject '쓸 수 없는 모델의 추천: 아무 후보나 고르게 바꾼 사본 격추' swap_violations '찾는 순서의 문장' \
+  sub_in "$C_SKILL" "$M_SWAP" '가운데 먼저 나온 것을' '가운데 하나를'
+assert_reject '쓸 수 없는 모델의 추천: effort를 뺀 사본 격추' swap_violations 'effort' \
+  drop_line "$C_SKILL" "$SWAP_EFFORT"
+assert_reject '쓸 수 없는 모델의 추천: 바꾼 모델을 저장하게 바꾼 사본 격추' swap_violations '바꾼 모델' \
+  sub_in "$C_SKILL" "$M_SWAP" '`고르는 순서`의 `이번 이슈에만 바꾼 값`을 따른다.' '공통 모델 파일에 저장한다.'
+
+# --- 추천의 벤더 (issue #187) ---
+
+PAIR_RULE='- **벤더**: 작성하는 단계와 그 단계를 감사하는 단계의 벤더가 서로 다르게 추천한다. 작성 모델을 바꿀 때와 감사 모델을 바꿀 때 모두 지킨다.'
+PAIR_LIST='  - 계획 감사: 계획 모델과 계획 검증 모델을 견준다.
+  - 구현 감사: 구현 모델과 구현 검증 모델을 견준다.'
+PAIR_TURN='- **고르는 차례**: 계획과 구현을 먼저, 계획 검증과 구현 검증을 나중에 고른다. 감사 모델은 먼저 고른 작성 모델과 견준다.'
+PAIR_TURN_SUB='  - 쓸 수 없는 감사 모델: 작성 모델을 고를 때 견주지 않는다. 그 모델도 바뀌기 때문이다.'
+PAIR_LAST='- **순서 11의 모델**: 순서 11(완료 보고서의 중요 변경)은 감사가 아니므로 진행 방식과 관계없이 `벤더`를 적용하지 않는다. 벤더가 겹쳐도 쓸 수 있는 모델을 추천한다.'
+PAIR_LAST_SUB='  - 자율 개발(L1)을 고르면: 구현 검증 모델을 순서 11에만 쓰므로 벤더를 견주지 않고 추천한다.
+  - 구현 감사가 남아 있으면: 구현 검증 모델을 구현 감사에도 쓰므로 `벤더`대로 견준다.'
+
+pair_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$PAIR_RULE" || echo '벤더'
+  [ "$(under "$s" '- **벤더**:')" = "$PAIR_LIST" ] || echo '견줄 두 짝'
+  has_line "$s" "$PAIR_TURN" || echo '고르는 차례'
+  [ "$(under "$s" '- **고르는 차례**:')" = "$PAIR_TURN_SUB" ] || echo '쓸 수 없는 감사 모델'
+  has_line "$s" "$PAIR_LAST" || echo '순서 11의 모델'
+  [ "$(under "$s" '- **순서 11의 모델**:')" = "$PAIR_LAST_SUB" ] || echo '순서 11과 구현 감사'
+}
+
+assert_clean '추천의 벤더: 견줄 두 짝과 고르는 차례' pair_violations
+assert_reject '추천의 벤더: 같은 벤더를 허용한 사본 격추' pair_violations '벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '벤더가 서로 다르게 추천한다.' '벤더가 같아도 추천한다.'
+assert_reject '추천의 벤더: 예외를 덧붙인 사본 격추' pair_violations '벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" "$PAIR_RULE" "$PAIR_RULE 급하면 지키지 않는다."
+assert_reject '추천의 벤더: 감사 모델을 바꿀 때만 지키게 한 사본 격추' pair_violations '벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '작성 모델을 바꿀 때와 감사 모델을 바꿀 때 모두' '감사 모델을 바꿀 때만'
+assert_reject '추천의 벤더: 계획 감사의 짝을 뺀 사본 격추' pair_violations '견줄 두 짝' \
+  drop_line "$C_SKILL" '  - 계획 감사: 계획 모델과 계획 검증 모델을 견준다.'
+assert_reject '추천의 벤더: 구현 감사의 짝을 뺀 사본 격추' pair_violations '견줄 두 짝' \
+  drop_line "$C_SKILL" '  - 구현 감사: 구현 모델과 구현 검증 모델을 견준다.'
+assert_reject '추천의 벤더: 짝을 엇갈리게 바꾼 사본 격추' pair_violations '견줄 두 짝' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 모델과 구현 검증 모델을' '계획 모델과 구현 검증 모델을'
+assert_reject '추천의 벤더: 감사 모델을 먼저 고르게 바꾼 사본 격추' pair_violations '고르는 차례' \
+  sub_in "$C_SKILL" "$M_SWAP" '계획과 구현을 먼저, 계획 검증과 구현 검증을 나중에' '계획 검증과 구현 검증을 먼저, 계획과 구현을 나중에'
+assert_reject '추천의 벤더: 쓸 수 없는 감사 모델과도 견주게 바꾼 사본 격추' pair_violations '쓸 수 없는 감사 모델' \
+  sub_in "$C_SKILL" "$M_SWAP" '작성 모델을 고를 때 견주지 않는다.' '작성 모델을 고를 때도 견준다.'
+assert_reject '추천의 벤더: 순서 11에도 벤더를 적용한 사본 격추' pair_violations '순서 11의 모델' \
+  sub_in "$C_SKILL" "$M_SWAP" '`벤더`를 적용하지 않는다.' '`벤더`를 적용한다.'
+assert_reject '추천의 벤더: 자율 개발의 구현 검증 모델을 뺀 사본 격추' pair_violations '순서 11과 구현 감사' \
+  drop_with "$C_SKILL" '  - 자율 개발(L1)을 고르면: '
+assert_reject '추천의 벤더: 구현 감사가 남아도 견주지 않게 바꾼 사본 격추' pair_violations '순서 11과 구현 감사' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사에도 쓰므로 `벤더`대로 견준다.' '구현 감사에도 쓰지만 견주지 않는다.'
+
+# --- 감사할 수 없을 때 (issue #187) ---
+
+STUCK_TELL='- **추천할 모델이 없을 때**: 감사 단계에 추천할 모델이 없으면 그 감사를 실행할 수 없다고 알리고, 아래 셋을 같은 멈춤에서 한 번에 보여 주고 묻는다.'
+STUCK_WAYS='  - 다른 벤더의 모델: 작성 모델과 벤더가 다른 모델을 소유자가 알려 주면 확인한 뒤 추천한다.
+  - 감사할 환경: 작성 모델과 벤더가 다른 도구를 설치하고 로그인하는 방법을 안내한다. 소유자가 마치면 다시 확인한다.
+  - 그 감사가 없는 진행 방식: 계획 감사를 할 수 없으면 구현 감사(L2)나 자율 개발(L1)을, 구현 감사를 할 수 없으면 자율 개발(L1)을 안내한다. 그 감사가 든 방식은 issue-work `진행 방식`의 `실행할 수 없는 조합`대로 선택지에서 뺀다.'
+STUCK_WRITE='- **작성 단계에 추천할 모델이 없을 때**: 계획이나 구현에 쓸 수 있는 모델이 모두 그 단계의 감사 모델과 벤더가 겹치면 위와 같이 알리고 묻는다.'
+STUCK_WRITE_SUB='  - 그 감사가 없는 방식을 고르면: 그 감사 모델과 견주지 않고 `찾는 순서`대로 추천한다.
+  - 쓸 수 있는 모델이 하나도 없으면: 진행할 수 없다고 알리고 위 셋 가운데 앞의 둘만 안내한다.'
+
+stuck_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$STUCK_TELL" || echo '실행할 수 없다는 알림'
+  [ "$(under "$s" '- **추천할 모델이 없을 때**:')" = "$STUCK_WAYS" ] || echo '대안 셋'
+  has_line "$s" "$STUCK_WRITE" || echo '작성 단계'
+  [ "$(under "$s" '- **작성 단계에 추천할 모델이 없을 때**:')" = "$STUCK_WRITE_SUB" ] || echo '작성 단계의 대안'
+  has "$(sec "$ISSUE_WORK" '## 진행 방식')" '- **실행할 수 없는 조합**:' || echo '원본의 이름'
+}
+
+assert_clean '감사할 수 없을 때: 알림과 대안 셋' stuck_violations
+assert_reject '감사할 수 없을 때: 알리지 않게 바꾼 사본 격추' stuck_violations '실행할 수 없다는 알림' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 감사를 실행할 수 없다고 알리고, 아래' '아래'
+assert_reject '감사할 수 없을 때: 알리지 않고 감사를 생략하게 바꾼 사본 격추' stuck_violations '실행할 수 없다는 알림' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 감사를 실행할 수 없다고 알리고, 아래 셋을 같은 멈춤에서 한 번에 보여 주고 묻는다.' '그 감사를 생략한다.'
+assert_reject '감사할 수 없을 때: 하나씩 따로 묻게 바꾼 사본 격추' stuck_violations '실행할 수 없다는 알림' \
+  sub_in "$C_SKILL" "$M_SWAP" '같은 멈춤에서 한 번에 보여 주고' '하나씩 보여 주고'
+for way in '다른 벤더의 모델' '감사할 환경' '그 감사가 없는 진행 방식'; do
+  assert_reject "감사할 수 없을 때: 대안을 뺀 사본 격추 (${way})" stuck_violations '대안 셋' \
+    drop_with "$C_SKILL" "  - ${way}: "
+done
+assert_reject '감사할 수 없을 때: 환경을 마련하는 방법을 뺀 사본 격추' stuck_violations '대안 셋' \
+  sub_in "$C_SKILL" "$M_SWAP" '설치하고 로그인하는 방법을 안내한다.' '쓰라고 한다.'
+assert_reject '감사할 수 없을 때: 계획 감사가 없는 방식을 뺀 사본 격추' stuck_violations '대안 셋' \
+  sub_in "$C_SKILL" "$M_SWAP" '계획 감사를 할 수 없으면 구현 감사(L2)나 자율 개발(L1)을, ' ''
+assert_reject '감사할 수 없을 때: 구현 감사가 없는 방식을 뺀 사본 격추' stuck_violations '대안 셋' \
+  sub_in "$C_SKILL" "$M_SWAP" ', 구현 감사를 할 수 없으면 자율 개발(L1)을 안내한다.' ' 안내한다.'
+assert_reject '감사할 수 없을 때: 구현 감사가 든 방식을 안내한 사본 격추' stuck_violations '대안 셋' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사를 할 수 없으면 자율 개발(L1)을' '구현 감사를 할 수 없으면 구현 감사(L2)를'
+assert_reject '감사할 수 없을 때: 실행할 수 없는 방식을 남긴 사본 격추' stuck_violations '대안 셋' \
+  sub_in "$C_SKILL" "$M_SWAP" '선택지에서 뺀다.' '선택지에 둔다.'
+assert_reject '감사할 수 없을 때: 작성 단계를 뺀 사본 격추' stuck_violations '작성 단계' \
+  drop_line "$C_SKILL" "$STUCK_WRITE"
+assert_reject '감사할 수 없을 때: 감사가 없는 방식에서도 견주게 바꾼 사본 격추' stuck_violations '작성 단계의 대안' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 감사 모델과 견주지 않고' '그 감사 모델과 견주어'
+assert_reject '감사할 수 없을 때: 쓸 수 있는 모델이 없는데 진행하게 바꾼 사본 격추' stuck_violations '작성 단계의 대안' \
+  sub_in "$C_SKILL" "$M_SWAP" '진행할 수 없다고 알리고 위 셋 가운데 앞의 둘만 안내한다.' '그대로 진행한다.'
+assert_reject '감사할 수 없을 때: issue-work가 이름을 바꾸면 어긋남을 찾음' stuck_violations '원본의 이름' \
+  rename_origin '## 진행 방식' '- **실행할 수 없는 조합**:' '- **뺄 조합**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
