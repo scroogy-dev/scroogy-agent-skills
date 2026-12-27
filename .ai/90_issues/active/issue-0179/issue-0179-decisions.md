@@ -10,3 +10,31 @@
 | 6 | 2026-12-27 요구사항 승인 | AC1~AC8의 판정 수단을 모두 `새 테스트`로 한다 | 소유자 | - | - | - | - |
 | 7 | 2026-12-27 요구사항 승인 | 원장 K-0091과 K-0072는 이번 이슈에서 함께 해소하지 않는다 | 소유자 | - | - | - | - |
 | 8 | 2026-12-27 요구사항 승인 | 계획 검증 모델은 공통 모델 파일의 기본값(Gemini Neon, high)을 그대로 쓴다 | 소유자 | - | - | - | - |
+| 9 | 2026-12-27 순서 2 | spec D1 재평가 계기(이슈 본문의 `정한 것`) | 소유자 | - | - | - | - |
+| 10 | 2026-12-27 순서 2 | spec D2 인계에 쓰는 기록(이슈 본문의 `정한 것`) | 소유자 | - | - | - | - |
+| 11 | 2026-12-27 순서 2 | spec D3 즉시 수행의 문서(이슈 본문의 `정한 것`) | 소유자 | - | - | - | - |
+| 12 | 2026-12-27 순서 2 | spec D4 모델 변경과 승인(이슈 본문의 `정한 것`) | 소유자 | - | - | - | - |
+| 13 | 2026-12-27 순서 2 | spec D8 반복 실패의 기준 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 14 | 2026-12-27 순서 2 | spec D9 추천과 결정 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 15 | 2026-12-27 순서 2 | spec D10 감사 독립성의 범위 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 16 | 2026-12-27 순서 2 | spec D11 재평가의 결과 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 17 | 2026-12-27 순서 2 | spec D12 모델 변경 요청 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 18 | 2026-12-27 순서 2 | spec D13 대안의 범위 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 19 | 2026-12-27 순서 2 | spec D14 바꾼 방식의 적용 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 20 | 2026-12-27 순서 2 | spec D15 질문 합치기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 21 | 2026-12-27 순서 2 | spec D16 재개할 때 견줄 모델 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 22 | 2026-12-27 순서 2 | spec D17 모델이 다를 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 23 | 2026-12-27 순서 2 | spec D18 위임 경로의 재평가 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 24 | 2026-12-27 순서 2 | spec D19 지킬 조건 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 25 | 2026-12-27 순서 2 | spec D20 검증 결과의 유효성 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 26 | 2026-12-27 순서 2 | spec D21 즉시 수행의 인계 글 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 27 | 2026-12-27 순서 2 | spec D22 인계 글이 없는 즉시 수행 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 28 | 2026-12-27 순서 2 | spec D23 계획 모델의 기록 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 29 | 2026-12-27 순서 2 | spec D24 작성 모델과 벤더가 겹치는 감사 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 30 | 2026-12-27 순서 2 | spec D25 git-pr은 고치지 않음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 31 | 2026-12-27 순서 2 | plan `설계 결정` 시스템 구성 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 32 | 2026-12-27 순서 2 | plan `설계 결정` 기록하는 자리 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 33 | 2026-12-27 순서 2 | plan `설계 결정` 연결 문장 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 34 | 2026-12-27 순서 2 | plan `설계 결정` 다른 시스템과의 연결 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 35 | 2026-12-27 순서 2 | plan `설계 결정` 애플리케이션 구조 안의 자리 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 36 | 2026-12-27 순서 2 | plan `설계 결정` 영향 모듈, 순서의 근거, 관례 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
