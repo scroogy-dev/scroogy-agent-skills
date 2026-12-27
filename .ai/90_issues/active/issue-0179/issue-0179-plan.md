@@ -268,7 +268,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 2: 지킬 조건과 감사 독립성
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 모델이 바뀌어도 승인 범위, 감사 독립성, 필수 검증을 지키고, 지킬 수 없으면 기존 승인만으로 진행하지 않게 한다. 계획을 쓴 모델이 여럿일 때도 모든 벤더와 견주게 한다.
 - **대상 요구사항**: R7
 - **바꾸는 파일**: `issue-work/SKILL.md`, `issue-work/templates/issue-summary-template.md`, `issue-work/tests/run-tests.sh`, `issue-audit/SKILL.md`, `issue-audit/tests/run-tests.sh`
