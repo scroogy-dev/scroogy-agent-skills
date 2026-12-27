@@ -2717,6 +2717,61 @@ assert_reject '확인 필요인 후보: 모두 쓸 수 없음인데 방식을 �
 assert_reject '확인 필요인 후보: 뒤의 두 항목 다음으로 옮긴 사본 격추' maybe_violations '항목의 순서' \
   swap_str "$C_SKILL" '- **`확인 필요`인 후보만 남았을 때**:' '- **추천할 모델이 없을 때**:'
 
+# --- 순서 10과 11의 명령 (issue #187) ---
+
+NEXT_PR='  - 순서 10일 때: 새 워커를 띄우기 전에 bot이 이미 연 PR이 있는지 확인한다. 베이스 브랜치가 있는 원격의 저장소를 지정해 작업 브랜치에서 올린 열린 PR을 조회한다. 읽기만 하므로 승인을 받지 않는다.'
+NEXT_PR_SUB='    - 없을 때: 처음 지시로 시작한다.
+    - 있을 때: 다시 제출하지 않고 남은 일만 하게 한다. 시작하는 명령을 쓰지 않고, 고정 문구의 첫 항목을 그 PR의 번호와 남은 일로 바꾼다. 남은 일은 git-pr `PR 제출`의 `4. PR 생성` 가운데 PR을 만든 뒤의 일이다.
+    - 확인하지 못할 때: 띄우지 않고 소유자에게 묻는다. 저장소를 정하지 못했거나, 조회가 실패했거나, 열린 PR이 둘 이상인 때다.'
+NEXT_REPORT='  - 순서 11일 때: 시작하는 명령 없이 처음과 같은 diff 범위와 읽기 전용 지시를 준다. 읽기 전용 지시는 파일을 만들거나 고치지 않고 결과를 완료 보고에 담으라는 것이다.'
+
+next_violations() {
+  local s
+  # `다시 띄울 때의 명령` 항목 안의 행만 본다. 다른 항목 아래로 옮긴 사본도 격추한다.
+  s="$(sec "$1/SKILL.md" "$R_FAIL" | I="$RESTART_ITEM" awk '$0 == ENVIRON["I"] { f = 1; next } f && /^- / { exit } f')"
+  has_line "$s" "$NEXT_PR" || echo '순서 10의 확인'
+  [ "$(printf '%s\n' "$s" | awk 'index($0, "  - 순서 10일 때:") == 1 { f = 1; next } f && !/^    - / { exit } f')" = "$NEXT_PR_SUB" ] || echo '순서 10의 세 경우'
+  has_line "$s" "$NEXT_REPORT" || echo '순서 11의 지시'
+  has_line "$(sec "$GIT_PR" '## PR 제출')" '### 4. PR 생성' || echo '원본의 이름'
+}
+
+assert_clean '순서 10과 11의 명령: PR의 확인, 세 경우, 읽기 전용 지시' next_violations
+assert_reject '순서 10과 11의 명령: 순서 10을 뺀 사본 격추' next_violations '순서 10의 확인' \
+  drop_line "$C_SKILL" "$NEXT_PR"
+assert_reject '순서 10과 11의 명령: 순서 11을 뺀 사본 격추' next_violations '순서 11의 지시' \
+  drop_line "$C_SKILL" "$NEXT_REPORT"
+assert_reject '순서 10과 11의 명령: 다른 항목으로 옮긴 사본 격추' next_violations '순서 11의 지시' \
+  move_after "$C_SKILL" '  - 순서 11일 때: ' "$FAIL_AFTER"
+assert_reject '순서 10과 11의 명령: PR을 확인하지 않게 바꾼 사본 격추' next_violations '순서 10의 확인' \
+  sub_in "$C_SKILL" "$R_FAIL" '새 워커를 띄우기 전에 bot이 이미 연 PR이 있는지 확인한다.' '새 워커를 바로 띄운다.'
+assert_reject '순서 10과 11의 명령: 띄운 뒤에 확인하게 바꾼 사본 격추' next_violations '순서 10의 확인' \
+  sub_in "$C_SKILL" "$R_FAIL" '새 워커를 띄우기 전에 bot이' '새 워커를 띄운 뒤에 bot이'
+assert_reject '순서 10과 11의 명령: 저장소를 지정하지 않게 바꾼 사본 격추' next_violations '순서 10의 확인' \
+  sub_in "$C_SKILL" "$R_FAIL" '베이스 브랜치가 있는 원격의 저장소를 지정해 작업' '작업'
+for item in '없을 때' '있을 때' '확인하지 못할 때'; do
+  assert_reject "순서 10과 11의 명령: 경우를 뺀 사본 격추 (${item})" next_violations '순서 10의 세 경우' \
+    drop_line "$C_SKILL" "$(printf '%s\n' "$NEXT_PR_SUB" | grep -F -- "    - ${item}: ")"
+done
+assert_reject '순서 10과 11의 명령: PR이 있어도 다시 제출하게 바꾼 사본 격추' next_violations '순서 10의 세 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '다시 제출하지 않고 남은 일만 하게 한다.' '처음 지시로 다시 제출하게 한다.'
+assert_reject '순서 10과 11의 명령: PR이 있어도 시작하는 명령을 쓰게 바꾼 사본 격추' next_violations '순서 10의 세 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '시작하는 명령을 쓰지 않고, 고정' '시작하는 명령을 쓰고, 고정'
+assert_reject '순서 10과 11의 명령: PR의 번호를 뺀 사본 격추' next_violations '순서 10의 세 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 번호와 남은 일로' '남은 일로'
+assert_reject '순서 10과 11의 명령: 확인하지 못해도 띄우게 바꾼 사본 격추' next_violations '순서 10의 세 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '확인하지 못할 때: 띄우지 않고 소유자에게 묻는다.' '확인하지 못할 때: 처음 지시로 시작한다.'
+assert_reject '순서 10과 11의 명령: 열린 PR이 둘 이상인 때를 뺀 사본 격추' next_violations '순서 10의 세 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" ', 조회가 실패했거나, 열린 PR이 둘 이상인 때다.' ', 조회가 실패한 때다.'
+assert_reject '순서 10과 11의 명령: 순서 11에 시작하는 명령을 쓰게 바꾼 사본 격추' next_violations '순서 11의 지시' \
+  sub_in "$C_SKILL" "$R_FAIL" '시작하는 명령 없이 처음과 같은' '재개 명령과 함께 처음과 같은'
+assert_reject '순서 10과 11의 명령: diff 범위를 뺀 사본 격추' next_violations '순서 11의 지시' \
+  sub_in "$C_SKILL" "$R_FAIL" '처음과 같은 diff 범위와 읽기 전용 지시를' '읽기 전용 지시를'
+assert_reject '순서 10과 11의 명령: 읽기 전용 지시를 뺀 사본 격추' next_violations '순서 11의 지시' \
+  sub_in "$C_SKILL" "$R_FAIL" '처음과 같은 diff 범위와 읽기 전용 지시를' '처음과 같은 diff 범위를'
+assert_reject '순서 10과 11의 명령: git-pr이 제목을 바꾸면 어긋남을 찾음' next_violations '원본의 이름' \
+  rename_heading GIT_PR '### 4. PR 생성' '### 4. PR 만들기'
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
