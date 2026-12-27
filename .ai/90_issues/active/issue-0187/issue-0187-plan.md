@@ -148,7 +148,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 1: 쓸 수 있는지 확인과 상태 표시
 
-- [ ] 완료
+- [x] 완료
 - **목표**: bot이 이슈를 시작할 때 단계별 모델을 실제로 호출해 보고 상태를 단계별 모델과 함께 보여 준다.
 - **대상 요구사항**: R1
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
