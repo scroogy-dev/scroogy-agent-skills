@@ -2445,6 +2445,47 @@ L='issue-work 위임 경로가 6단계를 묻지 않고 적는 `생략 · <AC �
 changed "$SKILL" "$sandbox/sv.md" '위임 본문 갱신 생략: 생략 문장 이동'
 assert_clause check_skip_value "$sandbox/sv.md" fail '위임 본문 갱신 생략: 생략 문장의 갱신 항목 이동 격추'
 
+# --- 감사 모델 확인 (issue #179) --------------------------------------------------------
+# 감사 모델의 벤더가 작성 모델의 벤더와 겹치면 독립 감사가 아니므로 시작하기 전에 알린다(AC8, D10, D24). 감사 종류마다 읽는 행이 다르고,
+# 계획을 쓴 모델이 여럿이면 그 벤더 모두와 견준다. 자리는 아래 vendor_parts 로 자르고, 문단은 문장 수까지 견줘 예외 문장을 잡는다.
+VENDOR_HEAD='**감사 모델 확인**: '
+VENDOR_CLAUSES='관련 skill@계획에 여러 벤더가 관여했으면 계획 감사도 그 벤더 모두와 다른 벤더 모델로 합니다
+계획 입력@계획에 여러 벤더가 관여했으면 `계획 모델` 행에 나열된 벤더 모두와 다른 벤더 모델로 한다(0단계 `감사 모델 확인`)
+0단계 감사 모델@최종 감사와 `--plan` 모두 감사를 시작하기 전에 감사 모델의 벤더를 이슈의 summary에 적힌 작성 모델의 벤더와 견준다
+0단계 감사 모델@최종 감사는 `모델 기록` 표의 `구현 모델` 행과 Task별 `수행 모델`에 나열된 모든 벤더와, `--plan`은 `계획 모델` 행에 나열된 모든 벤더와 견준다
+0단계 감사 모델@하나라도 겹치면 감사를 시작하지 않고, 겹친 벤더와 독립 감사로 쓸 수 없다는 사실을 사용자에게 알린다
+0단계 감사 모델@사용자가 그래도 요청할 때만 진행한다
+0단계 감사 모델@summary가 없거나 견줄 칸이 비어 있으면 견주지 못했다고 알리고 진행한다'
+
+# vendor_parts <파일> → audit_parts 의 자리에 0단계 `감사 모델 확인` 문단(`구현 브랜치 확인` 뒤, 1항 앞)을 더한다
+vendor_parts() {
+  audit_parts "$1"
+  H="$VENDOR_HEAD" LC_ALL=C awk 'BEGIN { h = ENVIRON["H"] }
+    /^##/ { z = ($0 ~ /^### 0단계/); b = 0 }
+    /^[0-9]+\. / { z = 0 }
+    z && index($0, "**구현 브랜치 확인**: ") == 1 { b = 1 }
+    z && b && index($0, h) == 1 { print "0단계 감사 모델\t" $0 }' "$1"
+}
+
+# check_audit_vendor <파일> → 문구, 문단 1개, 문장 수 (0건이면 통과)
+check_audit_vendor() {
+  clause_misses vendor_parts "$VENDOR_CLAUSES" "$1"
+  H="$VENDOR_HEAD" LC_ALL=C awk 'BEGIN { h = ENVIRON["H"] } index($0, h) == 1 { n++; s += gsub(/다\./, "") }
+    END { if (n != 1 || s != 5) print "감사 모델 확인 문단 " n + 0 "개, 문장 " s + 0 "개 (기대 1개, 5개)" }' "$1"
+}
+
+assert_clause check_audit_vendor "$SKILL" pass '감사 모델 확인: 실제 SKILL.md 통과'
+drop_clauses check_audit_vendor "$VENDOR_CLAUSES" '감사 모델 확인'
+H="$VENDOR_HEAD" awk 'BEGIN { h = ENVIRON["H"] } index($0, h) == 1 { held = $0; next } { print } /^### 1단계: / { print ""; print held }' "$SKILL" > "$sandbox/av.md"
+changed "$SKILL" "$sandbox/av.md" '감사 모델 확인: 문단 이동'
+assert_clause check_audit_vendor "$sandbox/av.md" fail '감사 모델 확인: 감사를 시작한 뒤(1단계)로 문단 이동 격추'
+swap "$SKILL" "$sandbox/av.md" '하나라도 겹치면 감사를 시작하지 않고, 겹친 벤더와' '하나라도 겹치면 리포트에 표시하고 진행하며, 겹친 벤더와'
+assert_clause check_audit_vendor "$sandbox/av.md" fail '감사 모델 확인: 겹쳐도 시작하게 한 사본 격추'
+swap "$SKILL" "$sandbox/av.md" '`--plan`은 `계획 모델` 행에 나열된 모든 벤더와 견준다' '`--plan`은 `계획 모델` 행의 첫 벤더와 견준다'
+assert_clause check_audit_vendor "$sandbox/av.md" fail '감사 모델 확인: 계획 감사에서 첫 벤더만 견주는 사본 격추'
+swap "$SKILL" "$sandbox/av.md" '사용자가 그래도 요청할 때만 진행한다.' '사용자가 그래도 요청할 때만 진행한다. 모델이 다르면 벤더가 같아도 진행한다.'
+assert_clause check_audit_vendor "$sandbox/av.md" fail '감사 모델 확인: 모델이 다르면 진행하는 예외 문장 추가 격추'
+
 echo "-----"
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

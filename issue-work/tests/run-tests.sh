@@ -8199,7 +8199,7 @@ ahx_is "$(fd_counted "$SKILL")" 'app.txt' "세지 않는 변경 통일: 디렉�
 # 절 안의 항목은 `- **<이름>**: ` 머리로 1개씩 두고 이름과 순서를 닫힌 목록(RE_ITEMS)으로 견준다. 항목을 더하는 Task가 목록에 이름을 더한다.
 # 문구는 그 항목 범위 안에서 어미까지 적고(K-0071), 행마다 문장 수를 견줘 문구를 남긴 채 예외 문장을 덧붙인 변형도 잡는다.
 
-RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|'
+RE_ITEMS='재평가 계기|재평가|대안|질문 합치기|지킬 조건|'
 RE_HEAD_TRIG='- **재평가 계기**: '
 RE_HEAD_JUDGE='- **재평가**: '
 RE_HEAD_ALT='- **대안**: '
@@ -8433,6 +8433,169 @@ assert_structure check_re_ask "$sandbox/re-ask-ctrl-sub.md"  fail "재평가 질
 assert_structure check_re_ask "$sandbox/re-ask-l0-sub.md"    fail "재평가 질문: 범위 이탈 연결 문장의 다른 항목 이동 격추"
 drop_cases check_re_ask '재평가 질문' "$RE_HEAD_ASK" "${REQ_TEXT[@]}" "$REQ_PTR_HEAD" "$REQ_PTR" "$REQ_CTRL" "$REQ_L0"
 md_sub_cases check_re_ask '재평가 질문' "${REQ_SUB[@]}"
+
+# --- 재평가와 인계: 지킬 조건과 계획 모델 기록 (issue #179) -------------------------------------
+#
+# 모델이 바뀌어도 승인 범위, 감사 독립성, 필수 검증을 지킨다(AC8, D4, D10, D19, D24). 직접 실행한 감사의 벤더 확인은 두 감사가 모두 지나는
+# `## 진행 루프`의 `검증 기록` 한 곳에서 부르고, 쓰지 않는 리포트의 이름 규칙은 `## 감사 자동 호출`의 원본만 가리킨다.
+
+RE_HEAD_KEEP='- **지킬 조건**: '
+REK_TEXT=('승인 범위, 감사 독립성, 필수 검증 셋이며 모델을 바꾸기 전과 재개할 때 본다'
+          '하나라도 지킬 수 없으면 기존 승인만으로 그 단계를 진행하지 않고 사용자의 선택을 받는다')
+REK_NAMES='승인 범위|감사 독립성|쓰지 않는 리포트|필수 검증|지킬 수 없을 때|'
+REK_SUB=('  - 승인 범위: |모델이 바뀌어도 이미 받은 승인의 범위를 넓히지 않는다'
+         '  - 승인 범위: |기존 선택과 승인이 유효하면 같은 내용을 다시 묻지 않고, 기존 중단 조건에 해당하면 멈춘다'
+         '  - 승인 범위: |승인받은 행동을 지금 환경에서 할 수 있는지도 본다'
+         '  - 승인 범위: |할 수 없다고 다른 방법으로 바꾸거나 범위를 넓히지 않는다'
+         '  - 감사 독립성: |계획 감사는 summary `계획 모델` 행의 모든 벤더와, 구현 감사는 `구현 모델` 행과 Task별 `수행 모델`의 모든 벤더와 견준다'
+         '  - 감사 독립성: |바꿀 모델의 벤더가 남은 감사를 맡을 모델의 벤더와 겹치면 바꾸기 전에 알리고, 맡을 모델을 모르면 `확인 필요`로 적는다'
+         '  - 감사 독립성: |사용자가 직접 실행한 감사의 리포트는 검토하거나 summary에 적기 전에 머리말 `감사 모델`의 벤더를 같은 기준으로 견준다'
+         '  - 감사 독립성: |자동 호출로 받은 리포트는 `## 감사 자동 호출`의 `리포트 확인`을 따른다'
+         '  - 쓰지 않는 리포트: |직접 실행한 감사의 리포트에서 벤더가 겹치거나 벤더를 읽을 수 없으면 사용자에게 알리고, 그 리포트로 검증을 마치지 않는다'
+         '  - 쓰지 않는 리포트: |리포트는 지우지 않고 `## 감사 자동 호출`의 `쓰지 않는 리포트`에 있는 이름과 자리로 바꿔 보존한다'
+         '  - 쓰지 않는 리포트: |감사 결과를 summary `모델 기록`의 audit 모델 행, `루프 기록`, `계획 감사` 줄에 적지 않고, 사용자가 audit 모델 행에 이미 적었으면 알리고 비운다'
+         '  - 쓰지 않는 리포트: |그 감사는 받지 않은 것으로 본다'
+         '  - 쓰지 않는 리포트: |다른 벤더 모델로 다시 받을 수 없으면 `지킬 수 없을 때`를 따른다'
+         '  - 필수 검증: |이어 갈 모델이 `## 진행 방식`의 `완료 보고`에 있는 `필수 검증`을 실행할 도구와 권한이 있는지 본다'
+         '  - 필수 검증: |없으면 그 검증을 건너뛰거나 통과로 적지 않는다'
+         '  - 지킬 수 없을 때: |그 단계를 진행하지 않고 `재평가`의 `변경`으로 다룬다'
+         '  - 지킬 수 없을 때: |위임 경로는 이 절의 `위임 경로`를 따른다')
+REK_SENT=("$RE_HEAD_KEEP|2" '  - 승인 범위: |4' '  - 감사 독립성: |4' '  - 쓰지 않는 리포트: |5' '  - 필수 검증: |2' '  - 지킬 수 없을 때: |2')
+REK_LOOP_HEAD='- **검증 기록**: '
+REK_LOOP='사용자가 직접 실행한 감사의 리포트는 `--response`로 검토하거나 여기에 적기 전에 `## 재평가와 인계`의 `지킬 조건`대로 감사 모델의 벤더를 확인한다'
+
+# check_re_keep <파일> → 지킬 조건 항목, `검증 기록`의 연결 문장, 가리키는 이름 규칙과 필수 검증의 원본 (0건이면 통과)
+check_re_keep() {
+  local it
+  check_re_place "$1"
+  it="$(re_item "$1" "$RE_HEAD_KEEP")"
+  need_all "$(printf '%s\n' "$it" | head -1)" '지킬 조건 첫 행' "${REK_TEXT[@]}"
+  md_same "$(printf '%s\n' "$it" | md_names)" "$REK_NAMES" '지킬 조건 하위 목록'
+  md_subs "$it" "${REK_SUB[@]}"
+  re_sents "$it" "${REK_SENT[@]}"
+  need_one "$(loop_part "$1" '')" '진행 루프 첫머리' "$REK_LOOP_HEAD"
+  need_all "$(loop_part "$1" '' | item_block "$REK_LOOP_HEAD")" '검증 기록' "$REK_LOOP"
+  md_subs "$(ah_item "$1" "$AH_HEAD_REPORT")" "${AHV_SUB[4]}" "${AHV_SUB[5]}" "${AHV_SUB[6]}"
+  re_section "$1" | grep -F 'rejected-' | cut -c1-90 | sed 's/^/재평가와 인계 절에 쓰지 않는 리포트의 이름 형식 사본: /'
+  need_one "$(md_item "$1" "$MD_HEAD_DONE")" '완료 보고' '  - 필수 검증: '
+}
+
+# `계획 모델` 행에 쓰거나 고친 모델을 모두, 고치기 전에 적고 계획 감사를 그 모든 벤더와 견준다 (AC8, D10, D23, D28)
+RPM_HEAD='  - **구현 AI가 채운다**: '
+RPM_NAMES='계획 모델 행|이어 적기|재개한 모델|'
+RPM_SUB=('    - 계획 모델 행: |대표값 하나만 두지 않고 spec이나 plan을 쓰거나 고친 모델을 모두 적는다'
+         '    - 계획 모델 행: |spec이나 plan을 고치는 모델은 고치기 전에 자기 모델과 effort를 적는다'
+         '    - 계획 모델 행: |계획 단계를 이어 가기로 사용자가 정한 모델은 문서를 고치기 전이라도 그때 더한다'
+         '    - 계획 모델 행: |체크박스, `확인` 칸, `이관` 줄만 바꾼 모델은 적지 않는다'
+         '    - 이어 적기: |`계획 모델` 행이나 Task별 `수행 모델`·`수행 effort`에 앞 모델이 적혀 있으면 ` / `로 이어 적고 모델과 effort를 위치로 대응시킨다'
+         '    - 이어 적기: |이미 있는 모델과 effort의 조합은 더하지 않는다'
+         '    - 이어 적기: |고치지 못하고 끊긴 모델의 기록도 지우지 않는다'
+         '    - 재개한 모델: |`## 재평가와 인계`의 `재개할 때의 대조`를 마친 뒤에 적는다'
+         '    - 재개한 모델: |먼저 적으면 자기 기록과 견주게 되기 때문이다')
+RPM_SENT=("$RPM_HEAD|2" '    - 계획 모델 행: |4' '    - 이어 적기: |3' '    - 재개한 모델: |2')
+RPM_IND='  - 계획 감사: |계획에 여러 벤더가 관여했으면 그 벤더 모두와 다른 벤더 모델로 받는다'
+RPM_VENDOR='  - 벤더 확인: |`계획 모델` 행에 모델이 여럿이면 나열된 모든 벤더와 견준다'
+
+# check_re_plan_model <파일> → `구현 AI가 채운다`의 하위 항목, 독립 검증과 벤더 확인의 모든 벤더 비교 (0건이면 통과)
+check_re_plan_model() {
+  local w it
+  w="$(h2_section "$1" '작업 진행 중')"
+  need_one "$w" '작업 진행 중' "$RPM_HEAD"
+  it="$(printf '%s\n' "$w" | item_block "$RPM_HEAD")"
+  md_same "$(printf '%s\n' "$it" | re_deep_names)" "$RPM_NAMES" '구현 AI가 채운다 하위 목록'
+  md_subs "$it" "${RPM_SUB[@]}"
+  re_sents "$it" "${RPM_SENT[@]}"
+  it="$(md_item "$1" "$MD_HEAD_IND")"
+  md_subs "$it" "$RPM_IND"
+  re_sents "$it" '  - 계획 감사: |2'
+  it="$(ah_item "$1" "$AH_HEAD_REPORT")"
+  md_subs "$it" "$RPM_VENDOR"
+  re_sents "$it" '  - 벤더 확인: |3'
+}
+
+# summary 템플릿의 `모델 기록` 주석과 `계획 모델` 행의 두 칸
+RPM_TPL=('`계획 모델` 행만 예외로, 대표값 대신 spec이나 plan을 쓰거나 고친 모델을 모두 적는다'
+         '모델마다 "벤더, 모델명 (모델 ID)"를 ` / `로 이어 적고 effort 칸도 같은 순서로 잇는다'
+         '계획 audit 모델의 벤더는 이 행의 모든 벤더와 달라야 한다')
+RPM_TPL_MODEL='쓰거나 고친 모델이 여럿이면 ` / `로 이어 모두 적는다'
+RPM_TPL_EFFORT='모델이 여럿이면 모델 칸과 같은 순서로 ` / `로 잇는다'
+
+# rpm_cell <summary 템플릿> <칸 번호> → `계획 모델` 행의 그 칸 (3 = 모델 칸, 4 = effort 칸)
+rpm_cell() { awk -F'|' -v c="$2" 'index($0, "| 계획 모델 |") == 1 { print $c }' "$1"; }
+
+# check_re_plan_model_tpl <summary 템플릿> → 위반 항목을 한 줄씩 출력 (0건이면 통과)
+check_re_plan_model_tpl() {
+  need_all "$(h2_section "$1" '모델 기록' | awk '/^<!--$/ { f = 1; next } /^-->$/ { exit } f')" '모델 기록 주석' "${RPM_TPL[@]}"
+  need_all "$(rpm_cell "$1" 3)" '계획 모델 행의 모델 칸' "$RPM_TPL_MODEL"
+  need_all "$(rpm_cell "$1" 4)" '계획 모델 행의 effort 칸' "$RPM_TPL_EFFORT"
+}
+
+# 변형: 항목과 연결 문장의 자리 이동, 조건 삭제, 기존 승인으로 진행, 쓰지 않는 리포트를 그대로 두기, 대표값만 견주기, 고친 뒤에 적기
+move_item "$RE_HEAD_KEEP" '## 진행 루프' > "$sandbox/rk-out.md"
+drop_row '  - 승인 범위: ' > "$sandbox/rk-no-scope.md"
+drop_row '  - 감사 독립성: ' > "$sandbox/rk-no-indep.md"
+drop_row '  - 필수 검증: 이어 갈 모델' > "$sandbox/rk-no-verify.md"
+add_after '  - 승인 범위: ' '  - 모델 등급: 등급이 높은 모델이면 승인을 다시 받지 않는다.' > "$sandbox/rk-extra.md"
+sub_literal "$SKILL" "${REK_TEXT[1]}" '하나라도 지킬 수 없어도 기존 승인으로 그 단계를 진행한다' > "$sandbox/rk-go.md"
+sub_literal "$SKILL" "${REK_TEXT[1]}." "${REK_TEXT[1]}. 급한 작업은 기존 승인으로 진행한다." > "$sandbox/rk-except.md"
+sub_literal "$SKILL" "${REK_SUB[3]#*|}" '할 수 없으면 할 수 있는 다른 방법으로 바꾼다' > "$sandbox/rk-widen.md"
+sub_literal "$SKILL" "${REK_SUB[4]#*|}" '계획 감사는 summary `계획 모델` 행의 대표 벤더와, 구현 감사는 `구현 모델` 행의 벤더와 견준다' > "$sandbox/rk-main-only.md"
+sub_literal "$SKILL" "${REK_SUB[6]#*|}" '사용자가 직접 실행한 감사의 리포트는 summary에 적은 뒤에 머리말 `감사 모델`의 벤더를 같은 기준으로 견준다' > "$sandbox/rk-late.md"
+sub_literal "$SKILL" "${REK_SUB[8]#*|}" '직접 실행한 감사의 리포트에서 벤더가 겹치면 그 사실을 표시하고 그 리포트로 검증을 마친다' > "$sandbox/rk-use.md"
+sub_literal "$SKILL" "${REK_SUB[9]#*|}" '리포트는 이름을 바꾸지 않고 그대로 둔다' > "$sandbox/rk-keepname.md"
+sub_literal "$SKILL" "${REK_SUB[10]#*|}" '감사 결과를 summary `모델 기록`의 audit 모델 행, `루프 기록`, `계획 감사` 줄에 적는다' > "$sandbox/rk-record.md"
+sub_literal "$SKILL" "${REK_SUB[14]#*|}" '없으면 그 검증을 건너뛰고 통과로 적는다' > "$sandbox/rk-skip.md"
+sub_literal "$SKILL" "${REK_SUB[9]#*|}." "${REK_SUB[9]#*|}. 이름은 \`issue-<번호>-rejected-audit-report-<n>.md\`이다." > "$sandbox/rk-copy.md"
+drop_literal "$SKILL" " ${REK_LOOP}." | P="$REK_LOOP" awk '{ print } index($0, "- **감사 전 커밋**: ") == 1 { print "  - " ENVIRON["P"] "." }' > "$sandbox/rk-loop-sub.md"
+sub_literal "$SKILL" "${RPM_SUB[0]#*|}" 'spec과 plan을 쓴 대표 모델 하나를 적는다' > "$sandbox/rp-main.md"
+sub_literal "$SKILL" "${RPM_SUB[1]#*|}" 'spec이나 plan을 고치는 모델은 고친 뒤에 자기 모델과 effort를 적는다' > "$sandbox/rp-late.md"
+sub_literal "$SKILL" "${RPM_SUB[3]#*|}." "${RPM_SUB[3]#*|}. 문장 한두 개만 고친 모델도 적지 않는다." > "$sandbox/rp-except.md"
+sub_literal "$SKILL" "${RPM_SUB[6]#*|}" '고치지 못하고 끊긴 모델의 기록은 지운다' > "$sandbox/rp-erase.md"
+sub_literal "$SKILL" "${RPM_VENDOR#*|}" '`계획 모델` 행에 모델이 여럿이면 첫 벤더와 견준다' > "$sandbox/rp-first.md"
+drop_literal "$SKILL" " ${RPM_IND#*|}." | P="${RPM_IND#*|}" awk '{ print } index($0, "  - 생략한 대상: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/rp-ind-out.md"
+add_after '    - 재개한 모델: ' '    - 작은 수정: 적지 않아도 된다.' > "$sandbox/rp-extra.md"
+for v in rk-out rk-no-scope rk-no-indep rk-no-verify rk-extra rk-go rk-except rk-widen rk-main-only rk-late rk-use rk-keepname rk-record rk-skip rk-copy rk-loop-sub \
+         rp-main rp-late rp-except rp-erase rp-first rp-ind-out rp-extra; do
+  variant_differs "$SKILL" "$sandbox/$v.md" "지킬 조건 사전 점검: $v"
+done
+
+assert_structure check_re_keep "$SKILL"                      pass "지킬 조건: 실제 SKILL.md 통과"
+assert_structure check_re_keep "$sandbox/rk-out.md"          fail "지킬 조건: 항목의 자리 이동 격추"
+assert_structure check_re_keep "$sandbox/rk-no-scope.md"     fail "지킬 조건: 승인 범위 조건 삭제 격추"
+assert_structure check_re_keep "$sandbox/rk-no-indep.md"     fail "지킬 조건: 감사 독립성 조건 삭제 격추"
+assert_structure check_re_keep "$sandbox/rk-no-verify.md"    fail "지킬 조건: 필수 검증 조건 삭제 격추"
+assert_structure check_re_keep "$sandbox/rk-extra.md"        fail "지킬 조건: 목록 밖 하위 항목 추가 격추"
+assert_structure check_re_keep "$sandbox/rk-go.md"           fail "지킬 조건: 지킬 수 없어도 기존 승인으로 진행하는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-except.md"       fail "지킬 조건: 기존 승인으로 진행하는 예외 문장 추가 격추"
+assert_structure check_re_keep "$sandbox/rk-widen.md"        fail "지킬 조건: 승인받은 행동을 다른 방법으로 바꾸는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-main-only.md"    fail "지킬 조건: 대표 벤더만 견주는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-late.md"         fail "지킬 조건: summary에 적은 뒤에 벤더를 확인하는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-use.md"          fail "지킬 조건: 벤더가 겹친 리포트로 검증을 마치는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-keepname.md"     fail "지킬 조건: 쓰지 않는 리포트를 그대로 두는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-record.md"       fail "지킬 조건: 쓰지 않는 리포트를 summary에 적는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-skip.md"         fail "지킬 조건: 실행할 수 없는 필수 검증을 통과로 적는 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-copy.md"         fail "지킬 조건: 리포트 이름 형식을 옮겨 적은 사본 격추"
+assert_structure check_re_keep "$sandbox/rk-loop-sub.md"     fail "지킬 조건: 검증 기록 연결 문장의 다른 항목 이동 격추"
+drop_cases check_re_keep '지킬 조건' "$RE_HEAD_KEEP" "${REK_TEXT[@]}" "$REK_LOOP_HEAD" "$REK_LOOP" "${AHV_SUB[4]#*|}"
+md_sub_cases check_re_keep '지킬 조건' "${REK_SUB[@]}"
+
+assert_structure check_re_plan_model "$SKILL"                  pass "계획 모델 기록: 실제 SKILL.md 통과"
+assert_structure check_re_plan_model "$sandbox/rp-main.md"     fail "계획 모델 기록: 대표 모델 하나만 적는 사본 격추"
+assert_structure check_re_plan_model "$sandbox/rp-late.md"     fail "계획 모델 기록: 고친 뒤에 적게 한 사본 격추"
+assert_structure check_re_plan_model "$sandbox/rp-except.md"   fail "계획 모델 기록: 적지 않는 모델을 늘리는 예외 문장 추가 격추"
+assert_structure check_re_plan_model "$sandbox/rp-erase.md"    fail "계획 모델 기록: 끊긴 모델의 기록을 지우는 사본 격추"
+assert_structure check_re_plan_model "$sandbox/rp-first.md"    fail "계획 모델 기록: 벤더 확인에서 첫 벤더만 견주는 사본 격추"
+assert_structure check_re_plan_model "$sandbox/rp-ind-out.md"  fail "계획 모델 기록: 독립 검증 연결 문장의 다른 항목 이동 격추"
+assert_structure check_re_plan_model "$sandbox/rp-extra.md"    fail "계획 모델 기록: 목록 밖 하위 항목 추가 격추"
+drop_cases check_re_plan_model '계획 모델 기록' "$RPM_HEAD"
+md_sub_cases check_re_plan_model '계획 모델 기록' "${RPM_SUB[@]}" "$RPM_IND" "$RPM_VENDOR"
+
+assert_structure check_re_plan_model_tpl "$SUMMARY_TPL" pass "계획 모델 기록: 실제 summary 템플릿 통과"
+for p in "${RPM_TPL[@]}" "$RPM_TPL_MODEL" "$RPM_TPL_EFFORT"; do
+  drop_literal "$SUMMARY_TPL" "$p" > "$sandbox/rp-tpl.md"
+  variant_differs "$SUMMARY_TPL" "$sandbox/rp-tpl.md" "계획 모델 기록 사전 점검: summary 템플릿 [${p}] 삭제"
+  assert_structure check_re_plan_model_tpl "$sandbox/rp-tpl.md" fail "계획 모델 기록: summary 템플릿 [${p}] 삭제 격추"
+done
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
