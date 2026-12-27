@@ -54,3 +54,4 @@
 | 50 | 2026-12-27 순서 4 | plan `설계 결정` 즉시 수행의 인계 글에 파일을 고친 모델과 effort를 넣음 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 51 | 2026-12-27 순서 4 | spec D28 만든 테스트 커밋을 적고 넘기는 1차의 결정은 유지 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 52 | 2026-12-27 순서 4 | plan `연결 문장` 먼저 적는 규칙을 issue-work의 `구현 AI가 채운다`에 둠 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 53 | 2026-12-27 계획 확정 | 계획을 확정하지 않고 계획 감사를 한 번 더 받는다(3차) | 소유자 | - | - | - | - |
