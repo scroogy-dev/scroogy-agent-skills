@@ -1,6 +1,6 @@
 ---
 last_synced: 2026-12-27
-source_hash: aa483c5
+source_hash: 9223e6f
 status: current
 ---
 
@@ -17,7 +17,9 @@ issue-orchestrate/SKILL.md (조율하는 bot만 사용)
 ├── 이슈 시작 (고정 멈춤)
 │   ├── ~/.config/issue-orchestrate/models.md   # 이슈마다 다시 읽음. 없거나 필요한 값이 비면 소유자에게 묻고 저장(templates/models.md)
 │   ├── bot의 SOUL.md `단계별 모델 예외`          # 공통 모델 파일보다 우선, 칸마다 따로
-│   └── 시작 선택                                # 단계별 모델과 진행 방식 추천, 선택 전에는 워커를 띄우지 않음
+│   ├── 쓸 수 있는지 확인                         # 네 단계의 모델을 빈 임시 디렉토리에서 짧게 호출. 모델마다 2분, 상태는 쓸 수 있음·쓸 수 없음·`확인 필요`
+│   ├── 쓸 수 없는 모델의 추천                    # 쓸 수 없거나 감사 벤더가 겹치는 단계에 추천. 추천할 모델이 없으면 대안 셋을 안내
+│   └── 시작 선택                                # 단계별 모델과 상태, 진행 방식 추천. 선택 전에는 워커를 띄우지 않음
 ├── 순서 1  /issue-work <번호>                    # 요구사항까지의 spec → 결정 기록 파일 생성(templates/decisions-template.md) → 요구사항 승인 (고정 멈춤)
 ├── 순서 2  /issue-work --resume <번호>           # spec 나머지, plan, summary
 ├── 순서 3  /issue-audit --plan <번호>            # 작성 워커와 다른 벤더의 새 워커, 리포트만 씀
@@ -37,8 +39,10 @@ issue-orchestrate/SKILL.md (조율하는 bot만 사용)
 모든 순서에 적용
 ├── 대리 답변 표                                  # 40행. bot이 답하거나 소유자에게 올림, 표에 없으면 올림
 ├── 소유자에게 묻는 동안                          # orchestration 스킬의 명령으로 워커에게 기다리라고 알림
-├── 끝내지 못한 워커                              # 이슈 디렉토리의 위치로 다시 띄울 명령을 정함, 세 번째면 모델을 올릴지 질의
-└── 그 밖의 멈춤                                  # 중단 조건 넷, 확장·완화, 되돌리기 어려운 변경
+├── 끝내지 못한 워커                              # 세 번째면 모델을 올릴지 질의
+│   ├── 모델 확인이 먼저                          # 시작하지 못했거나 완료 보고 없이 끝난 때만. 쓸 수 없으면 다시 띄우지 않고 멈춰 추천하고 질의
+│   └── 다시 띄울 때의 명령                       # 이슈 디렉토리의 위치로 정함. 순서 10은 이미 연 PR을 먼저 조회, 순서 11은 처음과 같은 읽기 전용 지시
+└── 그 밖의 멈춤                                  # 중단 조건 넷, 확장·완화, 되돌리기 어려운 변경, 쓸 수 없는 모델
 
 즉시 수행(L0)                                     # 위 순서를 쓰지 않음
 └── 새 Orca 작업공간의 워커 하나 → /issue-work <번호> → 채팅 보고 # 커밋과 정리는 소유자가 요청할 때만
@@ -55,7 +59,8 @@ sequenceDiagram
     participant GH as GitHub
 
     BO->>BO: 공통 모델 파일과 SOUL.md 예외 읽기
-    BO->>OW: 단계별 모델과 진행 방식 추천
+    BO->>BO: 단계별 모델을 짧게 호출해 상태 확인
+    BO->>OW: 단계별 모델과 상태, 진행 방식 추천
     OW-->>BO: 시작 선택
     BO->>WK: 순서 1 요구사항까지의 spec
     WK-->>BO: 승인받을 내용
@@ -106,4 +111,4 @@ sequenceDiagram
 - 근거는 [ADR 0040](../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md), 명세는 [이슈 작업 조율 요건](../../40_domain/specs/issue-orchestrate.md)에 있다.
 - 소유자를 대리한 감사 실행은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), 미리 준 승인으로 내는 드래프트 PR은 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md)과 [승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)에 있다.
 - 워커가 실행하는 절차는 [진행 루프 흐름](../issue-work/loop-call-flow.md), [--clear 흐름](../issue-work/clear-call-flow.md), [최종 감사 흐름](../issue-audit/final-audit-call-flow.md), [계획 감사 흐름](../issue-audit/plan-audit-call-flow.md), [PR 제출 흐름](../git-pr/submit-call-flow.md)에서 본다.
-- 알려진 한계는 원장 [K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md), [K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), [K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md), [K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md)에 있다.
+- 알려진 한계는 원장 [K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md), [K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), [K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md), [K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md), [K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md), [K-0117](../../70_ledger/active/K-0117-orchestrate-order10-pr-lookup-ignores-base.md)에 있다.

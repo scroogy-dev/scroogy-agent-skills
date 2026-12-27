@@ -24,6 +24,8 @@ last_harvested: 2026-12-27
 - 워커의 모델과 effort는 소유자가 이 이슈에서 고른 값, `SOUL.md` 예외, 공통 모델 파일의 순서로 칸마다 따로 정한다 (D32).
 - 스킬과 템플릿에는 모델, 벤더, effort 이름을 적지 않고 추천 기준만 적는다 (D13, [ADR 0005](./0005-model-separation-gates.md)).
 - bot이 스스로 모델을 바꾸지 않는다. 같은 Task를 세 번째 워커도 끝내지 못하면 모델을 올릴지 소유자에게 묻는다 (D23, D40).
+- 이슈를 시작할 때 단계별 모델을 실제로 짧게 호출해 쓸 수 있는지 확인하고 상태를 함께 보여 준다. 쓸 수 없거나 감사 벤더가 겹치는 단계에는 벤더 규칙을 지키는 쓸 수 있는 모델을 추천하고, 없으면 대안을 안내한다 (일부 변경: #187).
+- 시작한 뒤에는 워커가 시작하지 못했거나 완료 보고 없이 끝났을 때만 모델을 확인한다. 쓸 수 없으면 같은 모델로 다시 띄우지 않고 멈춰 추천하고 묻는다 (일부 변경: #187).
 
 ### 워커와 감사
 
@@ -58,11 +60,13 @@ last_harvested: 2026-12-27
 
 ### 알려진 한계
 
-아래 셋은 고치지 않고 수용했다.
+아래 다섯은 고치지 않고 수용했다.
 
 - 이전 이슈 파일을 옮기며 줄 순서를 바꾼 커밋은 push 전 확인이 단순 이동으로 볼 수 있다 ([K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md)).
 - 무시 설정이 있는 서브모듈의 커밋 변경은 완료 보고서의 통계에서 빠진다 ([K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md)).
 - 마무리 워커가 커밋한 뒤 완료 보고 없이 끝나면 다시 띄울 명령이 정해져 있지 않다 ([K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md)).
+- 순서 3에서 계획 감사를 포기하면 계획 확정 때 이슈 본문 갱신 여부와 초안이 없다 ([K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md)).
+- 순서 10을 다시 띄울 때 다른 베이스 브랜치로 연 PR을 이번 제출로 볼 수 있다 ([K-0117](../../70_ledger/active/K-0117-orchestrate-order10-pr-lookup-ignores-base.md)).
 
 ## 근거
 
@@ -76,6 +80,7 @@ last_harvested: 2026-12-27
 - 마무리와 PR 제출을 다른 워커로 나눈 것은 그 사이에 bot이 결정 기록을 커밋해야 하기 때문이다. PR을 만든 뒤에는 이슈 문서를 고치지 않는다.
 - 기다리라고 알리는 규칙(D60)은 실제 사고에서 나왔다. 이 이슈의 1차 구현 감사 검토에서 조율자가 알리지 않고 멈추자 Orca가 워커에게 스스로 정하라고 안내했고, 워커가 승인 전에 다음 회차를 진행했다.
 - 드래프트 PR을 미리 승인하는 이유는 [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)과 같다. 되돌리기 쉬운 결과 하나에서 소유자가 점검하게 한다.
+- 2026-12-27 #187에서 일부 변경: 모델을 쓸 수 있는지의 확인과 추천을 더했다. 공통 모델 파일에 적힌 도구가 없는 컴퓨터에서는 감사 워커를 띄울 때에야 문제가 드러났기 때문이다. 설치 여부나 모델 목록은 실제 호출이 되는지 알려 주지 않아 짧게 호출해 본다. 로그인과 사용 한도는 때마다 달라 결과를 파일에 저장하지 않는다. 소유자가 모델을 고르고 bot이 스스로 바꾸지 않는다는 결정과 `scripts/`를 두지 않는 결정은 그대로다.
 
 </details>
 
@@ -100,6 +105,7 @@ last_harvested: 2026-12-27
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #182](https://github.com/scroogy-dev/scroogy-agent-skills/issues/182)
+- 일부 변경: [Issue #187](https://github.com/scroogy-dev/scroogy-agent-skills/issues/187)
 - 규칙 본문: [`issue-orchestrate/SKILL.md`](../../../issue-orchestrate/SKILL.md)
 - 템플릿: [`SOUL.md`](../../../issue-orchestrate/templates/SOUL.md), [`models.md`](../../../issue-orchestrate/templates/models.md), [`decisions-template.md`](../../../issue-orchestrate/templates/decisions-template.md), [`completion-report-template.md`](../../../issue-orchestrate/templates/completion-report-template.md)
 - 검사: [`issue-orchestrate/tests/run-tests.sh`](../../../issue-orchestrate/tests/run-tests.sh)
