@@ -45,3 +45,9 @@
 | 41 | 2026-12-27 순서 8(2회차) | 최종 감사 2차의 F-6은 K-0115를 계속 수용하고 재검토 조건을 구체화한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`, issue-work `--response`의 등급별 기본 제시값(결정 9를 따름) | - |
 | 42 | 2026-12-27 순서 8(2회차) | 권장 기준 넷을 모두 채우면 완료 확인을 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `마무리` 결정 | - |
 | 43 | 2026-12-27 순서 8(2회차) | 배포 후 확인 후보 1건(재설치 뒤 단계별 모델의 상태 표시)을 이슈 본문 `배포 후 확인`에 더한다 | 소유자 | - | - | - | - |
+| 44 | 2026-12-27 순서 9 | 이슈 댓글은 등록하지 않고 초안을 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽` | - |
+| 45 | 2026-12-27 순서 9 | 임시 작업 폴더의 파일은 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽` | - |
+| 46 | 2026-12-27 순서 10 | PR 유형은 드래프트로 한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽` | - |
+| 47 | 2026-12-27 순서 10 | 모든 AC가 충족이면 커밋의 파일 목록을 확인한 뒤 작업 브랜치 push와 드래프트 PR 제출을 승인한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽`, `승인 없이 하는 외부 쓰기` | - |
+| 48 | 2026-12-27 순서 10 | 문서 동기화 점검의 권고는 반영하지 않고 완료 보고서에 올린다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽` | - |
+| 49 | 2026-12-27 순서 10 | PR을 만들며 생긴 임시 파일은 지우지 않고 보존한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `질의마다 답하는 쪽` | - |
