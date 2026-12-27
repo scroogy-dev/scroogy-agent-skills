@@ -335,7 +335,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 6: 감사 독립성을 견주는 시점과 모르는 벤더
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 이미 받은 감사는 받을 때의 작성 기록과 견준다고 밝힌다. 작성 모델의 벤더를 모르면 나중에 재개한 세션도 그 기록과 견주는 감사를 독립 감사로 쓰지 않게 한다.
 - **대상 요구사항**: R3, R7
 - **바꾸는 파일**: `issue-work/SKILL.md`, `issue-work/templates/issue-summary-template.md`, `issue-work/tests/run-tests.sh`
