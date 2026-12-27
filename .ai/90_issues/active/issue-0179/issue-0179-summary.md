@@ -304,4 +304,14 @@
 
 - **결과**:
 - **수행 내용 요약**:
+  - 들어가기 전 판별: 최종 감사 2차의 커밋 865324b 뒤에 바뀐 것은 원장, 이슈 기록, plan `확인` 칸뿐이다. 세지 않는 변경이라 그대로 들어왔다.
+  - 전체 회귀(커밋 73ac7c3, `LC_ALL=C.UTF-8 bash <스킬>/tests/run-tests.sh`): 러너 14개 6463건 통과, 실패 0건. issue-work는 나누지 않고 끝까지 한 번에 실행했다.
+    - issue-work 3602건, git-pr 646건, issue-audit 611건, issue-orchestrate 475건, ai-workspace 275건, git-review 251건, code-map 185건
+    - git-review-quiz 144건, git-pr-feedback 56건, install-skills 54건, git-qa 52건, git-commit 44건, context-harvest 36건, ai-workspace-directory 32건
+  - 색인: issue-work 시작·진행 루프·`--response` 흐름, issue-audit 두 흐름, 코드맵 index를 갱신했다. `--create`와 `--clear` 흐름은 절차가 그대로라 고치지 않았다.
+  - 충족 AC 체크: 최종 감사 2차가 충족으로 판정한 AC1~AC8을 체크했다.
+  - repo 고유 마무리: ADR 0041을 새로 쓰고 ADR 0004·0005·0037·0038·0039에 일부 변경을 적었다. 명세 둘, 승인 게이트 정책, 용어 사전, index, 안내도, README를 맞췄다. K-0072는 계속 수용으로 재검토 이력을 더했다.
 - **특이 사항**:
+  - 원장에 올린 빈틈 셋(K-0118, K-0119, K-0120)은 ADR과 명세에 알려진 한계로 적었다. 해결된 것으로 적지 않았다.
+  - 게이트 요약 표에 `재평가와 모델 확인` 한 행을 더해 게이트 수가 16종에서 17종이 됐다.
+  - main은 이 브랜치에 합치지 않았다. 색인과 안내도의 이웃한 행이 PR에서 충돌할 수 있다.

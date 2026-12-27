@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-22
-source_hash: 8007c1c
+last_synced: 2026-12-28
+source_hash: d599f18
 status: current
 ---
 
@@ -8,13 +8,14 @@ status: current
 
 ## What
 
-구현 전 spec·plan 자체를 GitHub 이슈 본문과 `.ai` 문서에 대조한다. issue-work 진행 루프의 계획 검증 단계에서 실행하며, 수행 여부는 이슈마다 사용자가 시작 선택이나 5단계에서 정하고(첫 회차는 계획 종료 게이트 뒤·Task 0 앞), 계획 모델과 다른 벤더 모델로 직접 실행한다. issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다. 뒤 회차에 다시 받는 조건은 issue-work "새 이슈 시작 시" 5단계가 정한다.
+구현 전 spec·plan 자체를 GitHub 이슈 본문과 `.ai` 문서에 대조한다. issue-work 진행 루프의 계획 검증 단계에서 실행하며, 수행 여부는 이슈마다 사용자가 시작 선택이나 5단계에서 정하고(첫 회차는 계획 종료 게이트 뒤·Task 0 앞), 계획을 쓰거나 고친 모든 벤더와 다른 벤더 모델로 직접 실행한다. issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈는 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다. 뒤 회차에 다시 받는 조건은 issue-work "새 이슈 시작 시" 5단계가 정한다.
 
 ## How
 
 ```
 issue-audit/SKILL.md `### --plan`
 ├── 0단계: 컨텍스트 수집          # spec이나 plan이 없으면 시작하지 않고 없는 파일을 알림(통과 판정 없음). 이슈 본문, .ai/30_contract·40_domain·50_adr·70_ledger, testing-principles 쌍(있으면, 7항. 실행하지 않고 층 표만 관점 2의 기준), 이전 리포트 issue-<번호>-plan-audit-report*.md(6항), summary는 계획 모델 행과 `이슈 본문 갱신` 줄만 (Task 결과·구현 diff 제외)
+│   └── 감사 모델 확인            # 시작 전에 감사 모델의 벤더를 summary `계획 모델` 행의 모든 벤더와 견줌. 겹치면 시작하지 않고 알림(사용자가 그래도 요청할 때만 진행), 기록이 없으면 견주지 못했다고 알리고 진행
 ├── 1단계: 적합성 검증            # 대조 표 둘, 결정 사항 대조 표는 두지 않음 (PASS/FAIL/PARTIAL/N/A)
 │   ├── 요구사항 대조             # 행 = 이슈 본문 포함·제외 항목 ↔ spec 포함 R·제외 목록, `검토 필요` 항목(판정 불가). 제외 항목을 승인 근거 없이 포함 R로 옮겼으면 미충족
 │   └── 완료의 정의(DoD) 대조     # 행 = spec AC 행, 행 끝 `(R<n>)`이 포함 목록에 있는지(--trace 출력 근거). `AC 없는 R`은 AC 칸 `-` 행으로 더해 FAIL
@@ -68,6 +69,7 @@ sequenceDiagram
 
     SK->>SK: 0단계 컨텍스트 수집(이슈 본문, spec·plan, 30_contract·40_domain·50_adr·70_ledger, testing-principles 쌍, 이전 계획 감사 리포트, summary 계획 모델 행과 이슈 본문 갱신 줄)
     Note over SK: Task 결과와 구현 diff는 읽지 않음
+    Note over SK: 감사 모델의 벤더가 계획 모델 행의 벤더와 겹치면 시작하지 않고 알림
     SK->>SK: 1단계 요구사항 대조(이슈 본문 포함·제외와 spec), DoD 대조(spec AC 행의 R 표기)
     SK->>CP: --trace spec plan
     CP->>CP: 인자 검사, 코드 펜스·HTML 주석 건너뛰기, spec·plan 파싱, R·AC·Task·테스트 계획 대조
@@ -128,6 +130,7 @@ sequenceDiagram
 - 관점 2 `판정 시점`(운영 배포 뒤에만 판정되는 AC를 발견으로 보고)은 [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md).
 - 수행 여부를 시작 선택에서 정하고 spec·plan이 없으면 시작하지 않는 결정은 [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md).
 - 자동 호출로 정한 이슈의 실행 주체 예외와 `생략 · <AC 번호>`를 `거절`과 같게 다루는 결정은 [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md).
+- 감사를 시작하기 전에 계획을 쓴 모든 벤더와 견주는 결정은 [ADR 0041](../../50_adr/active/0041-issue-work-reevaluation-and-handoff.md). 벤더를 모른다고 적힌 칸의 처리가 없는 점은 원장 [K-0120](../../70_ledger/active/K-0120-issue-audit-unknown-author-vendor-not-stopped.md)(수용).
 - 0단계 7항의 테스트 실행 원칙 파일 쌍 참조와 관점 2의 층 표 기준은 [ADR 0023](../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md).
 - 관점 2가 판정 수단 결정을 기준으로 보고 관점 5가 결정이나 AC가 요구하지 않는 줄과 포함 항목에 대응하지 않는 AC를 보는 결정은 [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md). 3-1에서 승인한 본문 밖 R의 AC가 관점 5에서 과잉 설계로 보고될 수 있는 경계는 원장 [K-0084](../../70_ledger/active/K-0084-plan-audit-view5-flags-approved-extra-r-ac.md)(수용).
 - 발견의 스펙 결속과 중간(MEDIUM) 기본 처리의 결속 조건(#170)은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md).

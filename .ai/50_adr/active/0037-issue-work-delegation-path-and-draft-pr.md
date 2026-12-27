@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/169
 related_jira:
-last_harvested: 2026-12-23
+last_harvested: 2026-12-28
 ---
 
 # ADR: 위임 경로로 고른 이슈는 시작할 때 한 번 승인받아 드래프트 PR까지 사용자를 기다리지 않고 진행하는 결정
@@ -42,7 +42,8 @@ last_harvested: 2026-12-23
 - AC 판정이 실패하면 고친 뒤 다시 판정할 수 있고 재시도 횟수 기준은 두지 않는다. 실패가 남은 채 완료 확인에 이르거나 Task N 전체 회귀가 실패하면 판정 실패로 멈춘다 (D9).
 - 변경 통제의 구체화는 질의 없이 반영해 spec `변경 이력`에 적고, 확장·완화는 결정 필요로 멈춘다 (D14).
 - 멈춘 뒤에는 summary `진행 경로`를 `기존(위임 중단: <사유>)`로 바꾸고 기존 경로로 이어 간다. 이미 건너뛴 3-1 요구사항 승인과 6단계는 곧바로 다시 거치고, 이미 건너뛴 계획 감사 질의는 다시 묻지 않는다. 자동 호출 위임은 시작 선택에서 정한 계획 감사를 다시 묻지 않고 그 값대로 한다 (#171). 아직 이르지 않은 단계는 기존 순서대로 거친다 (D10). 구현 모델을 수동으로 바꾸려고 한 번 멈추는 것은 중단으로 보지 않는다 (#178).
-- `--resume`은 `진행 경로`가 `위임`이면 상황을 보고한 뒤 묻지 않고 이어 간다 (D15).
+- `--resume`은 `진행 경로`가 `위임`이면 상황을 보고한 뒤 묻지 않고 이어 간다 (D15). 이어 가기 전에 지금 모델과 실행 환경을 기록과 대조한다. 사용자가 바꾼 모델은 중단으로 보지 않고, 승인 범위·감사 독립성·필수 검증을 모두 지킬 수 있으면 알리고 기록한 뒤 이어 간다. 하나라도 지킬 수 없거나 지금 모델을 읽을 수 없으면 결정 필요로 멈춘다 (#179, [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
+- 진행 중의 재평가가 진행 방식이나 모델의 `변경`이면 결정 필요로 멈춘다. 중단 조건 넷은 늘리지 않았다 (#179, [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 
 ### git-pr
 
@@ -87,6 +88,7 @@ last_harvested: 2026-12-23
   - 리포트가 함께 있으면 승인을 받는 이유: PR 본문은 리포트 판정을 쓰는데 `위임 실행` 기록만 보고 승인을 생략하지 않게 한다(최종 감사 1차 F-3).
   - 남은 한계: 짧은 SHA와 이름이 같은 태그나 브랜치가 바뀐 커밋을 가리키면 비교가 비어, 바뀐 구현이 `충족`으로 적히고 승인 없이 제출된다([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)). Git이 변경을 보지 않도록 표시한 파일로 판정이 통과하면 그 내용이 없는 커밋이 `충족`으로 적히고 승인 없이 제출될 수 있다([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md)). 전체 회귀 뒤 `--clear` 전에 커밋한 변경을 작업 트리에서만 되돌려 두면 `--clear`가 놓치고 git-pr이 걸러 낸다([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)). 셋 다 수용했다.
   - 마무리 커밋에 미리 스테이징한 변경이 들어가는 문제는 고치지 않았다([K-0100](../../70_ledger/active/K-0100-issue-work-delegation-finish-commit-includes-staged-changes.md)).
+- 2026-12-28 #179에서 일부 변경: 다른 모델로 재개해도 확인 없이 이어 가 감사할 벤더와 겹치거나 필수 검증을 실행하지 못할 수 있었다. 승인 범위, 생략 단계, 중단 조건 넷은 그대로다. 바꿀 모델을 정하지 않고 변경만 요청한 경우의 처리는 정해지지 않았고 원장 [K-0119](../../70_ledger/active/K-0119-issue-work-delegation-model-change-without-target.md)로 수용했다 ([ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 - 위임 경로 이슈 단위로 본문 규칙을 적용한 이유(D20): 위임이 아닌 이슈와 함께 올리거나 정식 PR을 명시해도 그 이슈는 교차 감사를 받지 않았으므로 리뷰어가 같은 안내를 받아야 한다(최종 감사 1차 F-3).
 - 시험: #175에서 위임 경로를 즉석 표기로 한 번 시험했고(PR #176), `진행 경로`·`생략한 단계` 줄과 `위임 실행 <SHA>` 표기를 그대로 정식화했다. 구체화 결정을 리뷰어 확인 요청에 올리는 요구(AC13)도 이 시험에서 나왔다.
 - 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 1단계 충족 34건, 2단계 중간(MEDIUM) 1건으로 조건부 적합이었다. 남은 발견은 원장으로 수용했다: `--clear` 뒤 세션이 끊기면 `--resume`이 위임 기록을 찾지 못함([K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)), 저장소·SHA 보관 문장 삭제를 러너가 잡지 못함([K-0092](../../70_ledger/active/K-0092-git-pr-delegation-timing-sha-sentence-no-kill-case.md)), 머지 전 분기 브랜치의 위임 기록 재사용([K-0093](../../70_ledger/active/K-0093-git-pr-delegation-record-reused-by-pre-merge-branch.md)). 승인한 파일의 내용 동일성은 기존 [K-0003](../../70_ledger/active/K-0003-approved-file-content-unverified.md)의 재검토로 계속 수용했다.
@@ -120,6 +122,7 @@ last_harvested: 2026-12-23
 - 일부 변경: [Issue #178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [ADR 0038](./0038-issue-work-start-choice-and-self-verification.md)
 - 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
 - 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
+- 일부 변경: [Issue #179](https://github.com/scroogy-dev/scroogy-agent-skills/issues/179), [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 위임 경로`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `위임 경로 PR`·`이슈 문서 찾기`·`위임 경로 이슈`, [`issue-work/templates/`](../../../issue-work/templates/)
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `위임 경로 권장:`·`위임 경로 기록:`·`위임 경로 승인 범위:`·`위임 경로 생략:`·`위임 경로 완료 조건:`·`위임 경로 AC 판정:`·`위임 경로 이슈 댓글:`·`위임 경로 중단:`·`위임 판정 뒤 변경:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `위임 경로 제출:`·`위임 경로 대조 근거:`·`위임 경로 첫 화면:`·`위임 경로 건너뛴 목록:`·`위임 경로 구체화 확인:`·`검증 뒤 변경 위임:`·`검증 뒤 변경 제출:`·`검증 뒤 변경 후속 브랜치:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md), 정책: [외부 공개 행위 승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)

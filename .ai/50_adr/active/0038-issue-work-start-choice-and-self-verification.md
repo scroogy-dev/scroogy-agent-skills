@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/178
 related_jira:
-last_harvested: 2026-12-23
+last_harvested: 2026-12-28
 ---
 
 # ADR: 이슈를 시작하기 전에 진행 방식과 구현 모델을 추천하고 사용자가 고른 조건으로만 시작하는 결정
@@ -31,13 +31,13 @@ last_harvested: 2026-12-23
 - 네 가지는 대표 조합이다. 검증과 승인에 필요한 근거를 갖추는 범위에서 산출물과 순서를 조정할 수 있다 (D8, D10, D13).
 - 필요한 테스트 권한이나 감사 도구가 없으면 제약과 대안을 알리고 실행할 수 없는 조합은 선택지에서 뺀다.
 - 즉시 수행은 되돌리기 신호 셋에 걸리지 않고, 기존 변경과 나눌 수 있고, 필요한 검증을 실행할 수 있을 때만 한다. 사용자가 이 범위 안에서 즉시 수행을 명시하면 다시 묻지 않는다 (D6, D17).
-- 즉시 수행은 현재 브랜치에서 고치고 active 이슈와 workflow를 그대로 둔다. 커밋·push·PR 제출은 사용자가 따로 요청할 때만 한다 (D15).
+- 즉시 수행은 현재 브랜치에서 고치고 active 이슈와 workflow를 그대로 둔다. 커밋·push·PR 제출은 사용자가 따로 요청할 때만 한다 (D15). 다른 대화에서 이어받을 때는 `/issue-work <번호>`에 인계 글을 붙이며, 시작 선택은 다시 묻지 않고 허용 범위는 다시 본다 (#179, [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 
 ### 구현 모델
 
 - 판단 모델과 구현 모델은 달라도 된다. 후보는 현재 모델, 전환할 수 있다고 확인한 모델, 사용자가 언급한 모델 셋이 전부다 (D2, D12).
 - 역량은 사용자가 문서에 적은 등급을 따르고 모르는 것은 `확인 필요`로 적는다. 근거 없는 성능 서열을 두지 않는다 (D12).
-- 수동 전환이 필요하면 즉시 수행은 파일을 고치기 전에, 나머지는 Task 0 전에 멈춘다 (D23).
+- 수동 전환이 필요하면 즉시 수행은 파일을 고치기 전에, 나머지는 Task 0 전에 멈춘다 (D23). 그 뒤에 모델을 바꾸는 절차는 [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)이 정한다 (#179).
 
 ### 위임
 
@@ -67,7 +67,8 @@ last_harvested: 2026-12-23
 - 정리에서 보는 기준 커밋과 처리는 경로마다 `재개와 정리`의 `정리` 한 곳에 둔다. 교차 감사 이슈는 `구현 검증 커밋`, 자체 검증 이슈는 자체 검증 커밋, 위임 이슈는 `위임 실행` 커밋이나 `구현 검증 커밋`을 쓴다 (#183).
 - `--clear` 없이 `## 이슈 완료 시` 절차만 따라도 1단계에서 남은 AC와 검증 뒤 변경을 같은 기준으로 본다. 위임 이슈는 판별해 보여 주기만 한다 (#183).
 - 번호가 없고 같은 대화의 마지막 이슈가 즉시 수행이면 대상 이슈를 묻는다. 다른 active 이슈를 대신 재개하거나 정리하지 않는다 (D24).
-- summary를 만들기 전에 끊긴 이슈는 시작 선택을 다시 받고 이미 쓴 spec은 이어 쓴다 (D31).
+- summary를 만들기 전에 끊긴 이슈는 시작 선택을 다시 받고 이미 쓴 spec은 이어 쓴다 (D31). 앞서 파일을 고친 모델을 대화에서 알 수 없으면 이때 함께 묻는다 (#179).
+- `--resume`은 이어 가기 전에 지금 모델과 실행 환경을 기록한 진행 방식과 견준다. 기존 경로에서 모델이 다르면 재개 확인보다 먼저 따로 묻는다 (#179, [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 
 ### issue-audit과 git-pr
 
@@ -90,7 +91,7 @@ last_harvested: 2026-12-23
 
 ### 범위 밖
 
-- 작업 도중 모델을 바꾸거나 인계할 때 진행 방식을 다시 평가하는 것은 #179가 맡는다.
+- 작업 도중 모델을 바꾸거나 인계할 때 진행 방식을 다시 평가하는 것은 [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)이 정한다 (#179).
 - 교차 감사를 포함한 무인 진행은 호출 명령이 있는 환경에서만 제안한다 (D5). 자동 호출의 규칙은 [ADR 0039](./0039-issue-work-audit-auto-call.md)가 정한다 (#171).
 - `--create`의 `agent-ready` 라벨 기능은 그대로 두었다. 제거는 원장 [K-0097](../../70_ledger/active/K-0097-issue-work-create-agent-ready-label-unused.md)로 미뤘다.
 
@@ -113,6 +114,7 @@ last_harvested: 2026-12-23
 - 2026-12-23 #183에서 일부 변경: 세지 않는 변경의 목록과 비교 규칙을 다른 경로와 함께 쓰는 정의로 옮기고, `## 이슈 완료 시`에서도 검증 뒤 변경을 보게 했다. `--clear`를 쓰지 않으면 자체 검증 뒤의 변경을 확인하지 않고 완료로 옮길 수 있었다. 자체 검증 이슈의 충족 기준과 바뀌었을 때의 처리는 그대로다.
   - 자체 검증 커밋도 짧은 SHA로 적으므로 이름이 같은 태그나 브랜치가 있으면 변경을 놓친다([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)). 커밋한 변경을 작업 트리에서만 되돌려 두거나([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)) Git이 보지 않도록 표시한 파일을 고치면([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md)) `--clear`가 놓친다. 셋 다 수용했다.
 - 감사 결과: 계획 감사는 Google 모델로 6회, 최종 감사는 OpenAI 모델로 3회 받았다. 최종 3차는 AC 16건이 모두 충족이고 새 발견이 없어 적합이었다.
+- 2026-12-28 #179에서 일부 변경: 시작한 뒤에 조건이나 모델이 바뀌면 시작 선택의 값을 그대로 쓸 수 없는데 다시 판단하는 절차가 없었다. 시작 선택, 추천 관점, 방식 네 가지, 자체 검증의 충족 기준은 그대로다 ([ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 - 감사가 찾은 변경 전 결함인 러너의 한글 비교는 원장 [K-0096](../../70_ledger/active/K-0096-runner-awk-korean-compare-en-us-locale.md)으로 수용했다. 번호 없는 `--resume`이 archive의 위임 기록을 찾지 못하는 한계는 [K-0091](../../70_ledger/active/K-0091-issue-work-resume-delegation-after-clear.md)로 계속 수용한다.
 
 </details>
@@ -142,6 +144,7 @@ last_harvested: 2026-12-23
 - [PR #181 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/181)
 - 일부 변경: [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [ADR 0039](./0039-issue-work-audit-auto-call.md)
 - 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
+- 일부 변경: [Issue #179](https://github.com/scroogy-dev/scroogy-agent-skills/issues/179), [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) 0단계·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `자체 검증 이슈`와 `완료의 정의 대조`
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `진행 방식 …:`·`시작 선택 …:`·`즉시 수행 …:`·`정한 감사:`·`위임 선택 안내:`·`자체 검증으로 마치기:`·`독립 검증 대상:`·`재개와 정리 대상:`·`완료 보고:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 대상 선택:`·`감사 생략 표시:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `자체 검증 이슈:` 묶음
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md), [이슈 감사 요건](../../40_domain/specs/issue-audit.md), [PR 제출 요건](../../40_domain/specs/git-pr-submission.md)
