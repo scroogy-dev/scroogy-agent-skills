@@ -2553,6 +2553,62 @@ assert_reject '감사할 수 없을 때: issue-work가 이름을 바꾸면 어�
   rename_origin '## 진행 방식' '- **실행할 수 없는 조합**:' '- **뺄 조합**:'
 ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
 
+# --- 시작한 뒤의 모델 (issue #187) ---
+
+LATE_FIRST='- **모델 확인이 먼저**: 워커가 시작하지 못했거나 완료 보고 없이 끝났으면, 끝난 것을 확인한 뒤 새 워커를 띄우기 전에 `쓸 수 있는지 확인`대로 그 워커의 모델을 확인한다.'
+LATE_SUB='  - 쓸 수 있음과 `확인 필요`: 끝내지 못한 워커로 세고 아래 규칙을 따른다. 시작하지 못한 워커도 센다.
+  - 쓸 수 없음: 끝내지 못한 워커로 세지 않는다. 그 모델로 다시 띄우지 않고 멈춰, `쓸 수 없는 모델의 추천`대로 다른 모델을 이유와 함께 추천하고 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.
+  - 함께 묻는 단계: 쓸 수 없는 모델이 정해진 남은 단계도 한 번에 추천하고 묻는다.
+  - 견줄 벤더: 감사 모델을 추천할 때는 `감사 워커`의 `견줄 워커` 모두와도 벤더가 달라야 한다. 이미 문서나 코드를 쓴 워커가 있기 때문이다. 순서 11만 남았으면 `순서 11의 모델`대로 견주지 않는다.
+  - 답을 받은 뒤: 고른 모델의 새 워커를 띄운다. 남은 미커밋 변경과 시작하는 명령은 아래 `다시 띄우기`와 `다시 띄울 때의 명령`을 따른다.
+  - 감사가 없는 방식을 고르면: 정한 것을 다음 워커의 지시문에 적어 문서에 옮기게 한다.'
+LATE_STOP='- **쓸 수 없는 모델**: 시작하지 못했거나 완료 보고 없이 끝난 워커의 모델이 쓸 수 없음으로 확인됐을 때다. `## 워커 운영`의 `끝내지 못한 워커`에 있는 `모델 확인이 먼저`를 따른다.'
+
+late_violations() {
+  local f="$1/SKILL.md" s
+  s="$(sec "$f" "$R_FAIL")"
+  has_line "$s" "$LATE_FIRST" || echo '확인하는 두 경우'
+  [ "$(under "$s" '- **모델 확인이 먼저**:')" = "$LATE_SUB" ] || echo '결과마다의 처리'
+  [ "$(printf '%s\n' "$s" | grep '^- \*\*' | grep -F -A 1 -- '- **모델 확인이 먼저**:' | sed -n 2p)" = "$FAIL_AGAIN" ] || echo '다시 띄우기보다 먼저'
+  has_line "$(sec "$f" "$S_ETC")" "$LATE_STOP" || echo '그 밖의 멈춤'
+}
+
+assert_clean '시작한 뒤의 모델: 확인하는 두 경우와 결과마다의 처리' late_violations
+assert_reject '시작한 뒤의 모델: 시작하지 못한 때를 뺀 사본 격추' late_violations '확인하는 두 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '워커가 시작하지 못했거나 완료 보고 없이 끝났으면' '워커가 완료 보고 없이 끝났으면'
+assert_reject '시작한 뒤의 모델: 완료 보고 없이 끝난 때를 뺀 사본 격추' late_violations '확인하는 두 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '워커가 시작하지 못했거나 완료 보고 없이 끝났으면' '워커가 시작하지 못했으면'
+assert_reject '시작한 뒤의 모델: 끝난 것을 확인하지 않게 바꾼 사본 격추' late_violations '확인하는 두 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '끝난 것을 확인한 뒤 새 워커를' '새 워커를'
+assert_reject '시작한 뒤의 모델: 다시 띄운 뒤에 확인하게 바꾼 사본 격추' late_violations '확인하는 두 경우' \
+  sub_in "$C_SKILL" "$R_FAIL" '새 워커를 띄우기 전에 `쓸 수' '새 워커를 띄운 뒤에 `쓸 수'
+assert_reject '시작한 뒤의 모델: 다시 띄우기 뒤로 옮긴 사본 격추' late_violations '다시 띄우기보다 먼저' \
+  move_after "$C_SKILL" '- **모델 확인이 먼저**: ' "$FAIL_AGAIN"
+for item in '쓸 수 있음과 `확인 필요`' '쓸 수 없음' '함께 묻는 단계' '견줄 벤더' '답을 받은 뒤' '감사가 없는 방식을 고르면'; do
+  assert_reject "시작한 뒤의 모델: 처리를 뺀 사본 격추 (${item})" late_violations '결과마다의 처리' \
+    drop_line "$C_SKILL" "$(printf '%s\n' "$LATE_SUB" | grep -F -- "  - ${item}: ")"
+done
+assert_reject '시작한 뒤의 모델: 확인 필요인 모델도 멈추게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '  - 쓸 수 있음과 `확인 필요`: ' '  - 쓸 수 있음: '
+assert_reject '시작한 뒤의 모델: 시작하지 못한 워커를 세지 않게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '시작하지 못한 워커도 센다.' '시작하지 못한 워커는 세지 않는다.'
+assert_reject '시작한 뒤의 모델: 쓸 수 없던 워커를 세게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '끝내지 못한 워커로 세지 않는다.' '끝내지 못한 워커로 센다.'
+assert_reject '시작한 뒤의 모델: 같은 모델로 다시 띄우게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 모델로 다시 띄우지 않고 멈춰, ' '그 모델로 한 번 더 띄우고, '
+assert_reject '시작한 뒤의 모델: 스스로 모델을 바꾸게 한 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '이유와 함께 추천하고 소유자에게 묻는다.' '골라 새 워커를 띄운다.'
+assert_reject '시작한 뒤의 모델: 이유를 뺀 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '다른 모델을 이유와 함께 추천하고' '다른 모델을 추천하고'
+assert_reject '시작한 뒤의 모델: 답을 받기 전에 띄우게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '답을 받기 전에는 새 워커를 띄우지 않는다.' '답을 기다리는 동안 새 워커를 띄운다.'
+assert_reject '시작한 뒤의 모델: 이미 쓴 워커와 견주지 않게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '`견줄 워커` 모두와도 벤더가 달라야 한다.' '`견줄 워커`와 벤더가 같아도 된다.'
+assert_reject '시작한 뒤의 모델: 순서 11에도 벤더를 견주게 바꾼 사본 격추' late_violations '결과마다의 처리' \
+  sub_in "$C_SKILL" "$R_FAIL" '`순서 11의 모델`대로 견주지 않는다.' '똑같이 견준다.'
+assert_reject '시작한 뒤의 모델: 그 밖의 멈춤에서 뺀 사본 격추' late_violations '그 밖의 멈춤' \
+  drop_line "$C_SKILL" "$LATE_STOP"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
