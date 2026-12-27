@@ -319,7 +319,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 5: 즉시 수행의 인계와 workflow 템플릿
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 작업 문서가 없는 즉시 수행도 확인할 수 있는 변경과 검증 근거로 넘기고 이어받게 하고, 컨텍스트를 초기화한 뒤에도 새 절을 찾게 한다.
 - **대상 요구사항**: R5
 - **바꾸는 파일**: `issue-work/SKILL.md`, `issue-work/templates/issue-workflow-template.md`, `issue-work/tests/run-tests.sh`, `.ai/90_issues/active/issue-workflow.md`
