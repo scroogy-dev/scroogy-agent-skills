@@ -133,6 +133,9 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0113](active/K-0113-orchestrate-push-check-r100-hides-content-change.md) | push 전 확인이 이전 이슈 파일을 옮기며 내용을 바꾼 것을 `R100`으로 보고 통과시킬 수 있다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `push하기 전의 확인`의 명령이나 허용하는 파일을 고칠 때, 이전 이슈 문서가 내용이 바뀐 채 확인 없이 push된 사례가 나올 때, 또는 issue-work가 시작할 때 이전 이슈를 옮기는 절차를 바꿀 때 |
 | [K-0114](active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md) | 완료 보고서의 변경 통계가 무시 설정이 있는 서브모듈의 커밋 변경을 세지 않는다 | known issue | 낮음(LOW) | 수용 | `issue-orchestrate`의 `변경 통계` 명령이나 완료 보고서 템플릿의 같은 줄을 고칠 때, 또는 서브모듈을 쓰는 저장소의 bot에 이 스킬을 적용할 때 |
 | [K-0115](active/K-0115-orchestrate-order9-committed-without-report.md) | 순서 9의 워커가 커밋까지 마치고 완료 보고 없이 끝나면 다시 띄울 명령이 없다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `끝내지 못한 워커`의 `다시 띄울 때의 명령`이나 순서표의 순서 9를 고칠 때, 순서 9의 워커가 커밋한 뒤 보고 없이 끝난 사례가 나올 때, 또는 issue-work가 `archive/`로 옮긴 이슈의 재개를 지원하게 될 때 |
+| [K-0118](active/K-0118-issue-work-committed-l0-new-test-conflict.md) | 이미 커밋한 즉시 수행 변경에 새 테스트를 정하면 판정 수단의 규칙이 서로 어긋난다 | known issue | 중간(MEDIUM) | 수용 | `issue-work/SKILL.md` `## 재평가와 인계`의 `기록을 남기는 방식으로 바꾼 즉시 수행`이나 `### 구현`의 `기존 판정으로 채우는 실패 확인`을 고칠 때, `issue-audit/SKILL.md`에서 테스트 커밋의 순서를 보는 규칙을 고칠 때, 또는 즉시 수행에서 커밋한 기능에 새 테스트를 정한 사례가 나올 때 |
+| [K-0119](active/K-0119-issue-work-delegation-model-change-without-target.md) | 위임 중에 바꿀 모델을 정하지 않고 모델 변경을 요청하면 멈출지 이어 갈지 정해지지 않는다 | known issue | 중간(MEDIUM) | 수용 | `issue-work/SKILL.md` `## 재평가와 인계`의 `위임 경로`에 있는 `변경이 필요할 때`나 `사용자가 바꾼 모델`을 고칠 때, `## 위임 경로`의 `중단 조건`을 고칠 때, 또는 위임 중에 모델 이름 없이 변경을 요청받고 AI가 모델을 스스로 고른 사례가 나올 때 |
+| [K-0120](active/K-0120-issue-audit-unknown-author-vendor-not-stopped.md) | 작성 모델의 벤더를 모른다고 적힌 이슈도 issue-audit이 안내 없이 감사를 시작한다 | known issue | 중간(MEDIUM) | 수용 | `issue-audit/SKILL.md`의 `감사 모델 확인`을 고칠 때, `issue-work/SKILL.md` `## 재평가와 인계`의 `알 수 없을 때`나 `감사 독립성`을 고칠 때, 또는 벤더를 모르는 모델이 작업한 이슈를 감사하게 될 때 |
 
 ## 수명 주기
 
