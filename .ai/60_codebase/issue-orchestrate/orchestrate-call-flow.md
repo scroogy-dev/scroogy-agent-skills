@@ -1,0 +1,109 @@
+---
+last_synced: 2026-12-27
+source_hash: aa483c5
+status: current
+---
+
+# issue-orchestrate 조율 호출 흐름
+
+## What
+
+Orca bot이 이슈 하나를 시작 선택부터 드래프트 PR과 완료 보고까지 워커에게 나누어 맡긴다. bot은 워커를 띄우고 답하고 보고하며, 문서와 코드는 워커가 issue-work·issue-audit·git-pr로 쓴다. 헬퍼 스크립트는 없다. bot이 직접 쓰는 파일은 공통 모델 파일, 결정 기록, 완료 보고서다.
+
+## How
+
+```
+issue-orchestrate/SKILL.md (조율하는 bot만 사용)
+├── 이슈 시작 (고정 멈춤)
+│   ├── ~/.config/issue-orchestrate/models.md   # 이슈마다 다시 읽음. 없거나 필요한 값이 비면 소유자에게 묻고 저장(templates/models.md)
+│   ├── bot의 SOUL.md `단계별 모델 예외`          # 공통 모델 파일보다 우선, 칸마다 따로
+│   └── 시작 선택                                # 단계별 모델과 진행 방식 추천, 선택 전에는 워커를 띄우지 않음
+├── 순서 1  /issue-work <번호>                    # 요구사항까지의 spec → 결정 기록 파일 생성(templates/decisions-template.md) → 요구사항 승인 (고정 멈춤)
+├── 순서 2  /issue-work --resume <번호>           # spec 나머지, plan, summary
+├── 순서 3  /issue-audit --plan <번호>            # 작성 워커와 다른 벤더의 새 워커, 리포트만 씀
+├── 순서 4  /issue-work --resume <번호>           # 계획 감사 검토와 반영 → 계획 확정 (고정 멈춤: 확정·한 번 더 감사·중단)
+├── 순서 5  /issue-work --resume <번호>           # 승인받은 이슈 본문 갱신이 있을 때만
+├── 순서 6  /issue-work --resume <번호>           # Task마다 새 워커, 끝나면 한 줄 알림
+├── 순서 7  /issue-audit <번호>                   # 구현에 참여한 모든 워커와 다른 벤더
+├── 순서 8  /issue-work --resume <번호>           # 구현 감사 검토와 완료 확인. `다음 회차`면 반복 멈춤 뒤 계획 워커 → 순서 6
+├── 순서 9  /issue-work --resume <번호>           # Task N의 전체 회귀부터 --clear까지, 커밋 → bot이 결정 기록 마지막 커밋
+├── 순서 10 /git-pr --draft                       # 제출 승인 질의에 답하기 전에 push 전 확인
+│   └── git log --name-status --remerge-diff     # 커밋마다 바뀐 파일을 허용하는 다섯과 견줌. 그 밖의 파일이나 명령 실패면 소유자에게 올림
+├── 순서 11 (시작 명령 없음)                      # 구현 검증 모델의 새 워커가 diff를 읽어 중요 변경을 보고
+└── 보고
+    ├── git diff --shortstat                     # .ai 아래를 뺀 변경 통계
+    └── .ai/99_workspace/issue-<번호>-completion-report.md   # templates/completion-report-template.md, 커밋하지 않음
+
+모든 순서에 적용
+├── 대리 답변 표                                  # 40행. bot이 답하거나 소유자에게 올림, 표에 없으면 올림
+├── 소유자에게 묻는 동안                          # orchestration 스킬의 명령으로 워커에게 기다리라고 알림
+├── 끝내지 못한 워커                              # 이슈 디렉토리의 위치로 다시 띄울 명령을 정함, 세 번째면 모델을 올릴지 질의
+└── 그 밖의 멈춤                                  # 중단 조건 넷, 확장·완화, 되돌리기 어려운 변경
+
+즉시 수행(L0)                                     # 위 순서를 쓰지 않음
+└── 새 Orca 작업공간의 워커 하나 → /issue-work <번호> → 채팅 보고 # 커밋과 정리는 소유자가 요청할 때만
+```
+
+### 시퀀스 다이어그램
+
+```mermaid
+sequenceDiagram
+    participant OW as 소유자
+    participant BO as issue-orchestrate/SKILL.md (bot)
+    participant WK as 계획·구현 워커
+    participant AU as 감사 워커
+    participant GH as GitHub
+
+    BO->>BO: 공통 모델 파일과 SOUL.md 예외 읽기
+    BO->>OW: 단계별 모델과 진행 방식 추천
+    OW-->>BO: 시작 선택
+    BO->>WK: 순서 1 요구사항까지의 spec
+    WK-->>BO: 승인받을 내용
+    BO->>OW: 요구사항 승인
+    OW-->>BO: 승인
+    BO->>WK: 순서 2 spec 나머지, plan, summary
+    WK-->>BO: 커밋
+    BO->>AU: 순서 3 계획 감사
+    AU-->>BO: 계획 감사 리포트
+    BO->>WK: 순서 4 검토와 반영
+    WK-->>BO: 고친 계획
+    BO->>OW: 계획 확정
+    OW-->>BO: 확정
+    loop Task마다
+        BO->>WK: 순서 6 Task 하나
+        opt 표에서 소유자에게 올리는 질의
+            WK->>BO: 질문
+            BO->>WK: 기다리라는 알림
+            BO->>OW: 질문
+            OW-->>BO: 답
+            BO-->>WK: 소유자의 답
+        end
+        WK-->>BO: 커밋
+    end
+    BO->>AU: 순서 7 구현 감사
+    AU-->>BO: 구현 감사 리포트
+    BO->>WK: 순서 8 검토와 완료 확인
+    WK-->>BO: 결정(마무리나 다음 회차)
+    Note over BO,OW: 다음 회차면 반복 멈춤에서 소유자가 정한 뒤 계획 워커와 순서 6으로 돌아감
+    BO->>WK: 순서 9 전체 회귀부터 --clear까지
+    WK-->>BO: 커밋
+    BO->>BO: 결정 기록 마지막 커밋
+    BO->>WK: 순서 10 드래프트 PR
+    WK->>BO: 제출 승인 질의
+    BO->>BO: 커밋마다 바뀐 파일 확인
+    BO-->>WK: 승인
+    WK->>GH: 작업 브랜치 push, 드래프트 PR 생성
+    WK-->>BO: PR
+    BO->>AU: 순서 11 중요 변경 (구현 검증 모델의 새 워커)
+    AU-->>BO: 이전 동작과 이후 동작
+    BO->>OW: 완료 보고
+```
+
+생략한 호출은 위 트리에서 확인한다.
+
+## Why
+
+- 근거는 [ADR 0040](../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md), 명세는 [이슈 작업 조율 요건](../../40_domain/specs/issue-orchestrate.md)에 있다.
+- 소유자를 대리한 감사 실행은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), 미리 준 승인으로 내는 드래프트 PR은 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md)과 [승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)에 있다.
+- 워커가 실행하는 절차는 [진행 루프 흐름](../issue-work/loop-call-flow.md), [--clear 흐름](../issue-work/clear-call-flow.md), [최종 감사 흐름](../issue-audit/final-audit-call-flow.md), [계획 감사 흐름](../issue-audit/plan-audit-call-flow.md), [PR 제출 흐름](../git-pr/submit-call-flow.md)에서 본다.
+- 알려진 한계는 원장 [K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md), [K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), [K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md), [K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md)에 있다.
