@@ -8262,7 +8262,8 @@ check_re_trigger() {
 # 남은 작업만 보는 판단, 유지와 변경, AI가 스스로 바꾸지 않음 (AC1, D1, D9, D11, D12)
 REJ_TEXT=('남은 작업만 보고 지금의 진행 방식, 검증 수준, 구현 모델을 `유지`할지 `변경`할지 판단한다'
           '`## 진행 방식`의 `검토`에 있는 관점 넷과 `실행할 수 없는 조합`을 남은 작업에 적용한다'
-          'AI는 모델과 진행 방식을 추천만 하고 스스로 바꾸지 않는다')
+          'AI는 모델과 진행 방식을 추천만 하고 스스로 바꾸지 않는다'
+          '결과가 `유지`든 `변경`이든, 모델을 바꾸지 않아도 `인계`의 `바꾼 값의 기록`대로 적는다')
 REJ_NAMES='유지|변경|모델 변경 요청|'
 REJ_SUB=('  - 유지: |묻지 않고 이어 가며 계기와 이유를 한 줄로 남긴다'
          '  - 변경: |달라진 것, 바꿔야 하는 이유, `대안`을 보여 준다' '  - 변경: |사용자만 정할 수 있는 사항에는 추천안과 이유를 함께 낸다'
@@ -8270,7 +8271,7 @@ REJ_SUB=('  - 유지: |묻지 않고 이어 가며 계기와 이유를 한 줄�
          '  - 변경: |`반복 실패`와 `도구나 권한 부족`은 지금대로 진행하기 어려운 계기이므로 `변경`으로 판단한다'
          '  - 모델 변경 요청: |`유지`로 판단해도 `대안`을 보여 준다'
          '  - 모델 변경 요청: |사용자가 바꿀 모델을 이미 정했고 `지킬 조건`을 지킬 수 있으면 다시 묻지 않고 `인계`로 간다')
-REJ_SENT=("$RE_HEAD_JUDGE|3" '  - 유지: |1' '  - 변경: |4' '  - 모델 변경 요청: |2')
+REJ_SENT=("$RE_HEAD_JUDGE|4" '  - 유지: |1' '  - 변경: |4' '  - 모델 변경 요청: |2')
 
 # check_re_judge <파일> → 재평가 항목과 그 항목이 가리키는 `## 진행 방식`의 관점 넷·조합 (0건이면 통과)
 check_re_judge() {
@@ -8300,9 +8301,11 @@ REA_DEEP=('    - 새로 받는 계획 감사: |다음 일반 Task를 시작하�
           '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |"새 이슈 시작 시" 1단계부터 진행한다'
           '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |이미 고친 변경은 되돌리지 않고 계획에 적는다'
           '    - 함께 보여 줄 것: |즉시 수행에서 기록을 남기는 방식으로 바꾸는 대안에는 `## 진행 방식`의 `제시`에 있는 `옮겨질 active 이슈`를 함께 적는다'
-          '    - 함께 보여 줄 것: |앞서 파일을 고친 모델을 대화에서 알 수 없으면 이때 함께 묻는다')
+          '    - 함께 보여 줄 것: |앞서 파일을 고친 모델을 대화에서 알 수 없으면 이때 함께 묻는다'
+          '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |이미 고친 변경의 AC는 판정 수단으로 기존 판정을 권장하고, 이미 커밋한 변경이면 새로 쓴 테스트도 기존 판정으로 적는다'
+          '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |실패 확인은 고치기 전의 커밋에서 그 판정을 실행해 한다')
 REA_SENT=("$RE_HEAD_ALT|4" '  - 현재 모델의 계속 수행: |2' '  - 모델 변경: |2' '  - 검증 수준 조정: |2' '  - 바꾼 방식의 적용: |1'
-          '    - 새로 받는 계획 감사: |1' '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |2' '    - 함께 보여 줄 것: |2')
+          '    - 새로 받는 계획 감사: |1' '    - 기록을 남기는 방식으로 바꾼 즉시 수행: |4' '    - 함께 보여 줄 것: |2')
 
 # check_re_alt <파일> → 대안 항목, 대안을 내는 계기, 가리키는 `## 진행 방식`의 자리 (0건이면 통과)
 check_re_alt() {
@@ -8373,11 +8376,14 @@ sub_literal "$SKILL" '추천만 하고 스스로 바꾸지 않는다.' '추천�
 sub_literal "$SKILL" '남은 작업만 보고 지금의' '이슈 전체를 보고 지금의' > "$sandbox/re-judge-all.md"
 sub_literal "$SKILL" '그 계기에 걸린 작업을 이어 가지 않는다' '그 계기에 걸린 작업을 이어 간다' > "$sandbox/re-judge-go.md"
 sub_literal "$SKILL" '  - 유지: 묻지 않고 이어 가며' '  - 유지: 이어 갈지 물은 뒤' > "$sandbox/re-judge-askkeep.md"
+sub_literal "$SKILL" "${REJ_TEXT[3]}" '모델을 바꿀 때만 `인계`의 `바꾼 값의 기록`대로 적는다' > "$sandbox/re-judge-modelonly.md"
 sub_literal "$SKILL" '(`## 진행 방식`의 `완료 보고`)은 줄이지 않는다' '(`## 진행 방식`의 `완료 보고`)도 줄일 수 있다' > "$sandbox/re-alt-cut.md"
 sub_literal "$SKILL" '실행할 수 없는 대안은 빼고 뺀 이유를 적는다' '실행할 수 없는 대안도 함께 보여 준다' > "$sandbox/re-alt-all.md"
 drop_row '  - 현재 모델의 계속 수행: ' > "$sandbox/re-alt-less.md"
 add_after '  - 검증 수준 조정: ' '  - 검증 생략: 검증을 건너뛰고 완료로 적는다.' > "$sandbox/re-alt-extra.md"
 drop_row '    - 함께 보여 줄 것: ' > "$sandbox/re-alt-noshow.md"
+sub_literal "$SKILL" "${REA_DEEP[5]#*|}" '이미 고친 변경의 AC는 이미 커밋한 변경이어도 판정 수단으로 새 테스트를 권장한다' > "$sandbox/re-alt-newtest.md"
+sub_literal "$SKILL" "${REA_DEEP[6]#*|}" '실패 확인은 하지 않는다' > "$sandbox/re-alt-nofail.md"
 sub_literal "$SKILL" '재평가의 결과를 더해 한 번에 묻는다' '재평가의 결과를 따로 한 번 더 묻는다' > "$sandbox/re-ask-twice.md"
 sub_literal "$SKILL" '재개 확인에 합치지 않고 그보다 먼저 따로 묻는다' '재개 확인에 합쳐 묻는다' > "$sandbox/re-ask-resume.md"
 sub_literal "$SKILL" '그 자리의 선택지와 처리 규칙은 바꾸지 않는다' '그 자리의 선택지는 `대안`으로 바꾼다' > "$sandbox/re-ask-options.md"
@@ -8385,7 +8391,7 @@ move_item "$REQ_PTR_HEAD" '## 작업 진행 중' > "$sandbox/re-ask-ptr-out.md"
 drop_literal "$SKILL" " ${REQ_CTRL}." | P="$REQ_CTRL" awk '{ print } index($0, "  - **구체화**: AC가") == 1 { print "  - **재평가**: " ENVIRON["P"] "." }' > "$sandbox/re-ask-ctrl-sub.md"
 drop_literal "$SKILL" " ${REQ_L0}." | P="$REQ_L0" awk '{ print } index($0, "  - 결과 보고: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/re-ask-l0-sub.md"
 for v in re-sec-end re-swap re-extra-item re-trig-out re-judge-out re-alt-out re-ask-out re-trig-extra re-trig-less re-trig-count re-trig-count2 \
-         re-judge-self re-judge-except re-judge-all re-judge-go re-judge-askkeep re-alt-cut re-alt-all re-alt-less re-alt-extra re-alt-noshow \
+         re-judge-self re-judge-except re-judge-all re-judge-go re-judge-askkeep re-judge-modelonly re-alt-cut re-alt-all re-alt-less re-alt-extra re-alt-noshow re-alt-newtest re-alt-nofail \
          re-ask-twice re-ask-resume re-ask-options re-ask-ptr-out re-ask-ctrl-sub re-ask-l0-sub; do
   variant_differs "$SKILL" "$sandbox/$v.md" "재평가 사전 점검: $v"
 done
@@ -8409,6 +8415,7 @@ assert_structure check_re_judge "$sandbox/re-judge-except.md"   fail "재평가 
 assert_structure check_re_judge "$sandbox/re-judge-all.md"      fail "재평가 판단: 이슈 전체를 보게 한 사본 격추"
 assert_structure check_re_judge "$sandbox/re-judge-go.md"       fail "재평가 판단: 고르기 전에 이어 가게 한 사본 격추"
 assert_structure check_re_judge "$sandbox/re-judge-askkeep.md"  fail "재평가 판단: 유지여도 묻게 한 사본 격추"
+assert_structure check_re_judge "$sandbox/re-judge-modelonly.md"  fail "재평가 판단: 모델을 바꿀 때만 바꾼 값을 적는 사본 격추"
 assert_structure check_re_judge "$sandbox/md-extra-view.md"     fail "재평가 판단: 가리키는 검토 관점의 수가 달라진 사본 격추"
 drop_cases check_re_judge '재평가 판단' "$RE_HEAD_JUDGE" "${REJ_TEXT[@]}" "$MD_HEAD_LIMIT"
 md_sub_cases check_re_judge '재평가 판단' "${REJ_SUB[@]}"
@@ -8420,6 +8427,8 @@ assert_structure check_re_alt "$sandbox/re-alt-all.md"       fail "재평가 대
 assert_structure check_re_alt "$sandbox/re-alt-less.md"      fail "재평가 대안: 대안 삭제 격추"
 assert_structure check_re_alt "$sandbox/re-alt-extra.md"     fail "재평가 대안: 목록 밖 대안 추가 격추"
 assert_structure check_re_alt "$sandbox/re-alt-noshow.md"    fail "재평가 대안: 옮겨질 이슈와 앞 모델의 질문 삭제 격추"
+assert_structure check_re_alt "$sandbox/re-alt-newtest.md"   fail "재평가 대안: 이미 커밋한 변경에 새 테스트를 권장하는 사본 격추"
+assert_structure check_re_alt "$sandbox/re-alt-nofail.md"    fail "재평가 대안: 고치기 전의 커밋에서 실패를 확인하지 않는 사본 격추"
 drop_cases check_re_alt '재평가 대안' "$RE_HEAD_ALT" "${REA_TEXT[@]}" '  - 옮겨질 active 이슈: '
 md_sub_cases check_re_alt '재평가 대안' "${REA_SUB[@]}" "${REA_DEEP[@]}" "${REJ_SUB[4]}" "${REJ_SUB[5]}"
 
@@ -8624,9 +8633,11 @@ REV_SUB=('  - 판별: |검증마다 아래 자리의 기준을 그대로 쓴다'
 REV_DEEP_NAMES='계획 감사|구현 감사와 자체 검증|위임 판정|'
 REV_DEEP=('    - 계획 감사: |"새 이슈 시작 시" 5단계의 `다시 받는 조건`에 맞는 변경이 있는지를 같은 단계의 `바뀌었는지의 판별`로 본다'
           '    - 구현 감사와 자체 검증: |`### 구현 검증`의 `바뀌었는지의 판별`로 본다'
-          '    - 위임 판정: |`## 위임 경로`의 `판정 뒤 변경`으로 본다')
+          '    - 위임 판정: |`## 위임 경로`의 `판정 뒤 변경`으로 본다'
+          '    - 구현 감사와 자체 검증: |자체 검증의 기준 커밋은 `루프 기록`의 검증 결과 칸에 적은 자체 검증 커밋이다'
+          '    - 위임 판정: |결정과 관계없이 그 항목의 `판별`로 비교만 하고, 커밋과 다시 실행은 하지 않는다')
 REV_SENT=("$RE_HEAD_VALID|2" '  - 판별: |3' '  - 유효한 결과: |3' '  - 무효가 된 결과: |1' '  - 다시 검증할 부분: |2'
-          '    - 계획 감사: |1' '    - 구현 감사와 자체 검증: |1' '    - 위임 판정: |1')
+          '    - 계획 감사: |1' '    - 구현 감사와 자체 검증: |2' '    - 위임 판정: |2')
 REV_JUDGE_HEAD='- **바뀌었는지의 판별**: '
 
 # check_re_valid <파일> → 검증 결과의 유효성 항목, 가리키는 판별의 원본, 판별의 사본 없음 (0건이면 통과)
@@ -8749,6 +8760,8 @@ drop_row '  - 무효가 된 결과: ' > "$sandbox/rv-merge.md"
 add_after '    - 위임 판정: ' '    - 모델: 모델이 바뀌면 바뀐 것으로 본다.' > "$sandbox/rv-model.md"
 add_after '    - 구현 감사와 자체 검증: ' '      - 이슈 작업 기록: `.ai/90_issues/` 아래 파일의 변경은 세지 않는다.' > "$sandbox/rv-copy.md"
 sub_literal "$SKILL" "${REV_DEEP[1]#*|}" '`git diff --name-only <커밋>`의 출력으로 본다' > "$sandbox/rv-cmd.md"
+sub_literal "$SKILL" "${REV_DEEP[3]#*|}" '자체 검증도 `루프 기록`의 `구현 검증 커밋`과 견준다' > "$sandbox/rv-selfcol.md"
+sub_literal "$SKILL" "${REV_DEEP[4]#*|}" '결정과 관계없이 그 항목대로 커밋하고 다시 실행한다' > "$sandbox/rv-dlgrun.md"
 P="   $REV_JUDGE_HEAD" awk 'index($0, ENVIRON["P"]) != 1' "$SKILL" > "$sandbox/rv-nosrc.md"
 move_item "$RE_HEAD_HAND"   '## 진행 루프' > "$sandbox/rh-out.md"
 sub_literal "$SKILL" "${REH_TEXT[1]}" '인계를 `issue-<번호>-handoff.md`에 새로 적는다' > "$sandbox/rh-file.md"
@@ -8776,7 +8789,7 @@ sub_literal "$SKILL" "${RES_SUB[5]#*|}" '즉시 수행도 `/issue-work --resume 
 add_after "$RE_HEAD_SWITCH" '  벤더별 전환 명령은 `/model`이다.' > "$sandbox/rs-vendor.md"
 add_after "$RE_HEAD_ALT" '  어려운 작업은 Opus로 바꾼다.' > "$sandbox/rs-name.md"
 drop_literal "$SKILL" " ${RES_PTR#*@}." | P="${RES_PTR#*@}" awk '{ print } index($0, "  - **전환 구분**: ") == 1 { print "    " ENVIRON["P"] "." }' > "$sandbox/rs-ptr-sub.md"
-for v in rv-out rv-redo rv-except rv-nocommit rv-rebuild rv-stale rv-merge rv-model rv-copy rv-cmd rv-nosrc \
+for v in rv-out rv-redo rv-except rv-nocommit rv-rebuild rv-stale rv-merge rv-model rv-copy rv-cmd rv-selfcol rv-dlgrun rv-nosrc \
          rh-out rh-file rh-two rh-commit rh-except rh-late rh-skip rh-skip2 rh-before rh-self rh-value-late rh-keep-norec rh-unknown rh-audit rh-extra rh-norec-sub \
          rs-out rs-auto rs-except rs-try rs-less rs-extra rs-l0 rs-vendor rs-name rs-ptr-sub; do
   variant_differs "$SKILL" "$sandbox/$v.md" "인계 사전 점검: $v"
@@ -8793,6 +8806,8 @@ assert_structure check_re_valid "$sandbox/rv-merge.md"      fail "검증 결과 
 assert_structure check_re_valid "$sandbox/rv-model.md"      fail "검증 결과 이어 쓰기: 모델을 판별 기준에 더한 사본 격추"
 assert_structure check_re_valid "$sandbox/rv-copy.md"       fail "검증 결과 이어 쓰기: 세지 않는 변경 목록을 옮긴 사본 격추"
 assert_structure check_re_valid "$sandbox/rv-cmd.md"        fail "검증 결과 이어 쓰기: 비교 명령을 옮긴 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-selfcol.md"    fail "검증 결과 이어 쓰기: 자체 검증을 구현 검증 커밋과 견주는 사본 격추"
+assert_structure check_re_valid "$sandbox/rv-dlgrun.md"     fail "검증 결과 이어 쓰기: 인계하면서 위임 판정을 커밋하고 다시 실행하는 사본 격추"
 assert_structure check_re_valid "$sandbox/rv-nosrc.md"      fail "검증 결과 이어 쓰기: 가리키는 계획 감사의 판별이 없는 사본 격추"
 drop_cases check_re_valid '검증 결과 이어 쓰기' "$RE_HEAD_VALID" "${REV_TEXT[@]}" '   - **다시 받는 조건**: ' "$PJ_HEAD"
 md_sub_cases check_re_valid '검증 결과 이어 쓰기' "${REV_SUB[@]}" "${REV_DEEP[@]}"
@@ -9046,7 +9061,8 @@ REL_SUB=('  - 인계 글: |대화에 적고 파일을 만들지 않는다' '  - 
          '  - 같은 대화: |커밋 없이 검증한 결과도 같다'
          '  - 인계 글이 없을 때: |고른 기록이 없으므로 시작 선택을 받고, 미커밋 변경이 있으면 이 이슈에서 만든 변경인지 함께 묻는다'
          '  - 인계 글이 없을 때: |작업 트리에서 확인되는 변경만 이어받고, 검증 결과는 확인하지 못했다고 알린다'
-         '  - 인계 글이 없을 때: |기록을 남기는 방식을 고르면 앞서 파일을 고친 모델은 `인계`의 `summary가 없던 때`를 따른다')
+         '  - 인계 글이 없을 때: |기록을 남기는 방식을 고르면 앞서 파일을 고친 모델은 `인계`의 `summary가 없던 때`를 따른다'
+         '  - 커밋에서 검증한 결과: |산출물을 적은 plan이 없으므로, 이 판별이 세지 않는 변경도 그 검증과 관계없다고 확인한 것만 빼고 모두 센다')
 REL_DEEP_NOTE='이슈 번호|작업 위치|변경의 구분|고친 모델|검증 기록|'
 REL_DEEP_OWN='이 이슈의 변경|기존 변경|'
 REL_DEEP=('    - 이슈 번호: |이어받을 명령에 쓸 이슈 번호를 적는다' '    - 작업 위치: |저장소 경로와 브랜치를 적는다'
@@ -9058,7 +9074,7 @@ REL_DEEP=('    - 이슈 번호: |이어받을 명령에 쓸 이슈 번호를 적
           '    - 이 이슈의 변경: |`즉시 수행`에 있는 `기존 변경`으로 보지 않고 이어서 고친다'
           '    - 기존 변경: |그 밖의 미커밋 변경이며, 인계 글에 기존 변경으로 적힌 것, 인계 글에 없는 것, 인계 글과 다른 것이 든다'
           '    - 기존 변경: |되돌리거나 덮어쓰지 않는다' '    - 기존 변경: |`즉시 수행 명시`의 허용 범위와 `즉시 수행`에 있는 `기존 변경`은 이것만 가리킨다')
-REL_SENT=("$RE_HEAD_L0H|3" '  - 인계 글: |2' '  - 받을 때: |2' '  - 이어받은 변경: |2' '  - 확인하지 못한 내용: |3' '  - 커밋에서 검증한 결과: |3' '  - 같은 대화: |2' '  - 인계 글이 없을 때: |3'
+REL_SENT=("$RE_HEAD_L0H|3" '  - 인계 글: |2' '  - 받을 때: |2' '  - 이어받은 변경: |2' '  - 확인하지 못한 내용: |3' '  - 커밋에서 검증한 결과: |4' '  - 같은 대화: |2' '  - 인계 글이 없을 때: |3'
           '    - 이슈 번호: |1' '    - 작업 위치: |1' '    - 변경의 구분: |2' '    - 고친 모델: |1' '    - 검증 기록: |1' '    - 이 이슈의 변경: |3' '    - 기존 변경: |3')
 # 연결 문장: `즉시 수행 명시`(허용 범위를 정하는 문장 앞), `즉시 수행`의 `기존 변경`. `--resume`의 규칙은 그대로다(D5)
 REL_PTR_ASK='인계 글을 붙인 요청은 `## 재평가와 인계`의 `즉시 수행의 인계`를 따른다'
@@ -9171,6 +9187,8 @@ sub_literal "$SKILL" "${REL_SUB[8]#*|}" '검증 결과는 인계 글에 통과�
 sub_literal "$SKILL" "${REL_SUB[7]#*|}" '확인한 내용과 나누지 않고 알린다' > "$sandbox/rl-mixed.md"
 sub_literal "$SKILL" "${REL_SUB[9]#*|}" '커밋이 있어도 모두 다시 실행한다' > "$sandbox/rl-rerun.md"
 sub_literal "$SKILL" "${REL_SUB[11]#*|}" '이어 쓴 결과로 PR을 낸다' > "$sandbox/rl-pr.md"
+sub_literal "$SKILL" "${REL_SUB[17]#*|}" '이 판별이 세지 않는 변경은 산출물이어도 세지 않는다' > "$sandbox/rl-skipout.md"
+sub_literal "$SKILL" "${REL_SUB[17]#*|}" '이 판별이 세지 않는 변경도 그 검증과 관계없는 것까지 모두 센다' > "$sandbox/rl-countall.md"
 sub_literal "$SKILL" "${REL_SUB[14]#*|}" '시작 선택을 받지 않고 미커밋 변경을 모두 이 이슈에서 만든 변경으로 본다' > "$sandbox/rl-nonote.md"
 drop_row '  - 확인하지 못한 내용: ' > "$sandbox/rl-less.md"
 add_after '  - 인계 글이 없을 때: ' '  - 작은 변경: 작은 변경은 확인하지 않고 이어받는다.' > "$sandbox/rl-extra.md"
@@ -9186,7 +9204,7 @@ sub_literal "$SKILL" "${REL_SUB[10]#*|}" '바뀌었으면 `낡은 결과`로 다
 sub_literal "$SKILL" '- **실행할 수 없는 조합**: ' '- **빼는 조합**: ' > "$sandbox/rn-far.md"
 sub_literal "$SKILL" '`재개할 때의 대조`를 하고 그 결과를' '`재개 점검`을 하고 그 결과를' > "$sandbox/rn-in.md"
 sub_literal "$SKILL" '`즉시 수행의 인계`에 있는 `이어받은 변경`대로' '`즉시 수행의 인계`에 있는 `넘겨받은 변경`대로' > "$sandbox/rn-in-sub.md"
-for v in rl-out rl-doc rl-except rl-file rl-nomodel rl-lastmodel rl-approve rl-resume rl-noscope rl-asold rl-guess rl-overwrite rl-pass rl-mixed rl-rerun rl-pr rl-nonote \
+for v in rl-out rl-doc rl-except rl-file rl-nomodel rl-lastmodel rl-approve rl-resume rl-noscope rl-asold rl-guess rl-overwrite rl-pass rl-mixed rl-rerun rl-pr rl-skipout rl-countall rl-nonote \
          rl-less rl-extra rl-ptr-late rl-own-sub rl-back rn-item rn-head rn-under rn-self rn-new rn-far rn-in rn-in-sub; do
   variant_differs "$SKILL" "$sandbox/$v.md" "즉시 수행 인계 사전 점검: $v"
 done
@@ -9208,6 +9226,8 @@ assert_structure check_re_l0 "$sandbox/rl-pass.md"        fail "즉시 수행 �
 assert_structure check_re_l0 "$sandbox/rl-mixed.md"       fail "즉시 수행 인계: 확인하지 못한 내용을 나누지 않는 사본 격추"
 assert_structure check_re_l0 "$sandbox/rl-rerun.md"       fail "즉시 수행 인계: 유효한 결과를 다시 실행하는 사본 격추"
 assert_structure check_re_l0 "$sandbox/rl-pr.md"          fail "즉시 수행 인계: PR 전에 다시 실행하라는 안내를 뺀 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-skipout.md"      fail "즉시 수행 인계: 세지 않는 변경을 산출물이어도 빼는 사본 격추"
+assert_structure check_re_l0 "$sandbox/rl-countall.md"     fail "즉시 수행 인계: 관련 없는 변경까지 모두 세는 사본 격추"
 assert_structure check_re_l0 "$sandbox/rl-nonote.md"      fail "즉시 수행 인계: 인계 글 없이 묻지 않고 이어받는 사본 격추"
 assert_structure check_re_l0 "$sandbox/rl-less.md"        fail "즉시 수행 인계: 확인하지 못한 내용 삭제 격추"
 assert_structure check_re_l0 "$sandbox/rl-extra.md"       fail "즉시 수행 인계: 목록 밖 하위 항목 추가 격추"
