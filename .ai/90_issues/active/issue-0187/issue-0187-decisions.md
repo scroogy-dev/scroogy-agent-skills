@@ -26,3 +26,6 @@
 | 22 | 2026-12-27 순서 2 | spec D21 확인 결과마다의 처리 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 23 | 2026-12-27 순서 2 | spec D22 시작한 뒤의 추천 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 24 | 2026-12-27 순서 2 | plan 설계 결정: 새 ADR 없이 ADR 0040에 일부 변경으로 적기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 25 | 2026-12-27 계획 확정 | 커밋 16e912b의 계획을 spec D10~D22와 함께 확정한다 | 소유자 | - | - | - | - |
+| 26 | 2026-12-27 계획 확정 | GitHub 이슈 본문의 완료의 정의에 AC6 한 줄을 더한다 | 소유자 | - | - | - | - |
+| 27 | 2026-12-27 계획 확정 | 구현과 구현 검증 모델은 공통 모델 파일의 기본값(Claude Opus 5.6 high, GPT 6.3 Astra high)을 그대로 쓴다 | 소유자 | - | - | - | - |
