@@ -2609,6 +2609,114 @@ assert_reject '시작한 뒤의 모델: 순서 11에도 벤더를 견주게 바�
 assert_reject '시작한 뒤의 모델: 그 밖의 멈춤에서 뺀 사본 격추' late_violations '그 밖의 멈춤' \
   drop_line "$C_SKILL" "$LATE_STOP"
 
+# --- 벤더가 겹칠 때 (issue #187) ---
+
+CLASH_POINT='  - 벤더가 겹치는 단계: 쓸 수 없는 모델이 없어도 계획과 계획 검증, 구현과 구현 검증의 벤더를 견준다. 겹치면 `쓸 수 없는 모델의 추천`의 `정해진 모델의 벤더가 겹칠 때`를 따른다.'
+CLASH_RULE='- **정해진 모델의 벤더가 겹칠 때**: 이슈를 시작할 때 상태를 확인한 뒤, 쓸 수 없는 모델이 하나도 없어도 `벤더`의 두 짝을 모두 견준다. 겹치면 두 모델의 상태와 관계없이 그 감사 단계에 다른 모델을 이유와 함께 추천한다.'
+CLASH_SUB='  - 견주는 모델: 쓸 수 없는 모델이 정해진 단계는 추천한 모델로 견준다.
+  - 바꾸는 쪽: 감사 모델만 바꾸도록 추천하고 작성 모델은 그대로 둔다.
+  - 찾는 방법: `찾는 순서`를 따른다. 1에서는 겹친 감사 모델을 쓸 수 없는 모델과 같게 본다.
+  - `확인 필요`인 감사 모델: 겹치면 다른 모델을 추천한다. `추천 대상`의 `확인 필요`인 단계에 추천하지 않는다는 규칙의 예외다.
+  - 추천할 모델이 없으면: 감사마다 아래 `추천할 모델이 없을 때`를 따라 실행할 수 없다고 알리고 대안 셋을 같은 멈춤에서 안내한다. 두 감사 모두 추천할 모델이 없으면 둘 다 실행할 수 없다고 알리고, 진행 방식은 자율 개발(L1)을 안내한다.
+  - 그 감사가 없는 방식을 고르면: 겹친 모델을 바꾸지 않는다.
+  - 소유자가 멈춤에서 모델을 바꾸면: 바꾼 단계가 든 짝을 다시 견준다.'
+
+clash_violations() {
+  local f="$1/SKILL.md" s
+  s="$(sec "$f" "$M_SWAP")"
+  has_line "$(under "$(sec "$f" "$M_START")" '- **모델**:')" "$CLASH_POINT" || echo '시작할 때의 추천에서 견줌'
+  has_line "$s" "$CLASH_RULE" || echo '견주는 때와 추천'
+  [ "$(under "$s" '- **정해진 모델의 벤더가 겹칠 때**:')" = "$CLASH_SUB" ] || echo '겹칠 때의 처리'
+}
+
+assert_clean '벤더가 겹칠 때: 견주는 때와 겹칠 때의 처리' clash_violations
+assert_reject '벤더가 겹칠 때: 시작할 때의 추천에서 견주지 않는 사본 격추' clash_violations '시작할 때의 추천에서 견줌' \
+  drop_line "$C_SKILL" "$CLASH_POINT"
+assert_reject '벤더가 겹칠 때: 쓸 수 없는 모델이 있을 때만 견주기 시작하게 바꾼 사본 격추' clash_violations '시작할 때의 추천에서 견줌' \
+  sub_in "$C_SKILL" "$M_START" '쓸 수 없는 모델이 없어도 계획과' '쓸 수 없는 모델이 있을 때만 계획과'
+assert_reject '벤더가 겹칠 때: 계획의 짝을 뺀 사본 격추' clash_violations '시작할 때의 추천에서 견줌' \
+  sub_in "$C_SKILL" "$M_START" '계획과 계획 검증, 구현과 구현 검증의' '구현과 구현 검증의'
+assert_reject '벤더가 겹칠 때: 구현의 짝을 뺀 사본 격추' clash_violations '시작할 때의 추천에서 견줌' \
+  sub_in "$C_SKILL" "$M_START" '계획과 계획 검증, 구현과 구현 검증의' '계획과 계획 검증의'
+assert_reject '벤더가 겹칠 때: 쓸 수 없는 모델이 있을 때만 견주게 바꾼 사본 격추' clash_violations '견주는 때와 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 없는 모델이 하나도 없어도' '쓸 수 없는 모델이 있을 때만'
+assert_reject '벤더가 겹칠 때: 한 짝만 견주게 바꾼 사본 격추' clash_violations '견주는 때와 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '두 짝을 모두 견준다.' '두 짝 가운데 하나만 견준다.'
+assert_reject '벤더가 겹칠 때: 상태에 따라 추천하게 바꾼 사본 격추' clash_violations '견주는 때와 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '두 모델의 상태와 관계없이' '두 모델이 모두 쓸 수 있음이면'
+assert_reject '벤더가 겹칠 때: 이유를 뺀 사본 격추' clash_violations '견주는 때와 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 감사 단계에 다른 모델을 이유와 함께 추천한다.' '그 감사 단계에 다른 모델을 추천한다.'
+for item in '견주는 모델' '바꾸는 쪽' '찾는 방법' '`확인 필요`인 감사 모델' '추천할 모델이 없으면' '그 감사가 없는 방식을 고르면' '소유자가 멈춤에서 모델을 바꾸면'; do
+  assert_reject "벤더가 겹칠 때: 처리를 뺀 사본 격추 (${item})" clash_violations '겹칠 때의 처리' \
+    drop_line "$C_SKILL" "$(printf '%s\n' "$CLASH_SUB" | grep -F -- "  - ${item}: ")"
+done
+assert_reject '벤더가 겹칠 때: 쓸 수 없는 모델로 견주게 바꾼 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '정해진 단계는 추천한 모델로 견준다.' '정해진 단계도 그 모델로 견준다.'
+assert_reject '벤더가 겹칠 때: 작성 모델을 바꾸게 한 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '감사 모델만 바꾸도록 추천하고 작성 모델은 그대로 둔다.' '작성 모델을 바꾸도록 추천한다.'
+assert_reject '벤더가 겹칠 때: 확인 필요인 감사 모델을 그대로 두게 바꾼 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '인 감사 모델: 겹치면 다른 모델을 추천한다.' '인 감사 모델: 겹쳐도 다른 모델을 추천하지 않는다.'
+assert_reject '벤더가 겹칠 때: 추천할 모델이 없어도 알리지 않게 바꾼 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '를 따라 실행할 수 없다고 알리고 대안 셋을 같은 멈춤에서 안내한다.' '를 따르지 않고 그대로 진행한다.'
+assert_reject '벤더가 겹칠 때: 안내를 감사 워커를 띄울 때로 미룬 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '대안 셋을 같은 멈춤에서 안내한다.' '대안 셋을 감사 워커를 띄우기 전에 안내한다.'
+assert_reject '벤더가 겹칠 때: 두 감사를 모두 할 수 없는데 구현 감사를 안내한 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '진행 방식은 자율 개발(L1)을 안내한다.' '진행 방식은 구현 감사(L2)를 안내한다.'
+assert_reject '벤더가 겹칠 때: 감사가 없는 방식에서도 바꾸게 한 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '겹친 모델을 바꾸지 않는다.' '겹친 모델도 바꾼다.'
+assert_reject '벤더가 겹칠 때: 바꾼 뒤 다시 견주지 않게 바꾼 사본 격추' clash_violations '겹칠 때의 처리' \
+  sub_in "$C_SKILL" "$M_SWAP" '바꾼 단계가 든 짝을 다시 견준다.' '다시 견주지 않는다.'
+
+# --- 확인 필요인 후보 (issue #187) ---
+
+MAYBE_RULE='- **`확인 필요`인 후보만 남았을 때**: 감사 단계나 작성 단계에 `벤더`를 지키는 후보 가운데 쓸 수 있음은 없고 `확인 필요`가 있는 때다. 아래 `추천할 모델이 없을 때`와 `작성 단계에 추천할 모델이 없을 때`보다 이 항목을 먼저 본다.'
+MAYBE_SUB='  - 추천: `확인 필요`인 후보를 추천하지 않는다.
+  - 진행 방식: 그 감사가 든 방식을 선택지에 남기고 `확인 필요`로 표시한다.
+  - 알리는 내용: 지금 확인된 모델로는 그 감사를 실행할 수 없다고 알리고 `확인 필요`인 후보를 이유와 함께 보여 준다. 아래 `추천할 모델이 없을 때`의 셋도 같은 멈춤에서 안내하되 그 방식을 빼지 않는다.
+  - 그 방식을 고르면: 어느 후보를 쓸지 소유자가 함께 정한다.
+  - 방식을 빼는 때: `벤더`를 지키는 후보가 없거나 모두 쓸 수 없음이면 이 항목을 쓰지 않고 아래 두 항목을 따른다.'
+MAYBE_ORDER='`확인 필요`인 후보만 남았을 때
+추천할 모델이 없을 때
+작성 단계에 추천할 모델이 없을 때'
+
+maybe_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$MAYBE_RULE" || echo '해당하는 때와 먼저 봄'
+  [ "$(under "$s" '- **`확인 필요`인 후보만 남았을 때**:')" = "$MAYBE_SUB" ] || echo '남기는 때와 빼는 때'
+  [ "$(printf '%s\n' "$s" | sed -nE 's/^- \*\*([^*]*)\*\*:.*/\1/p' | tail -n 3)" = "$MAYBE_ORDER" ] || echo '항목의 순서'
+}
+
+assert_clean '확인 필요인 후보: 방식을 남기는 때와 빼는 때' maybe_violations
+assert_reject '확인 필요인 후보: 해당하는 때를 뺀 사본 격추' maybe_violations '해당하는 때와 먼저 봄' \
+  drop_line "$C_SKILL" "$MAYBE_RULE"
+assert_reject '확인 필요인 후보: 작성 단계를 뺀 사본 격추' maybe_violations '해당하는 때와 먼저 봄' \
+  sub_in "$C_SKILL" "$M_SWAP" '감사 단계나 작성 단계에 `벤더`를' '감사 단계에 `벤더`를'
+assert_reject '확인 필요인 후보: 쓸 수 있는 후보가 있어도 쓰게 바꾼 사본 격추' maybe_violations '해당하는 때와 먼저 봄' \
+  sub_in "$C_SKILL" "$M_SWAP" '후보 가운데 쓸 수 있음은 없고 `확인 필요`가' '후보 가운데 `확인 필요`가'
+assert_reject '확인 필요인 후보: 나중에 보게 바꾼 사본 격추' maybe_violations '해당하는 때와 먼저 봄' \
+  sub_in "$C_SKILL" "$M_SWAP" '이 항목을 먼저 본다.' '이 항목을 나중에 본다.'
+for item in '추천' '진행 방식' '알리는 내용' '그 방식을 고르면' '방식을 빼는 때'; do
+  assert_reject "확인 필요인 후보: 처리를 뺀 사본 격추 (${item})" maybe_violations '남기는 때와 빼는 때' \
+    drop_line "$C_SKILL" "$(printf '%s\n' "$MAYBE_SUB" | grep -F -- "  - ${item}: ")"
+done
+assert_reject '확인 필요인 후보: 확인 필요인 후보를 추천하게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '인 후보를 추천하지 않는다.' '인 후보를 추천한다.'
+assert_reject '확인 필요인 후보: 남길 방식을 빼게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '선택지에 남기고 `확인 필요`로 표시한다.' '선택지에서 뺀다.'
+assert_reject '확인 필요인 후보: 표시 없이 남기게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '선택지에 남기고 `확인 필요`로 표시한다.' '선택지에 남긴다.'
+assert_reject '확인 필요인 후보: 실행할 수 있다고 알리게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 감사를 실행할 수 없다고 알리고 `확인 필요`인' '그 감사를 실행할 수 있다고 알리고 `확인 필요`인'
+assert_reject '확인 필요인 후보: 대안 셋의 안내를 뺀 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" ' 아래 `추천할 모델이 없을 때`의 셋도 같은 멈춤에서 안내하되 그 방식을 빼지 않는다.' ''
+assert_reject '확인 필요인 후보: bot이 후보를 정하게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '어느 후보를 쓸지 소유자가 함께 정한다.' '어느 후보를 쓸지 bot이 정한다.'
+assert_reject '확인 필요인 후보: 모두 쓸 수 없음인데 방식을 남기게 바꾼 사본 격추' maybe_violations '남기는 때와 빼는 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '후보가 없거나 모두 쓸 수 없음이면 이 항목을 쓰지 않고' '후보가 없을 때만 이 항목을 쓰지 않고'
+assert_reject '확인 필요인 후보: 뒤의 두 항목 다음으로 옮긴 사본 격추' maybe_violations '항목의 순서' \
+  swap_str "$C_SKILL" '- **`확인 필요`인 후보만 남았을 때**:' '- **추천할 모델이 없을 때**:'
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
