@@ -2264,6 +2264,127 @@ assert_reject '템플릿의 용도 주석: 주석 없는 새 템플릿 격추' u
 assert_reject '템플릿의 용도 주석: 주석까지 복사하게 바꾼 사본 격추' usage_violations '복사할 때 주석을 뺌' \
   sub_in "$C_SKILL" "$APPLY" " $NOTE_STEP" ''
 
+# --- 모델 상태 (issue #187) ---
+
+M_CHECK='### 쓸 수 있는지 확인'
+CHECK_WHEN='- **확인하는 때**: 이슈를 시작할 때 `공통 모델 파일`의 빈 값을 채운 뒤, 이슈 시작의 멈춤에서 보여 주기 전에 확인한다.'
+CHECK_NEW='  - 새로 말한 모델: 소유자가 멈춤에서 새 모델을 말하면 그때 그 모델만 같은 방법으로 확인한다.'
+CHECK_LATER='  - 시작한 뒤: 워커를 띄울 때마다 확인하지 않는다. 워커가 시작하지 못했거나 완료 보고 없이 끝났을 때만 그 모델을 확인한다.'
+CHECK_STAGES='- **확인하는 단계**: 진행 방식을 고르기 전이므로 계획, 계획 검증, 구현, 구현 검증 네 단계를 모두 확인한다. 실패했을 때 올릴 모델은 이때 확인하지 않는다.'
+CHECK_SAME='  - 같은 모델: 모델과 에이전트가 같으면 한 번만 확인하고 그 결과를 같은 모델을 쓰는 단계에 함께 쓴다. effort는 확인하지 않는다.'
+STATE_RULE='- **상태**: 확인한 모델마다 아래 셋 가운데 하나로 정한다. 쓸 수 없음과 `확인 필요`에는 이유를 함께 적는다.'
+STATE_NAMES='쓸 수 있음
+쓸 수 없음
+`확인 필요`'
+STATE_START='  - 상태: 단계별 모델마다 `쓸 수 있는지 확인`에서 정한 상태를 함께 보여 준다. 쓸 수 없음과 `확인 필요`에는 이유도 보여 준다. `확인 필요`인 모델을 그대로 쓸지는 소유자가 정한다.'
+STATE_STOP='  - 모델의 상태: `쓸 수 있는지 확인`을 마친 뒤 단계별 모델을 상태와 함께 보여 준다.'
+
+# has_line <본문> <행> — 글자가 같은 행이 있는지 본다. 뒤에 예외를 덧붙인 행은 같다고 보지 않는다.
+has_line() { printf '%s\n' "$1" | grep -xF -- "$2" > /dev/null; }
+
+state_violations() {
+  local f="$1/SKILL.md" s
+  s="$(sec "$f" "$M_CHECK")"
+  has_line "$s" "$CHECK_WHEN" || echo '확인하는 때'
+  has_line "$(under "$s" '- **확인하는 때**:')" "$CHECK_NEW" || echo '새로 말한 모델'
+  has_line "$(under "$s" '- **확인하는 때**:')" "$CHECK_LATER" || echo '시작한 뒤'
+  has_line "$s" "$CHECK_STAGES" || echo '네 단계'
+  has_line "$(under "$s" '- **확인하는 단계**:')" "$CHECK_SAME" || echo '같은 모델'
+  has_line "$s" "$STATE_RULE" || echo '상태를 정하는 문장'
+  [ "$(under "$s" '- **상태**:' | sed -E 's/^  - ([^:]*):.*/\1/')" = "$STATE_NAMES" ] || echo '상태 값 셋'
+  has_line "$(under "$(sec "$f" "$M_START")" '- **모델**:')" "$STATE_START" || echo '추천의 상태'
+  has_line "$(under "$(sec "$f" "$S_FIXED")" '- **이슈 시작**:')" "$STATE_STOP" || echo '멈춤의 상태'
+}
+
+assert_clean '모델 상태: 네 단계의 확인과 상태 값 셋' state_violations
+assert_reject '모델 상태: 보여 준 뒤에 확인하게 바꾼 사본 격추' state_violations '확인하는 때' \
+  sub_in "$C_SKILL" "$M_CHECK" '보여 주기 전에 확인한다.' '보여 준 뒤에 확인한다.'
+assert_reject '모델 상태: 새로 말한 모델을 확인하지 않게 바꾼 사본 격추' state_violations '새로 말한 모델' \
+  sub_in "$C_SKILL" "$M_CHECK" '그때 그 모델만 같은 방법으로 확인한다.' '확인하지 않고 쓴다.'
+assert_reject '모델 상태: 워커를 띄울 때마다 확인하게 바꾼 사본 격추' state_violations '시작한 뒤' \
+  sub_in "$C_SKILL" "$M_CHECK" '워커를 띄울 때마다 확인하지 않는다.' '워커를 띄울 때마다 확인한다.'
+assert_reject '모델 상태: 일부 단계만 확인하게 바꾼 사본 격추' state_violations '네 단계' \
+  sub_in "$C_SKILL" "$M_CHECK" '계획, 계획 검증, 구현, 구현 검증 네 단계를 모두' '계획과 구현 두 단계만'
+assert_reject '모델 상태: 단계 예외를 덧붙인 사본 격추' state_violations '네 단계' \
+  sub_in "$C_SKILL" "$M_CHECK" "$CHECK_STAGES" "$CHECK_STAGES 바쁘면 계획 검증은 뺀다."
+assert_reject '모델 상태: 같은 모델을 단계마다 확인하게 바꾼 사본 격추' state_violations '같은 모델' \
+  sub_in "$C_SKILL" "$M_CHECK" '한 번만 확인하고' '단계마다 확인하고'
+assert_reject '모델 상태: 이유를 뺀 사본 격추' state_violations '상태를 정하는 문장' \
+  sub_in "$C_SKILL" "$M_CHECK" ' 쓸 수 없음과 `확인 필요`에는 이유를 함께 적는다.' ''
+for name in '쓸 수 있음' '쓸 수 없음' '`확인 필요`'; do
+  assert_reject "모델 상태: 값을 뺀 사본 격추 (${name})" state_violations '상태 값 셋' \
+    drop_with "$C_SKILL" "  - ${name}: "
+done
+assert_reject '모델 상태: 값을 더한 사본 격추' state_violations '상태 값 셋' \
+  add_after "$C_SKILL" "$STATE_RULE" '  - 아마 쓸 수 있음: 지난 이슈에서 호출이 됐다.'
+assert_reject '모델 상태: 추천에서 상태를 뺀 사본 격추' state_violations '추천의 상태' \
+  drop_line "$C_SKILL" "$STATE_START"
+assert_reject '모델 상태: 쓸 수 없는 모델만 보여 주게 바꾼 사본 격추' state_violations '추천의 상태' \
+  sub_in "$C_SKILL" "$M_START" '단계별 모델마다 `쓸 수 있는지 확인`에서' '쓸 수 없는 모델만 `쓸 수 있는지 확인`에서'
+assert_reject '모델 상태: 확인 필요인 모델을 bot이 정하게 바꾼 사본 격추' state_violations '추천의 상태' \
+  sub_in "$C_SKILL" "$M_START" '그대로 쓸지는 소유자가 정한다.' '그대로 쓸지는 bot이 정한다.'
+assert_reject '모델 상태: 멈춤에서 상태를 뺀 사본 격추' state_violations '멈춤의 상태' \
+  drop_line "$C_SKILL" "$STATE_STOP"
+assert_reject '모델 상태: 확인을 마치기 전에 보여 주게 바꾼 사본 격추' state_violations '멈춤의 상태' \
+  sub_in "$C_SKILL" "$S_FIXED" '확인`을 마친 뒤 단계별 모델을' '확인`을 기다리지 않고 단계별 모델을'
+
+# --- 확인 필요 (issue #187) ---
+
+CALL_REAL='정해진 모델을 이 컴퓨터에서 실제로 짧게 호출해 쓸 수 있는지 확인한다. 도구가 설치되어 있는지나 모델 목록에 있는지만 보고 정하지 않는다.'
+CALL_HOW='- **호출하는 방법**: 모델 칸의 Orca 에이전트 ID가 가리키는 도구를 대화 없이 한 번 실행해, 그 모델 ID로 짧은 답을 받는다.'
+CALL_RULES='  - 워커: 확인하려고 워커를 띄우지 않는다.
+  - 명령: 도구마다 다르므로 그 도구의 도움말에서 찾는다.
+  - 안전: 빈 임시 디렉토리에서 실행하고, 권한 확인을 건너뛰는 옵션을 쓰지 않으며, 보내는 글에 저장소의 내용을 넣지 않는다.'
+CALL_LIMIT='- **시간 제한**: 모델마다 2분이다. 넘기면 호출을 멈추고 `확인 필요`로 표시한다. 여러 모델은 함께 실행한다.'
+STATE_OK='  - 쓸 수 있음: 호출이 정상 종료하고 답이 있다. 요청한 모델과 다른 모델이 답했다고 도구가 알린 때는 뺀다.'
+STATE_NO='  - 쓸 수 없음: 원인이 분명하다. 도구가 없거나, 로그인되어 있지 않거나, 모델 이름이 틀렸거나, 사용 한도를 넘었다고 도구가 알리거나, 요청한 모델과 다른 모델이 답했다고 도구가 알린 때다.'
+STATE_UNKNOWN='  - `확인 필요`: 원인을 가릴 수 없다. 시간 제한을 넘겼거나, 네트워크 오류가 났거나, bot의 권한으로 도구를 실행하지 못한 때도 여기에 든다. 확인하지 못한 모델은 쓸 수 있음으로 표시하지 않는다.'
+
+unknown_violations() {
+  local s states
+  s="$(sec "$1/SKILL.md" "$M_CHECK")"
+  has_line "$s" "$CALL_REAL" || echo '실제 호출'
+  has_line "$s" "$CALL_HOW" || echo '호출하는 방법'
+  [ "$(under "$s" '- **호출하는 방법**:')" = "$CALL_RULES" ] || echo '호출의 조건'
+  has_line "$s" "$CALL_LIMIT" || echo '시간 제한'
+  states="$(under "$s" '- **상태**:')"
+  has_line "$states" "$STATE_OK" || echo '쓸 수 있음의 기준'
+  has_line "$states" "$STATE_NO" || echo '쓸 수 없음의 기준'
+  has_line "$states" "$STATE_UNKNOWN" || echo '확인 필요의 기준'
+}
+
+assert_clean '확인 필요: 실제 호출과 원인을 가릴 수 없는 때' unknown_violations
+assert_reject '확인 필요: 설치 여부만 보게 바꾼 사본 격추' unknown_violations '실제 호출' \
+  sub_in "$C_SKILL" "$M_CHECK" '실제로 짧게 호출해 쓸 수 있는지 확인한다.' '쓸 수 있는지 도구의 설치 여부로 확인한다.'
+assert_reject '확인 필요: 모델 목록만 보고 정하게 바꾼 사본 격추' unknown_violations '실제 호출' \
+  sub_in "$C_SKILL" "$M_CHECK" '있는지만 보고 정하지 않는다.' '있는지만 보고 정해도 된다.'
+assert_reject '확인 필요: 다른 모델로 호출하게 바꾼 사본 격추' unknown_violations '호출하는 방법' \
+  sub_in "$C_SKILL" "$M_CHECK" '그 모델 ID로 짧은 답을' '도구의 기본 모델로 짧은 답을'
+assert_reject '확인 필요: 워커를 띄워 확인하게 바꾼 사본 격추' unknown_violations '호출의 조건' \
+  sub_in "$C_SKILL" "$M_CHECK" '확인하려고 워커를 띄우지 않는다.' '워커를 띄워 확인한다.'
+assert_reject '확인 필요: 저장소에서 실행하게 바꾼 사본 격추' unknown_violations '호출의 조건' \
+  sub_in "$C_SKILL" "$M_CHECK" '빈 임시 디렉토리에서' '저장소에서'
+assert_reject '확인 필요: 권한 확인을 건너뛰게 바꾼 사본 격추' unknown_violations '호출의 조건' \
+  sub_in "$C_SKILL" "$M_CHECK" '건너뛰는 옵션을 쓰지 않으며' '건너뛰는 옵션을 쓰며'
+assert_reject '확인 필요: 저장소의 내용을 보내게 바꾼 사본 격추' unknown_violations '호출의 조건' \
+  sub_in "$C_SKILL" "$M_CHECK" '저장소의 내용을 넣지 않는다.' '저장소의 내용을 넣어도 된다.'
+assert_reject '확인 필요: 시간 제한을 뺀 사본 격추' unknown_violations '시간 제한' \
+  drop_line "$C_SKILL" "$CALL_LIMIT"
+assert_reject '확인 필요: 시간 초과를 쓸 수 있음으로 바꾼 사본 격추' unknown_violations '시간 제한' \
+  sub_in "$C_SKILL" "$M_CHECK" '멈추고 `확인 필요`로 표시한다.' '멈추고 쓸 수 있음으로 표시한다.'
+assert_reject '확인 필요: 다른 모델의 답을 쓸 수 있음으로 바꾼 사본 격추' unknown_violations '쓸 수 있음의 기준' \
+  sub_in "$C_SKILL" "$M_CHECK" '도구가 알린 때는 뺀다.' '도구가 알린 때도 든다.'
+for cause in '도구가 없거나, ' '로그인되어 있지 않거나, ' '모델 이름이 틀렸거나, ' '사용 한도를 넘었다고 도구가 알리거나, '; do
+  assert_reject "확인 필요: 쓸 수 없는 원인을 뺀 사본 격추 (${cause%, })" unknown_violations '쓸 수 없음의 기준' \
+    sub_in "$C_SKILL" "$M_CHECK" "$cause" ''
+done
+for cause in '시간 제한을 넘겼거나, ' '네트워크 오류가 났거나, ' 'bot의 권한으로 '; do
+  assert_reject "확인 필요: 가릴 수 없는 때를 뺀 사본 격추 (${cause%, })" unknown_violations '확인 필요의 기준' \
+    sub_in "$C_SKILL" "$M_CHECK" "$cause" ''
+done
+assert_reject '확인 필요: 확인하지 못한 모델을 쓸 수 있음으로 표시하게 바꾼 사본 격추' unknown_violations '확인 필요의 기준' \
+  sub_in "$C_SKILL" "$M_CHECK" '쓸 수 있음으로 표시하지 않는다.' '쓸 수 있음으로 표시한다.'
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
