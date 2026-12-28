@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-22
-source_hash: 8007c1c
+last_synced: 2026-12-28
+source_hash: d599f18
 status: current
 ---
 
@@ -14,7 +14,7 @@ status: current
 
 ```
 issue-work/SKILL.md `### --response`
-├── 1. 리포트 확보          # 인자 경로 또는 .ai/99_workspace/issue-<번호>-audit-report.md·-plan-audit-report.md 자동 탐색, 여러 개면 선택, 없으면 중단
+├── 1. 리포트 확보          # 인자 경로 또는 .ai/99_workspace/issue-<번호>-audit-report.md·-plan-audit-report.md 자동 탐색, 여러 개면 선택, 없으면 중단. 직접 실행한 감사는 검토하기 전에 감사 모델의 벤더를 작성 모델의 모든 벤더와 견주고(`재평가와 인계`의 `지킬 조건`), 겹치거나 읽을 수 없으면 쓰지 않음
 ├── 2. 피드백만 제시        # 1단계 발견(최종 감사는 DoD·결정 사항 대조, 계획 감사는 요구사항·DoD 대조)과 2단계 발견 분리, 같은 결함이 양쪽에 있으면 1단계 1건으로 병합, 위험도는 축 근거를 검토해 매트릭스로 재산출, 파일 수정 금지
 │   ├── 스펙 결속 의견       # 의견과 근거만, 값은 사용자만 바꿈. 빈칸도 대신 채우지 않음
 │   └── 변경 전부터 있던 결함 의견   # 최종 감사 리포트만: 성립 여부·분류 의견, 분류는 사용자만 바꿈. 일반 발견으로 바꾸면 처리 방향 표로 옮기고 새 F- 번호 없이 `대응 발견`에 제목, 지표 제외
@@ -55,6 +55,7 @@ sequenceDiagram
     alt 리포트 없음
         Note over SK: 사실을 알리고 중단
     else 리포트 있음
+        Note over SK: 직접 실행한 감사는 검토 전에 벤더 확인, 겹치거나 읽을 수 없으면 쓰지 않는 리포트로 보존하고 알림
         Note over SK: 2. 피드백만 제시 (1단계·2단계 분리, 매트릭스로 위험도 재산출, 스펙 결속·변경 전부터 있던 결함은 의견만, 파일 수정 금지)
         Note over SK: 3. 처리 방향 표 (1단계 상단, 2단계는 등급과 스펙 결속의 기본 제시값, 이관은 원장, 최종 감사는 종류 칸, 변경 전부터 있던 결함은 따로)
         Note over SK: 4. 항목별 승인 질의 (1단계 미해소 0건 뒤에 2단계 질의)
@@ -98,5 +99,6 @@ sequenceDiagram
 - 원장 [K-0013](../../70_ledger/active/K-0013-issue-work-pr-lookup-fork-same-branch.md): 해소 기재의 PR 유무 조회가 head 저장소를 대조하지 않아 같은 브랜치명의 포크 PR을 고를 수 있다(수용).
 - 원장 [K-0094](../../70_ledger/active/K-0094-issue-work-runner-misses-summary-fix-title-rule.md): 러너가 summary 템플릿의 `대응 발견` 제목 기록 안내를 검사하지 않는다(수용).
 - 자동 호출 이슈가 항목별 승인 대신 기본값대로 결정하고 등급·스펙 결속·분류를 바꾸지 않는 결정은 [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md).
+- 직접 실행한 감사의 리포트도 검토하기 전에 벤더를 확인하는 결정은 [ADR 0041](../../50_adr/active/0041-issue-work-reevaluation-and-handoff.md).
 - 원장 형식은 ai-workspace가 배포하는 `ledger-entry-template.md`이며 git-pr-feedback과 공유한다([대응 흐름](../git-pr-feedback/respond-call-flow.md)).
 - 명세: [이슈 단위 작업 워크플로우 요건](../../40_domain/specs/issue-workflow.md). 피드백 먼저·항목별 승인과 묶음 승인(#170)·1단계 우선 순서 게이트·지표 누적 규칙은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), 등급별 기본 처리와 중간(MEDIUM)의 결속 조건은 [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), 원장을 이관 목적지로 고정한 결정과 상태 행렬은 [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), 해소 기재 시점은 [ADR 0018](../../50_adr/active/0018-ledger-proactive-review-and-resolve-timing.md), 옮긴 뒤 들어오는 링크 갱신과 끊긴 원장 링크 검사 헬퍼는 [ADR 0021](../../50_adr/active/0021-ledger-archive-move-link-update.md), 계획 감사 리포트 보정과 R 변경 시 승인 게이트 재수행은 [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md).

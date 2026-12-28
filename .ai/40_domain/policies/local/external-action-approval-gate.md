@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/58
-last_harvested: 2026-12-27
+last_harvested: 2026-12-28
 ---
 
 # 외부 공개 행위 승인 게이트 정책
@@ -13,6 +13,7 @@ last_harvested: 2026-12-27
 - Orca bot이 `issue-orchestrate` 스킬로 조율하는 이슈는 소유자가 bot의 `SOUL.md`와 스킬로 미리 준 승인으로 커밋, 작업 브랜치 push, 드래프트 PR 제출을 한다. 승인 게이트를 생략하지 않고 git-pr의 질의에 bot이 답한다. 모든 AC가 `충족`이거나 소유자가 넘기기로 한 `이관`일 때만 답하고, push하기 전에 커밋마다 바뀐 파일을 확인한다. 정식 PR, 강제 push, 이슈 본문 수정, 이슈·PR 댓글, 라벨 변경은 소유자가 그 건을 승인한 뒤에만 하며 승인을 다음 건에 이어 쓰지 않는다 (#182).
 - 이슈 등록 승인과 시작 선택은 다른 외부 공개 행위를 승인하지 않는다. 즉시 수행을 골랐다는 이유로 커밋·push·PR 제출을 하지 않고, 자체 검증으로 마친 이슈의 PR도 제출 승인을 받는다 (#178).
 - 감사 자동 호출의 선택이 승인하는 것은 감사 호출과 정해진 범위의 로컬 커밋, 기본값이 있는 발견의 자동 결정이다. 기존 경로에서는 push·PR 제출·이슈 댓글을 승인하지 않으며, 마무리 앞에서 멈춰 사용자가 정한다. 사용자의 변경은 이미 스테이징했어도 커밋하지 않는다 (#171).
+- 작업 도중 모델이 바뀌어도 이미 받은 승인의 범위를 넓히지 않는다. 기존 승인이 유효하면 같은 내용을 다시 묻지 않는다. 승인받은 행동을 새 환경에서 할 수 없으면 다른 방법으로 바꾸지 않고 사용자의 선택을 받는다. 즉시 수행의 작업 문서가 없다는 사실을 위임 승인으로 보지 않는다 (#179).
 - 대상: PR 생성(git-pr), 리뷰 답글 게시·스레드 resolve·push(git-pr-feedback), 이슈 등록(issue-work `--create`, 대상 저장소의 라벨 생성 포함), 이슈 본문 갱신(issue-work "새 이슈 시작 시" 6단계, 변경 통제의 범위 확장과 재승인받은 완화, 완료 확인의 배포 후 확인 후보 추가), 이슈 댓글 등록(issue-work `--clear`), 퀴즈 댓글 게시(git-review-quiz `--comment`).
 - 승인 대상이 긴 산출물이면 파일 경로와 요약 제시가 "제시"에 해당한다 ([ADR 0013](../../../50_adr/active/0013-long-output-single-file-generation.md)).
 - 승인한 값(제목·본문 파일, 대상 저장소, 소스 브랜치, SHA)은 불변 보관하고 실행 직전에 재대조한다. 승인 후 원격 상태가 달라졌으면 실행하지 않고 중단해 다시 승인받는다.
@@ -40,6 +41,7 @@ last_harvested: 2026-12-27
 - 감사 자동 호출이 로컬 커밋까지만 승인하는 이유: 감사는 커밋한 대상을 봐야 하지만 결과를 밖에 공개할 필요는 없다. 다른 벤더 도구에 저장소 내용이 전달되는 것은 사용자가 호출 명령을 적고 이슈마다 고르는 것으로 정한다 (#171, [ADR 0039](../../../50_adr/active/0039-issue-work-audit-auto-call.md)).
 - bot의 미리 준 승인을 셋으로 한정한 이유: 드래프트 PR까지는 되돌리기 쉽고 소유자가 결과를 한 번에 점검할 수 있다. bot마다 `SOUL.md`에 금지 항목을 두어 그 밖의 쓰기는 건마다 승인받는다. 줄 순서만 바꿔 옮긴 이전 이슈 파일은 push 전 확인이 단순 이동으로 볼 수 있다([K-0113](../../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), 수용) (#182, [ADR 0040](../../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md)).
 - 완료 확인에서 배포 후 확인 후보를 이슈 본문 `## 배포 후 확인`에 더하는 것도 같은 명령으로 본문을 바꾸므로 6단계와 같은 승인·기준 본문 비교를 적용한다. 3-2에서 운영 의존 AC를 배포 후 확인으로 옮기는 것은 재승인받은 완화에 들어간다 (#156).
+- 모델이 바뀌어도 승인 범위를 그대로 두는 이유: 승인은 사용자가 정한 행동에 준 것이다. 도구나 권한이 달라졌다고 AI가 다른 외부 쓰기로 바꾸면 승인받지 않은 행동이 된다 (#179, [ADR 0041](../../../50_adr/active/0041-issue-work-reevaluation-and-handoff.md)).
 
 </details>
 
@@ -59,6 +61,7 @@ last_harvested: 2026-12-27
 - [Issue #169 agent-ready 이슈의 위임 승인과 드래프트 PR 제출](https://github.com/scroogy-dev/scroogy-agent-skills/issues/169)
 - [Issue #171 다른 벤더 감사 자동 호출과 위임 경로](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171)
 - [Issue #178 진행 방식 추천과 사용자 선택 뒤 시작](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
+- [Issue #179 작업 도중의 진행 방식 재평가와 모델 인계](https://github.com/scroogy-dev/scroogy-agent-skills/issues/179)
 - [Issue #182 Orca bot의 이슈 작업 조율 스킬](https://github.com/scroogy-dev/scroogy-agent-skills/issues/182)
 - [Issue #183 검증 뒤 바뀐 구현을 충족이나 완료로 적지 않기](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
 - [PR #65 리뷰 코멘트](https://github.com/scroogy-dev/scroogy-agent-skills/pull/65)

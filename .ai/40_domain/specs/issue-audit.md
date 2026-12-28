@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/62
-last_harvested: 2026-12-22
+last_harvested: 2026-12-28
 ---
 
 # 이슈 감사(issue-audit) 요건
@@ -9,8 +9,12 @@ last_harvested: 2026-12-22
 ## 요건
 
 - 감사는 독립 감사인 관점이다. 사용자가 기준 모델과 다른 벤더 모델로 직접 수행하며(계획 감사는 계획 모델, 최종 감사는 구현 모델 기준) 작성·구현 AI는 자동 실행하지 않는다. issue-work에서 감사 실행 방식을 `자동 호출`로 정한 이슈만 예외로, 구현 AI가 로컬 규칙 파일의 호출 명령으로 다른 벤더 도구를 실행한다. 자동 호출 여부는 issue-work가 정하고 issue-audit은 판단하지 않는다 (#171).
-- 기본 모드는 최종 감사(구현 검증), `--plan`은 계획 감사다. 최종 감사는 issue-work 진행 루프의 구현 검증 단계에서, 계획 감사는 계획 검증 단계에서 호출한다 (#145). 사용자가 감사마다 수행 여부를 따로 정하므로 한쪽만 받는 이슈도 있다. 구현에 여러 벤더가 관여했으면 최종 감사는 그 벤더 모두와 다른 벤더 모델로 한다 (#178).
+- 기본 모드는 최종 감사(구현 검증), `--plan`은 계획 감사다. 최종 감사는 issue-work 진행 루프의 구현 검증 단계에서, 계획 감사는 계획 검증 단계에서 호출한다 (#145). 사용자가 감사마다 수행 여부를 따로 정하므로 한쪽만 받는 이슈도 있다. 구현에 여러 벤더가 관여했으면 최종 감사는 그 벤더 모두와 다른 벤더 모델로 한다 (#178). 계획에 여러 벤더가 관여했으면 계획 감사도 같다 (#179).
 - 구현 브랜치 확인 (최종 감사, #145): 지정받은 구현 브랜치가 현재 체크아웃한 브랜치와 다르면 감사를 시작하지 않고 그 브랜치를 체크아웃한 작업 트리에서 다시 실행하도록 알린다.
+- 감사 모델 확인 (#179): 감사를 시작하기 전에 감사 모델의 벤더를 summary에 적힌 작성 모델의 모든 벤더와 견준다. 최종 감사는 `구현 모델` 행과 Task별 `수행 모델`을, 계획 감사는 `계획 모델` 행을 본다.
+  - 겹칠 때: 감사를 시작하지 않고 겹친 벤더와 독립 감사로 쓸 수 없다는 사실을 알린다. 사용자가 그래도 요청할 때만 진행한다.
+  - 견줄 기록이 없을 때: summary가 없거나 칸이 비어 있으면 견주지 못했다고 알리고 진행한다.
+  - 알려진 한계: 벤더를 모른다고 적힌 칸의 처리가 없어 안내 없이 감사를 시작할 수 있다. 그 리포트는 issue-work가 쓰지 않는다([K-0120](../../70_ledger/active/K-0120-issue-audit-unknown-author-vendor-not-stopped.md)).
 - 0단계 컨텍스트 수집: spec·plan·summary, 이슈 본문, `.ai` 문서(30/40/50), 원장 `70_ledger/index.md`의 관련 항목(`active/` 수용 항목과 관련 `archive/` 항목), 같은 이슈의 이전 회차 리포트(workspace와 active/archive 디렉토리 모두 탐색).
 - 1단계 적합성 검증: 최종 감사는 완료의 정의(DoD) 대조와 결정 사항 대조 두 표를 두고 항목별로 충족(PASS)/미충족(FAIL)/부분 충족(PARTIAL)/판정 불가(N/A)를 판정한다. 경계 검증은 요구사항 제외 목록 침범과 스펙에 없는 추가 구현을 본다 (#145).
   - DoD 대조: 행은 spec의 AC이고 근거는 plan `테스트 계획`에서 그 AC를 적은 줄이다. `[D]` 줄은 테스트와 명령을 구현 뒤 트리에서 실행하고, `[QD]` 줄은 감사인이 채점하며, `[ND]` 줄은 판정하지 않는다. `[ND]` 줄만 있거나 줄이 없는 AC는 판정 불가다. 표의 `완료의 정의 항목` 칸에는 spec AC 행의 문장을 고치지 않고 옮겨, git-pr이 감사 뒤에 문장이 바뀐 AC를 가리게 한다 (#145 최종 감사 4차).
@@ -45,7 +49,7 @@ last_harvested: 2026-12-22
 
 ## 관련 결정
 
-- [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md), [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md), [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md), [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md)
+- [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0006](../../50_adr/active/0006-risk-matrix-and-treatment.md), [ADR 0007](../../50_adr/active/0007-tech-debt-ledger-location-and-structure.md), [ADR 0014](../../50_adr/active/0014-inverted-pyramid-and-verdict-derivation.md), [ADR 0016](../../50_adr/active/0016-spec-requirements-layer-and-plan-audit.md), [ADR 0019](../../50_adr/active/0019-test-perspectives-and-task-level-placement.md), [ADR 0026](../../50_adr/active/0026-acceptance-criteria-across-issue-spec-pr.md), [ADR 0031](../../50_adr/active/0031-issue-work-loop-and-one-sentence-requirements.md), [ADR 0034](../../50_adr/active/0034-ac-judgment-timing-and-post-deploy-check.md), [ADR 0035](../../50_adr/active/0035-ac-judgment-method-recommendation-and-user-decision.md), [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md), [ADR 0039](../../50_adr/active/0039-issue-work-audit-auto-call.md), [ADR 0041](../../50_adr/active/0041-issue-work-reevaluation-and-handoff.md)
 - 절차 상세는 `issue-audit/SKILL.md`와 `issue-audit/templates/issue-audit-report-template.md`가 SSoT다.
 
 ## 원본 출처
@@ -53,7 +57,7 @@ last_harvested: 2026-12-22
 <details>
 <summary>출처 목록 펼치기</summary>
 
-- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [#170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170), [#171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [#178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178)
+- [Issue #26](https://github.com/scroogy-dev/scroogy-agent-skills/issues/26), [#46](https://github.com/scroogy-dev/scroogy-agent-skills/issues/46), [#61](https://github.com/scroogy-dev/scroogy-agent-skills/issues/61), [#62](https://github.com/scroogy-dev/scroogy-agent-skills/issues/62), [#64](https://github.com/scroogy-dev/scroogy-agent-skills/issues/64), [#76](https://github.com/scroogy-dev/scroogy-agent-skills/issues/76), [#94](https://github.com/scroogy-dev/scroogy-agent-skills/issues/94), [#98](https://github.com/scroogy-dev/scroogy-agent-skills/issues/98), [#100](https://github.com/scroogy-dev/scroogy-agent-skills/issues/100), [#112](https://github.com/scroogy-dev/scroogy-agent-skills/issues/112), [#130](https://github.com/scroogy-dev/scroogy-agent-skills/issues/130), [#145](https://github.com/scroogy-dev/scroogy-agent-skills/issues/145), [#156](https://github.com/scroogy-dev/scroogy-agent-skills/issues/156), [#167](https://github.com/scroogy-dev/scroogy-agent-skills/issues/167), [#170](https://github.com/scroogy-dev/scroogy-agent-skills/issues/170), [#171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171), [#178](https://github.com/scroogy-dev/scroogy-agent-skills/issues/178), [#179](https://github.com/scroogy-dev/scroogy-agent-skills/issues/179)
 - [PR #44 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/44), [PR #49 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/49), [PR #65 리뷰](https://github.com/scroogy-dev/scroogy-agent-skills/pull/65)
 
 </details>

@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/171
 related_jira:
-last_harvested: 2026-12-23
+last_harvested: 2026-12-28
 ---
 
 # ADR: 사용자가 고른 이슈에서만 구현 AI가 다른 벤더 도구로 감사를 호출하고 기본값대로 결정하는 결정
@@ -24,7 +24,7 @@ last_harvested: 2026-12-23
 - 스킬에는 도구와 벤더 이름을 조건으로 두지 않는다. 도구별 명령의 예는 ai-workspace dev 템플릿의 주석에만 둔다 (D4).
 - 호출 문장은 계획 감사 `issue-audit --plan <번호>`, 최종 감사 `issue-audit <번호>`로 고정한다. 구현 AI는 자리표시자만 바꾸고 감사 방향을 유도하는 문구를 더하지 않는다 (D3).
 - 호출 뒤 리포트 파일의 해시가 달라졌고 머리말 `감사 대상 커밋`이 호출 직전 HEAD와 같을 때만 새 리포트로 본다. 시간 제한(비어 있으면 60분)을 넘기거나, 명령이 0이 아닌 종료 코드로 끝나거나, 새 리포트가 없거나, 이슈 본문을 조회하지 못해 AC를 대조하지 못했으면 감사 호출 실패다 (D15).
-- 리포트를 쓰기 전에 감사 모델의 벤더를 견준다. 계획 감사는 계획 모델과, 최종 감사는 구현에 참여한 모든 벤더와 견준다. 같거나 읽을 수 없으면 쓰지 않고 멈춘다. 쓰지 않기로 한 리포트는 `rejected`가 든 이름으로 바꿔 보존하고 PR 근거와 회차 계승에서 뺀다 (D16).
+- 리포트를 쓰기 전에 감사 모델의 벤더를 견준다. 계획 감사는 계획을 쓰거나 고친 모든 벤더와(#179), 최종 감사는 구현에 참여한 모든 벤더와 견준다. 같거나 읽을 수 없으면 쓰지 않고 멈춘다. 쓰지 않기로 한 리포트는 `rejected`가 든 이름으로 바꿔 보존하고 PR 근거와 회차 계승에서 뺀다 (D16). 직접 실행한 감사에도 같은 이름 규칙을 쓴다 (#179, [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 - 감사 모델과 effort는 리포트 머리말 값을 고치지 않고 summary에 옮긴다 (D17).
 
 ### 커밋과 자동 결정
@@ -68,7 +68,7 @@ last_harvested: 2026-12-23
 
 ### 범위 밖
 
-- 작업 도중 모델을 바꾸거나 인계할 때의 재평가는 #179가 맡는다.
+- 작업 도중 모델을 바꾸거나 인계할 때의 재평가는 [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)이 정한다 (#179).
 - 감사 도구의 설치와 인증은 사용자가 미리 해 둔다.
 - 기존 경로에서 Task N과 PR 제출을 자동으로 하지 않는다.
 
@@ -96,6 +96,7 @@ last_harvested: 2026-12-23
   - K-0093은 이 비교로 범위가 줄어, 세지 않는 변경만 더한 브랜치에서만 남는다.
   - `--clear`의 판별은 짧은 SHA와 이름이 같은 태그나 브랜치([K-0105](../../70_ledger/active/K-0105-short-sha-same-name-ref-hides-post-verify-change.md)), 작업 트리에서만 되돌려 둔 변경([K-0106](../../70_ledger/active/K-0106-clear-misses-committed-change-reverted-in-worktree.md)), Git이 보지 않도록 표시한 파일([K-0107](../../70_ledger/active/K-0107-index-flagged-file-change-invisible-to-verify-diff.md))을 놓친다. 앞의 둘은 git-pr이 40자리 SHA로 커밋끼리 비교해 걸러 낸다. 셋 다 수용했다.
 - 확인하지 못한 것: 자동 호출 경로 전체를 실제 이슈에서 실행하지 않았다. 최종 감사를 비대화형으로 부를 때의 권한과 소요 시간도 재지 않았다. 이슈 본문 `## 배포 후 확인` 두 항목으로 본다.
+- 2026-12-28 #179에서 일부 변경: summary `계획 모델` 행이 계획을 쓰거나 고친 모델을 모두 적게 되어, 계획 감사 리포트의 벤더를 그 모두와 견준다. 멈추는 조건 다섯, 커밋 범위, 자동 결정은 그대로다. 도구가 겹친 벤더로 감사를 시작하지 않으면 새 리포트가 없어 지금 규칙대로 감사 호출 실패로 멈춘다 ([ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)).
 
 </details>
 
@@ -124,6 +125,7 @@ last_harvested: 2026-12-23
 
 - [Issue #171](https://github.com/scroogy-dev/scroogy-agent-skills/issues/171)
 - 일부 변경: [Issue #183](https://github.com/scroogy-dev/scroogy-agent-skills/issues/183)
+- 일부 변경: [Issue #179](https://github.com/scroogy-dev/scroogy-agent-skills/issues/179), [ADR 0041](./0041-issue-work-reevaluation-and-handoff.md)
 - 규칙 본문: [`issue-work/SKILL.md`](../../../issue-work/SKILL.md) `## 감사 자동 호출`·`## 진행 방식`, [`issue-audit/SKILL.md`](../../../issue-audit/SKILL.md) `## 관련 skill`·`### --plan`, [`git-pr/SKILL.md`](../../../git-pr/SKILL.md) `## PR 제출`의 `감사를 받은 위임 이슈`
 - 템플릿: [`testing-principles-local.md`](../../../ai-workspace/templates/dev/.ai/10_rules/testing-principles-local.md) `## 감사 호출`, [`issue-summary-template.md`](../../../issue-work/templates/issue-summary-template.md) `감사 실행` 줄과 `## 자동 결정`
 - 검사: [`issue-work/tests/run-tests.sh`](../../../issue-work/tests/run-tests.sh) `감사 실행 선택:`·`감사 호출 명령:`·`감사 자동 호출:`·`감사 벤더 확인:`·`감사 모델 기록:`·`자동 결정:`·`자동 결정 기록:`·`자동 호출 커밋:`·`자동 호출 완료 확인:`·`자동 호출 멈춤:`·`위임 감사 선택:`·`위임 자동 호출:`·`위임 자동 마무리:`·`위임 자동 멈춤:`·`감사 위임의 판별:` 묶음, [`issue-audit/tests/run-tests.sh`](../../../issue-audit/tests/run-tests.sh) `감사 자동 호출:`·`위임 본문 갱신 생략:` 묶음, [`git-pr/tests/run-tests.sh`](../../../git-pr/tests/run-tests.sh) `감사 받은 위임:`·`감사 받은 위임 제출:` 묶음, [`ai-workspace/tests/run-tests.sh`](../../../ai-workspace/tests/run-tests.sh) `감사 호출 절:` 묶음
