@@ -140,6 +140,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0120](active/K-0120-issue-audit-unknown-author-vendor-not-stopped.md) | 작성 모델의 벤더를 모른다고 적힌 이슈도 issue-audit이 안내 없이 감사를 시작한다 | known issue | 중간(MEDIUM) | 수용 | `issue-audit/SKILL.md`의 `감사 모델 확인`을 고칠 때, `issue-work/SKILL.md` `## 재평가와 인계`의 `알 수 없을 때`나 `감사 독립성`을 고칠 때, 또는 벤더를 모르는 모델이 작업한 이슈를 감사하게 될 때 |
 | [K-0121](active/K-0121-orchestrate-runner-reads-commented-clauses.md) | `issue-orchestrate` 러너가 HTML 주석 안의 조항도 유효한 규칙으로 센다 | 기술부채 | 낮음(LOW) | 수용 | `issue-orchestrate/SKILL.md`에 HTML 주석을 넣을 때, `issue-orchestrate/tests/run-tests.sh`의 읽기 함수 `sec`를 고칠 때, 또는 주석으로 감싼 규칙이 검사를 통과해 머지된 사례가 나올 때 |
 | [K-0122](active/K-0122-orchestrate-runner-git-pr-submit-target-word-order.md) | `issue-orchestrate` 러너가 git-pr이 베이스 브랜치와 PR 유형을 제시하지 않게 바뀌어도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/SKILL.md` `3. 최종 제시 및 승인`의 `제출 대상`을 고칠 때, `issue-orchestrate/tests/run-tests.sh`의 `원본의 제출 대상` 검사를 고칠 때, 또는 bot이 승인한 베이스 브랜치나 PR 유형을 찾지 못한 사례가 나올 때 |
+| [K-0123](active/K-0123-orchestrate-order10-no-approved-sha-after-early-exit.md) | 제출을 승인하기 전에 순서 10의 워커가 끝나면 이어받을 PR과 견줄 승인 SHA가 없다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `다시 띄울 때의 명령`에서 순서 10의 `있을 때`나 `승인한 값을 알 수 없을 때`, `알 수 없는 값을 물을 때`를 고칠 때, `git-pr/SKILL.md` `4. PR 생성`의 생성 후 head SHA 대조를 고칠 때, 또는 마지막 커밋이 빠진 PR을 제출이 끝난 것으로 처리한 사례가 나올 때 |
 
 ## 수명 주기
 
