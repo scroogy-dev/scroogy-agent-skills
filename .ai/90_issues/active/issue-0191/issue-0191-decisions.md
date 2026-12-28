@@ -37,3 +37,5 @@
 | 33 | 2026-12-28 순서 4 | 계획 감사 1차의 F-1(높음)을 계획에 반영한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
 | 34 | 2026-12-28 순서 4 | 계획 감사 1차의 F-2, F-3, F-4(중간, 스펙 결속 없음)를 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
 | 35 | 2026-12-28 순서 4 | 계획 감사 1차의 F-5(낮음)를 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 36 | 2026-12-28 순서 4 | spec D29 고친 뒤 테스트가 실패했을 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 37 | 2026-12-28 순서 4 | spec D30 답을 기다리는 동안 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
