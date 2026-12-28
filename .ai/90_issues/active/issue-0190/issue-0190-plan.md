@@ -191,7 +191,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 3: 이어받을 PR의 베이스 브랜치와 드래프트 여부 대조
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 승인한 값과 다른 PR을 이번 제출로 이어받지 않고 소유자에게 묻는다.
 - **대상 요구사항**: R3
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
