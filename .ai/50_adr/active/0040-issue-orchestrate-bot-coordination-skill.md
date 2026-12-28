@@ -2,7 +2,7 @@
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/182
 related_jira:
-last_harvested: 2026-12-27
+last_harvested: 2026-12-28
 ---
 
 # ADR: Orca bot이 이슈 작업을 워커에게 맡겨 조율하는 규칙을 `issue-orchestrate` 스킬과 SOUL.md 템플릿으로 두는 결정
@@ -26,6 +26,8 @@ last_harvested: 2026-12-27
 - bot이 스스로 모델을 바꾸지 않는다. 같은 Task를 세 번째 워커도 끝내지 못하면 모델을 올릴지 소유자에게 묻는다 (D23, D40).
 - 이슈를 시작할 때 단계별 모델을 실제로 짧게 호출해 쓸 수 있는지 확인하고 상태를 함께 보여 준다. 쓸 수 없거나 감사 벤더가 겹치는 단계에는 벤더 규칙을 지키는 쓸 수 있는 모델을 추천하고, 없으면 대안을 안내한다 (일부 변경: #187).
 - 시작한 뒤에는 워커가 시작하지 못했거나 완료 보고 없이 끝났을 때만 모델을 확인한다. 쓸 수 없으면 같은 모델로 다시 띄우지 않고 멈춰 추천하고 묻는다 (일부 변경: #187).
+- 구현 감사의 검토가 `마무리`로 끝난 뒤의 마무리와 PR 제출은 구현 검증 모델과 벤더가 겹치는 모델도 추천한다. 그 모델은 summary의 `구현 모델` 행에 적지 않게 한다 (일부 변경: #190).
+- 마무리에서 구현으로 돌아가면 다음 구현 워커를 띄우기 전에 벤더를 다시 견주고, 겹치면 구현 모델을 바꾸도록 추천하고 묻는다. 벤더가 겹친 채로는 구현 감사의 검토(순서 8)도 다시 맡기지 않는다. 소유자가 바꾸지 않겠다고 하면 `계속`과 `중단` 가운데 다시 묻는다 (일부 변경: #190).
 
 ### 워커와 감사
 
@@ -43,6 +45,8 @@ last_harvested: 2026-12-27
 
 - bot이 소유자 승인 없이 하는 외부 쓰기는 커밋, 작업 브랜치 push, 드래프트 PR 제출 셋이다. 소유자가 `SOUL.md`와 스킬로 미리 준 승인으로 본다 (D18).
 - 드래프트 PR은 모든 AC가 `충족`이거나 소유자가 넘기기로 한 `이관`일 때만 낸다. 그 밖의 상태가 있으면 소유자에게 올린다 (D3).
+- PR은 드래프트로만 제출하고 정식 전환은 소유자가 직접 한다. 소유자가 정했거나 이미 승인한 베이스 브랜치는 지시문에 적고, 워커가 다른 값을 제시하면 승인하지 않는다 (일부 변경: #190).
+- PR 제출 워커를 다시 띄우기 전에 찾은 PR은 베이스 브랜치와 드래프트 여부가 모두 승인한 값과 같을 때만 이어받는다. 다르거나 승인한 값을 알 수 없으면 소유자에게 묻는다 (일부 변경: #190).
 - push하기 전에 커밋마다 바뀐 파일을 확인하고, 허용하는 다섯 밖의 파일이 있거나 명령이 실패하면 push하지 않고 묻는다 (D53).
 
 ### 기록과 보고
@@ -66,7 +70,7 @@ last_harvested: 2026-12-27
 - 무시 설정이 있는 서브모듈의 커밋 변경은 완료 보고서의 통계에서 빠진다 ([K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md)).
 - 마무리 워커가 커밋한 뒤 완료 보고 없이 끝나면 다시 띄울 명령이 정해져 있지 않다 ([K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md)).
 - 순서 3에서 계획 감사를 포기하면 계획 확정 때 이슈 본문 갱신 여부와 초안이 없다 ([K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md)).
-- 순서 10을 다시 띄울 때 다른 베이스 브랜치로 연 PR을 이번 제출로 볼 수 있다 ([K-0117](../../70_ledger/active/K-0117-orchestrate-order10-pr-lookup-ignores-base.md)).
+- 제출을 승인하기 전에 순서 10의 워커가 끝나면 이어받을 PR의 head와 견줄 승인 SHA가 없다 ([K-0123](../../70_ledger/active/K-0123-orchestrate-order10-no-approved-sha-after-early-exit.md)).
 
 ## 근거
 
@@ -81,6 +85,11 @@ last_harvested: 2026-12-27
 - 기다리라고 알리는 규칙(D60)은 실제 사고에서 나왔다. 이 이슈의 1차 구현 감사 검토에서 조율자가 알리지 않고 멈추자 Orca가 워커에게 스스로 정하라고 안내했고, 워커가 승인 전에 다음 회차를 진행했다.
 - 드래프트 PR을 미리 승인하는 이유는 [ADR 0037](./0037-issue-work-delegation-path-and-draft-pr.md)과 같다. 되돌리기 쉬운 결과 하나에서 소유자가 점검하게 한다.
 - 2026-12-27 #187에서 일부 변경: 모델을 쓸 수 있는지의 확인과 추천을 더했다. 공통 모델 파일에 적힌 도구가 없는 컴퓨터에서는 감사 워커를 띄울 때에야 문제가 드러났기 때문이다. 설치 여부나 모델 목록은 실제 호출이 되는지 알려 주지 않아 짧게 호출해 본다. 로그인과 사용 한도는 때마다 달라 결과를 파일에 저장하지 않는다. 소유자가 모델을 고르고 bot이 스스로 바꾸지 않는다는 결정과 `scripts/`를 두지 않는 결정은 그대로다.
+- 2026-12-28 #190에서 일부 변경: 벤더를 견주는 때와 제출할 PR의 조건을 고쳤다. 소유자가 모델을 고르고 bot이 스스로 바꾸지 않는다는 결정은 그대로다.
+  - 벤더 예외: 끝난 구현 감사의 벤더까지 막아, 쓸 수 있는 모델이 있어도 감사가 없는 방식을 안내했다. 순서 8의 검토는 다음 회차의 구현과 감사로 이어질 수 있으므로 예외를 순서 9와 10에만 둔다.
+  - 다시 견주기: 예외로 고른 모델이 구현 모델로 남으면 다음 구현 감사와 벤더가 겹칠 수 있다.
+  - 드래프트로만 제출: 순서 10은 드래프트 PR이 있어야 끝난다. 정식으로 승인하는 길을 두면 그 PR로는 순서 10을 끝낼 수 없다.
+  - 찾은 PR의 대조: 다른 베이스 브랜치로 연 PR을 이번 제출로 잘못 이어받을 수 있었다.
 
 </details>
 
@@ -105,7 +114,7 @@ last_harvested: 2026-12-27
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #182](https://github.com/scroogy-dev/scroogy-agent-skills/issues/182)
-- 일부 변경: [Issue #187](https://github.com/scroogy-dev/scroogy-agent-skills/issues/187)
+- 일부 변경: [Issue #187](https://github.com/scroogy-dev/scroogy-agent-skills/issues/187), [Issue #190](https://github.com/scroogy-dev/scroogy-agent-skills/issues/190)
 - 규칙 본문: [`issue-orchestrate/SKILL.md`](../../../issue-orchestrate/SKILL.md)
 - 템플릿: [`SOUL.md`](../../../issue-orchestrate/templates/SOUL.md), [`models.md`](../../../issue-orchestrate/templates/models.md), [`decisions-template.md`](../../../issue-orchestrate/templates/decisions-template.md), [`completion-report-template.md`](../../../issue-orchestrate/templates/completion-report-template.md)
 - 검사: [`issue-orchestrate/tests/run-tests.sh`](../../../issue-orchestrate/tests/run-tests.sh)

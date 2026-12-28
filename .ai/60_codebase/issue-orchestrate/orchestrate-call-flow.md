@@ -1,6 +1,6 @@
 ---
-last_synced: 2026-12-27
-source_hash: 9223e6f
+last_synced: 2026-12-28
+source_hash: 59640ab
 status: current
 ---
 
@@ -18,7 +18,7 @@ issue-orchestrate/SKILL.md (조율하는 bot만 사용)
 │   ├── ~/.config/issue-orchestrate/models.md   # 이슈마다 다시 읽음. 없거나 필요한 값이 비면 소유자에게 묻고 저장(templates/models.md)
 │   ├── bot의 SOUL.md `단계별 모델 예외`          # 공통 모델 파일보다 우선, 칸마다 따로
 │   ├── 쓸 수 있는지 확인                         # 네 단계의 모델을 빈 임시 디렉토리에서 짧게 호출. 모델마다 2분, 상태는 쓸 수 있음·쓸 수 없음·`확인 필요`
-│   ├── 쓸 수 없는 모델의 추천                    # 쓸 수 없거나 감사 벤더가 겹치는 단계에 추천. 추천할 모델이 없으면 대안 셋을 안내
+│   ├── 쓸 수 없는 모델의 추천                    # 쓸 수 없거나 감사 벤더가 겹치는 단계에 추천. 추천할 모델이 없으면 대안 셋을 안내. 순서 9와 10은 구현 검증 모델과 벤더를 견주지 않고 추천
 │   └── 시작 선택                                # 단계별 모델과 상태, 진행 방식 추천. 선택 전에는 워커를 띄우지 않음
 ├── 순서 1  /issue-work <번호>                    # 요구사항까지의 spec → 결정 기록 파일 생성(templates/decisions-template.md) → 요구사항 승인 (고정 멈춤)
 ├── 순서 2  /issue-work --resume <번호>           # spec 나머지, plan, summary
@@ -29,7 +29,9 @@ issue-orchestrate/SKILL.md (조율하는 bot만 사용)
 ├── 순서 7  /issue-audit <번호>                   # 구현에 참여한 모든 워커와 다른 벤더
 ├── 순서 8  /issue-work --resume <번호>           # 구현 감사 검토와 완료 확인. `다음 회차`면 반복 멈춤 뒤 계획 워커 → 순서 6
 ├── 순서 9  /issue-work --resume <번호>           # Task N의 전체 회귀부터 --clear까지, 커밋 → bot이 결정 기록 마지막 커밋
-├── 순서 10 /git-pr --draft                       # 제출 승인 질의에 답하기 전에 push 전 확인
+│   ├── 새 모델이 맡으면                          # summary `구현 모델` 행을 고치지 말라고 지시
+│   └── 구현으로 돌아가면                         # 반복 멈춤에서 벤더를 다시 견줌. 겹치면 바꿀 구현 모델을 추천하고 질의. 답을 받기 전에는 다음 구현 워커를, 겹친 채로는 순서 8을 띄우지 않음
+├── 순서 10 /git-pr --draft                       # 드래프트로만 제출. 정한 베이스 브랜치를 지시문에 적음. 제출 승인 질의에 답하기 전에 push 전 확인
 │   └── git log --name-status --remerge-diff     # 커밋마다 바뀐 파일을 허용하는 다섯과 견줌. 그 밖의 파일이나 명령 실패면 소유자에게 올림
 ├── 순서 11 (시작 명령 없음)                      # 구현 검증 모델의 새 워커가 diff를 읽어 중요 변경을 보고
 └── 보고
@@ -41,7 +43,8 @@ issue-orchestrate/SKILL.md (조율하는 bot만 사용)
 ├── 소유자에게 묻는 동안                          # orchestration 스킬의 명령으로 워커에게 기다리라고 알림
 ├── 끝내지 못한 워커                              # 세 번째면 모델을 올릴지 질의
 │   ├── 모델 확인이 먼저                          # 시작하지 못했거나 완료 보고 없이 끝난 때만. 쓸 수 없으면 다시 띄우지 않고 멈춰 추천하고 질의
-│   └── 다시 띄울 때의 명령                       # 이슈 디렉토리의 위치로 정함. 순서 10은 이미 연 PR을 먼저 조회, 순서 11은 처음과 같은 읽기 전용 지시
+│   └── 다시 띄울 때의 명령                       # 이슈 디렉토리의 위치로 정함. 순서 11은 처음과 같은 읽기 전용 지시
+│       └── 순서 10                               # 이미 연 PR을 먼저 조회. 하나면 베이스 브랜치와 드래프트 여부를 승인한 값과 견줌. 둘 다 같을 때만 이어받고 아니면 질의
 └── 그 밖의 멈춤                                  # 중단 조건 넷, 확장·완화, 되돌리기 어려운 변경, 쓸 수 없는 모델
 
 즉시 수행(L0)                                     # 위 순서를 쓰지 않음
@@ -92,6 +95,7 @@ sequenceDiagram
     Note over BO,OW: 다음 회차면 반복 멈춤에서 소유자가 정한 뒤 계획 워커와 순서 6으로 돌아감
     BO->>WK: 순서 9 전체 회귀부터 --clear까지
     WK-->>BO: 커밋
+    Note over BO,OW: 회귀 실패나 감사 뒤 변경이면 반복 멈춤에서 벤더를 다시 견주고, 겹치면 바꿀 구현 모델을 함께 물음
     BO->>BO: 결정 기록 마지막 커밋
     BO->>WK: 순서 10 드래프트 PR
     WK->>BO: 제출 승인 질의
@@ -111,4 +115,4 @@ sequenceDiagram
 - 근거는 [ADR 0040](../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md), 명세는 [이슈 작업 조율 요건](../../40_domain/specs/issue-orchestrate.md)에 있다.
 - 소유자를 대리한 감사 실행은 [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), 미리 준 승인으로 내는 드래프트 PR은 [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md)과 [승인 게이트 정책](../../40_domain/policies/local/external-action-approval-gate.md)에 있다.
 - 워커가 실행하는 절차는 [진행 루프 흐름](../issue-work/loop-call-flow.md), [--clear 흐름](../issue-work/clear-call-flow.md), [최종 감사 흐름](../issue-audit/final-audit-call-flow.md), [계획 감사 흐름](../issue-audit/plan-audit-call-flow.md), [PR 제출 흐름](../git-pr/submit-call-flow.md)에서 본다.
-- 알려진 한계는 원장 [K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md), [K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), [K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md), [K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md), [K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md), [K-0117](../../70_ledger/active/K-0117-orchestrate-order10-pr-lookup-ignores-base.md)에 있다.
+- 알려진 한계는 원장 [K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md), [K-0113](../../70_ledger/active/K-0113-orchestrate-push-check-r100-hides-content-change.md), [K-0114](../../70_ledger/active/K-0114-orchestrate-change-stat-misses-ignored-submodule.md), [K-0115](../../70_ledger/active/K-0115-orchestrate-order9-committed-without-report.md), [K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md), [K-0123](../../70_ledger/active/K-0123-orchestrate-order10-no-approved-sha-after-early-exit.md)에 있다.
