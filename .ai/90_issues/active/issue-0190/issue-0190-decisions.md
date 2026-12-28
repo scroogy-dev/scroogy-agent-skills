@@ -29,3 +29,8 @@
 | 25 | 2026-12-28 반복 멈춤 | 구현 감사 1차의 F-3을 원장으로 넘기지 않고 F-1과 함께 고친다 | 소유자 | - | - | - | - |
 | 26 | 2026-12-28 반복 멈춤 | 다음 회차로 가서 고친 뒤 구현 감사를 다시 받는다 | 소유자 | - | - | - | - |
 | 27 | 2026-12-28 순서 8 | 구현 감사 1차의 F-4와 F-5를 원장 K-0121, K-0122로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 28 | 2026-12-28 2회차 계획 | spec D19 베이스 브랜치가 다를 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 29 | 2026-12-28 2회차 계획 | spec D20 드래프트 여부만 다를 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 30 | 2026-12-28 2회차 계획 | spec D21 승인한 값을 알 수 없을 때 묻는 것 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 31 | 2026-12-28 2회차 계획 | spec D22 순서 8을 다시 맡길 때의 벤더 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 32 | 2026-12-28 2회차 계획 | plan 설계 결정: 2회차에 고치는 문장 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
