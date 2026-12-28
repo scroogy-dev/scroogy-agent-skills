@@ -45,3 +45,7 @@
 | 41 | 2026-12-28 3회차 계획 | spec D24 순서 10의 베이스 브랜치 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 42 | 2026-12-28 3회차 계획 | plan 설계 결정: 답한 뒤의 길을 닫는 방법 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 43 | 2026-12-28 3회차 계획 | plan 설계 결정: 3회차에 고치는 문장 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | 32 |
+| 44 | 2026-12-28 순서 8 | 구현 감사 3차의 F-9를 원장 K-0124로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 45 | 2026-12-28 순서 8 | 완료 확인의 권장 기준 넷을 모두 채워 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `마무리` 결정 | - |
+| 46 | 2026-12-28 순서 9 | 이슈 댓글을 등록하지 않고 초안을 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 47 | 2026-12-28 순서 9 | 작업공간 임시 파일은 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
