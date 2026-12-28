@@ -49,3 +49,6 @@
 | 45 | 2026-12-28 순서 8 | 완료 확인의 권장 기준 넷을 모두 채워 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변`의 `마무리` 결정 | - |
 | 46 | 2026-12-28 순서 9 | 이슈 댓글을 등록하지 않고 초안을 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
 | 47 | 2026-12-28 순서 9 | 작업공간 임시 파일은 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 48 | 2026-12-28 순서 10 | PR 유형은 드래프트, 베이스 브랜치는 main으로 한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 49 | 2026-12-28 순서 10 | 모든 AC가 충족이면 파일 목록을 확인한 뒤 push와 드래프트 PR 제출을 승인한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `승인 없이 하는 외부 쓰기` | - |
+| 50 | 2026-12-28 순서 10 | git-pr의 문서 동기화 권고는 반영하지 않고 완료 보고서에 올리며, 임시 파일은 보존한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `질의마다 답하는 쪽` | - |
