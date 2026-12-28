@@ -2772,6 +2772,89 @@ assert_reject '순서 10과 11의 명령: git-pr이 제목을 바꾸면 어긋�
   rename_heading GIT_PR '### 4. PR 생성' '### 4. PR 만들기'
 GIT_PR="$ROOT/../git-pr/SKILL.md"
 
+# --- 순서 9와 10의 모델 (issue #190) ---
+
+NINE_RULE='- **순서 9와 10의 모델**: 순서 8이 `마무리`로 끝난 뒤 순서 9(마무리)나 순서 10(PR 제출)을 맡을 모델을 쓸 수 없으면, 구현 검증 모델과 벤더를 견주지 않는다. 구현 감사와 그 검토가 이미 끝났기 때문이다. 벤더가 겹쳐도 `찾는 순서`에서 먼저 나온 쓸 수 있는 모델을 이유와 함께 추천하고 소유자에게 묻는다. 구현 감사가 없는 진행 방식은 안내하지 않는다.'
+NINE_NAMES='순서 8까지 남은 일이 있을 때
+추천할 모델이 없을 때
+기록'
+NINE_BEFORE='  - 순서 8까지 남은 일이 있을 때: 구현 감사를 받는 이슈면 구현에 추천할 모델을 `벤더`대로 견준다. 그 모델이 남은 일도 맡고, 순서 8이 `다음 회차`로 끝나면 구현과 구현 감사를 다시 하기 때문이다.'
+NINE_NONE='  - 추천할 모델이 없을 때: `찾는 순서`의 4에 이르면 쓸 수 있는 모델이 없다고 알리고, `확인 필요`인 후보가 있으면 이유와 함께 보여 준 뒤 어느 모델을 쓸지 소유자에게 묻는다. 구현 감사는 이미 끝났으므로 실행할 수 없다고 알리지 않는다. 감사 단계나 작성 단계에 쓰는 아래 세 항목(`확인 필요`인 후보만 남았을 때, `추천할 모델이 없을 때`, `작성 단계에 추천할 모델이 없을 때`)은 순서 9와 10에 쓰지 않는다.'
+NINE_KEEP='  - 기록: summary `모델 기록` 표의 `구현 모델` 행에 없는 모델이 순서 9를 맡으면, 바꾼 이유와 관계없이 그 행을 고치지 말라고 지시문에 적는다. 고치면 끝난 구현 감사와 벤더가 같아 보여 Task N의 벤더 대조와 다음 구현 감사가 막힌다. `진행 방식` 줄은 issue-work `재평가와 인계`의 `재개할 때의 대조`대로 고친다.'
+
+nine_violations() {
+  local s subs
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$NINE_RULE" || echo '순서 9와 10의 추천'
+  [ "$(sub_items "$s" '- **순서 9와 10의 모델**:')" = "$NINE_NAMES" ] || echo '하위 항목 셋'
+  subs="$(under "$s" '- **순서 9와 10의 모델**:')"
+  has_line "$subs" "$NINE_BEFORE" || echo '순서 8까지의 벤더'
+  has_line "$subs" "$NINE_NONE" || echo '추천할 모델이 없을 때'
+  has_line "$subs" "$NINE_KEEP" || echo '순서 9의 기록'
+  has "$(sec "$ISSUE_WORK" '## 재평가와 인계')" '- **재개할 때의 대조**:' || echo '원본의 이름'
+}
+
+assert_clean '순서 9와 10의 모델: 벤더를 견주지 않는 추천과 하위 항목 셋' nine_violations
+assert_reject '순서 9와 10의 모델: 항목을 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  drop_line "$C_SKILL" "$NINE_RULE"
+assert_reject '순서 9와 10의 모델: 순서 9를 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9(마무리)나 순서 10(PR 제출)을' '순서 10(PR 제출)을'
+assert_reject '순서 9와 10의 모델: 순서 10을 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9(마무리)나 순서 10(PR 제출)을' '순서 9(마무리)를'
+assert_reject '순서 9와 10의 모델: 예외를 순서 8로 넓힌 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 8이 `마무리`로 끝난 뒤 순서 9(마무리)나' '순서 7이 끝난 뒤 순서 8, 순서 9(마무리)나'
+assert_reject '순서 9와 10의 모델: 벤더를 견주게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 없으면, 구현 검증 모델과 벤더를 견주지 않는다.' '쓸 수 없으면, 구현 검증 모델과 벤더를 견준다.'
+assert_reject '순서 9와 10의 모델: 벤더가 겹치면 추천하지 않게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '벤더가 겹쳐도 `찾는 순서`에서' '벤더가 겹치지 않으면 `찾는 순서`에서'
+assert_reject '순서 9와 10의 모델: 찾는 순서를 따르지 않게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '겹쳐도 `찾는 순서`에서 먼저 나온 쓸 수 있는 모델을' '겹쳐도 쓸 수 있는 모델 하나를'
+assert_reject '순서 9와 10의 모델: 이유를 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '먼저 나온 쓸 수 있는 모델을 이유와 함께 추천하고' '먼저 나온 쓸 수 있는 모델을 추천하고'
+assert_reject '순서 9와 10의 모델: bot이 스스로 바꾸게 한 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 있는 모델을 이유와 함께 추천하고 소유자에게 묻는다.' '쓸 수 있는 모델로 바꿔 띄운다.'
+assert_reject '순서 9와 10의 모델: 구현 감사가 없는 방식을 안내하게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사가 없는 진행 방식은 안내하지 않는다.' '구현 감사가 없는 진행 방식도 안내한다.'
+assert_reject '순서 9와 10의 모델: 예외를 덧붙인 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" "$NINE_RULE" "$NINE_RULE 중요한 이슈에서는 벤더를 견준다."
+assert_reject '순서 9와 10의 모델: 하위 항목을 더한 사본 격추' nine_violations '하위 항목 셋' \
+  add_after "$C_SKILL" "$NINE_KEEP" '  - 급할 때: 묻지 않고 모델을 바꾼다.'
+assert_reject '순서 9와 10의 모델: 순서 8까지의 항목을 뺀 사본 격추' nine_violations '순서 8까지의 벤더' \
+  drop_line "$C_SKILL" "$NINE_BEFORE"
+assert_reject '순서 9와 10의 모델: 구현 감사가 남아도 견주지 않게 바꾼 사본 격추' nine_violations '순서 8까지의 벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현에 추천할 모델을 `벤더`대로 견준다.' '구현에 추천할 모델도 벤더를 견주지 않는다.'
+assert_reject '순서 9와 10의 모델: 구현 감사를 생략한 이슈도 견주게 바꾼 사본 격추' nine_violations '순서 8까지의 벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사를 받는 이슈면 구현에 추천할' '모든 이슈에서 구현에 추천할'
+assert_reject '순서 9와 10의 모델: 추천할 모델이 없을 때를 뺀 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  drop_line "$C_SKILL" "$NINE_NONE"
+assert_reject '순서 9와 10의 모델: 쓸 수 있는 모델이 없다고 알리지 않게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '4에 이르면 쓸 수 있는 모델이 없다고 알리고, ' '4에 이르면 '
+assert_reject '순서 9와 10의 모델: 확인 필요인 후보를 보여 주지 않게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '`확인 필요`인 후보가 있으면 이유와 함께 보여 준 뒤 어느' '어느'
+assert_reject '순서 9와 10의 모델: bot이 후보를 정하게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '보여 준 뒤 어느 모델을 쓸지 소유자에게 묻는다.' '보여 준 뒤 그 후보로 띄운다.'
+assert_reject '순서 9와 10의 모델: 끝난 감사를 실행할 수 없다고 알리게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사는 이미 끝났으므로 실행할 수 없다고 알리지 않는다.' '구현 감사를 실행할 수 없다고 알린다.'
+for item in '`확인 필요`인 후보만 남았을 때, ' '`추천할 모델이 없을 때`, ' ', `작성 단계에 추천할 모델이 없을 때`'; do
+  assert_reject "순서 9와 10의 모델: 쓰지 않는 항목을 뺀 사본 격추 (${item})" nine_violations '추천할 모델이 없을 때' \
+    sub_after "$C_SKILL" "$NINE_BEFORE" "$item" ''
+done
+assert_reject '순서 9와 10의 모델: 감사가 남은 때의 세 항목을 쓰게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '은 순서 9와 10에 쓰지 않는다.' '도 순서 9와 10에 쓴다.'
+assert_reject '순서 9와 10의 모델: 기록을 뺀 사본 격추' nine_violations '순서 9의 기록' \
+  drop_line "$C_SKILL" "$NINE_KEEP"
+assert_reject '순서 9와 10의 모델: 구현 모델 행을 고치게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 행을 고치지 말라고 지시문에 적는다.' '그 행을 고치라고 지시문에 적는다.'
+assert_reject '순서 9와 10의 모델: 지시문에 적지 않게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 행을 고치지 말라고 지시문에 적는다.' '지시문에 따로 적지 않는다.'
+assert_reject '순서 9와 10의 모델: 쓸 수 없는 모델을 바꿨을 때만 지시하게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9를 맡으면, 바꾼 이유와 관계없이' '순서 9를 맡으면, 쓸 수 없는 모델을 바꾼 때만'
+assert_reject '순서 9와 10의 모델: 진행 방식 줄도 고치지 않게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '`재개할 때의 대조`대로 고친다.' '`재개할 때의 대조`와 관계없이 고치지 않는다.'
+assert_reject '순서 9와 10의 모델: issue-work가 이름을 바꾸면 어긋남을 찾음' nine_violations '원본의 이름' \
+  rename_origin '## 재평가와 인계' '- **재개할 때의 대조**:' '- **재개할 때의 비교**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
