@@ -138,6 +138,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0118](active/K-0118-issue-work-committed-l0-new-test-conflict.md) | 이미 커밋한 즉시 수행 변경에 새 테스트를 정하면 판정 수단의 규칙이 서로 어긋난다 | known issue | 중간(MEDIUM) | 수용 | `issue-work/SKILL.md` `## 재평가와 인계`의 `기록을 남기는 방식으로 바꾼 즉시 수행`이나 `### 구현`의 `기존 판정으로 채우는 실패 확인`을 고칠 때, `issue-audit/SKILL.md`에서 테스트 커밋의 순서를 보는 규칙을 고칠 때, 또는 즉시 수행에서 커밋한 기능에 새 테스트를 정한 사례가 나올 때 |
 | [K-0119](active/K-0119-issue-work-delegation-model-change-without-target.md) | 위임 중에 바꿀 모델을 정하지 않고 모델 변경을 요청하면 멈출지 이어 갈지 정해지지 않는다 | known issue | 중간(MEDIUM) | 수용 | `issue-work/SKILL.md` `## 재평가와 인계`의 `위임 경로`에 있는 `변경이 필요할 때`나 `사용자가 바꾼 모델`을 고칠 때, `## 위임 경로`의 `중단 조건`을 고칠 때, 또는 위임 중에 모델 이름 없이 변경을 요청받고 AI가 모델을 스스로 고른 사례가 나올 때 |
 | [K-0120](active/K-0120-issue-audit-unknown-author-vendor-not-stopped.md) | 작성 모델의 벤더를 모른다고 적힌 이슈도 issue-audit이 안내 없이 감사를 시작한다 | known issue | 중간(MEDIUM) | 수용 | `issue-audit/SKILL.md`의 `감사 모델 확인`을 고칠 때, `issue-work/SKILL.md` `## 재평가와 인계`의 `알 수 없을 때`나 `감사 독립성`을 고칠 때, 또는 벤더를 모르는 모델이 작업한 이슈를 감사하게 될 때 |
+| [K-0121](active/K-0121-orchestrate-runner-reads-commented-clauses.md) | `issue-orchestrate` 러너가 HTML 주석 안의 조항도 유효한 규칙으로 센다 | 기술부채 | 낮음(LOW) | 수용 | `issue-orchestrate/SKILL.md`에 HTML 주석을 넣을 때, `issue-orchestrate/tests/run-tests.sh`의 읽기 함수 `sec`를 고칠 때, 또는 주석으로 감싼 규칙이 검사를 통과해 머지된 사례가 나올 때 |
+| [K-0122](active/K-0122-orchestrate-runner-git-pr-submit-target-word-order.md) | `issue-orchestrate` 러너가 git-pr이 베이스 브랜치와 PR 유형을 제시하지 않게 바뀌어도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/SKILL.md` `3. 최종 제시 및 승인`의 `제출 대상`을 고칠 때, `issue-orchestrate/tests/run-tests.sh`의 `원본의 제출 대상` 검사를 고칠 때, 또는 bot이 승인한 베이스 브랜치나 PR 유형을 찾지 못한 사례가 나올 때 |
 
 ## 수명 주기
 
