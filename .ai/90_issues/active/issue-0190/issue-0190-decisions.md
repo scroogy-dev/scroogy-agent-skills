@@ -25,3 +25,7 @@
 | 21 | 2026-12-28 순서 6(Task 0) | spec D17 구현으로 돌아가는 길 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 22 | 2026-12-28 순서 6(Task 0) | spec D18 순서 9의 기록을 지시하는 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 23 | 2026-12-28 순서 6(Task 0) | plan 설계 결정: 지금 있는 조항과 만나는 곳 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 24 | 2026-12-28 반복 멈춤 | 구현 감사 1차의 F-1과 F-2를 반영하고, 그 검사(FOUND_BASE, FOUND_DRAFT, FOUND_NAMES, BACK_NAMES)의 기대값 변경을 승인한다 | 소유자 | - | - | - | - |
+| 25 | 2026-12-28 반복 멈춤 | 구현 감사 1차의 F-3을 원장으로 넘기지 않고 F-1과 함께 고친다 | 소유자 | - | - | - | - |
+| 26 | 2026-12-28 반복 멈춤 | 다음 회차로 가서 고친 뒤 구현 감사를 다시 받는다 | 소유자 | - | - | - | - |
+| 27 | 2026-12-28 순서 8 | 구현 감사 1차의 F-4와 F-5를 원장 K-0121, K-0122로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-work `--response`의 `등급별 기본 제시값` | - |
