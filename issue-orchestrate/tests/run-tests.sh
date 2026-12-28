@@ -2949,6 +2949,99 @@ assert_reject '구현으로 돌아갈 때의 벤더: 순서 9의 실패에서 �
 assert_reject '구현으로 돌아갈 때의 벤더: 가리키는 항목을 다른 항목 아래로 옮긴 사본 격추' back_violations '순서 9의 실패에서 가리킴' \
   move_after "$C_SKILL" "$BACK_NINE" '- **되풀이하는 순서**: 계획 감사를 다시 받으면 순서 3과 4를 되풀이한다.'
 
+# --- 순서 10에서 찾은 PR (issue #190) ---
+
+FOUND_RULE='  - 순서 10에서 찾은 PR이 하나일 때: `있을 때`보다 먼저 그 PR의 베이스 브랜치와 드래프트 여부를 승인한 값과 견준다. 둘 다 같을 때만 `있을 때`대로 이어받는다. 하나라도 다르거나 승인한 값을 알 수 없으면 새로 제출하지도 이어받지도 않고, 그 PR의 번호와 양쪽 값을 보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.'
+FOUND_VALUE='    - 승인한 값: 순서 10에서 제출을 승인할 때의 베이스 브랜치와 PR 유형이다. 워커가 git-pr `PR 제출`의 `3. 최종 제시 및 승인`에서 제시한 제출 대상에서 읽고, 고쳐서 다시 제시했으면 마지막에 승인한 값을 쓴다. 베이스 브랜치는 원격 이름을 뺀 이름으로 견준다(`origin/main`은 `main`).'
+FOUND_BASE='    - 베이스 브랜치가 다를 때: 드래프트 여부가 같아도 그 PR을 이번 제출로 보지 않는다. 승인한 베이스 브랜치로 연 PR은 없다고 알리고, 새로 제출할지 묻는다.'
+FOUND_DRAFT='    - 드래프트 여부가 다를 때: 베이스 브랜치가 같아도 바로 이어받지 않는다. bot이 PR 유형을 바꾸지 않고, 그 PR을 이어받을지 묻는다.'
+FOUND_UNKNOWN='    - 승인한 값을 알 수 없을 때: 제출을 승인하기 전에 워커가 끝났거나 승인한 값을 찾지 못한 때다. 기본 브랜치나 드래프트로 짐작하지 않고, 알 수 없는 값은 알 수 없다고 적는다.'
+FOUND_NAMES='승인한 값
+베이스 브랜치가 다를 때
+드래프트 여부가 다를 때
+승인한 값을 알 수 없을 때'
+
+found_violations() {
+  local s subs
+  # `다시 띄울 때의 명령` 항목 안의 행만 본다. 다른 항목 아래로 옮긴 사본도 격추한다.
+  s="$(sec "$1/SKILL.md" "$R_FAIL" | I="$RESTART_ITEM" awk '$0 == ENVIRON["I"] { f = 1; next } f && /^- / { exit } f')"
+  has_line "$s" "$FOUND_RULE" || echo '먼저 견주고 물음'
+  subs="$(printf '%s\n' "$s" | awk 'index($0, "  - 순서 10에서 찾은 PR이 하나일 때:") == 1 { f = 1; next } f && !/^    - / { exit } f')"
+  [ "$(printf '%s\n' "$subs" | sed 's/^    - //; s/:.*//')" = "$FOUND_NAMES" ] || echo '아래 항목 넷'
+  has_line "$subs" "$FOUND_VALUE" || echo '승인한 값'
+  has_line "$subs" "$FOUND_BASE" || echo '베이스 브랜치가 다를 때'
+  has_line "$subs" "$FOUND_DRAFT" || echo '드래프트 여부가 다를 때'
+  has_line "$subs" "$FOUND_UNKNOWN" || echo '승인한 값을 알 수 없을 때'
+  has_line "$(headings "$GIT_PR")" '3. 최종 제시 및 승인' || echo '원본의 이름'
+  sec "$GIT_PR" '## PR 제출' | grep -E '^  - 제출 대상 .*베이스 브랜치.*PR 유형' > /dev/null || echo '원본의 제출 대상'
+}
+
+assert_clean '순서 10에서 찾은 PR: 먼저 견주는 두 값과 아래 항목 넷' found_violations
+assert_reject '순서 10에서 찾은 PR: 항목을 뺀 사본 격추' found_violations '먼저 견주고 물음' \
+  drop_line "$C_SKILL" "$FOUND_RULE"
+assert_reject '순서 10에서 찾은 PR: 다른 항목으로 옮긴 사본 격추' found_violations '먼저 견주고 물음' \
+  move_after "$C_SKILL" '  - 순서 10에서 찾은 PR이 하나일 때: ' "$FAIL_AFTER"
+assert_reject '순서 10에서 찾은 PR: 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '드래프트 여부를 승인한 값과 견준다.' '드래프트 여부를 승인한 값과 견주지 않는다.'
+assert_reject '순서 10에서 찾은 PR: 이어받은 뒤에 견주게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '`있을 때`보다 먼저 그 PR의' '`있을 때`대로 이어받은 뒤에 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치를 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 베이스 브랜치와 드래프트 여부를 승인한' '그 PR의 드래프트 여부를 승인한'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부를 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 베이스 브랜치와 드래프트 여부를 승인한' '그 PR의 베이스 브랜치를 승인한'
+assert_reject '순서 10에서 찾은 PR: 하나만 같아도 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '둘 다 같을 때만 `있을 때`대로' '하나라도 같으면 `있을 때`대로'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 몰라도 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '하나라도 다르거나 승인한 값을 알 수 없으면 새로' '하나라도 다르면 새로'
+assert_reject '순서 10에서 찾은 PR: 다르면 새로 제출하게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '새로 제출하지도 이어받지도 않고, 그 PR의' '새로 제출하고, 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 다르면 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '새로 제출하지도 이어받지도 않고, 그 PR의' '이어받고, 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 번호와 값을 보여 주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 번호와 양쪽 값을 보여 주며 소유자에게' '소유자에게'
+assert_reject '순서 10에서 찾은 PR: 묻지 않고 띄우게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '양쪽 값을 보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.' '양쪽 값을 지시문에 적어 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 답을 받기 전에 띄우게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.' '보여 주며 소유자에게 묻는다. 답을 기다리는 동안 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 예외를 덧붙인 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" "$FOUND_RULE" "$FOUND_RULE 급하면 견주지 않는다."
+assert_reject '순서 10에서 찾은 PR: 아래 항목을 더한 사본 격추' found_violations '아래 항목 넷' \
+  add_after "$C_SKILL" "$FOUND_UNKNOWN" '    - 급할 때: 묻지 않고 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 뺀 사본 격추' found_violations '승인한 값' \
+  drop_line "$C_SKILL" "$FOUND_VALUE"
+assert_reject '순서 10에서 찾은 PR: 승인하기 전의 값과 견주게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출을 승인할 때의 베이스 브랜치와' '워커를 띄울 때의 베이스 브랜치와'
+assert_reject '순서 10에서 찾은 PR: 승인한 값에서 PR 유형을 뺀 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '베이스 브랜치와 PR 유형이다.' '베이스 브랜치다.'
+assert_reject '순서 10에서 찾은 PR: 처음 제시한 값을 쓰게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '다시 제시했으면 마지막에 승인한 값을 쓴다.' '다시 제시했어도 처음에 제시한 값을 쓴다.'
+assert_reject '순서 10에서 찾은 PR: 원격 이름을 빼지 않게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '원격 이름을 뺀 이름으로 견준다(`origin/main`은 `main`).' '원격 이름을 붙인 채 견준다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다를 때를 뺀 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  drop_line "$C_SKILL" "$FOUND_BASE"
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 달라도 이번 제출로 보게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '같아도 그 PR을 이번 제출로 보지 않는다.' '같으면 그 PR을 이번 제출로 본다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다르면 묻지 않고 제출하게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '없다고 알리고, 새로 제출할지 묻는다.' '없으므로 새로 제출한다.'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부가 다를 때를 뺀 사본 격추' found_violations '드래프트 여부가 다를 때' \
+  drop_line "$C_SKILL" "$FOUND_DRAFT"
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부가 달라도 이어받게 바꾼 사본 격추' found_violations '드래프트 여부가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '베이스 브랜치가 같아도 바로 이어받지 않는다.' '베이스 브랜치가 같으면 바로 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: bot이 PR 유형을 바꾸게 한 사본 격추' found_violations '드래프트 여부가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" 'bot이 PR 유형을 바꾸지 않고, 그 PR을 이어받을지 묻는다.' 'bot이 PR 유형을 바꾸고 그 PR을 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 알 수 없을 때를 뺀 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  drop_line "$C_SKILL" "$FOUND_UNKNOWN"
+assert_reject '순서 10에서 찾은 PR: 승인하기 전에 끝난 때를 뺀 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출을 승인하기 전에 워커가 끝났거나 승인한' '승인한'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 짐작하게 바꾼 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '기본 브랜치나 드래프트로 짐작하지 않고, 알 수 없는 값은 알 수 없다고 적는다.' '기본 브랜치와 드래프트로 보고 견준다.'
+assert_reject '순서 10에서 찾은 PR: git-pr이 제목을 바꾸면 어긋남을 찾음' found_violations '원본의 이름' \
+  rename_heading GIT_PR '### 3. 최종 제시 및 승인' '### 3. 마지막 확인'
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+assert_reject '순서 10에서 찾은 PR: git-pr이 제출 대상을 제시하지 않으면 어긋남을 찾음' found_violations '원본의 제출 대상' \
+  rename_heading GIT_PR '  - 제출 대상 ' '  - 제출 위치 '
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
