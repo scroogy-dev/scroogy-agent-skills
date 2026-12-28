@@ -7,3 +7,15 @@
 | 3 | 2026-12-28 요구사항 승인 | 요구사항 R1~R3과 제외 3개를 승인한다 | 소유자 | - | - | - | - |
 | 4 | 2026-12-28 요구사항 승인 | AC1~AC6의 판정 수단을 모두 `새 테스트`로 한다 | 소유자 | - | - | - | - |
 | 5 | 2026-12-28 요구사항 승인 | 원장 K-0116과 K-0110은 이번 이슈에서 함께 해소하지 않는다 | 소유자 | - | - | - | - |
+| 6 | 2026-12-28 순서 2 | spec D7 구현 감사가 끝난 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 7 | 2026-12-28 순서 2 | spec D8 순서 9와 10에 추천할 모델이 없을 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 8 | 2026-12-28 순서 2 | spec D9 순서 9를 맡은 모델의 기록 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 9 | 2026-12-28 순서 2 | spec D10 견주는 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 10 | 2026-12-28 순서 2 | spec D11 견줄 대상 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 11 | 2026-12-28 순서 2 | spec D12 바꾸도록 추천하는 쪽 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 12 | 2026-12-28 순서 2 | spec D13 추천할 후보 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 13 | 2026-12-28 순서 2 | spec D14 승인한 값 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 14 | 2026-12-28 순서 2 | spec D15 견주는 차례 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 15 | 2026-12-28 순서 2 | plan 설계 결정: 지금 있는 문장은 바꾸지 않고 새 항목으로 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 16 | 2026-12-28 순서 2 | plan 설계 결정: 새 ADR 없이 ADR 0040에 일부 변경으로 적기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 17 | 2026-12-28 순서 2 | plan Task N: 원장 K-0117의 종결은 PR 번호가 나온 뒤에 하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
