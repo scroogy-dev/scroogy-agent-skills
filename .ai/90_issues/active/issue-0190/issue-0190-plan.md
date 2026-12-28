@@ -284,7 +284,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 5: 순서 8을 다시 맡길 때의 벤더
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 순서 9에서 고른 모델의 벤더가 겹친 채로 순서 8을 다시 맡기지 않는다.
 - **대상 요구사항**: R1, R2
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
