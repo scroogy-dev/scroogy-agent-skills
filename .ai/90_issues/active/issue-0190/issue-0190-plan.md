@@ -157,7 +157,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 1: 마무리와 PR 제출을 맡을 모델의 추천
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현 감사가 끝난 뒤에는 구현 검증 모델과 벤더가 겹치는 모델도 추천한다.
 - **대상 요구사항**: R1
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
