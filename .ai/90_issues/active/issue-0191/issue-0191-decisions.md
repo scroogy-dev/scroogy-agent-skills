@@ -34,3 +34,6 @@
 | 30 | 2026-12-28 순서 2 | plan 설계 결정: 새 ADR 없이 ADR 0040에 일부 변경으로 적고 관련 ADR과 정책은 Task 6에서 고치기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 31 | 2026-12-28 순서 2 | plan 설계 결정: git-pr-feedback은 필수 skill로, orca-cli는 권장 skill로 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
 | 32 | 2026-12-28 순서 2 | plan Task N: 원장 K-0110과 K-0113은 해소하지 않고 재검토 이력만 적기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 33 | 2026-12-28 순서 4 | 계획 감사 1차의 F-1(높음)을 계획에 반영한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 34 | 2026-12-28 순서 4 | 계획 감사 1차의 F-2, F-3, F-4(중간, 스펙 결속 없음)를 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 35 | 2026-12-28 순서 4 | 계획 감사 1차의 F-5(낮음)를 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
