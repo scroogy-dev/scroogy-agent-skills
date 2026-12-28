@@ -2859,10 +2859,12 @@ ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
 
 BACK_RULE='- **구현으로 돌아갈 때의 벤더**: 구현 감사를 받는 이슈에서 마무리(순서 9)를 시작한 뒤 구현으로 돌아가면, 어느 길로 돌아가든 다음 구현 워커를 띄우기 전에 다음 구현 모델과 구현 검증 모델의 벤더를 다시 견준다. 순서 9와 10에서 벤더를 견주지 않고 고른 모델이 구현 모델로 남아 있을 수 있기 때문이다. 겹치면 바꿀 모델을 이유와 함께 추천하고 소유자에게 묻는다. 답을 받기 전에는 다음 구현 워커를 띄우지 않는다.'
 BACK_NAMES='묻는 때
+순서 8을 다시 맡길 때
 이미 참여한 워커
 바꾸는 쪽
 찾는 방법'
 BACK_WHEN='  - 묻는 때: 반복 멈춤에서 `계속`을 묻기 전에 견주고, 겹치면 `계속`과 함께 묻는다. `원장으로 넘기고 마무리`를 골라 다시 띄운 순서 8이 `다음 회차`로 끝난 때도 같다. 그 뒤 다음 구현 워커를 띄우기 전에 두 모델 가운데 하나가 바뀌면 다시 견준다.'
+BACK_EIGHT='  - 순서 8을 다시 맡길 때: 반복 멈춤에서 `원장으로 넘기고 마무리`를 골라도, 구현 모델이 구현 검증 모델이나 마지막 구현 감사를 한 모델과 벤더가 겹친 채로는 순서 8의 워커를 띄우지 않는다. 같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가 정한 뒤 띄운다. 맞는 후보가 없거나 소유자가 구현 모델을 바꾸지 않겠다고 하면 `찾는 방법`에서 맞는 후보가 없을 때를 따른다.'
 BACK_DONE='  - 이미 참여한 워커: 구현 검증 모델을 이미 구현에 참여한 모든 워커(`감사 워커`의 `견줄 워커`)와도 견준다. 순서 9와 10의 워커는 구현을 고치지 않으므로 참여한 워커로 세지 않는다.'
 BACK_SIDE='  - 바꾸는 쪽: 이슈를 시작할 때와 달리 구현 모델을 바꾸도록 추천한다. 구현 검증 모델이 이미 참여한 워커와 겹칠 때만 구현 검증 모델을 바꾸도록 추천한다. 이때 새 구현 검증 모델은 다음 구현 모델, 이미 참여한 모든 워커와 벤더가 달라야 한다.'
 BACK_FIND='  - 찾는 방법: `찾는 순서`를 따르고, 겹친 모델은 쓸 수 없는 모델과 같게 본다. 앞에서 쓸 수 없음으로 정한 모델도 `쓸 수 있는지 확인`의 방법으로 다시 확인한다. 사용 한도가 그사이 풀렸을 수 있기 때문이다. 맞는 후보가 없으면 아래 세 항목(`확인 필요`인 후보만 남았을 때, `추천할 모델이 없을 때`, `작성 단계에 추천할 모델이 없을 때`)을 따른다.'
@@ -2872,16 +2874,17 @@ back_violations() {
   local s subs
   s="$(sec "$1/SKILL.md" "$M_SWAP")"
   has_line "$s" "$BACK_RULE" || echo '다시 견주고 물음'
-  [ "$(sub_items "$s" '- **구현으로 돌아갈 때의 벤더**:')" = "$BACK_NAMES" ] || echo '하위 항목 넷'
+  [ "$(sub_items "$s" '- **구현으로 돌아갈 때의 벤더**:')" = "$BACK_NAMES" ] || echo '하위 항목 다섯'
   subs="$(under "$s" '- **구현으로 돌아갈 때의 벤더**:')"
   has_line "$subs" "$BACK_WHEN" || echo '묻는 때'
+  has_line "$subs" "$BACK_EIGHT" || echo '순서 8을 다시 맡길 때'
   has_line "$subs" "$BACK_DONE" || echo '이미 참여한 워커'
   has_line "$subs" "$BACK_SIDE" || echo '바꾸는 쪽'
   has_line "$subs" "$BACK_FIND" || echo '찾는 방법'
   has_line "$(under "$(sec "$1/SKILL.md" "$F_SKIP")" '- **순서 9의 실패**:')" "$BACK_NINE" || echo '순서 9의 실패에서 가리킴'
 }
 
-assert_clean '구현으로 돌아갈 때의 벤더: 다시 견주는 때와 하위 항목 넷' back_violations
+assert_clean '구현으로 돌아갈 때의 벤더: 다시 견주는 때와 하위 항목 다섯' back_violations
 assert_reject '구현으로 돌아갈 때의 벤더: 항목을 뺀 사본 격추' back_violations '다시 견주고 물음' \
   drop_line "$C_SKILL" "$BACK_RULE"
 assert_reject '구현으로 돌아갈 때의 벤더: 구현 감사를 생략한 이슈도 견주게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
@@ -2900,7 +2903,7 @@ assert_reject '구현으로 돌아갈 때의 벤더: 답을 받기 전에 띄우
   sub_in "$C_SKILL" "$M_SWAP" '답을 받기 전에는 다음 구현 워커를 띄우지 않는다.' '답을 기다리는 동안 다음 구현 워커를 띄운다.'
 assert_reject '구현으로 돌아갈 때의 벤더: 예외를 덧붙인 사본 격추' back_violations '다시 견주고 물음' \
   sub_in "$C_SKILL" "$M_SWAP" "$BACK_RULE" "$BACK_RULE 급하면 견주지 않는다."
-assert_reject '구현으로 돌아갈 때의 벤더: 하위 항목을 더한 사본 격추' back_violations '하위 항목 넷' \
+assert_reject '구현으로 돌아갈 때의 벤더: 하위 항목을 더한 사본 격추' back_violations '하위 항목 다섯' \
   add_after "$C_SKILL" "$BACK_FIND" '  - 급할 때: 묻지 않고 모델을 바꾼다.'
 assert_reject '구현으로 돌아갈 때의 벤더: 묻는 때를 뺀 사본 격추' back_violations '묻는 때' \
   drop_line "$C_SKILL" "$BACK_WHEN"
@@ -2912,6 +2915,34 @@ assert_reject '구현으로 돌아갈 때의 벤더: 다시 띄운 순서 8을 �
   sub_after "$C_SKILL" "$BACK_RULE" '`다음 회차`로 끝난 때도 같다.' '`다음 회차`로 끝난 때는 견주지 않는다.'
 assert_reject '구현으로 돌아갈 때의 벤더: 모델이 바뀌어도 다시 견주지 않게 바꾼 사본 격추' back_violations '묻는 때' \
   sub_after "$C_SKILL" "$BACK_RULE" '하나가 바뀌면 다시 견준다.' '하나가 바뀌어도 다시 견주지 않는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 다시 맡길 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  drop_line "$C_SKILL" "$BACK_EIGHT"
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 다시 맡길 때를 다른 항목 아래로 옮긴 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  move_after "$C_SKILL" "$BACK_EIGHT" "$BACK_NINE"
+assert_reject '구현으로 돌아갈 때의 벤더: 벤더가 겹쳐도 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '겹친 채로는 순서 8의 워커를 띄우지 않는다.' '겹쳐도 순서 8의 워커를 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 원장으로 넘기고 마무리를 고르면 견주지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`원장으로 넘기고 마무리`를 골라도, 구현 모델이' '`계속`을 고르면, 구현 모델이'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 구현 검증 모델과 견주지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '구현 검증 모델이나 마지막 구현 감사를 한 모델과' '마지막 구현 감사를 한 모델과'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 마지막 구현 감사를 한 모델을 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '구현 검증 모델이나 마지막 구현 감사를 한 모델과' '구현 검증 모델과'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 구현 모델을 함께 묻지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가' '소유자가'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 모델을 따로 멈춰 묻게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고,' '다시 한 번 멈춰 바꿀 구현 모델을 묻고,'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 구현 검증 모델을 바꾸게 한 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '바꿀 구현 모델을 함께 묻고,' '바꿀 구현 검증 모델을 함께 묻고,'
+assert_reject '구현으로 돌아갈 때의 벤더: 소유자가 정하기 전에 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '소유자가 정한 뒤 띄운다.' '답을 기다리는 동안 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 모델을 bot이 바꾸게 한 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가 정한 뒤 띄운다.' 'bot이 구현 모델을 바꾸고 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 맞는 후보가 없을 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '맞는 후보가 없거나 소유자가' '소유자가'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 바꾸지 않겠다고 할 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '맞는 후보가 없거나 소유자가 구현 모델을 바꾸지 않겠다고 하면' '맞는 후보가 없으면'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다고 하면 겹친 채 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '바꾸지 않겠다고 하면 `찾는 방법`에서 맞는 후보가 없을 때를 따른다.' '바꾸지 않겠다고 하면 겹친 모델로 띄운다.'
 assert_reject '구현으로 돌아갈 때의 벤더: 이미 참여한 워커를 뺀 사본 격추' back_violations '이미 참여한 워커' \
   drop_line "$C_SKILL" "$BACK_DONE"
 assert_reject '구현으로 돌아갈 때의 벤더: 이미 참여한 워커와 견주지 않게 바꾼 사본 격추' back_violations '이미 참여한 워커' \
