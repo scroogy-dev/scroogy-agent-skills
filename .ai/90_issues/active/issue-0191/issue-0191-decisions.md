@@ -45,3 +45,6 @@
 | 41 | 2026-12-28 계획 확정 뒤의 반영 | spec D31 PR 코멘트가 아닌 것의 수정 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 42 | 2026-12-28 계획 확정 뒤의 반영 | spec D32 고칠 파일 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
 | 43 | 2026-12-28 계획 확정 뒤의 반영 | spec D33 리뷰 조치의 벤더 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 44 | 2026-12-28 순서 4(2차) | 계획 감사 2차의 F-6(중간, 스펙 결속 없음)을 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 45 | 2026-12-28 순서 4(2차) | 계획 감사 2차의 F-7(낮음)을 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 46 | 2026-12-28 순서 4(2차) | 계획 감사 2차의 F-8(정보)을 보류한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
