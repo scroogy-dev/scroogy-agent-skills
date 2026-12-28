@@ -3120,6 +3120,51 @@ assert_reject '순서 10에서 찾은 PR: git-pr이 제출 대상을 제시하�
   rename_heading GIT_PR '  - 제출 대상 ' '  - 제출 위치 '
 GIT_PR="$ROOT/../git-pr/SKILL.md"
 
+# --- 순서 10의 제출 대상 (issue #190) ---
+
+TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
+
+target_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$R_NOTE")"
+  has_line "$s" "$TARGET_RULE" || echo '제출 대상'
+  [ -z "$(under "$s" '- **순서 10의 제출 대상**:')" ] || echo '덧붙인 하위 항목'
+}
+
+assert_clean '순서 10의 제출 대상: 드래프트와 정한 베이스 브랜치' target_violations
+assert_reject '순서 10의 제출 대상: 항목을 뺀 사본 격추' target_violations '제출 대상' \
+  drop_line "$C_SKILL" "$TARGET_RULE"
+assert_reject '순서 10의 제출 대상: 다른 절로 옮긴 사본 격추' target_violations '제출 대상' \
+  move_after "$C_SKILL" '- **순서 10의 제출 대상**: ' "$R_FAIL"
+assert_reject '순서 10의 제출 대상: 예외를 덧붙인 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" "$TARGET_RULE" "$TARGET_RULE 급하면 정식으로 제출한다."
+assert_reject '순서 10의 제출 대상: 예외를 하위 항목으로 더한 사본 격추' target_violations '덧붙인 하위 항목' \
+  add_after "$C_SKILL" "$TARGET_RULE" '  - 급할 때: 정식으로 제출한다.'
+assert_reject '순서 10의 제출 대상: 정식으로도 제출하게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로만 제출한다.' '드래프트나 정식으로 제출한다.'
+assert_reject '순서 10의 제출 대상: 정식으로 내라고 하면 정식으로 내게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '내라고 하면 정식으로 낸다.'
+assert_reject '순서 10의 제출 대상: 직접 바꾸면 된다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '알리지 않고 드래프트로 낸다.'
+assert_reject '순서 10의 제출 대상: bot이 정식으로 바꾸게 한 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
+assert_reject '순서 10의 제출 대상: 정식으로 내라는 답 뒤에 할 일을 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" ' 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' ''
+assert_reject '순서 10의 제출 대상: 정식으로 내라는 답을 받고 다시 묻게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' '승인한 것으로 보지 않고 드래프트로 낼지 다시 묻는다.'
+assert_reject '순서 10의 제출 대상: 승인을 묻지 않은 때의 말도 승인으로 보게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '제출 승인을 물었을 때의 답이면 드래프트' '제출 승인을 묻기 전에 한 말이라도 드래프트'
+assert_reject '순서 10의 제출 대상: 소유자가 정한 베이스 브랜치를 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '소유자가 정했거나 이미 승인한 베이스 브랜치가' '이미 승인한 베이스 브랜치가'
+assert_reject '순서 10의 제출 대상: 이미 승인한 베이스 브랜치를 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '소유자가 정했거나 이미 승인한 베이스 브랜치가' '소유자가 정한 베이스 브랜치가'
+assert_reject '순서 10의 제출 대상: 베이스 브랜치를 지시문에 적지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '베이스 브랜치가 있으면 지시문에 적고, 워커가' '베이스 브랜치가 있어도 지시문에 적지 않고, 워커가'
+assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 제시해도 승인하게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '제시하면 승인하지 않고 고치게 한다.' '제시해도 승인한다.'
+assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 고치게 하지 않는 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '승인하지 않고 고치게 한다.' '승인하지 않는다.'
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
