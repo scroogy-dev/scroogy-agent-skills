@@ -19,3 +19,5 @@
 | 15 | 2026-12-28 순서 2 | plan 설계 결정: 지금 있는 문장은 바꾸지 않고 새 항목으로 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 16 | 2026-12-28 순서 2 | plan 설계 결정: 새 ADR 없이 ADR 0040에 일부 변경으로 적기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 17 | 2026-12-28 순서 2 | plan Task N: 원장 K-0117의 종결은 PR 번호가 나온 뒤에 하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 18 | 2026-12-28 계획 확정 | 커밋 93ddc1b의 계획을 spec D7~D15와 함께 확정한다 | 소유자 | - | - | - | - |
+| 19 | 2026-12-28 계획 확정 | 구현과 구현 검증 모델은 공통 모델 파일의 기본값(Claude Opus 5.6 high, GPT 6.3 Astra high)을 그대로 쓴다 | 소유자 | - | - | - | - |
