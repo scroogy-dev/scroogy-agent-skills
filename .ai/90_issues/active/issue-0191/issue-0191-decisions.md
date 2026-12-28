@@ -13,3 +13,24 @@
 | 9 | 2026-12-28 요구사항 승인 | AC1~AC6과 R5~R8에 더할 AC의 판정 수단을 모두 `새 테스트`로 한다 | 소유자 | - | - | - | - |
 | 10 | 2026-12-28 요구사항 승인 | 원장 K-0109, K-0110, K-0113, K-0124는 이번 이슈에서 함께 해소하지 않는다 | 소유자 | - | - | - | - |
 | 11 | 2026-12-28 요구사항 승인 | 계획 검증 모델은 공통 모델 파일의 기본값(Gemini Neon high)을 그대로 쓴다 | 소유자 | - | - | - | - |
+| 12 | 2026-12-28 순서 2 | spec AC7~AC11 이슈 본문의 AC가 대응하지 않는 R5~R8의 AC 문장 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `새 이슈 시작 시`의 `AC 없는 R` | - |
+| 13 | 2026-12-28 순서 2 | spec D14 정식으로 내라는 말 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 14 | 2026-12-28 순서 2 | spec D15 바꾸지 않겠다고 할 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 15 | 2026-12-28 순서 2 | spec D16 감시를 거는 때와 끝내는 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 16 | 2026-12-28 순서 2 | spec D17 감시의 기한 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 17 | 2026-12-28 순서 2 | spec D18 PR 뒤의 워커 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 18 | 2026-12-28 순서 2 | spec D19 고친 커밋의 push | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 19 | 2026-12-28 순서 2 | spec D20 전체 테스트의 뜻 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 20 | 2026-12-28 순서 2 | spec D21 다시 받는 구현 감사의 범위 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 21 | 2026-12-28 순서 2 | spec D22 PR 뒤에 정한 것의 기록 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 22 | 2026-12-28 순서 2 | spec D23 정식 PR도 조건에 넣기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 23 | 2026-12-28 순서 2 | spec D24 GitHub이 알려 주는 값의 뜻 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 24 | 2026-12-28 순서 2 | spec D25 승인으로 세는 것 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 25 | 2026-12-28 순서 2 | spec D26 확인하지 못한 조건 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 26 | 2026-12-28 순서 2 | spec D27 Copilot 리뷰의 상태 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 27 | 2026-12-28 순서 2 | spec D28 머지로 보는 것 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 28 | 2026-12-28 순서 2 | plan 설계 결정: 새 절 `PR 뒤의 조율`로 모으고 순서표에 순서를 더하지 않기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 29 | 2026-12-28 순서 2 | plan 설계 결정: `Copilot 리뷰` 문구만 이름 금지의 예외로 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 30 | 2026-12-28 순서 2 | plan 설계 결정: 새 ADR 없이 ADR 0040에 일부 변경으로 적고 관련 ADR과 정책은 Task 6에서 고치기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 31 | 2026-12-28 순서 2 | plan 설계 결정: git-pr-feedback은 필수 skill로, orca-cli는 권장 skill로 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 32 | 2026-12-28 순서 2 | plan Task N: 원장 K-0110과 K-0113은 해소하지 않고 재검토 이력만 적기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
