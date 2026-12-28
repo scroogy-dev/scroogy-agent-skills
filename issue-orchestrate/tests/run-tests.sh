@@ -2772,6 +2772,413 @@ assert_reject '순서 10과 11의 명령: git-pr이 제목을 바꾸면 어긋�
   rename_heading GIT_PR '### 4. PR 생성' '### 4. PR 만들기'
 GIT_PR="$ROOT/../git-pr/SKILL.md"
 
+# --- 순서 9와 10의 모델 (issue #190) ---
+
+NINE_RULE='- **순서 9와 10의 모델**: 순서 8이 `마무리`로 끝난 뒤 순서 9(마무리)나 순서 10(PR 제출)을 맡을 모델을 쓸 수 없으면, 구현 검증 모델과 벤더를 견주지 않는다. 구현 감사와 그 검토가 이미 끝났기 때문이다. 벤더가 겹쳐도 `찾는 순서`에서 먼저 나온 쓸 수 있는 모델을 이유와 함께 추천하고 소유자에게 묻는다. 구현 감사가 없는 진행 방식은 안내하지 않는다.'
+NINE_NAMES='순서 8까지 남은 일이 있을 때
+추천할 모델이 없을 때
+기록'
+NINE_BEFORE='  - 순서 8까지 남은 일이 있을 때: 구현 감사를 받는 이슈면 구현에 추천할 모델을 `벤더`대로 견준다. 그 모델이 남은 일도 맡고, 순서 8이 `다음 회차`로 끝나면 구현과 구현 감사를 다시 하기 때문이다.'
+NINE_NONE='  - 추천할 모델이 없을 때: `찾는 순서`의 4에 이르면 쓸 수 있는 모델이 없다고 알리고, `확인 필요`인 후보가 있으면 이유와 함께 보여 준 뒤 어느 모델을 쓸지 소유자에게 묻는다. 구현 감사는 이미 끝났으므로 실행할 수 없다고 알리지 않는다. 감사 단계나 작성 단계에 쓰는 아래 세 항목(`확인 필요`인 후보만 남았을 때, `추천할 모델이 없을 때`, `작성 단계에 추천할 모델이 없을 때`)은 순서 9와 10에 쓰지 않는다.'
+NINE_KEEP='  - 기록: summary `모델 기록` 표의 `구현 모델` 행에 없는 모델이 순서 9를 맡으면, 바꾼 이유와 관계없이 그 행을 고치지 말라고 지시문에 적는다. 고치면 끝난 구현 감사와 벤더가 같아 보여 Task N의 벤더 대조와 다음 구현 감사가 막힌다. `진행 방식` 줄은 issue-work `재평가와 인계`의 `재개할 때의 대조`대로 고친다.'
+
+nine_violations() {
+  local s subs
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$NINE_RULE" || echo '순서 9와 10의 추천'
+  [ "$(sub_items "$s" '- **순서 9와 10의 모델**:')" = "$NINE_NAMES" ] || echo '하위 항목 셋'
+  subs="$(under "$s" '- **순서 9와 10의 모델**:')"
+  has_line "$subs" "$NINE_BEFORE" || echo '순서 8까지의 벤더'
+  has_line "$subs" "$NINE_NONE" || echo '추천할 모델이 없을 때'
+  has_line "$subs" "$NINE_KEEP" || echo '순서 9의 기록'
+  has "$(sec "$ISSUE_WORK" '## 재평가와 인계')" '- **재개할 때의 대조**:' || echo '원본의 이름'
+}
+
+assert_clean '순서 9와 10의 모델: 벤더를 견주지 않는 추천과 하위 항목 셋' nine_violations
+assert_reject '순서 9와 10의 모델: 항목을 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  drop_line "$C_SKILL" "$NINE_RULE"
+assert_reject '순서 9와 10의 모델: 순서 9를 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9(마무리)나 순서 10(PR 제출)을' '순서 10(PR 제출)을'
+assert_reject '순서 9와 10의 모델: 순서 10을 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9(마무리)나 순서 10(PR 제출)을' '순서 9(마무리)를'
+assert_reject '순서 9와 10의 모델: 예외를 순서 8로 넓힌 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 8이 `마무리`로 끝난 뒤 순서 9(마무리)나' '순서 7이 끝난 뒤 순서 8, 순서 9(마무리)나'
+assert_reject '순서 9와 10의 모델: 벤더를 견주게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 없으면, 구현 검증 모델과 벤더를 견주지 않는다.' '쓸 수 없으면, 구현 검증 모델과 벤더를 견준다.'
+assert_reject '순서 9와 10의 모델: 벤더가 겹치면 추천하지 않게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '벤더가 겹쳐도 `찾는 순서`에서' '벤더가 겹치지 않으면 `찾는 순서`에서'
+assert_reject '순서 9와 10의 모델: 찾는 순서를 따르지 않게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '겹쳐도 `찾는 순서`에서 먼저 나온 쓸 수 있는 모델을' '겹쳐도 쓸 수 있는 모델 하나를'
+assert_reject '순서 9와 10의 모델: 이유를 뺀 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '먼저 나온 쓸 수 있는 모델을 이유와 함께 추천하고' '먼저 나온 쓸 수 있는 모델을 추천하고'
+assert_reject '순서 9와 10의 모델: bot이 스스로 바꾸게 한 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '쓸 수 있는 모델을 이유와 함께 추천하고 소유자에게 묻는다.' '쓸 수 있는 모델로 바꿔 띄운다.'
+assert_reject '순서 9와 10의 모델: 구현 감사가 없는 방식을 안내하게 바꾼 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사가 없는 진행 방식은 안내하지 않는다.' '구현 감사가 없는 진행 방식도 안내한다.'
+assert_reject '순서 9와 10의 모델: 예외를 덧붙인 사본 격추' nine_violations '순서 9와 10의 추천' \
+  sub_in "$C_SKILL" "$M_SWAP" "$NINE_RULE" "$NINE_RULE 중요한 이슈에서는 벤더를 견준다."
+assert_reject '순서 9와 10의 모델: 하위 항목을 더한 사본 격추' nine_violations '하위 항목 셋' \
+  add_after "$C_SKILL" "$NINE_KEEP" '  - 급할 때: 묻지 않고 모델을 바꾼다.'
+assert_reject '순서 9와 10의 모델: 순서 8까지의 항목을 뺀 사본 격추' nine_violations '순서 8까지의 벤더' \
+  drop_line "$C_SKILL" "$NINE_BEFORE"
+assert_reject '순서 9와 10의 모델: 구현 감사가 남아도 견주지 않게 바꾼 사본 격추' nine_violations '순서 8까지의 벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현에 추천할 모델을 `벤더`대로 견준다.' '구현에 추천할 모델도 벤더를 견주지 않는다.'
+assert_reject '순서 9와 10의 모델: 구현 감사를 생략한 이슈도 견주게 바꾼 사본 격추' nine_violations '순서 8까지의 벤더' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사를 받는 이슈면 구현에 추천할' '모든 이슈에서 구현에 추천할'
+assert_reject '순서 9와 10의 모델: 추천할 모델이 없을 때를 뺀 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  drop_line "$C_SKILL" "$NINE_NONE"
+assert_reject '순서 9와 10의 모델: 쓸 수 있는 모델이 없다고 알리지 않게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '4에 이르면 쓸 수 있는 모델이 없다고 알리고, ' '4에 이르면 '
+assert_reject '순서 9와 10의 모델: 확인 필요인 후보를 보여 주지 않게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '`확인 필요`인 후보가 있으면 이유와 함께 보여 준 뒤 어느' '어느'
+assert_reject '순서 9와 10의 모델: bot이 후보를 정하게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '보여 준 뒤 어느 모델을 쓸지 소유자에게 묻는다.' '보여 준 뒤 그 후보로 띄운다.'
+assert_reject '순서 9와 10의 모델: 끝난 감사를 실행할 수 없다고 알리게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사는 이미 끝났으므로 실행할 수 없다고 알리지 않는다.' '구현 감사를 실행할 수 없다고 알린다.'
+for item in '`확인 필요`인 후보만 남았을 때, ' '`추천할 모델이 없을 때`, ' ', `작성 단계에 추천할 모델이 없을 때`'; do
+  assert_reject "순서 9와 10의 모델: 쓰지 않는 항목을 뺀 사본 격추 (${item})" nine_violations '추천할 모델이 없을 때' \
+    sub_after "$C_SKILL" "$NINE_BEFORE" "$item" ''
+done
+assert_reject '순서 9와 10의 모델: 감사가 남은 때의 세 항목을 쓰게 바꾼 사본 격추' nine_violations '추천할 모델이 없을 때' \
+  sub_in "$C_SKILL" "$M_SWAP" '은 순서 9와 10에 쓰지 않는다.' '도 순서 9와 10에 쓴다.'
+assert_reject '순서 9와 10의 모델: 기록을 뺀 사본 격추' nine_violations '순서 9의 기록' \
+  drop_line "$C_SKILL" "$NINE_KEEP"
+assert_reject '순서 9와 10의 모델: 구현 모델 행을 고치게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 행을 고치지 말라고 지시문에 적는다.' '그 행을 고치라고 지시문에 적는다.'
+assert_reject '순서 9와 10의 모델: 지시문에 적지 않게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '그 행을 고치지 말라고 지시문에 적는다.' '지시문에 따로 적지 않는다.'
+assert_reject '순서 9와 10의 모델: 쓸 수 없는 모델을 바꿨을 때만 지시하게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '순서 9를 맡으면, 바꾼 이유와 관계없이' '순서 9를 맡으면, 쓸 수 없는 모델을 바꾼 때만'
+assert_reject '순서 9와 10의 모델: 진행 방식 줄도 고치지 않게 바꾼 사본 격추' nine_violations '순서 9의 기록' \
+  sub_in "$C_SKILL" "$M_SWAP" '`재개할 때의 대조`대로 고친다.' '`재개할 때의 대조`와 관계없이 고치지 않는다.'
+assert_reject '순서 9와 10의 모델: issue-work가 이름을 바꾸면 어긋남을 찾음' nine_violations '원본의 이름' \
+  rename_origin '## 재평가와 인계' '- **재개할 때의 대조**:' '- **재개할 때의 비교**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
+# --- 구현으로 돌아갈 때의 벤더 (issue #190) ---
+
+BACK_RULE='- **구현으로 돌아갈 때의 벤더**: 구현 감사를 받는 이슈에서 마무리(순서 9)를 시작한 뒤 구현으로 돌아가면, 어느 길로 돌아가든 다음 구현 워커를 띄우기 전에 다음 구현 모델과 구현 검증 모델의 벤더를 다시 견준다. 순서 9와 10에서 벤더를 견주지 않고 고른 모델이 구현 모델로 남아 있을 수 있기 때문이다. 겹치면 바꿀 모델을 이유와 함께 추천하고 소유자에게 묻는다. 답을 받기 전에는 다음 구현 워커를 띄우지 않는다.'
+BACK_NAMES='묻는 때
+순서 8을 다시 맡길 때
+이미 참여한 워커
+바꾸는 쪽
+찾는 방법'
+BACK_WHEN='  - 묻는 때: 반복 멈춤에서 `계속`을 묻기 전에 견주고, 겹치면 `계속`과 함께 묻는다. `원장으로 넘기고 마무리`를 골라 다시 띄운 순서 8이 `다음 회차`로 끝난 때도 같다. 그 뒤 다음 구현 워커를 띄우기 전에 두 모델 가운데 하나가 바뀌면 다시 견준다.'
+BACK_EIGHT='  - 순서 8을 다시 맡길 때: 반복 멈춤에서 `원장으로 넘기고 마무리`를 골라도, 구현 모델이 구현 검증 모델이나 마지막 구현 감사를 한 모델과 벤더가 겹친 채로는 순서 8의 워커를 띄우지 않는다. 같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가 정한 뒤 띄운다. 맞는 후보가 없으면 `찾는 방법`을 따른다. 소유자가 구현 모델을 바꾸지 않겠다고 하면 `원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.'
+BACK_DONE='  - 이미 참여한 워커: 구현 검증 모델을 이미 구현에 참여한 모든 워커(`감사 워커`의 `견줄 워커`)와도 견준다. 순서 9와 10의 워커는 구현을 고치지 않으므로 참여한 워커로 세지 않는다.'
+BACK_SIDE='  - 바꾸는 쪽: 이슈를 시작할 때와 달리 구현 모델을 바꾸도록 추천한다. 구현 검증 모델이 이미 참여한 워커와 겹칠 때만 구현 검증 모델을 바꾸도록 추천한다. 이때 새 구현 검증 모델은 다음 구현 모델, 이미 참여한 모든 워커와 벤더가 달라야 한다.'
+BACK_FIND='  - 찾는 방법: `찾는 순서`를 따르고, 겹친 모델은 쓸 수 없는 모델과 같게 본다. 앞에서 쓸 수 없음으로 정한 모델도 `쓸 수 있는지 확인`의 방법으로 다시 확인한다. 사용 한도가 그사이 풀렸을 수 있기 때문이다. 맞는 후보가 없으면 아래 세 항목(`확인 필요`인 후보만 남았을 때, `추천할 모델이 없을 때`, `작성 단계에 추천할 모델이 없을 때`)을 따른다.'
+BACK_NINE='  - 구현 감사를 받는 이슈: 반복 멈춤에서 묻기 전에 `쓸 수 없는 모델의 추천`의 `구현으로 돌아갈 때의 벤더`대로 벤더를 다시 견준다.'
+
+back_violations() {
+  local s subs
+  s="$(sec "$1/SKILL.md" "$M_SWAP")"
+  has_line "$s" "$BACK_RULE" || echo '다시 견주고 물음'
+  [ "$(sub_items "$s" '- **구현으로 돌아갈 때의 벤더**:')" = "$BACK_NAMES" ] || echo '하위 항목 다섯'
+  subs="$(under "$s" '- **구현으로 돌아갈 때의 벤더**:')"
+  has_line "$subs" "$BACK_WHEN" || echo '묻는 때'
+  has_line "$subs" "$BACK_EIGHT" || echo '순서 8을 다시 맡길 때'
+  has_line "$subs" "$BACK_DONE" || echo '이미 참여한 워커'
+  has_line "$subs" "$BACK_SIDE" || echo '바꾸는 쪽'
+  has_line "$subs" "$BACK_FIND" || echo '찾는 방법'
+  has_line "$(under "$(sec "$1/SKILL.md" "$F_SKIP")" '- **순서 9의 실패**:')" "$BACK_NINE" || echo '순서 9의 실패에서 가리킴'
+}
+
+assert_clean '구현으로 돌아갈 때의 벤더: 다시 견주는 때와 하위 항목 다섯' back_violations
+assert_reject '구현으로 돌아갈 때의 벤더: 항목을 뺀 사본 격추' back_violations '다시 견주고 물음' \
+  drop_line "$C_SKILL" "$BACK_RULE"
+assert_reject '구현으로 돌아갈 때의 벤더: 구현 감사를 생략한 이슈도 견주게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 감사를 받는 이슈에서 마무리(순서 9)를' '모든 이슈에서 마무리(순서 9)를'
+assert_reject '구현으로 돌아갈 때의 벤더: 한 길에서만 견주게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '어느 길로 돌아가든 다음' '`순서 9의 실패`로 돌아갈 때만 다음'
+assert_reject '구현으로 돌아갈 때의 벤더: 워커를 띄운 뒤에 견주게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '다음 구현 워커를 띄우기 전에 다음 구현 모델과' '다음 구현 워커를 띄운 뒤에 다음 구현 모델과'
+assert_reject '구현으로 돌아갈 때의 벤더: 견주지 않게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '구현 검증 모델의 벤더를 다시 견준다.' '구현 검증 모델의 벤더를 견주지 않는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 이유를 뺀 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '겹치면 바꿀 모델을 이유와 함께 추천하고' '겹치면 바꿀 모델을 추천하고'
+assert_reject '구현으로 돌아갈 때의 벤더: 묻지 않고 바꾸게 한 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '겹치면 바꿀 모델을 이유와 함께 추천하고 소유자에게 묻는다.' '겹치면 bot이 모델을 바꾼다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 답을 받기 전에 띄우게 바꾼 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" '답을 받기 전에는 다음 구현 워커를 띄우지 않는다.' '답을 기다리는 동안 다음 구현 워커를 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 예외를 덧붙인 사본 격추' back_violations '다시 견주고 물음' \
+  sub_in "$C_SKILL" "$M_SWAP" "$BACK_RULE" "$BACK_RULE 급하면 견주지 않는다."
+assert_reject '구현으로 돌아갈 때의 벤더: 하위 항목을 더한 사본 격추' back_violations '하위 항목 다섯' \
+  add_after "$C_SKILL" "$BACK_FIND" '  - 급할 때: 묻지 않고 모델을 바꾼다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 묻는 때를 뺀 사본 격추' back_violations '묻는 때' \
+  drop_line "$C_SKILL" "$BACK_WHEN"
+assert_reject '구현으로 돌아갈 때의 벤더: 계속을 물은 뒤에 견주게 바꾼 사본 격추' back_violations '묻는 때' \
+  sub_after "$C_SKILL" "$BACK_RULE" '`계속`을 묻기 전에 견주고' '`계속`을 물은 뒤에 견주고'
+assert_reject '구현으로 돌아갈 때의 벤더: 따로 한 번 더 멈추게 바꾼 사본 격추' back_violations '묻는 때' \
+  sub_after "$C_SKILL" "$BACK_RULE" '겹치면 `계속`과 함께 묻는다.' '겹치면 따로 멈춰 묻는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 다시 띄운 순서 8을 뺀 사본 격추' back_violations '묻는 때' \
+  sub_after "$C_SKILL" "$BACK_RULE" '`다음 회차`로 끝난 때도 같다.' '`다음 회차`로 끝난 때는 견주지 않는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 모델이 바뀌어도 다시 견주지 않게 바꾼 사본 격추' back_violations '묻는 때' \
+  sub_after "$C_SKILL" "$BACK_RULE" '하나가 바뀌면 다시 견준다.' '하나가 바뀌어도 다시 견주지 않는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 다시 맡길 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  drop_line "$C_SKILL" "$BACK_EIGHT"
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 다시 맡길 때를 다른 항목 아래로 옮긴 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  move_after "$C_SKILL" "$BACK_EIGHT" "$BACK_NINE"
+assert_reject '구현으로 돌아갈 때의 벤더: 벤더가 겹쳐도 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '겹친 채로는 순서 8의 워커를 띄우지 않는다.' '겹쳐도 순서 8의 워커를 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 원장으로 넘기고 마무리를 고르면 견주지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`원장으로 넘기고 마무리`를 골라도, 구현 모델이' '`계속`을 고르면, 구현 모델이'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 구현 검증 모델과 견주지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '구현 검증 모델이나 마지막 구현 감사를 한 모델과' '마지막 구현 감사를 한 모델과'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 마지막 구현 감사를 한 모델을 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '구현 검증 모델이나 마지막 구현 감사를 한 모델과' '구현 검증 모델과'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 구현 모델을 함께 묻지 않게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가' '소유자가'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 모델을 따로 멈춰 묻게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고,' '다시 한 번 멈춰 바꿀 구현 모델을 묻고,'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 구현 검증 모델을 바꾸게 한 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '바꿀 구현 모델을 함께 묻고,' '바꿀 구현 검증 모델을 함께 묻고,'
+assert_reject '구현으로 돌아갈 때의 벤더: 소유자가 정하기 전에 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '소유자가 정한 뒤 띄운다.' '답을 기다리는 동안 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡을 모델을 bot이 바꾸게 한 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '같은 멈춤에서 바꿀 구현 모델을 함께 묻고, 소유자가 정한 뒤 띄운다.' 'bot이 구현 모델을 바꾸고 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 맞는 후보가 없을 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" ' 맞는 후보가 없으면 `찾는 방법`을 따른다.' ''
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 8을 맡길 때 바꾸지 않겠다고 할 때를 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" ' 소유자가 구현 모델을 바꾸지 않겠다고 하면 `원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' ''
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다고 하면 겹친 채 순서 8을 띄우게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '바꾸지 않겠다고 하면 `원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' '바꾸지 않겠다고 하면 겹친 모델로 띄운다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다는 답을 맞는 후보가 없을 때로 다루게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '바꾸지 않겠다고 하면 `원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' '바꾸지 않겠다고 하면 `찾는 방법`에서 맞는 후보가 없을 때를 따른다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 맞는 후보가 없으면 계속과 중단만 묻게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '맞는 후보가 없으면 `찾는 방법`을 따른다.' '맞는 후보가 없으면 `계속`과 `중단` 가운데 묻는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다고 해도 원장으로 넘기고 마무리를 남긴 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' '`계속`, `원장으로 넘기고 마무리`, `중단` 가운데 다시 묻는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다고 하면 묻지 않고 계속하게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' '묻지 않고 `계속`으로 본다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸지 않겠다고 하면 묻지 않고 중단하게 바꾼 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`원장으로 넘기고 마무리`를 빼고 `계속`과 `중단` 가운데 다시 묻는다.' '묻지 않고 `중단`으로 본다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 다시 묻는 선택지에서 계속을 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`계속`과 `중단` 가운데 다시 묻는다.' '`중단`할지 다시 묻는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 다시 묻는 선택지에서 중단을 뺀 사본 격추' back_violations '순서 8을 다시 맡길 때' \
+  sub_after "$C_SKILL" "$BACK_WHEN" '`계속`과 `중단` 가운데 다시 묻는다.' '`계속`할지 다시 묻는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 이미 참여한 워커를 뺀 사본 격추' back_violations '이미 참여한 워커' \
+  drop_line "$C_SKILL" "$BACK_DONE"
+assert_reject '구현으로 돌아갈 때의 벤더: 이미 참여한 워커와 견주지 않게 바꾼 사본 격추' back_violations '이미 참여한 워커' \
+  sub_after "$C_SKILL" "$BACK_RULE" '`견줄 워커`)와도 견준다.' '`견줄 워커`)와는 견주지 않는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 9와 10의 워커도 세게 바꾼 사본 격추' back_violations '이미 참여한 워커' \
+  sub_after "$C_SKILL" "$BACK_RULE" '순서 9와 10의 워커는 구현을 고치지 않으므로 참여한 워커로 세지 않는다.' '순서 9와 10의 워커도 참여한 워커로 센다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸는 쪽을 뺀 사본 격추' back_violations '바꾸는 쪽' \
+  drop_line "$C_SKILL" "$BACK_SIDE"
+assert_reject '구현으로 돌아갈 때의 벤더: 바꾸는 쪽을 뒤집은 사본 격추' back_violations '바꾸는 쪽' \
+  sub_after "$C_SKILL" "$BACK_RULE" '이슈를 시작할 때와 달리 구현 모델을 바꾸도록' '이슈를 시작할 때처럼 구현 검증 모델을 바꾸도록'
+assert_reject '구현으로 돌아갈 때의 벤더: 구현 검증 모델을 늘 바꾸게 한 사본 격추' back_violations '바꾸는 쪽' \
+  sub_after "$C_SKILL" "$BACK_RULE" '구현 검증 모델이 이미 참여한 워커와 겹칠 때만 구현 검증 모델을' '겹칠 때마다 구현 검증 모델도'
+assert_reject '구현으로 돌아갈 때의 벤더: 새 구현 검증 모델을 다음 구현 모델과 견주지 않는 사본 격추' back_violations '바꾸는 쪽' \
+  sub_after "$C_SKILL" "$BACK_RULE" '새 구현 검증 모델은 다음 구현 모델, 이미 참여한' '새 구현 검증 모델은 이미 참여한'
+assert_reject '구현으로 돌아갈 때의 벤더: 새 구현 검증 모델을 참여한 워커와 견주지 않는 사본 격추' back_violations '바꾸는 쪽' \
+  sub_after "$C_SKILL" "$BACK_RULE" '다음 구현 모델, 이미 참여한 모든 워커와 벤더가' '다음 구현 모델과 벤더가'
+assert_reject '구현으로 돌아갈 때의 벤더: 찾는 방법을 뺀 사본 격추' back_violations '찾는 방법' \
+  drop_line "$C_SKILL" "$BACK_FIND"
+assert_reject '구현으로 돌아갈 때의 벤더: 찾는 순서를 따르지 않게 바꾼 사본 격추' back_violations '찾는 방법' \
+  sub_after "$C_SKILL" "$BACK_RULE" '`찾는 순서`를 따르고, 겹친' '후보 가운데 하나를 고르고, 겹친'
+assert_reject '구현으로 돌아갈 때의 벤더: 겹친 모델도 후보로 남긴 사본 격추' back_violations '찾는 방법' \
+  sub_after "$C_SKILL" "$BACK_RULE" '겹친 모델은 쓸 수 없는 모델과 같게 본다.' '겹친 모델도 후보에 넣는다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 쓸 수 없던 모델을 다시 확인하지 않게 바꾼 사본 격추' back_violations '찾는 방법' \
+  sub_after "$C_SKILL" "$BACK_RULE" '정한 모델도 `쓸 수 있는지 확인`의 방법으로 다시 확인한다.' '정한 모델은 다시 확인하지 않는다.'
+for item in '`확인 필요`인 후보만 남았을 때, ' '`추천할 모델이 없을 때`, ' ', `작성 단계에 추천할 모델이 없을 때`'; do
+  assert_reject "구현으로 돌아갈 때의 벤더: 후보가 없을 때 따를 항목을 뺀 사본 격추 (${item})" back_violations '찾는 방법' \
+    sub_after "$C_SKILL" "$BACK_SIDE" "$item" ''
+done
+assert_reject '구현으로 돌아갈 때의 벤더: 후보가 없으면 겹친 채 진행하게 바꾼 사본 격추' back_violations '찾는 방법' \
+  sub_after "$C_SKILL" "$BACK_SIDE" '`작성 단계에 추천할 모델이 없을 때`)을 따른다.' '`작성 단계에 추천할 모델이 없을 때`)을 따르지 않고 겹친 모델로 진행한다.'
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 9의 실패에서 가리키지 않는 사본 격추' back_violations '순서 9의 실패에서 가리킴' \
+  drop_line "$C_SKILL" "$BACK_NINE"
+assert_reject '구현으로 돌아갈 때의 벤더: 순서 9의 실패에서 물은 뒤에 견주게 바꾼 사본 격추' back_violations '순서 9의 실패에서 가리킴' \
+  sub_in "$C_SKILL" "$F_SKIP" '반복 멈춤에서 묻기 전에' '반복 멈춤에서 물은 뒤에'
+assert_reject '구현으로 돌아갈 때의 벤더: 가리키는 항목을 다른 항목 아래로 옮긴 사본 격추' back_violations '순서 9의 실패에서 가리킴' \
+  move_after "$C_SKILL" "$BACK_NINE" '- **되풀이하는 순서**: 계획 감사를 다시 받으면 순서 3과 4를 되풀이한다.'
+
+# --- 순서 10에서 찾은 PR (issue #190) ---
+
+FOUND_RULE='  - 순서 10에서 찾은 PR이 하나일 때: `있을 때`보다 먼저 그 PR의 베이스 브랜치와 드래프트 여부를 승인한 값과 견준다. 둘 다 같을 때만 `있을 때`대로 이어받는다. 하나라도 다르거나 승인한 값을 알 수 없으면 새로 제출하지도 이어받지도 않고, 그 PR의 번호와 양쪽 값을 보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.'
+FOUND_VALUE='    - 승인한 값: 순서 10에서 제출을 승인할 때의 베이스 브랜치와 PR 유형이다. 워커가 git-pr `PR 제출`의 `3. 최종 제시 및 승인`에서 제시한 제출 대상에서 읽고, 고쳐서 다시 제시했으면 마지막에 승인한 값을 쓴다. 베이스 브랜치는 원격 이름을 뺀 이름으로 견준다(`origin/main`은 `main`).'
+FOUND_BASE='    - 베이스 브랜치가 다를 때: 드래프트 여부가 같은지, 다른지, 알 수 없는지와 관계없이 이 항목만 따른다. 그 PR을 이번 제출로 보지 않는다. 승인한 베이스 브랜치로 연 PR은 없다고 알리고, 새로 제출할지만 묻는다. 새로 제출하겠다고 하면 `없을 때`대로 시작하고, 제출하지 않겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.'
+FOUND_DRAFT='    - 드래프트 여부만 다를 때: 베이스 브랜치가 같은 때만 이 항목을 따른다. 바로 이어받지 않고, bot이 PR 유형을 바꾸지 않는다. 순서 10은 드래프트 PR이 있어야 끝나므로, 이어받으려면 소유자가 그 PR을 드래프트로 돌려 놓아야 한다고 알리고 어떻게 할지 묻는다. 돌려 놓았다고 하면 PR을 다시 조회해 `순서 10일 때`부터 다시 본다. 정식으로 두겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.'
+FOUND_UNKNOWN='    - 승인한 값을 알 수 없을 때: 제출을 승인하기 전에 워커가 끝났거나 승인한 값을 찾지 못한 때다. 기본 브랜치나 드래프트로 짐작하지 않고, 알 수 없는 값은 알 수 없다고 적는다.'
+FOUND_ASK='    - 알 수 없는 값을 물을 때: 순서 10은 드래프트로만 제출하므로 드래프트를 승인한 유형으로 삼겠다고 알리고, 승인한 베이스 브랜치를 모르면 무엇으로 할지도 묻는다. 소유자의 답을 받은 뒤 그 값으로 다시 견준다.'
+FOUND_NAMES='승인한 값
+베이스 브랜치가 다를 때
+드래프트 여부만 다를 때
+승인한 값을 알 수 없을 때
+알 수 없는 값을 물을 때'
+
+found_violations() {
+  local s subs
+  # `다시 띄울 때의 명령` 항목 안의 행만 본다. 다른 항목 아래로 옮긴 사본도 격추한다.
+  s="$(sec "$1/SKILL.md" "$R_FAIL" | I="$RESTART_ITEM" awk '$0 == ENVIRON["I"] { f = 1; next } f && /^- / { exit } f')"
+  has_line "$s" "$FOUND_RULE" || echo '먼저 견주고 물음'
+  subs="$(printf '%s\n' "$s" | awk 'index($0, "  - 순서 10에서 찾은 PR이 하나일 때:") == 1 { f = 1; next } f && !/^    - / { exit } f')"
+  [ "$(printf '%s\n' "$subs" | sed 's/^    - //; s/:.*//')" = "$FOUND_NAMES" ] || echo '아래 항목 다섯'
+  has_line "$subs" "$FOUND_VALUE" || echo '승인한 값'
+  has_line "$subs" "$FOUND_BASE" || echo '베이스 브랜치가 다를 때'
+  has_line "$subs" "$FOUND_DRAFT" || echo '드래프트 여부만 다를 때'
+  has_line "$subs" "$FOUND_UNKNOWN" || echo '승인한 값을 알 수 없을 때'
+  has_line "$subs" "$FOUND_ASK" || echo '알 수 없는 값을 물을 때'
+  has_line "$(headings "$GIT_PR")" '3. 최종 제시 및 승인' || echo '원본의 이름'
+  sec "$GIT_PR" '## PR 제출' | grep -E '^  - 제출 대상 .*베이스 브랜치.*PR 유형' > /dev/null || echo '원본의 제출 대상'
+}
+
+assert_clean '순서 10에서 찾은 PR: 먼저 견주는 두 값과 아래 항목 다섯' found_violations
+assert_reject '순서 10에서 찾은 PR: 항목을 뺀 사본 격추' found_violations '먼저 견주고 물음' \
+  drop_line "$C_SKILL" "$FOUND_RULE"
+assert_reject '순서 10에서 찾은 PR: 다른 항목으로 옮긴 사본 격추' found_violations '먼저 견주고 물음' \
+  move_after "$C_SKILL" '  - 순서 10에서 찾은 PR이 하나일 때: ' "$FAIL_AFTER"
+assert_reject '순서 10에서 찾은 PR: 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '드래프트 여부를 승인한 값과 견준다.' '드래프트 여부를 승인한 값과 견주지 않는다.'
+assert_reject '순서 10에서 찾은 PR: 이어받은 뒤에 견주게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '`있을 때`보다 먼저 그 PR의' '`있을 때`대로 이어받은 뒤에 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치를 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 베이스 브랜치와 드래프트 여부를 승인한' '그 PR의 드래프트 여부를 승인한'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부를 견주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 베이스 브랜치와 드래프트 여부를 승인한' '그 PR의 베이스 브랜치를 승인한'
+assert_reject '순서 10에서 찾은 PR: 하나만 같아도 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '둘 다 같을 때만 `있을 때`대로' '하나라도 같으면 `있을 때`대로'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 몰라도 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '하나라도 다르거나 승인한 값을 알 수 없으면 새로' '하나라도 다르면 새로'
+assert_reject '순서 10에서 찾은 PR: 다르면 새로 제출하게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '새로 제출하지도 이어받지도 않고, 그 PR의' '새로 제출하고, 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 다르면 이어받게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '새로 제출하지도 이어받지도 않고, 그 PR의' '이어받고, 그 PR의'
+assert_reject '순서 10에서 찾은 PR: 번호와 값을 보여 주지 않게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '그 PR의 번호와 양쪽 값을 보여 주며 소유자에게' '소유자에게'
+assert_reject '순서 10에서 찾은 PR: 묻지 않고 띄우게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '양쪽 값을 보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.' '양쪽 값을 지시문에 적어 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 답을 받기 전에 띄우게 바꾼 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" '보여 주며 소유자에게 묻는다. 답을 받기 전에는 새 워커를 띄우지 않는다.' '보여 주며 소유자에게 묻는다. 답을 기다리는 동안 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 예외를 덧붙인 사본 격추' found_violations '먼저 견주고 물음' \
+  sub_in "$C_SKILL" "$R_FAIL" "$FOUND_RULE" "$FOUND_RULE 급하면 견주지 않는다."
+assert_reject '순서 10에서 찾은 PR: 아래 항목을 더한 사본 격추' found_violations '아래 항목 다섯' \
+  add_after "$C_SKILL" "$FOUND_UNKNOWN" '    - 급할 때: 묻지 않고 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 뺀 사본 격추' found_violations '승인한 값' \
+  drop_line "$C_SKILL" "$FOUND_VALUE"
+assert_reject '순서 10에서 찾은 PR: 승인하기 전의 값과 견주게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출을 승인할 때의 베이스 브랜치와' '워커를 띄울 때의 베이스 브랜치와'
+assert_reject '순서 10에서 찾은 PR: 승인한 값에서 PR 유형을 뺀 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '베이스 브랜치와 PR 유형이다.' '베이스 브랜치다.'
+assert_reject '순서 10에서 찾은 PR: 처음 제시한 값을 쓰게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '다시 제시했으면 마지막에 승인한 값을 쓴다.' '다시 제시했어도 처음에 제시한 값을 쓴다.'
+assert_reject '순서 10에서 찾은 PR: 원격 이름을 빼지 않게 바꾼 사본 격추' found_violations '승인한 값' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '원격 이름을 뺀 이름으로 견준다(`origin/main`은 `main`).' '원격 이름을 붙인 채 견준다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다를 때를 뺀 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  drop_line "$C_SKILL" "$FOUND_BASE"
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 달라도 이번 제출로 보게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '그 PR을 이번 제출로 보지 않는다.' '그 PR을 이번 제출로 본다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다르면 묻지 않고 제출하게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '없다고 알리고, 새로 제출할지만 묻는다.' '없으므로 새로 제출한다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다를 때 드래프트 여부와 관계없다는 조건을 뺀 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '드래프트 여부가 같은지, 다른지, 알 수 없는지와 관계없이 이 항목만 따른다. ' ''
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치와 드래프트 여부가 모두 다르면 두 항목을 따르게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '관계없이 이 항목만 따른다.' '관계없이 이 항목을 따르고, 드래프트 여부도 다르면 아래 항목도 따른다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 달라도 이어받을지 묻게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '새로 제출할지만 묻는다.' '새로 제출할지와 이어받을지를 묻는다.'
+assert_reject '순서 10에서 찾은 PR: 베이스 브랜치가 다르다는 것을 알리지 않게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '승인한 베이스 브랜치로 연 PR은 없다고 알리고, 새로' '새로'
+assert_reject '순서 10에서 찾은 PR: 새로 제출할 때의 시작 방법을 뺀 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '새로 제출하겠다고 하면 `없을 때`대로 시작하고, ' ''
+assert_reject '순서 10에서 찾은 PR: 새로 제출하겠다고 해도 이어받게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '`없을 때`대로 시작하고,' '`있을 때`대로 이어받고,'
+assert_reject '순서 10에서 찾은 PR: 제출하지 않겠다고 해도 띄우게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출하지 않겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.' '제출하지 않겠다고 해도 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 제출하지 않을 때 남은 일을 알리지 않게 바꾼 사본 격추' found_violations '베이스 브랜치가 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출하지 않겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.' '제출하지 않겠다고 하면 새 워커를 띄우지 않고 멈춘다.'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부만 다를 때를 뺀 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  drop_line "$C_SKILL" "$FOUND_DRAFT"
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부가 달라도 이어받게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '바로 이어받지 않고, bot이' '바로 이어받고, bot이'
+assert_reject '순서 10에서 찾은 PR: bot이 PR 유형을 바꾸게 한 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" 'bot이 PR 유형을 바꾸지 않는다.' 'bot이 PR 유형을 바꾼다.'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부만 다를 때의 이름을 되돌린 사본 격추' found_violations '아래 항목 다섯' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '드래프트 여부만 다를 때:' '드래프트 여부가 다를 때:'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부만 다를 때 베이스 브랜치가 같다는 조건을 뺀 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '베이스 브랜치가 같은 때만 이 항목을 따른다. ' ''
+assert_reject '순서 10에서 찾은 PR: 드래프트로 돌려 놓아야 한다고 알리지 않게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '순서 10은 드래프트 PR이 있어야 끝나므로, 이어받으려면 소유자가 그 PR을 드래프트로 돌려 놓아야 한다고 알리고 어떻게 할지 묻는다.' '어떻게 할지 묻는다.'
+assert_reject '순서 10에서 찾은 PR: 드래프트 여부만 다르면 묻지 않고 띄우게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '돌려 놓아야 한다고 알리고 어떻게 할지 묻는다.' '돌려 놓아야 한다고 알리고 새 워커를 띄운다.'
+assert_reject '순서 10에서 찾은 PR: 돌려 놓은 뒤 다시 조회하지 않고 이어받게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '돌려 놓았다고 하면 PR을 다시 조회해 `순서 10일 때`부터 다시 본다.' '돌려 놓았다고 하면 `있을 때`대로 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 돌려 놓은 뒤 할 일을 뺀 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '돌려 놓았다고 하면 PR을 다시 조회해 `순서 10일 때`부터 다시 본다. ' ''
+assert_reject '순서 10에서 찾은 PR: 정식으로 둬도 띄우게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '정식으로 두겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.' '정식으로 두겠다고 하면 새 워커를 띄워 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 정식으로 둘 때 남은 일을 알리지 않게 바꾼 사본 격추' found_violations '드래프트 여부만 다를 때' \
+  sub_after "$C_SKILL" "$FOUND_BASE" '정식으로 두겠다고 하면 새 워커를 띄우지 않고 멈춘 채 남은 일을 채팅에 알린다.' '정식으로 두겠다고 하면 새 워커를 띄우지 않고 멈춘다.'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 알 수 없을 때를 뺀 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  drop_line "$C_SKILL" "$FOUND_UNKNOWN"
+assert_reject '순서 10에서 찾은 PR: 승인하기 전에 끝난 때를 뺀 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '제출을 승인하기 전에 워커가 끝났거나 승인한' '승인한'
+assert_reject '순서 10에서 찾은 PR: 승인한 값을 짐작하게 바꾼 사본 격추' found_violations '승인한 값을 알 수 없을 때' \
+  sub_after "$C_SKILL" "$FOUND_RULE" '기본 브랜치나 드래프트로 짐작하지 않고, 알 수 없는 값은 알 수 없다고 적는다.' '기본 브랜치와 드래프트로 보고 견준다.'
+assert_reject '순서 10에서 찾은 PR: 알 수 없는 값을 물을 때를 뺀 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  drop_line "$C_SKILL" "$FOUND_ASK"
+assert_reject '순서 10에서 찾은 PR: 알리지 않고 드래프트로 짐작하게 바꾼 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  sub_after "$C_SKILL" "$FOUND_UNKNOWN" '드래프트를 승인한 유형으로 삼겠다고 알리고,' '알리지 않고 드래프트를 승인한 유형으로 삼고,'
+assert_reject '순서 10에서 찾은 PR: 승인한 유형을 정식으로 삼게 바꾼 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  sub_after "$C_SKILL" "$FOUND_UNKNOWN" '드래프트를 승인한 유형으로 삼겠다고' '정식을 승인한 유형으로 삼겠다고'
+assert_reject '순서 10에서 찾은 PR: 모르는 베이스 브랜치를 묻지 않게 바꾼 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  sub_after "$C_SKILL" "$FOUND_UNKNOWN" '승인한 베이스 브랜치를 모르면 무엇으로 할지도 묻는다.' '승인한 베이스 브랜치를 몰라도 묻지 않는다.'
+assert_reject '순서 10에서 찾은 PR: 답을 받은 뒤 다시 견주지 않게 바꾼 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  sub_after "$C_SKILL" "$FOUND_UNKNOWN" '답을 받은 뒤 그 값으로 다시 견준다.' '답을 받은 뒤 다시 견주지 않고 이어받는다.'
+assert_reject '순서 10에서 찾은 PR: 답을 받기 전에 다시 견주게 바꾼 사본 격추' found_violations '알 수 없는 값을 물을 때' \
+  sub_after "$C_SKILL" "$FOUND_UNKNOWN" '소유자의 답을 받은 뒤 그 값으로' '소유자의 답을 기다리지 않고 기본 브랜치로'
+assert_reject '순서 10에서 찾은 PR: git-pr이 제목을 바꾸면 어긋남을 찾음' found_violations '원본의 이름' \
+  rename_heading GIT_PR '### 3. 최종 제시 및 승인' '### 3. 마지막 확인'
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+assert_reject '순서 10에서 찾은 PR: git-pr이 제출 대상을 제시하지 않으면 어긋남을 찾음' found_violations '원본의 제출 대상' \
+  rename_heading GIT_PR '  - 제출 대상 ' '  - 제출 위치 '
+GIT_PR="$ROOT/../git-pr/SKILL.md"
+
+# --- 순서 10의 제출 대상 (issue #190) ---
+
+TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
+
+target_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$R_NOTE")"
+  has_line "$s" "$TARGET_RULE" || echo '제출 대상'
+  [ -z "$(under "$s" '- **순서 10의 제출 대상**:')" ] || echo '덧붙인 하위 항목'
+}
+
+assert_clean '순서 10의 제출 대상: 드래프트와 정한 베이스 브랜치' target_violations
+assert_reject '순서 10의 제출 대상: 항목을 뺀 사본 격추' target_violations '제출 대상' \
+  drop_line "$C_SKILL" "$TARGET_RULE"
+assert_reject '순서 10의 제출 대상: 다른 절로 옮긴 사본 격추' target_violations '제출 대상' \
+  move_after "$C_SKILL" '- **순서 10의 제출 대상**: ' "$R_FAIL"
+assert_reject '순서 10의 제출 대상: 예외를 덧붙인 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" "$TARGET_RULE" "$TARGET_RULE 급하면 정식으로 제출한다."
+assert_reject '순서 10의 제출 대상: 예외를 하위 항목으로 더한 사본 격추' target_violations '덧붙인 하위 항목' \
+  add_after "$C_SKILL" "$TARGET_RULE" '  - 급할 때: 정식으로 제출한다.'
+assert_reject '순서 10의 제출 대상: 정식으로도 제출하게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로만 제출한다.' '드래프트나 정식으로 제출한다.'
+assert_reject '순서 10의 제출 대상: 정식으로 내라고 하면 정식으로 내게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '내라고 하면 정식으로 낸다.'
+assert_reject '순서 10의 제출 대상: 직접 바꾸면 된다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '알리지 않고 드래프트로 낸다.'
+assert_reject '순서 10의 제출 대상: bot이 정식으로 바꾸게 한 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
+assert_reject '순서 10의 제출 대상: 정식으로 내라는 답 뒤에 할 일을 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" ' 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' ''
+assert_reject '순서 10의 제출 대상: 정식으로 내라는 답을 받고 다시 묻게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' '승인한 것으로 보지 않고 드래프트로 낼지 다시 묻는다.'
+assert_reject '순서 10의 제출 대상: 승인을 묻지 않은 때의 말도 승인으로 보게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '제출 승인을 물었을 때의 답이면 드래프트' '제출 승인을 묻기 전에 한 말이라도 드래프트'
+assert_reject '순서 10의 제출 대상: 소유자가 정한 베이스 브랜치를 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '소유자가 정했거나 이미 승인한 베이스 브랜치가' '이미 승인한 베이스 브랜치가'
+assert_reject '순서 10의 제출 대상: 이미 승인한 베이스 브랜치를 뺀 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '소유자가 정했거나 이미 승인한 베이스 브랜치가' '소유자가 정한 베이스 브랜치가'
+assert_reject '순서 10의 제출 대상: 베이스 브랜치를 지시문에 적지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '베이스 브랜치가 있으면 지시문에 적고, 워커가' '베이스 브랜치가 있어도 지시문에 적지 않고, 워커가'
+assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 제시해도 승인하게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '제시하면 승인하지 않고 고치게 한다.' '제시해도 승인한다.'
+assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 고치게 하지 않는 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '승인하지 않고 고치게 한다.' '승인하지 않는다.'
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
