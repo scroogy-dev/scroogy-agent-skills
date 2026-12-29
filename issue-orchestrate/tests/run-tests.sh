@@ -103,6 +103,15 @@ swap_str() {
   sub_str "$1" "$2" '@@swap@@' && sub_str "$1" "$3" "$2" && sub_str "$1" '@@swap@@' "$3"
 }
 
+# swap_line <파일> <행 1> <행 2> — 글자가 같은 첫 행끼리 맞바꾼다. 행 2가 없으면 행 1을 행 2로 바꾼다.
+swap_line() {
+  A="$2" B="$3" awk '
+    !a && $0 == ENVIRON["A"] { print ENVIRON["B"]; a = 1; next }
+    !b && $0 == ENVIRON["B"] { print ENVIRON["A"]; b = 1; next }
+    { print }
+    END { exit !a }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
 # drop_line <파일> <행> — 글자가 같은 행을 모두 지운다.
 drop_line() {
   S="$2" awk '$0 == ENVIRON["S"] { hit = 1; next } { print } END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
@@ -280,9 +289,11 @@ assert_reject 'SOUL 자리표시자: 단계 행을 뺀 사본 격추' placeholde
 
 # --- SOUL 금지 항목 (issue #182) ---
 
+SOUL_NEVER_RULE='소유자가 승인해도 아래를 하지 않는다. 머지는 소유자가 직접 한다.'
+SOUL_NEVERS='- 머지
+- 자동 머지 예약'
 SOUL_BAN_RULE='소유자가 그 건을 승인하기 전에는 아래를 하지 않는다.'
 SOUL_BANS='- 기본 브랜치 push
-- 머지
 - 정식 PR 전환
 - 이슈 본문 수정
 - 이슈·PR 댓글
@@ -291,15 +302,18 @@ SOUL_BANS='- 기본 브랜치 push
 
 ban_violations() {
   local s
-  s="$(sec "$1/templates/SOUL.md" '## 금지 항목')"
+  s="$(sec "$1/templates/SOUL.md" '## 금지 항목' | grep .)"
+  printf '%s\n' "$s" | grep -xF -- "$SOUL_NEVER_RULE" > /dev/null || echo '승인해도 하지 않는다는 문장'
   printf '%s\n' "$s" | grep -xF -- "$SOUL_BAN_RULE" > /dev/null || echo '금지 문장'
-  [ "$(printf '%s\n' "$s" | grep -vxF -- "$SOUL_BAN_RULE" | grep .)" = "$SOUL_BANS" ] || echo '금지 목록'
+  # 어느 문장 아래의 항목인지가 뜻을 가르므로 두 문장과 두 목록을 순서까지 통째로 견준다 (issue #191).
+  [ "$s" = "$(printf '%s\n' "$SOUL_NEVER_RULE" "$SOUL_NEVERS" "$SOUL_BAN_RULE" "$SOUL_BANS")" ] || echo '금지 목록'
 }
 
-assert_clean 'SOUL 금지 항목: 일곱의 닫힌 목록' ban_violations
+assert_clean 'SOUL 금지 항목: 둘과 여섯의 닫힌 목록' ban_violations
 while IFS= read -r item; do
   assert_reject "SOUL 금지 항목: 하나를 뺀 사본 격추 (${item#- })" ban_violations '금지 목록' drop_line "$C_SOUL" "$item"
 done <<LIST
+$SOUL_NEVERS
 $SOUL_BANS
 LIST
 assert_reject 'SOUL 금지 항목: 하나를 더한 사본 격추' ban_violations '금지 목록' \
@@ -307,9 +321,21 @@ assert_reject 'SOUL 금지 항목: 하나를 더한 사본 격추' ban_violation
 assert_reject 'SOUL 금지 항목: 하나를 예외 절로 옮긴 사본 격추' ban_violations '금지 목록' \
   move_after "$C_SOUL" '- 머지' '## 단계별 모델 예외'
 assert_reject 'SOUL 금지 항목: 금지를 권고로 바꾼 사본 격추' ban_violations '금지 문장' \
-  sub_str "$C_SOUL" '아래를 하지 않는다.' '아래를 하지 않아도 된다.'
+  sub_after "$C_SOUL" "$SOUL_NEVER_RULE" '아래를 하지 않는다.' '아래를 하지 않아도 된다.'
 assert_reject 'SOUL 금지 항목: 승인 조건을 뺀 사본 격추' ban_violations '금지 문장' \
   sub_str "$C_SOUL" '소유자가 그 건을 승인하기 전에는 ' ''
+while IFS= read -r item; do
+  assert_reject "SOUL 금지 항목: 승인하면 할 수 있는 목록으로 옮긴 사본 격추 (${item#- })" ban_violations '금지 목록' \
+    move_after "$C_SOUL" "$item" '- 기본 브랜치 push'
+done <<LIST
+$SOUL_NEVERS
+LIST
+assert_reject 'SOUL 금지 항목: 승인하면 머지할 수 있게 바꾼 사본 격추' ban_violations '승인해도 하지 않는다는 문장' \
+  sub_str "$C_SOUL" '소유자가 승인해도 아래를 하지 않는다.' '소유자가 승인하면 아래를 한다.'
+assert_reject 'SOUL 금지 항목: 머지를 소유자가 직접 한다는 것을 뺀 사본 격추' ban_violations '승인해도 하지 않는다는 문장' \
+  sub_str "$C_SOUL" ' 머지는 소유자가 직접 한다.' ''
+assert_reject 'SOUL 금지 항목: 승인해도 하지 않는 것에 예외를 더한 사본 격추' ban_violations '금지 목록' \
+  add_after "$C_SOUL" '- 자동 머지 예약' '  - 급할 때: 소유자가 승인하면 한다.'
 
 # --- 적용 안내 (issue #182) ---
 
@@ -780,7 +806,7 @@ NOTE_TEXT='저장소의 `.ai/AI-CONTEXT.md`와 `.ai/10_rules/context-loading.md`
 - issue-work가 사용자에게 묻는 것은 조율자에게 묻고 그 답을 사용자의 답으로 본다. 답에는 소유자가 정했는지 bot이 정했는지가 적혀 있다.
 - 조율자에게 물은 뒤 기다리라는 알림을 받으면 답을 기다린다. 답을 받지 못했거나 스스로 정하라는 자동 안내를 받아도 승인으로 보지 않는다. 정하지 않고, 한 데까지와 남은 질문을 보고한 뒤 끝낸다.
 - 감사를 실행하지 않는다. 결정 기록 파일(`issue-<번호>-decisions.md`)의 내용을 고치지 않는다.
-- push와 GitHub 쓰기를 하지 않는다. 예외는 PR을 맡은 워커의 작업 브랜치 push와 드래프트 PR 제출, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다. 승인은 그 건에만 쓴다.
+- push와 GitHub 쓰기를 하지 않는다. 예외는 PR을 맡은 워커의 작업 브랜치 push와 드래프트 PR 제출, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다. 승인은 그 건에만 쓴다. 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.
 - 저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경이 계획에서 승인받은 것 말고 새로 필요해지면 고치기 전에 조율자에게 묻는다.'
 NOTE_LAST='- Task N의 전체 회귀부터 `--clear`까지 마치고 바꾼 파일을 커밋한 뒤 끝낸다. git-pr을 부르지 않는다.
 - 전체 회귀가 실패하거나 감사 뒤 변경이 드러나면 구현을 고치지 않고 기록만 커밋한 뒤 끝낸다.'
@@ -853,6 +879,8 @@ Task 하나~다음 Task 하나만 수행한다.~남은 Task를 모두 수행한�
 결정 기록 파일~의 내용을 고치지 않는다.~에 결정을 적는다.
 GitHub 쓰기의 예외~, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다.~이다.
 승인의 범위~ 승인은 그 건에만 쓴다.~
+머지 금지~ 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~
+승인이 있을 때의 머지~머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~머지와 자동 머지 예약은 승인이 있으면 한다.
 되돌리기 어려운 변경~고치기 전에 조율자에게 묻는다.~고친 뒤에 조율자에게 알린다.
 LIST
 assert_reject '새 워커와 고정 문구: 코드 블록 밖으로 뺀 사본 격추' worker_violations '고정 문구' \
@@ -3963,6 +3991,172 @@ section_cases 'Copilot 리뷰' copilot_violations "$Q_COPILOT" <<'LIST'
 오류를 리뷰로 세게 바꾼~하지 못한 리뷰~오류로 리뷰하지 못했다는 글은 리뷰로 세지 않는다.~오류로 리뷰하지 못했다는 글도 리뷰로 센다.
 고친 커밋의 리뷰를 요구하게 바꾼~고친 커밋~고친 커밋의 Copilot 리뷰는 따로 요구하지 않는다. 앞 커밋에서 끝난 리뷰도 끝난 것으로 본다.~고친 커밋의 Copilot 리뷰도 끝나야 한다. 앞 커밋에서 끝난 리뷰는 끝난 것으로 보지 않는다.
 LIST
+
+# --- 머지 요청 (issue #191) ---
+
+Q_MERGE='### 머지 요청'
+# 하위 항목까지 문서에 적힌 순서대로 둔다.
+MERGE_RULES='- **요청하는 때**: 머지 조건을 모두 채웠을 때만 소유자에게 머지를 요청하고 멈춘다.
+- **적는 것**: 아래 넷을 모두 적는다.
+  - PR 링크와 최신 커밋
+  - 머지 조건마다의 확인 결과와 근거
+  - Copilot 리뷰의 상태
+  - 머지는 소유자가 직접 한다는 것
+- **부족한 조건이 있을 때**: 머지를 요청하지 않고 부족한 조건을 모두 알린다. 지난번에 알린 것과 같으면 한 줄로 알린다.
+  - 고쳐야 하는 것: 테스트 실패와 충돌처럼 고쳐야 채워지는 것은 고칠 파일과 함께 보여 주고 어떻게 할지 묻는다. 소유자가 고치라고 하면 `리뷰 지적의 조치`의 `PR 코멘트가 아닌 것`대로 리뷰 조치에 맡긴다. 두겠다고 하면 다시 묻지 않고 `PR 감시`로 기다린다.
+  - 기다리는 것: 승인이나 끝나지 않은 리뷰와 상태 체크는 `PR 감시`로 기다린다.'
+NEVER_RULES='- **머지하지 않음**: bot과 워커는 PR을 머지하거나 자동 머지를 예약하지 않는다. 머지 조건을 모두 채웠거나 소유자가 동의하거나 머지하라고 해도 같다. 작업 브랜치의 커밋을 베이스 브랜치에 push하는 것도 머지로 본다.
+  - 머지하라고 할 때: 소유자가 직접 해야 한다고 알리고 PR 링크를 준다.'
+
+merge_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_MERGE")"
+  lost_rules "$s" "$MERGE_RULES"
+  # 덧붙인 행과 자리를 옮긴 하위 항목을 찾으려고 절 전체를 순서까지 견준다. 머지하지 않음의 문장은 아래 묶음도 본다.
+  [ "$(printf '%s\n' "$s" | grep .)" = "$(printf '%s\n' "$MERGE_RULES" "$NEVER_RULES")" ] || echo '순서와 행의 수'
+}
+
+assert_clean '머지 요청: 요청하는 때, 적는 것 넷, 부족한 조건이 있을 때' merge_violations
+rule_cases '머지 요청' merge_violations <<LIST
+$MERGE_RULES
+LIST
+assert_reject '머지 요청: 예외를 더한 사본 격추' merge_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$MERGE_RULES" | sed -n 1p)" '  - 급할 때: 부족한 조건이 있어도 요청한다.'
+section_cases '머지 요청' merge_violations "$Q_MERGE" <<'LIST'
+하나가 모자라도 요청하게 바꾼~요청하는 때~머지 조건을 모두 채웠을 때만~머지 조건이 하나 모자라도
+요청한 뒤 멈추지 않게 바꾼~요청하는 때~머지를 요청하고 멈춘다.~머지를 요청하고 이어서 진행한다.
+적는 것을 골라 적게 바꾼~적는 것~아래 넷을 모두 적는다.~아래에서 필요한 것을 적는다.
+조건마다의 결과 대신 모두 채웠다고만 적게 바꾼~머지 조건마다의 확인 결과와 근거~  - 머지 조건마다의 확인 결과와 근거~  - 머지 조건을 모두 채웠다는 것
+부족한 조건이 있어도 요청하게 바꾼~부족한 조건이 있을 때~머지를 요청하지 않고 부족한 조건을 모두 알린다.~부족한 조건을 모두 적어 머지를 요청한다.
+부족한 조건을 알리지 않게 바꾼~부족한 조건이 있을 때~머지를 요청하지 않고 부족한 조건을 모두 알린다.~머지를 요청하지 않는다.
+부족한 조건을 하나만 알리게 바꾼~부족한 조건이 있을 때~부족한 조건을 모두 알린다.~부족한 조건을 하나만 알린다.
+지난번과 같으면 알리지 않게 바꾼~부족한 조건이 있을 때~같으면 한 줄로 알린다.~같으면 알리지 않는다.
+고쳐야 하는 것을 묻지 않고 고치게 바꾼~고쳐야 하는 것~고칠 파일과 함께 보여 주고 어떻게 할지 묻는다. 소유자가 고치라고 하면~고칠 파일과 함께 보여 주고 묻지 않은 채
+고칠 파일을 보여 주지 않게 바꾼~고쳐야 하는 것~고쳐야 채워지는 것은 고칠 파일과 함께 보여 주고 어떻게~고쳐야 채워지는 것은 어떻게
+리뷰 지적과 같은 명령으로 맡기게 바꾼~고쳐야 하는 것~`리뷰 지적의 조치`의 `PR 코멘트가 아닌 것`대로 리뷰 조치에 맡긴다.~`리뷰 지적의 조치`의 PR 코멘트의 지적과 같은 명령으로 리뷰 조치에 맡긴다.
+두겠다고 한 것을 다시 묻게 바꾼~고쳐야 하는 것~두겠다고 하면 다시 묻지 않고~두겠다고 하면 PR을 확인할 때마다 다시 묻고
+두겠다고 하면 기다리지 않게 바꾼~고쳐야 하는 것~다시 묻지 않고 `PR 감시`로 기다린다.~다시 묻지 않고 끝낸다.
+기다리는 것을 감시하지 않게 바꾼~기다리는 것~리뷰와 상태 체크는 `PR 감시`로 기다린다.~리뷰와 상태 체크는 소유자가 다시 말할 때까지 확인하지 않는다.
+LIST
+
+# --- 머지하지 않음 (issue #191) ---
+
+WRITE_NEVER='- **하지 않는 외부 쓰기**: 머지와 자동 머지 예약은 소유자가 승인해도 하지 않고 워커에게도 시키지 않는다. `## PR 뒤의 조율`의 `머지하지 않음`을 따른다.'
+REVIEW_NEVER="$(printf '%s\n' "$REVIEW_NOTE" | grep -F -- '- GitHub 쓰기는 ')"
+
+never_violations() {
+  local f="$1/SKILL.md" s w
+  s="$(sec "$f" "$Q_MERGE")"
+  lost_rules "$s" "$NEVER_RULES"
+  [ "$(under "$s" '- **머지하지 않음**:')" = "$(printf '%s\n' "$NEVER_RULES" | sed 1d)" ] || echo '머지하지 않음의 하위 항목'
+  w="$(sec "$f" "$A_WRITE")"
+  has_line "$w" "$WRITE_NEVER" || echo '하지 않는 외부 쓰기'
+  [ -z "$(under "$w" '- **하지 않는 외부 쓰기**:')" ] || echo '하지 않는 외부 쓰기의 하위 항목'
+  has_line "$(fence "$(sec "$f" "$Q_REVIEW")" 1)" "$REVIEW_NEVER" || echo '리뷰 조치의 문구'
+}
+
+assert_clean '머지하지 않음: bot과 워커, 외부 쓰기의 항목, 리뷰 조치의 문구' never_violations
+rule_cases '머지하지 않음' never_violations <<LIST
+$NEVER_RULES
+LIST
+section_cases '머지하지 않음' never_violations "$Q_MERGE" <<'LIST'
+소유자가 동의하면 머지하게 바꾼~머지하지 않음~소유자가 동의하거나 머지하라고 해도 같다.~소유자가 머지하라고 해도 같다. 소유자가 동의하면 머지한다.
+머지하라고 하면 머지하게 바꾼~머지하지 않음~소유자가 동의하거나 머지하라고 해도 같다.~소유자가 동의해도 같다. 소유자가 머지하라고 하면 머지한다.
+조건을 모두 채우면 머지하게 바꾼~머지하지 않음~머지 조건을 모두 채웠거나 소유자가~머지 조건을 모두 채우면 머지한다. 채우지 못했으면 소유자가
+자동 머지 예약을 허용한~머지하지 않음~PR을 머지하거나 자동 머지를 예약하지 않는다.~PR을 머지하지 않는다. 자동 머지는 예약해도 된다.
+워커를 뺀~머지하지 않음~bot과 워커는 PR을~bot은 PR을
+bot을 뺀~머지하지 않음~bot과 워커는 PR을~워커는 PR을
+베이스 브랜치 push를 뺀~머지하지 않음~ 작업 브랜치의 커밋을 베이스 브랜치에 push하는 것도 머지로 본다.~
+머지하라고 하면 대신 하게 바꾼~머지하라고 할 때~소유자가 직접 해야 한다고 알리고 PR 링크를 준다.~bot이 머지하고 결과를 알린다.
+LIST
+assert_reject '머지하지 않음: 예외를 더한 사본 격추' never_violations '머지하지 않음의 하위 항목' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | sed -n 1p)" '  - 소유자가 자리를 비울 때: bot이 머지한다.'
+assert_reject '머지하지 않음: 하지 않는 외부 쓰기를 뺀 사본 격추' never_violations '하지 않는 외부 쓰기' \
+  drop_line "$C_SKILL" "$WRITE_NEVER"
+assert_reject '머지하지 않음: 하지 않는 외부 쓰기에 예외를 더한 사본 격추' never_violations '하지 않는 외부 쓰기의 하위 항목' \
+  add_after "$C_SKILL" "$WRITE_NEVER" '  - 급할 때: 소유자가 승인하면 한다.'
+section_cases '머지하지 않음' never_violations "$A_WRITE" <<'LIST'
+승인하면 할 수 있는 외부 쓰기로 바꾼~하지 않는 외부 쓰기~소유자가 승인해도 하지 않고 워커에게도~소유자가 승인하면 하고 워커에게는
+워커에게는 시킬 수 있게 바꾼~하지 않는 외부 쓰기~하지 않고 워커에게도 시키지 않는다.~하지 않고 워커에게 시킨다.
+외부 쓰기에서 자동 머지 예약을 뺀~하지 않는 외부 쓰기~머지와 자동 머지 예약은 소유자가~머지는 소유자가
+LIST
+section_cases '머지하지 않음' never_violations "$Q_REVIEW" <<'LIST'
+리뷰 조치의 문구에서 머지 금지를 뺀~리뷰 조치의 문구~ 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~
+LIST
+
+# --- PR 뒤의 절 (issue #191) ---
+
+AFTER_HEADINGS='### 정식 PR 전환
+### PR 감시
+### PR을 확인할 때
+### 리뷰 지적의 조치
+### 머지 조건
+### 팀원의 승인
+### Copilot 리뷰
+### 머지 요청'
+# `이름~파일~그 이름이 있는 절` — PR 뒤의 조율이 이름으로 가리키는 항목이다.
+AFTER_ITEMS="순서 9와 10의 모델~SKILL.md~$M_SWAP
+구현으로 돌아갈 때의 벤더~SKILL.md~$M_SWAP
+찾는 순서~SKILL.md~$M_SWAP
+견줄 워커~SKILL.md~$R_AUDIT
+PR 뒤에 고친 커밋~SKILL.md~$A_PUSH
+PR 코멘트가 아닌 것~SKILL.md~$Q_REVIEW
+승인으로 세는 것~SKILL.md~$Q_APPROVAL
+부족한 조건이 있을 때~SKILL.md~$Q_MERGE
+머지하지 않음~SKILL.md~$Q_MERGE
+결정 기록에 없는 결정~templates/completion-report-template.md~## 건너뛴 것과 남은 것"
+# 다른 절의 제목으로 가리키는 것이다.
+AFTER_TITLES="$R_FAIL
+$A_PUSH"
+W_VERIFY='### 구현 검증'
+
+# item_in <본문> <이름> — 첫 칸에서 시작하는 `- **이름**:` 항목이 있는지 본다.
+item_in() { printf '%s\n' "$1" | P="- **$2**:" awk 'index($0, ENVIRON["P"]) == 1 { hit = 1 } END { exit !hit }'; }
+
+after_pr_violations() {
+  local name file place titles
+  [ "$(sec "$1/SKILL.md" "$AFTER" | awk '/^[[:space:]]*```/ { code = !code } !code && /^#/')" = "$AFTER_HEADINGS" ] || echo '제목 목록'
+  while IFS='~' read -r name file place; do
+    item_in "$(sec "$1/$file" "$place")" "$name" || echo "가리키는 항목: ${name}"
+  done <<LIST
+$AFTER_ITEMS
+LIST
+  titles="$(awk '/^[[:space:]]*```/ { code = !code } !code && /^#/' "$1/SKILL.md")"
+  while IFS= read -r name; do
+    has_line "$titles" "$name" || echo "가리키는 절: ${name#\#\#\# }"
+  done <<LIST
+$AFTER_TITLES
+LIST
+  item_in "$(sec "$ISSUE_WORK" "$W_VERIFY")" '바뀌었는지의 판별' || echo '원본의 바뀌었는지의 판별'
+}
+
+assert_clean 'PR 뒤의 절: 제목 여덟의 순서와 이름으로 가리키는 것' after_pr_violations
+while IFS= read -r line; do
+  assert_reject "PR 뒤의 절: 제목을 뺀 사본 격추 (${line#\#\#\# })" after_pr_violations '제목 목록' drop_line "$C_SKILL" "$line"
+done <<LIST
+$AFTER_HEADINGS
+LIST
+assert_reject 'PR 뒤의 절: 절을 더한 사본 격추' after_pr_violations '제목 목록' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | tail -n 1)" '### 자동 머지'
+assert_reject 'PR 뒤의 절: 하위 절을 더한 사본 격추' after_pr_violations '제목 목록' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | tail -n 1)" '#### 급할 때'
+assert_reject 'PR 뒤의 절: 두 절의 순서를 바꾼 사본 격추' after_pr_violations '제목 목록' \
+  swap_line "$C_SKILL" "$Q_COPILOT" "$Q_MERGE"
+while IFS='~' read -r name file place; do
+  assert_reject "PR 뒤의 절: 가리키는 항목의 이름을 바꾼 사본 격추 (${name})" after_pr_violations "가리키는 항목: ${name}" \
+    sub_in "$COPY/$file" "$place" "- **${name}**:" "- **바꾼 이름**:"
+done <<LIST
+$AFTER_ITEMS
+LIST
+while IFS= read -r line; do
+  assert_reject "PR 뒤의 절: 가리키는 절의 제목을 바꾼 사본 격추 (${line#\#\#\# })" after_pr_violations "가리키는 절: ${line#\#\#\# }" \
+    swap_line "$C_SKILL" "$line" '### 바꾼 이름'
+done <<LIST
+$AFTER_TITLES
+LIST
+assert_reject 'PR 뒤의 절: issue-work가 바뀌었는지의 판별의 이름을 바꾸면 어긋남을 찾음' after_pr_violations '원본의 바뀌었는지의 판별' \
+  rename_heading ISSUE_WORK '- **바뀌었는지의 판별**:' '- **바뀐 것의 판별**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
 
 # --- 절의 순서 (issue #182) ---
 
