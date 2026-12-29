@@ -86,3 +86,10 @@
 | 82 | 2026-12-29 회차 4 계획 | plan Task 9: 없어진 동작을 적은 문장을 검색 명령 두 개로 찾기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 83 | 2026-12-29 반복 멈춤 | 구현 감사 4차의 발견을 원장에 남기고 마무리한다. F-18은 K-0128, F-19는 K-0129로 올리고, F-20은 K-0112에서 계속 수용하며 재검토 조건을 쓰는 경로가 바뀔 때로 좁힌다 | 소유자 | - | - | - | - |
 | 84 | 2026-12-29 반복 멈춤 | 발견 세 건을 원장에 남긴 채로 마무리, 작업 브랜치 push, 드래프트 PR 제출, PR 직후 원장 8건 종결과 K-0112 갱신의 커밋과 push, PR 본문의 AC7 상태 수정까지 진행한다. 정식 PR 전환, 병합, 이슈 댓글은 포함하지 않는다 | 소유자 | - | - | - | 26 |
+| 85 | 2026-12-29 순서 9 | 이슈 댓글을 등록하지 않고 초안만 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 86 | 2026-12-29 순서 9 | 99_workspace의 파일을 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 87 | 2026-12-29 순서 9 | 보류 항목인 JetBrains IDE CLI용 규칙 작성을 원장에 올리지 않고 완료 보고서에 올린다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 88 | 2026-12-29 순서 9 | 앞선 이슈의 관례대로 구현 감사 리포트 네 회차와 댓글 초안을 커밋하고, 나머지 작업 파일은 커밋하지 않는다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | 재량 | - |
+| 89 | 2026-12-29 순서 10 | PR 유형은 드래프트로 하고, 제출은 84행의 승인으로 진행한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 90 | 2026-12-29 순서 10 | git-pr 문서 동기화 점검에서 새로 나온 권고는 반영하지 않고 완료 보고서에 올린다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
+| 91 | 2026-12-29 순서 10 | PR 메시지의 임시 파일은 지우지 않는다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | - | issue-orchestrate `대리 답변` | - |
