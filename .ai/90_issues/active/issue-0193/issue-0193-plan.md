@@ -139,10 +139,15 @@ grep -rhF '재도입 조건' .ai/50_adr/active | grep -F 'JetBrains IDE CLI' | g
 | 때 | 하는 쪽 | 하는 일 | AC7의 상태 |
 |----|---------|---------|------------|
 | 구현 감사 | 감사 모델 | AC7 명령을 실행한다 | 8이 나와 미충족. 계획한 결과다 |
-| 완료 확인 | 소유자 | AC7만 남았으면 D7을 근거로 보여 주고 `마무리`로 갈지 받는다 | 미충족. `확인` 칸을 비워 둔다 |
+| 완료 확인 | 구현 AI | AC7만 남고 나머지가 모두 통과했으면 소유자에게 다시 묻지 않고 `마무리`를 적는다(아래 `미리 받은 승인`). 다른 AC나 발견이 하나라도 남았으면 소유자에게 묻는다 | 미충족. `확인` 칸을 비워 둔다 |
 | Task N 전체 회귀와 AC 체크 | 구현 AI | AC7 명령은 실행하지 않고 뺀 사실을 summary에 적는다. AC7은 체크하지 않는다 | 미충족 |
-| Task N `PR`의 제출 | PR을 맡은 워커 | PR 본문의 완료의 정의 대조에 AC7을 감사 판정 그대로 옮기고, PR 직후 종결한다고 적는다 | 미충족 |
-| 드래프트 PR 직후 | PR을 맡은 워커 | git-pr 4단계 `원장 해소 기재`로 8건을 종결해 같은 브랜치에 커밋하고 push한다. AC7 명령과 원장 링크 검사를 실행해 결과를 보고한다 | 0이면 충족 |
+| Task N `PR`의 제출 | PR을 맡은 워커 | `미리 받은 승인`으로 작업 브랜치를 push하고 드래프트 PR을 제출한다. PR 본문의 완료의 정의 대조에 AC7을 감사 판정 그대로 옮기고, PR 직후 종결한다고 적는다 | 미충족 |
+| 드래프트 PR 직후 | PR을 맡은 워커 | git-pr 4단계 `원장 해소 기재`로 8건을 종결해 같은 브랜치에 커밋하고 push한다. AC7 명령과 원장 링크 검사를 실행하고, 통과하면 PR 본문의 AC7 상태를 고친 뒤 결과를 보고한다 | 0이면 충족 |
+
+- **미리 받은 승인**(소유자 결정, 결정 기록 26행)
+  - 조건: AC7만 남고 나머지가 모두 통과했을 때만 쓴다. 다른 AC나 발견이 하나라도 남으면 쓰지 않고 묻는다.
+  - 승인한 것: 마무리, 작업 브랜치 push, 드래프트 PR 제출, 원장 8건의 종결과 push, PR 본문의 AC7 상태 수정이다. 이 다섯은 다시 묻지 않는다.
+  - 들지 않는 것: 정식 PR 전환, 병합, 이슈 댓글이다.
 
 - PR을 만든 뒤에는 이슈 문서를 고치지 않으므로 spec의 AC7 체크와 위 표의 `확인` 칸은 빈 채로 남는다. 결과는 종결 커밋과 완료 보고에 남는다.
 
@@ -190,7 +195,7 @@ grep -rhF '재도입 조건' .ai/50_adr/active | grep -F 'JetBrains IDE CLI' | g
 spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션이 바뀌면 전제는 똑같이 유실된다.
 -->
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현에 필요하지만 문서만으로는 알 수 없는 전제·모호점을 코드 작성 전에 걷어낸다.
 - **작업 내용**:
   1. spec/plan을 읽고, 구현에 필요하지만 문서만으로는 알 수 없는 전제·모호점을 나열한다.
@@ -260,12 +265,13 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
   1. 새 ADR `.ai/50_adr/active/0042-ide-tools-rule-removal-and-reintroduction-condition.md`를 쓴다. 결정에는 제거한 것, update가 지우는 범위(D4, D8, D11, D12), 재도입 조건을 적는다. 재도입 조건은 한 줄로 `재도입 조건: JetBrains IDE CLI가 정식 출시되고, IDE 창 없이 워크트리에서 동작하는 것을 확인했을 때`를 담는다. 제거 이유는 이슈 본문의 배경에서 옮긴다. 원장 번호는 링크 없이 적어 종결 때 고칠 링크를 늘리지 않는다.
   2. ADR 0029와 0030의 상태 줄을 `- **상태**: 폐기(이슈 #193)`으로 바꾸고 근거에 날짜와 사유를 적은 뒤 `git mv`로 `superseded/`에 옮긴다. 옮긴 파일 안에서 `active/`에 남은 ADR 링크를 `../active/`로 고치고, 지운 규칙 파일과 결정 목록의 링크는 경로 글자로 바꾼다. 두 ADR끼리의 링크는 그대로 둔다.
   3. ADR 0023에 규칙 섹션·표를 복구한 실행에서 `testing-principles.md` 행도 함께 넣는 결정(원장 K-0018)을 옮긴다. context-loading 테스트 절과 로컬 서버 절의 설명을 고치고 근거에 2026-12-29 일부 변경(#193)을 적는다.
-  4. `.ai/50_adr/index.md`에서 새 ADR 행을 더하고, 0029·0030 행을 `superseded/` 행 아래로 옮기고, 0023 행의 설명을 고친다.
+     - ADR 0028도 일부 변경으로 고친다. `sync-owned.sh`의 역할·호출 위치·출력에 `--drop-rule`과 `삭제:` 행을 더하고, `## 프로젝트 규칙`의 사용자 작성분 보존에 폐기한 규칙 행은 예외라고 적는다. 근거에 같은 날짜와 이슈 번호를 적는다. ADR index `## 수명 주기`가 결정 항목의 일부 변경을 같은 ADR에 적게 한다.
+  4. `.ai/50_adr/index.md`에서 새 ADR 행을 더하고, 0029·0030 행을 `superseded/` 행 아래로 옮기고, 0023·0028 행의 설명을 고친다.
   5. `.ai/40_domain/specs/ide-tools-decisions.md`를 지우고 `.ai/40_domain/index.md`에서 그 행을 뺀다.
   6. 들어오는 링크를 고친다. `.ai/40_domain/specs/ai-workspace.md`(본문의 `ide-tools.md` 설명과 검사 수, update가 지우는 것도 함께), `.ai/60_codebase/index.md`, `.ai/60_codebase/ai-workspace/init-call-flow.md`, `.ai/60_codebase/ai-workspace/update-call-flow.md`, `.ai/70_ledger/active/K-0028-consumer-skill-ide-tools-reference-deferred.md`다. 원장은 링크만 고치고 상태를 바꾸지 않는다.
   7. ADR index `## 수명 주기`대로 두 ADR의 파일명으로 `.ai/`(`.ai/90_issues/archive/` 제외)를 검색해 옛 경로 링크가 0건인지 확인한다. 이 저장소의 첫 `superseded/` 이동이다. 링크를 빠뜨린 것이 드러나면 K-0017의 재검토 조건에 해당한다고 보고한다.
   - **통과 확인**: AC6 명령 2, AC8 명령 0, AC9 명령 1과 `ai-workspace/tests/run-tests.sh` 0 실패, `git-pr/scripts/check-ledger-links.sh .ai` 무출력을 보고 커밋한다.
-- **대상 파일**: `.ai/50_adr/active/0042-ide-tools-rule-removal-and-reintroduction-condition.md`(신설), `.ai/50_adr/superseded/0029-ide-tools-rule-dev-profile-distribution.md`와 `.ai/50_adr/superseded/0030-ide-tools-execution-table-and-tool-decisions.md`(이동), `.ai/50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md`, `.ai/50_adr/index.md`, `.ai/40_domain/specs/ide-tools-decisions.md`(삭제), `.ai/40_domain/index.md`, `.ai/40_domain/specs/ai-workspace.md`, 위 6의 색인 3개와 원장 1개
+- **대상 파일**: `.ai/50_adr/active/0042-ide-tools-rule-removal-and-reintroduction-condition.md`(신설), `.ai/50_adr/superseded/0029-ide-tools-rule-dev-profile-distribution.md`와 `.ai/50_adr/superseded/0030-ide-tools-execution-table-and-tool-decisions.md`(이동), `.ai/50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md`, `.ai/50_adr/active/0028-ai-workspace-owned-sections-and-profile-row.md`, `.ai/50_adr/index.md`, `.ai/40_domain/specs/ide-tools-decisions.md`(삭제), `.ai/40_domain/index.md`, `.ai/40_domain/specs/ai-workspace.md`, 위 6의 색인 3개와 원장 1개
 
 ---
 
@@ -291,9 +297,9 @@ AC가 직접 가리키는 산출물은 여기로 미루지 않고 일반 Task에
   4. **repo 고유 마무리**: `.ai/AI-CONTEXT.md`의 `last updated`를 고친다. 스킬 목록 설명과 `README.md`는 바뀌지 않는다.
      - 원장 8건: 이 단계와 `--clear`에서 종결하지 않고 `active/`에 둔다. 종결은 아래 6번에서 한다.
   5. **--clear**: issue-work `--clear`로 이슈 기록을 정리한다. 이슈 댓글 등록은 사용자 승인을 받는다. 위임 경로는 이슈 댓글을 등록하지 않는다.
-  6. **PR**: git-pr로 만든다. 제출은 사용자 승인을 받고, PR 뒤의 리뷰 피드백은 git-pr-feedback으로 처리한다. 위임 경로는 `--clear` 뒤 Task N에서 바꾼 파일을 커밋한 다음 git-pr을 부른다. 위임 경로의 드래프트 PR은 승인 질의 없이 제출한다.
-     - 원장 종결(AC7): 드래프트 PR을 만든 직후 PR을 맡은 워커가 git-pr 4단계 `원장 해소 기재`로 K-0028, K-0038~K-0044를 `해소(PR #N)`으로 바꿔 `archive/`로 옮기고, `.ai/70_ledger/index.md`와 들어오는 링크를 고쳐 같은 브랜치에 커밋하고 push한다. 종결은 소유자가 이미 승인했다(D7).
-     - AC7 확인: AC7 명령이 0이고 `git-pr/scripts/check-ledger-links.sh .ai`가 무출력인지 실행해 결과를 완료 보고에 적는다.
+  6. **PR**: git-pr로 만든다. 제출은 사용자 승인을 받고(이 이슈는 `AC7을 종결하고 확인하는 때`의 `미리 받은 승인` 조건을 채우면 드래프트 PR의 push와 제출을 다시 묻지 않는다), PR 뒤의 리뷰 피드백은 git-pr-feedback으로 처리한다. 위임 경로는 `--clear` 뒤 Task N에서 바꾼 파일을 커밋한 다음 git-pr을 부른다. 위임 경로의 드래프트 PR은 승인 질의 없이 제출한다.
+     - 원장 종결(AC7): 드래프트 PR을 만든 직후 PR을 맡은 워커가 git-pr 4단계 `원장 해소 기재`로 K-0028, K-0038~K-0044를 `해소(PR #N)`으로 바꿔 `archive/`로 옮기고, `.ai/70_ledger/index.md`와 들어오는 링크를 고쳐 같은 브랜치에 커밋하고 push한다. 종결과 push는 소유자가 이미 승인했다(D7, `미리 받은 승인`).
+     - AC7 확인: AC7 명령이 0이고 `git-pr/scripts/check-ledger-links.sh .ai`가 무출력인지 실행한다. 통과하면 PR 본문의 AC7 상태를 충족으로 고치고, 결과를 완료 보고에 적는다. 본문 수정은 `미리 받은 승인`에 든다.
 - **완료 기준**:
   - [D] repo 전체 테스트와 `테스트 계획`의 `[D]` 줄(`확인` 칸에 `이관`을 적은 줄과 AC7 줄 제외)이 전부 통과  (검증: 해당 러너·명령 재실행)
   - [D] 드래프트 PR 뒤에 AC7 명령이 0이고 원장 링크 검사가 무출력  (검증: 6번에서 실행)
