@@ -144,7 +144,7 @@ sed -i.bak "s/> last updated: YYYY-MM-DD/> last updated: $(date +%Y-%m-%d)/" .ai
 
 ### update-1단계: 10_rules/ 정리
 
-이전 버전에서 설치된 파일 중 개별 skill로 분리된 파일을 제거하고, 새 규칙 파일을 복사합니다.
+이전 버전에서 설치된 파일 중 개별 skill로 분리된 파일과 폐기한 규칙 파일을 제거하고, 새 규칙 파일을 복사합니다.
 사용자가 작성한 파일(`architecture.md`, `coding-convention.md`, `document-convention.md`, `file-change-policy.md`, `writing-principles-local.md`, `testing-principles-local.md`)은 그대로 유지합니다.
 
 ```bash
@@ -157,6 +157,9 @@ rm -f .ai/10_rules/git-pr-policy.md
 rm -f .ai/10_rules/git-review-policy.md
 rm -f .ai/10_rules/git-review-context-builder.md
 rm -f .ai/10_rules/issue-workflow.md
+
+# 폐기한 규칙 파일 제거 (고른 프로파일과 관계없이 지운다. 안내도의 행은 update-4가 지운다)
+rm -f .ai/10_rules/ide-tools.md
 
 # 공통 규칙 파일: 버전 고정이라 항상 최신본으로 덮어쓰기
 # (writing-principles.md는 누락·구버전 여부와 무관하게 덮어쓰는 것이 멱등 보강 — 헤더의 버전 표기는 추적용)
@@ -268,13 +271,29 @@ sync='<skill 디렉토리>/scripts/sync-owned.sh'
 
 ### update-4단계: AI-CONTEXT.md 갱신
 
-프로젝트를 분석하여 AI-CONTEXT.md를 갱신합니다. **이미 사용자가 작성한 섹션은 유지하고, 주석(`<!-- ... -->`)으로 비어있는 섹션만 채웁니다.** 표준 섹션 4개와 `profile` 행은 예외이며 아래 `#### 표준 구간 최신화`가 맞춥니다.
+프로젝트를 분석하여 AI-CONTEXT.md를 갱신합니다. **이미 사용자가 작성한 섹션은 유지하고, 주석(`<!-- ... -->`)으로 비어있는 섹션만 채웁니다.** 표준 섹션 4개와 `profile` 행은 예외이며 아래 `#### 표준 구간 최신화`가 맞춥니다. 폐기한 규칙의 행도 예외이며 아래 `#### 폐기한 규칙 행 정리`가 지웁니다.
 
 분석 대상:
 - 프로젝트 루트의 `README.md`
 - 디렉토리 구조 (`ls`, `find` 등)
 - 기존 `.ai/AI-CONTEXT.md` 내용
 - 멀티/단독 자동 판정: `<repo>/../.ai/AI-CONTEXT.md` 존재 여부 (CoC — 사용자에게 묻지 않음)
+
+#### 폐기한 규칙 행 정리
+
+update-1이 지운 규칙 파일을 가리키는 `## 프로젝트 규칙` 표의 행을 지웁니다. 지울 행 때문에 행 순서 어긋남이 보고되지 않도록 아래 멱등 보강 검사보다 먼저 실행합니다.
+
+```bash
+# <skill 디렉토리>는 이 SKILL.md가 있는 디렉토리. 실행 시 실제 경로로 바꿔 씁니다.
+sync='<skill 디렉토리>/scripts/sync-owned.sh'
+
+"$sync" --drop-rule '.ai/10_rules/ide-tools.md' '.ai'
+```
+
+- **지우는 범위**: `## 프로젝트 규칙` 섹션의 첫 표에서 `파일` 칸(백틱·양끝 공백 제외)이 이 경로인 행입니다. 같은 행이 여럿이면 모두 지웁니다. 코드 펜스와 HTML 주석 안의 행, 둘째 표의 행, 다른 칸에만 경로가 있는 행은 지우지 않습니다.
+- **사용자가 고친 행**: 사용자가 설명을 고친 행도 지웁니다. 가리키는 파일이 없어지기 때문이며, 묻지 않고 지운 뒤 원문을 update-5에서 보고합니다.
+- **지울 행이 없을 때**: 아무것도 출력하지 않고 종료 코드 0으로 끝납니다. 안내도, 섹션, 표가 없을 때도 같습니다.
+- **실패**: 종료 코드 1이면 안내도는 변경 전 내용 그대로 남습니다. update를 계속하고 `실패:` 행을 update-5 보고에 싣습니다. 복구까지 실패하면 `실패:` 행에 백업 경로가 나옵니다. 종료 코드 2이면 이 호출을 중단하고 보고합니다.
 
 #### 멱등 보강 검사 (신규)
 
@@ -343,6 +362,7 @@ sync='<skill 디렉토리>/scripts/sync-owned.sh'
 - 새로 생성된 디렉토리/파일 목록
 - 이동된 파일 목록 (이동 전 → 이동 후)
 - 최신본으로 바꾼 파일·구간과 실패 항목 (`sync-owned.sh` 출력의 `교체:`·`추가:`·`실패:` 행)
+- 지운 규칙 표 행의 원문 (`sync-owned.sh` 출력의 `삭제:` 행을 그대로 옮깁니다)
 - `legacy/`로 이동된 파일이 있으면 사용자에게 수동 분류를 요청합니다.
 
 ---

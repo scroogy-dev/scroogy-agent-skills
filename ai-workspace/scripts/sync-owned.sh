@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 #
-# sync-owned.sh — ai-workspace 가 소유한 파일과 구간을 설치본에서 템플릿 최신본으로 맞춘다.
+# sync-owned.sh — ai-workspace 가 소유한 파일과 구간을 설치본에서 템플릿 최신본으로 맞추고, 폐기한 규칙의 안내도 행을 지운다.
 #
-# SKILL.md update-3단계와 update-4단계 `#### 표준 구간 최신화` 가 호출한다. 구간 교체는 같은 입력에
+# SKILL.md update-3단계와 update-4단계 `#### 폐기한 규칙 행 정리`·`#### 표준 구간 최신화` 가 호출한다. 구간 교체는 같은 입력에
 # 같은 결과가 나와야 하고 실패를 보고해야 해서 헬퍼로 둔다 (`.ai/10_rules/architecture.md` "디자인 원칙").
 #
 # 사용법:
 #   sync-owned.sh --dirs <templates 디렉토리> <.ai 디렉토리>
 #   sync-owned.sh --context <templates 디렉토리> <.ai 디렉토리>
 #   sync-owned.sh --profile <dev|doc> <.ai 디렉토리>
+#   sync-owned.sh --drop-rule <규칙 파일 경로> <.ai 디렉토리>
 #
 # --dirs (update-3):
 #   없을 때만 복사: 30_contract·40_domain·50_adr·60_codebase·70_ledger 의 index.md, 40_domain/glossary.md
@@ -20,6 +21,9 @@
 # --profile (update-4):
 #   AI-CONTEXT.md `## 프로젝트 도메인` 첫 표의 `profile` 행을 명시한 값의 한 행으로 맞춘다.
 #   행이 없으면 표 끝에 넣고, 둘 이상이면 첫 행을 그 값으로 바꾸고 나머지를 지운다. 섹션이나 표가 없으면 실패로 보고한다.
+# --drop-rule (update-4):
+#   AI-CONTEXT.md `## 프로젝트 규칙` 첫 표에서 `파일` 칸(백틱·양끝 공백 제외)이 그 경로인 행을 모두 지운다. 경로는 `.ai/10_rules/<이름>.md` 형식이다.
+#   안내도·섹션·표·행이 없으면 출력 없이 성공으로 끝난다. 경로가 든 표 행이 하나도 없으면 아래 구간 규칙의 형식 검사도 하지 않는다.
 #
 # 구간 규칙:
 #   코드 펜스(앞 공백 3칸까지, 백틱·물결 3개 이상)와 HTML 주석 안의 제목은 제목으로 세지 않는다. 제목 앞 공백 3칸까지와 끝 공백은 무시한다.
@@ -38,6 +42,7 @@
 # 출력: 바뀐 대상마다 1행. 경로는 .ai 기준 상대 경로이고 바뀐 내용이 없으면 출력하지 않는다.
 #   교체: <경로>[ <구간>]
 #   추가: <경로>[ <구간>]
+#   삭제: <경로> 규칙 표 행 — <행 원문, 줄 끝의 CR 제외>
 #   실패: <경로>[ <구간>] — <사유>
 # 종료 코드: 0 실패 없음 / 1 실패 1건 이상(다른 대상은 계속 처리) / 2 사용오류
 
@@ -441,9 +446,61 @@ run_profile() {
   write_file "$rel profile" "$w/out" "$target" && echo "${verb}: $rel profile"
 }
 
+# drop_rule_rows <구간 파일> <규칙 파일 경로> <결과 파일> — 첫 표에서 `파일` 칸이 그 경로인 행을 뺀 구간을 쓰고, 뺀 행을 출력한다.
+# 행 인정 기준은 check-context.sh 의 표준 행 검사와 같고, 코드 펜스와 HTML 주석 안의 행은 표로 보지 않는다.
+drop_rule_rows() {
+  RULE="$2" OUT_FILE="$3" awk "$MD_TRACK_AWK"'
+    BEGIN { rule = ENVIRON["RULE"]; dest = ENVIRON["OUT_FILE"]; printf "" > dest }
+    {
+      hide = (fence_ch != "" || in_comment)
+      gone = 0
+      if (!hide && !ended && $0 ~ /^\|/) {
+        table = 1
+        split($0, c, "|")
+        v = c[2]
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+        gsub(/`/, "", v)
+        gone = (v == rule)
+      } else if (table) ended = 1
+      if (gone) { raw = $0; sub(/\r$/, "", raw); print raw }
+      else print > dest
+      md_track($0)
+    }
+  ' "$1"
+}
+
+run_drop_rule() {
+  local what='AI-CONTEXT.md 규칙 표 행' target="$AI/AI-CONTEXT.md" w="$TMP/rule" why n k sec
+  build_failed=0
+  [ -e "$target" ] || [ -L "$target" ] || return 0
+  why="$(target_problem "$target")"
+  [ -z "$why" ] || { fail_line "$what" "$why"; return; }
+  # 지울 행이 없는 안내도는 지원하지 않는 형식이 있어도 실패로 보고하지 않는다.
+  grep '^|' "$target" | grep -F -e "$VALUE" >/dev/null || return 0
+  why="$(unsupported_form "$target")" || { fail_line "$what" "지원하지 않는 형식: ${why}"; return; }
+  why="$(split_md "$target" "$w" '## ')" || { fail_line "$what" "$why"; return; }
+  n="$(grep -cxF -e '## 프로젝트 규칙' "$w/titles")"
+  [ "$n" -ge 1 ] || return 0
+  [ "$n" -eq 1 ] || { fail_line "$what" "같은 제목이 ${n}개"; return; }
+  sec="$(grep -nxF -e '## 프로젝트 규칙' "$w/titles" | cut -d: -f1)"
+  drop_rule_rows "$w/$sec" "$VALUE" "$w/new" > "$w/gone" || { fail_line "$what" '구간을 고칠 수 없음'; return; }
+  [ -s "$w/gone" ] || return 0
+  n="$(grep -c '' "$w/titles")"
+  for ((k = 0; k <= n; k++)); do
+    if [ "$k" -eq "$sec" ]; then add_to "$w/out" cat "$w/new"; else add_to "$w/out" cat "$w/$k"; fi
+  done
+  # 안내도 끝에 줄바꿈이 없으면 결과에도 붙이지 않는다. 배포 템플릿이 그런 파일이다.
+  if [ -n "$(tail -c 1 "$target")" ]; then
+    add_to "$w/out.tmp" awk '{ printf "%s%s", nl, $0; nl = "\n" }' "$w/out"
+    take_tmp "$w/out"
+  fi
+  [ "$build_failed" -eq 0 ] || { fail_line "$what" '임시 결과를 만들 수 없음'; return; }
+  write_file "$what" "$w/out" "$target" && WHAT="$what" awk '{ print "삭제: " ENVIRON["WHAT"] " — " $0 }' "$w/gone"
+}
+
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
-  --dirs|--context|--profile) mode="$1" ;;
+  --dirs|--context|--profile|--drop-rule) mode="$1" ;;
   '') echo 'error: 모드가 필요합니다' >&2; usage >&2; exit 2 ;;
   *) echo "error: 알 수 없는 옵션 — $1" >&2; exit 2 ;;
 esac
@@ -454,6 +511,9 @@ if [ "$mode" = --profile ]; then
     dev|doc) ;;
     *) echo "error: 프로파일은 dev·doc 중 하나입니다 — ${VALUE}" >&2; exit 2 ;;
   esac
+elif [ "$mode" = --drop-rule ]; then
+  VALUE="$2"
+  [[ "$VALUE" =~ ^\.ai/10_rules/[^/]+\.md$ ]] || { echo "error: 규칙 파일 경로는 .ai/10_rules/<이름>.md 형식입니다 — ${VALUE}" >&2; exit 2; }
 else
   TPL="$2"
   [ -d "$TPL" ] || { echo "error: templates 디렉토리가 없습니다 — $TPL" >&2; exit 2; }
@@ -468,6 +528,7 @@ case "$mode" in
   --dirs) run_dirs ;;
   --context) run_context ;;
   --profile) run_profile ;;
+  --drop-rule) run_drop_rule ;;
 esac
 
 [ "$failures" -eq 0 ] || exit 1
