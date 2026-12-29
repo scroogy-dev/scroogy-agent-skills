@@ -45,3 +45,4 @@
 | 41 | 2026-12-29 회차 2 계획 | plan Task 4: `ret_fresh`의 검사와 수정을 한 커밋으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 42 | 2026-12-29 회차 2 계획 | plan Task 4: 대상 파일에 ADR index를 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 43 | 2026-12-29 회차 2 계획 | plan Task 5: `행만 남은 저장소`를 처음부터 통과하는 검사로 두고 격추로 확인하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 44 | 2026-12-29 순서 6 Task 4 | plan `실패를 확인하는 방법`: 앞 검색의 결과를 임시 파일에 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
