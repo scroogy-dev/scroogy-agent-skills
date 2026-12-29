@@ -505,7 +505,7 @@ PR 코멘트가 아닌 것의 첫 항목은 아래와 같다.
 
 ### Task 4: 머지 조건, 팀원의 승인, Copilot 리뷰
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 머지 조건을 닫힌 표로 정하고, 승인이 필요한 저장소와 끝나지 않은 Copilot 리뷰를 가려낸다.
 - **대상 요구사항**: R3, R8
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/templates/SOUL.md`, `issue-orchestrate/tests/run-tests.sh`
