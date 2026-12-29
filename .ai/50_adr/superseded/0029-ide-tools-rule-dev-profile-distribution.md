@@ -7,7 +7,7 @@ last_harvested: 2026-11-07
 
 # ADR: IDE 도구 우선 규칙을 dev 전용 버전 고정 단일 파일로 배포하고 규칙 표 설명 열에 핵심 기준을 적는 결정
 
-- **상태**: 유효
+- **상태**: 폐기(이슈 #193)
 
 ## 결정
 
@@ -44,6 +44,7 @@ last_harvested: 2026-11-07
 - K-0018을 같은 이슈에서 해소한 이유: dev 전용 행 검사를 늘리는 변경이라 원장의 재검토 조건(행 검사 조건의 실질 변경)을 충족한다. 원장이 적어 둔 "채택하지 않은 대안"을 채택했다. 행이 둘로 늘어 복구 실행에서 빠지는 행도 둘이 되므로 같은 문장으로 함께 다뤘다.
 - 2026-11-09 일부 변경(#138): 누락 행을 표 끝에 넣으면 알파벳순인 템플릿 표와 순서가 달라져, `ide-tools.md` 행을 포함한 표준 행을 `파일` 셀 기준 알파벳순 자리에 넣게 했다. 행 검사 조건과 dev 전용 행 보강 계기는 바뀌지 않는다.
 - 2026-11-22 일부 변경(#144): 테스트·커버리지·로컬 서버·디버깅 실행에도 IDE 도구를 먼저 쓰게 되어, 적용 범위를 코드 탐색·수정·실행으로 넓히고 본문에 `## 사용자가 요청할 때만 쓰는 도구` 절을 더했다. 규칙 표 사용 시점을 `코드 탐색·수정·실행 전`으로 바꾸고, 테스트 작업에서도 이 규칙을 읽도록 context-loading `## 테스트 작성·실행 시` 목록에 `ide-tools.md`를 더했다. 실행 표·도구별 결정 목록은 새 결정이라 ADR 0030에 두었다. 단일 파일·dev 전용·행 검사 조건은 바뀌지 않는다.
+- 2026-12-29 폐기(#193): IntelliJ MCP는 IntelliJ가 켜져 있고 대상 프로젝트가 열려 있어야 해 여러 워크트리에서 병렬로 작업할 때 쓰기 어렵고, 호출 실적이 없는데 유지 비용은 남아 규칙을 제거했다. 제거 결정과 재도입 조건은 [ADR 0042](../active/0042-ide-tools-rule-removal-and-reintroduction-condition.md)에 있다. 규칙 섹션·표를 복구한 실행에서 `testing-principles.md` 행을 함께 넣는 결정은 계속 유효해 [ADR 0023](../active/0023-testing-principles-pair-and-consumer-skill-references.md)으로 옮겼다.
 
 </details>
 
@@ -72,9 +73,10 @@ last_harvested: 2026-11-07
 
 - [Issue #136 ai-workspace: IDE 도구 우선 규칙(ide-tools.md)을 dev 프로파일에 도입하고 init·update에서 안내도 규칙 표·context-loading에 연결한다](https://github.com/scroogy-dev/scroogy-agent-skills/issues/136)
 - 일부 변경: [Issue #138](https://github.com/scroogy-dev/scroogy-agent-skills/issues/138), [Issue #144](https://github.com/scroogy-dev/scroogy-agent-skills/issues/144)
-- 규칙 본문: [`.ai/10_rules/ide-tools.md`](../../10_rules/ide-tools.md)
+- 폐기: [Issue #193](https://github.com/scroogy-dev/scroogy-agent-skills/issues/193)
+- 규칙 본문: `.ai/10_rules/ide-tools.md`(#193에서 삭제)
 - 해소한 원장 항목: [K-0018](../../70_ledger/archive/K-0018-update4-rules-restore-profile-mismatch-row.md)
-- 관련 결정: [ADR 0008 작성 원칙 SSoT 배포](./0008-writing-principles-ssot-distribution.md), [ADR 0023 테스트 실행 원칙 쌍](./0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](./0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0030 실행 표와 도구별 결정 목록](./0030-ide-tools-execution-table-and-tool-decisions.md)
+- 관련 결정: [ADR 0008 작성 원칙 SSoT 배포](../active/0008-writing-principles-ssot-distribution.md), [ADR 0023 테스트 실행 원칙 쌍](../active/0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](../active/0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0030 실행 표와 도구별 결정 목록](./0030-ide-tools-execution-table-and-tool-decisions.md)
 - 외부 문서: [IntelliJ IDEA MCP 서버](https://www.jetbrains.com/help/idea/mcp-server.html), [Claude Code MCP (tool search, `alwaysLoad`)](https://code.claude.com/docs/en/mcp)
 
 </details>

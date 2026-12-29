@@ -7,7 +7,7 @@ last_harvested: 2026-11-22
 
 # ADR: IDE 도구 우선 규칙에 실행 표를 더하고 IntelliJ MCP 도구별 결정 목록으로 표 밖의 도구를 관리하는 결정
 
-- **상태**: 유효
+- **상태**: 폐기(이슈 #193)
 
 ## 결정
 
@@ -56,6 +56,7 @@ last_harvested: 2026-11-22
 - 배포된 안내도의 행 설명을 갱신하지 않는 이유(2026-11-22 요구사항 승인에서 이슈 `검토 필요` 4 결정): update-4는 행이 있으면 사용자 행으로 보존하고, `## 프로젝트 규칙`은 표준 구간 최신화 대상이 아니다(ADR 0028). 본문과 context-loading 코드·테스트 절은 update가 덮어써 새 실행 규칙을 읽게 된다.
 - 새 ADR로 기록한 이유(2026-11-22 요구사항 승인에서 이슈 `검토 필요` 5 결정): 실행 표와 결정 목록은 ADR 0029가 정하지 않은 새 결정이다. ADR 0029에서 바뀐 항목(적용 범위·사용 시점·context-loading 라우팅)만 일부 변경으로 고쳤다. ADR 0023의 local 템플릿 섹션 구성과 테스트 절 라우팅 서술도 이번 변경으로 낡아 같은 방식으로 고쳤다(2026-11-22 계획 감사 F-6).
 - 원장 K-0028의 재검토 조건(`context-loading.md`의 `ide-tools.md` 라우팅 변경)에 해당해 재검토했다. 소비 스킬 본문 참조 여부는 바뀌지 않아 계속 수용이다.
+- 2026-12-29 폐기(#193): IntelliJ MCP는 IntelliJ가 켜져 있고 대상 프로젝트가 열려 있어야 해 여러 워크트리에서 병렬로 작업할 때 쓰기 어렵고, 호출 실적이 없는데 유지 비용은 남아 규칙을 제거했다. 도구별 결정 목록, 목록 대조 헬퍼, 도구 이름 목록 사본도 함께 지웠다. 제거 결정과 재도입 조건은 [ADR 0042](../active/0042-ide-tools-rule-removal-and-reintroduction-condition.md)에 있다.
 
 </details>
 
@@ -85,9 +86,10 @@ last_harvested: 2026-11-22
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #144 ai-workspace: ide-tools.md에 실행 표(테스트·커버리지·로컬 서버·디버깅)를 더하고 IntelliJ MCP 도구별 결정 목록으로 표에 없는 도구를 관리한다](https://github.com/scroogy-dev/scroogy-agent-skills/issues/144)
-- 규칙 본문: [`.ai/10_rules/ide-tools.md`](../../10_rules/ide-tools.md)
-- 도구별 결정 목록: [`.ai/40_domain/specs/ide-tools-decisions.md`](../../40_domain/specs/ide-tools-decisions.md)
-- 관련 결정: [ADR 0001 헬퍼 테스트 위치](./0001-skill-deterministic-helper-test-convention.md), [ADR 0023 테스트 실행 원칙 쌍](./0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](./0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0029 IDE 도구 우선 규칙 배포](./0029-ide-tools-rule-dev-profile-distribution.md)
+- 폐기: [Issue #193](https://github.com/scroogy-dev/scroogy-agent-skills/issues/193)
+- 규칙 본문: `.ai/10_rules/ide-tools.md`(#193에서 삭제)
+- 도구별 결정 목록: `.ai/40_domain/specs/ide-tools-decisions.md`(#193에서 삭제)
+- 관련 결정: [ADR 0001 헬퍼 테스트 위치](../active/0001-skill-deterministic-helper-test-convention.md), [ADR 0023 테스트 실행 원칙 쌍](../active/0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](../active/0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0029 IDE 도구 우선 규칙 배포](./0029-ide-tools-rule-dev-profile-distribution.md)
 - 재검토한 원장 항목: [K-0028](../../70_ledger/active/K-0028-consumer-skill-ide-tools-reference-deferred.md)
 - 외부 문서: [IntelliJ IDEA MCP 서버](https://www.jetbrains.com/help/idea/mcp-server.html)
 

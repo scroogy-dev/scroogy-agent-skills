@@ -91,13 +91,13 @@ ai-workspace가 IntelliJ MCP용 IDE 도구 우선 규칙(`ide-tools.md`)을 더�
 | [`testing-principles-local.md` 템플릿](../../../../ai-workspace/templates/dev/.ai/10_rules/testing-principles-local.md) | 확인한 사실: `## 로컬 서버` 절의 `Run Configuration 이름`을 읽는 곳은 `ide-tools.md`뿐이다. update는 이 파일이 없을 때만 복사한다. 이 저장소의 사본에는 `## 로컬 서버` 절이 없다. |
 | 이 컴퓨터에 배포된 저장소 | 확인한 사실: `ide-tools.md`가 배포된 저장소는 이 저장소를 포함해 5곳이다(2026-12-29, worktree 제외). 안내도 행은 3곳이 #136 문구, 2곳이 #144 문구 그대로이고 사용자가 고친 행은 없다. |
 | [`ai-workspace/tests/run-tests.sh`](../../../../ai-workspace/tests/run-tests.sh) | 확인한 사실: 변경 전 275건이 모두 통과한다(`ed6459c`). `ide-tools.md`의 복사, 행 누락 보고, `context-loading.md` 라우팅, 결정 목록과의 일치를 요구하는 검사와 기대 파일이 있어 규칙을 지우면 함께 바뀐다. |
-| [`check-ide-tool-list.sh`](../../../../ai-workspace/tests/check-ide-tool-list.sh) | 확인한 사실: 도구 이름 목록 사본을 결정 목록과 대조하는 저장소 전용 스크립트다. 결정 목록이 없으면 쓸 곳이 없다. |
-| [ADR 0029](../../../50_adr/active/0029-ide-tools-rule-dev-profile-distribution.md) | 폐기 대상. 확인한 사실: 규칙 섹션이나 표를 복구한 실행에서 `testing-principles.md` 행도 함께 넣는 결정이 여기에만 있고, 규칙을 지운 뒤에도 유효하다. |
-| [ADR 0030](../../../50_adr/active/0030-ide-tools-execution-table-and-tool-decisions.md) | 폐기 대상. 실행 표와 도구별 결정 목록을 정했다. |
+| `ai-workspace/tests/check-ide-tool-list.sh`(Task 1에서 삭제) | 확인한 사실: 도구 이름 목록 사본을 결정 목록과 대조하는 저장소 전용 스크립트다. 결정 목록이 없으면 쓸 곳이 없다. |
+| [ADR 0029](../../../50_adr/superseded/0029-ide-tools-rule-dev-profile-distribution.md) | 폐기 대상. 확인한 사실: 규칙 섹션이나 표를 복구한 실행에서 `testing-principles.md` 행도 함께 넣는 결정이 여기에만 있고, 규칙을 지운 뒤에도 유효하다. |
+| [ADR 0030](../../../50_adr/superseded/0030-ide-tools-execution-table-and-tool-decisions.md) | 폐기 대상. 실행 표와 도구별 결정 목록을 정했다. |
 | [ADR 0023](../../../50_adr/active/0023-testing-principles-pair-and-consumer-skill-references.md) | 확인한 사실: `context-loading.md` 테스트 절의 `ide-tools.md` 참조와 local 템플릿의 `## 로컬 서버` 절을 적고 있어 함께 고쳐야 한다. |
 | [ADR index `## 수명 주기`](../../../50_adr/index.md) | 확인한 사실: 폐기한 ADR은 상태를 `폐기(이슈 #N)`로 바꿔 `superseded/`로 옮기고 들어오는 링크를 고친다. `superseded/`의 ADR은 이력을 확인할 때만 읽는다. 지금까지 옮긴 ADR은 없다. |
 | [ADR 0008](../../../50_adr/active/0008-writing-principles-ssot-distribution.md), [ADR 0028](../../../50_adr/active/0028-ai-workspace-owned-sections-and-profile-row.md) | 버전 고정 파일의 배포와 update가 바꾸는 소유 구간의 경계 |
-| [도구별 결정 목록](../../../40_domain/specs/ide-tools-decisions.md) | 정리 대상. 확인한 사실: IntelliJ 2026.3의 MCP 도구 101개를 기준으로 쓴 목록이다. |
+| 도구별 결정 목록 `.ai/40_domain/specs/ide-tools-decisions.md`(Task 3에서 삭제) | 정리 대상. 확인한 사실: IntelliJ 2026.3의 MCP 도구 101개를 기준으로 쓴 목록이다. |
 | [작업공간과 안내도 요건](../../../40_domain/specs/ai-workspace.md) | 확인한 사실: 버전 고정 파일, `context-loading.md` 라우팅, 멱등 보강 검사 설명에서 `ide-tools.md`를 적고 있다. |
 | [init 흐름](../../../60_codebase/ai-workspace/init-call-flow.md), [update 흐름](../../../60_codebase/ai-workspace/update-call-flow.md) | `ide-tools.md`의 복사와 행 검사를 적은 색인 |
 | [원장 index `## 수명 주기`](../../../70_ledger/index.md) | 확인한 사실: `해소(PR #N)`은 PR 번호를 알기 전에는 확정하지 않는다. 그래서 원장 8건의 종결은 PR을 만든 뒤에 한다. |
