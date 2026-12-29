@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
 #
-# sync-owned.sh — ai-workspace 가 소유한 파일과 구간을 설치본에서 템플릿 최신본으로 맞추고, 폐기한 규칙의 안내도 행을 지운다.
+# sync-owned.sh — ai-workspace 가 소유한 파일과 구간을 설치본에서 템플릿 최신본으로 맞춘다.
 #
-# SKILL.md update-3단계와 update-4단계 `#### 폐기한 규칙 행 정리`·`#### 표준 구간 최신화` 가 호출한다. 구간 교체는 같은 입력에
+# SKILL.md update-3단계와 update-4단계 `#### 표준 구간 최신화` 가 호출한다. 구간 교체는 같은 입력에
 # 같은 결과가 나와야 하고 실패를 보고해야 해서 헬퍼로 둔다 (`.ai/10_rules/architecture.md` "디자인 원칙").
 #
 # 사용법:
 #   sync-owned.sh --dirs <templates 디렉토리> <.ai 디렉토리>
 #   sync-owned.sh --context <templates 디렉토리> <.ai 디렉토리>
 #   sync-owned.sh --profile <dev|doc> <.ai 디렉토리>
-#   sync-owned.sh --drop-rule <규칙 파일 경로> <.ai 디렉토리>
 #
 # --dirs (update-3):
 #   없을 때만 복사: 30_contract·40_domain·50_adr·60_codebase·70_ledger 의 index.md, 40_domain/glossary.md
@@ -21,14 +20,6 @@
 # --profile (update-4):
 #   AI-CONTEXT.md `## 프로젝트 도메인` 첫 표의 `profile` 행을 명시한 값의 한 행으로 맞춘다.
 #   행이 없으면 표 끝에 넣고, 둘 이상이면 첫 행을 그 값으로 바꾸고 나머지를 지운다. 섹션이나 표가 없으면 실패로 보고한다.
-# --drop-rule (update-4):
-#   AI-CONTEXT.md `## 프로젝트 규칙` 섹션의 첫 표가 배포한 모양이면 `파일` 칸이 그 경로인 행을 모두 지운다. 경로는 `.ai/10_rules/<이름>.md` 형식이다.
-#   배포한 모양: 헤더가 `| 파일 | 설명 | 사용 시점 |`(뒤의 확장 열 허용)이고, 다음 행이 세로줄 수가 같은 구분선이며,
-#     안내도에서 이 경로와 `|`가 함께 있는 줄이 모두 그 표의 `파일` 칸 행이다. 코드 펜스와 HTML 주석은 가리지 않는다.
-#   그런 줄이 없으면 출력 없이 성공으로 끝난다. 있는데 배포한 모양이 아니면 안내도를 바꾸지 않고 줄 번호를 알리며, 실패로 보지 않는다.
-#   실패: 안내도를 읽지 못함, 결과를 만들지 못함, 처리하는 동안 안내도가 바뀜, 쓰지 못함, 지운 행의 원문을 출력하지 못함.
-#   실패하면 안내도를 바꾸지 않은 채로 둔다. 되돌리지 못하거나 출력하는 동안 안내도가 바뀌면 지금 내용을 두고 백업 경로를 적는다.
-#   구간을 나누지 않으므로 아래 구간 규칙은 이 모드에 적용하지 않는다.
 #
 # 구간 규칙:
 #   코드 펜스(앞 공백 3칸까지, 백틱·물결 3개 이상)와 HTML 주석 안의 제목은 제목으로 세지 않는다. 제목 앞 공백 3칸까지와 끝 공백은 무시한다.
@@ -47,19 +38,13 @@
 # 출력: 바뀐 대상마다 1행. 경로는 .ai 기준 상대 경로이고 바뀐 내용이 없으면 출력하지 않는다.
 #   교체: <경로>[ <구간>]
 #   추가: <경로>[ <구간>]
-#   삭제: <경로> 규칙 표 행 — <행 원문, 줄 끝의 CR 제외>
-#   알림: <경로> 규칙 표 행 — <지우지 않은 이유와 줄 번호>
 #   실패: <경로>[ <구간>] — <사유>
-#   --drop-rule 이 `삭제:` 행을 표준 출력에 다 쓰지 못하면 `실패:` 행을 표준 오류에 낸다. 사유가 `출력 실패`이면 앞에 나온 `삭제:` 행은 지워지지 않은 것이고, `복구 실패`이면 안내도와 백업을 직접 확인해야 한다.
 # 종료 코드: 0 실패 없음 / 1 실패 1건 이상(다른 대상은 계속 처리) / 2 사용오류
 
 set -o pipefail
 export LC_ALL=C
 
 usage() { sed -n '3,/^# 종료 코드:/p' "$0" | sed 's/^# \{0,1\}//'; }
-
-# 배포한 규칙 표의 헤더. dev·doc 안내도 템플릿에 같은 사본이 있다 (tests/run-tests.sh 가 일치를 검사한다).
-RULES_HEAD='| 파일 | 설명 | 사용 시점 |'
 
 failures=0
 serial=0
@@ -456,67 +441,9 @@ run_profile() {
   write_file "$rel profile" "$w/out" "$target" && echo "${verb}: $rel profile"
 }
 
-# 안내도의 사본을 한 번 읽으면서 읽은 그대로(seen), 행을 뺀 결과(out), `삭제:` 행(log)을 만든다. 쓴 뒤에는 준비한 원문을 내보내기만 한다.
-# 표의 단계(st): 0 섹션 앞, 1 섹션 안에서 첫 표 앞, 2 헤더 다음, 3 배포한 표 안, 4 끝(배포한 표가 아니거나 표가 끝남)
-run_drop_rule() {
-  local what='AI-CONTEXT.md 규칙 표 행' target="$AI/AI-CONTEXT.md" why
-  local snap="$TMP/bak.rule" seen="$TMP/rule-seen" out="$TMP/rule-out" log="$TMP/rule-log"
-  local open='^\| *`?' close='`? *\|' delim='^\|([ :]*-[-: ]*\|)+$'
-  local raw line nl=$'\n' st=0 bars='' n=0 drop found=0 gone=0 at='' bad=0
-  # 검색 권한이 없으면 안내도가 있어도 아래 -e 가 거짓이다.
-  [ -x "$AI" ] || { fail_line "$what" '.ai 를 검색할 권한 없음'; return; }
-  [ -e "$target" ] || [ -L "$target" ] || return 0
-  why="$(target_problem "$target")"
-  [ -z "$why" ] || { fail_line "$what" "$why"; return; }
-  cp "$target" "$snap" 2>/dev/null || { fail_line "$what" '백업 실패'; return; }
-
-  # 결과 파일을 열지 못하면 반복문이 한 번도 돌지 않으므로 반복문의 종료 코드도 본다. 마지막 줄에 줄바꿈이 없으면 결과에도 붙이지 않는다.
-  { while IFS= read -r raw || { [ -n "$raw" ] && nl=''; }; do
-    n=$((n + 1)); line="${raw%$'\r'}"; drop=0
-    case "$st:$line" in
-      '0:## 프로젝트 규칙') st=1 ;;
-      "1:$RULES_HEAD"|"1:$RULES_HEAD"*'|') st=2; bars="${line//[^|]/}" ;;
-      2:*) if [[ "$line" =~ $delim ]] && [ "${line//[^|]/}" = "$bars" ]; then st=3; else st=4; fi ;;
-      3:'|'*) if [[ "$line" =~ $open"$VALUE"$close ]]; then drop=1; fi ;;
-      1:'|'*|1:'## '*|3:*) st=4 ;;
-    esac
-    if [[ "$line" == *"$VALUE"* && "$line" == *'|'* ]]; then found=$((found + 1)); at="${at:+${at}, }${n}행"; fi
-    printf '%s%s' "$raw" "$nl" >&4 || { bad=1; break; }
-    if [ "$drop" -eq 1 ]; then
-      gone=$((gone + 1))
-      printf '삭제: %s — %s\n' "$what" "$line" >&3 || { bad=1; break; }
-    else
-      printf '%s%s' "$raw" "$nl" || { bad=1; break; }
-    fi
-  done < "$snap" > "$out" 3> "$log" 4> "$seen"; } 2>/dev/null || bad=1
-  [ "$bad" -eq 0 ] || { fail_line "$what" '임시 결과를 만들 수 없음'; return; }
-  [ "$found" -gt 0 ] || return 0
-  [ "$gone" -eq "$found" ] || { echo "알림: $what — 배포한 표 모양이 아니어서 지우지 않음, 직접 확인하고 지워야 함 (${at})"; return; }
-
-  # 비교 바로 다음에 쓴다. 읽은 내용을 다시 쓴 파일과 견주므로 처리하는 동안 바뀐 것과 그대로 읽지 못한 것을 함께 찾는다.
-  cmp -s "$seen" "$target" || { fail_line "$what" '읽은 내용과 지금 안내도가 다름'; return; }
-  if ! { cat "$out" > "$target"; } 2>/dev/null; then
-    why='쓰기 실패'
-    if ! cmp -s "$snap" "$target" && ! { cat "$snap" > "$target"; } 2>/dev/null; then
-      trap - EXIT
-      why="쓰기 실패, 복구 실패 (백업: ${snap})"
-    fi
-    fail_line "$what" "$why"
-    return
-  fi
-  { cat "$log"; } 2>/dev/null && return 0
-  # 표준 출력에 쓰지 못한 때이므로 표준 오류로 알린다. 쓴 뒤에 다른 쪽이 저장했으면 그 편집을 덮어쓰지 않으려고 되돌리지 않는다.
-  why='출력 실패'
-  if ! cmp -s "$out" "$target" || ! { cat "$snap" > "$target"; } 2>/dev/null; then
-    trap - EXIT
-    why="출력 실패, 복구 실패 (백업: ${snap})"
-  fi
-  fail_line "$what" "$why" >&2
-}
-
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
-  --dirs|--context|--profile|--drop-rule) mode="$1" ;;
+  --dirs|--context|--profile) mode="$1" ;;
   '') echo 'error: 모드가 필요합니다' >&2; usage >&2; exit 2 ;;
   *) echo "error: 알 수 없는 옵션 — $1" >&2; exit 2 ;;
 esac
@@ -527,9 +454,6 @@ if [ "$mode" = --profile ]; then
     dev|doc) ;;
     *) echo "error: 프로파일은 dev·doc 중 하나입니다 — ${VALUE}" >&2; exit 2 ;;
   esac
-elif [ "$mode" = --drop-rule ]; then
-  VALUE="$2"
-  [[ "$VALUE" =~ ^\.ai/10_rules/[^/]+\.md$ ]] || { echo "error: 규칙 파일 경로는 .ai/10_rules/<이름>.md 형식입니다 — ${VALUE}" >&2; exit 2; }
 else
   TPL="$2"
   [ -d "$TPL" ] || { echo "error: templates 디렉토리가 없습니다 — $TPL" >&2; exit 2; }
@@ -544,7 +468,6 @@ case "$mode" in
   --dirs) run_dirs ;;
   --context) run_context ;;
   --profile) run_profile ;;
-  --drop-rule) run_drop_rule ;;
 esac
 
 [ "$failures" -eq 0 ] || exit 1
