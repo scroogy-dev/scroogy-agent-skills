@@ -600,7 +600,7 @@ PR의 리뷰 요청, 요청 기록, 리뷰를 보고 아래 넷 가운데 하나
 
 ### Task 5: 머지 요청과 머지하지 않는 규칙
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 조건을 모두 채웠을 때만 근거와 함께 머지를 요청하고, 소유자가 동의해도 bot과 워커는 머지하지 않는다.
 - **대상 요구사항**: R3, R4, R8
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/templates/SOUL.md`, `issue-orchestrate/tests/run-tests.sh`
