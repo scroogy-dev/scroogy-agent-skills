@@ -7,7 +7,7 @@ last_harvested: 2026-11-22
 
 # ADR: IDE 도구 우선 규칙에 실행 표를 더하고 IntelliJ MCP 도구별 결정 목록으로 표 밖의 도구를 관리하는 결정
 
-- **상태**: 유효
+- **상태**: 폐기(이슈 #193)
 
 ## 결정
 
@@ -47,7 +47,7 @@ last_harvested: 2026-11-22
 - 띄운 프로세스의 종료를 사용자에게 요청하는 이유(같은 Task 1 사용자 결정): 일반 실행 프로세스를 끄는 MCP 도구가 없고 `execute_run_configuration` 결과에 프로세스 ID가 없다. `timeout`이 지나도 프로세스는 계속 돈다. AC에 없던 결과라 변경 통제(확장)로 이슈 본문에 AC31을 더했다.
 - 디버깅을 사용자 요청 시로 한정한 이유(2026-11-22 요구사항 승인에서 이슈 `검토 필요` 3 결정): 디버그 세션은 프로그램을 띄우고 IDE에 디버그 창과 중단점을 남긴다.
 - 예외·메서드 중단점을 걸기 전에 확인하는 이유: 그 도구는 같은 대상의 기존 설정을 덮어쓴다. 사용자 중단점은 소유자가 `user`로 남아 `owner=agent` 뒷정리로 되돌릴 수 없고, 앞선 작업이 건 에이전트 중단점은 그 작업이 정한 설정을 잃는다. 그래서 소유자와 관계없이 기존 중단점을 건드리지 않는다(#144 최종 감사 2차 F-9).
-- 예외·메서드 중단점은 설정 응답의 `created`가 `true`일 때만 ID를 기록하는 이유: 설정 도구는 같은 대상의 중단점을 새로 만들거나 덮어쓰고, 응답의 `created`로 둘을 구별한다. 대상별 목록이나 `xdebug_list_breakpoints`로는 어느 호출이 그 중단점을 만들었는지 알 수 없어, 다른 세션이 같은 대상에 건 에이전트 중단점을 이번 작업의 것으로 기록해 지울 수 있다. Claude Code는 도구의 반환 형식을 보여 주지 않아 구현 세션에서는 이 필드를 확인하지 못했고, 감사 세션(Codex)의 도구 정의에서 확인했다. 응답을 받기 전에 이미 덮어쓴 설정은 되돌릴 수 없고 도구에 조건부 생성이 없어, 사전 확인과 설정 사이의 경합은 [원장 K-0038](../../70_ledger/active/K-0038-debug-breakpoint-precheck-race.md)로 수용했다(#144 최종 감사 3차 F-11·4차 F-12).
+- 예외·메서드 중단점은 설정 응답의 `created`가 `true`일 때만 ID를 기록하는 이유: 설정 도구는 같은 대상의 중단점을 새로 만들거나 덮어쓰고, 응답의 `created`로 둘을 구별한다. 대상별 목록이나 `xdebug_list_breakpoints`로는 어느 호출이 그 중단점을 만들었는지 알 수 없어, 다른 세션이 같은 대상에 건 에이전트 중단점을 이번 작업의 것으로 기록해 지울 수 있다. Claude Code는 도구의 반환 형식을 보여 주지 않아 구현 세션에서는 이 필드를 확인하지 못했고, 감사 세션(Codex)의 도구 정의에서 확인했다. 응답을 받기 전에 이미 덮어쓴 설정은 되돌릴 수 없고 도구에 조건부 생성이 없어, 사전 확인과 설정 사이의 경합은 [원장 K-0038](../../70_ledger/archive/K-0038-debug-breakpoint-precheck-race.md)로 수용했다(#144 최종 감사 3차 F-11·4차 F-12).
 - 도구를 한 번에 불러오는 이유: #136에서 IDE 도구를 쓰지 않은 원인이 지연 로드였고, 디버깅은 도구가 6~8개 필요하다.
 - 101개 도구를 모두 검토한 이유(2026-11-22 사용자 결정): 규칙에 이름이 있는 도구가 7개라 일부 도구만 쓰게 될 수 있었다. 검토에서 나온 디버깅 보강·커버리지 확인·모듈 구조·열린 파일 확인·import 정리 조건·한 번에 불러오기를 범위에 넣었다.
 - 결정 목록을 ADR 밖 `40_domain/specs/`에 둔 이유(같은 날 사용자 결정): IntelliJ 업데이트로 도구가 바뀌면 목록을 고쳐야 한다. ADR 근거에 두면 바뀔 때마다 ADR 이력이 늘어난다. 목록과 대조하면 새 도구만 판단하면 된다.
@@ -56,6 +56,7 @@ last_harvested: 2026-11-22
 - 배포된 안내도의 행 설명을 갱신하지 않는 이유(2026-11-22 요구사항 승인에서 이슈 `검토 필요` 4 결정): update-4는 행이 있으면 사용자 행으로 보존하고, `## 프로젝트 규칙`은 표준 구간 최신화 대상이 아니다(ADR 0028). 본문과 context-loading 코드·테스트 절은 update가 덮어써 새 실행 규칙을 읽게 된다.
 - 새 ADR로 기록한 이유(2026-11-22 요구사항 승인에서 이슈 `검토 필요` 5 결정): 실행 표와 결정 목록은 ADR 0029가 정하지 않은 새 결정이다. ADR 0029에서 바뀐 항목(적용 범위·사용 시점·context-loading 라우팅)만 일부 변경으로 고쳤다. ADR 0023의 local 템플릿 섹션 구성과 테스트 절 라우팅 서술도 이번 변경으로 낡아 같은 방식으로 고쳤다(2026-11-22 계획 감사 F-6).
 - 원장 K-0028의 재검토 조건(`context-loading.md`의 `ide-tools.md` 라우팅 변경)에 해당해 재검토했다. 소비 스킬 본문 참조 여부는 바뀌지 않아 계속 수용이다.
+- 2026-12-29 폐기(#193): IntelliJ MCP는 IntelliJ가 켜져 있고 대상 프로젝트가 열려 있어야 해 여러 워크트리에서 병렬로 작업할 때 쓰기 어렵고, 호출 실적이 없는데 유지 비용은 남아 규칙을 제거했다. 도구별 결정 목록, 목록 대조 헬퍼, 도구 이름 목록 사본도 함께 지웠다. 제거 결정과 재도입 조건은 [ADR 0042](../active/0042-ide-tools-rule-removal-and-reintroduction-condition.md)에 있다.
 
 </details>
 
@@ -85,10 +86,11 @@ last_harvested: 2026-11-22
 <summary>출처 목록 펼치기</summary>
 
 - [Issue #144 ai-workspace: ide-tools.md에 실행 표(테스트·커버리지·로컬 서버·디버깅)를 더하고 IntelliJ MCP 도구별 결정 목록으로 표에 없는 도구를 관리한다](https://github.com/scroogy-dev/scroogy-agent-skills/issues/144)
-- 규칙 본문: [`.ai/10_rules/ide-tools.md`](../../10_rules/ide-tools.md)
-- 도구별 결정 목록: [`.ai/40_domain/specs/ide-tools-decisions.md`](../../40_domain/specs/ide-tools-decisions.md)
-- 관련 결정: [ADR 0001 헬퍼 테스트 위치](./0001-skill-deterministic-helper-test-convention.md), [ADR 0023 테스트 실행 원칙 쌍](./0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](./0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0029 IDE 도구 우선 규칙 배포](./0029-ide-tools-rule-dev-profile-distribution.md)
-- 재검토한 원장 항목: [K-0028](../../70_ledger/active/K-0028-consumer-skill-ide-tools-reference-deferred.md)
+- 폐기: [Issue #193](https://github.com/scroogy-dev/scroogy-agent-skills/issues/193)
+- 규칙 본문: `.ai/10_rules/ide-tools.md`(#193에서 삭제)
+- 도구별 결정 목록: `.ai/40_domain/specs/ide-tools-decisions.md`(#193에서 삭제)
+- 관련 결정: [ADR 0001 헬퍼 테스트 위치](../active/0001-skill-deterministic-helper-test-convention.md), [ADR 0023 테스트 실행 원칙 쌍](../active/0023-testing-principles-pair-and-consumer-skill-references.md), [ADR 0028 소유 구간과 profile 행](../active/0028-ai-workspace-owned-sections-and-profile-row.md), [ADR 0029 IDE 도구 우선 규칙 배포](./0029-ide-tools-rule-dev-profile-distribution.md)
+- 재검토한 원장 항목: [K-0028](../../70_ledger/archive/K-0028-consumer-skill-ide-tools-reference-deferred.md)
 - 외부 문서: [IntelliJ IDEA MCP 서버](https://www.jetbrains.com/help/idea/mcp-server.html)
 
 </details>
