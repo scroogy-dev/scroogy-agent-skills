@@ -447,7 +447,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 <details>
 <summary>계획할 때 확인한 시안과 결과 (2026-12-29)</summary>
 
-- 시안: `.ai/99_workspace/issue-0193-round3-sync-owned.sh`(헬퍼 전체), `.ai/99_workspace/issue-0193-round3-tests-section.sh`(정리 절만 떼어 나눠 실행하는 러너). 둘 다 커밋하지 않으며, 없어도 위 내용으로 구현할 수 있다. 러너 시안에는 6번의 `알림:` 검사와 `update-5 알림 항목 제거` 격추가 없다.
+- 시안: `./issue-0193-round3-sync-owned.sh`(헬퍼 전체), `./issue-0193-round3-tests-section.sh`(정리 절만 떼어 나눠 실행하는 러너) (작성 시점 경로는 `.ai/99_workspace/issue-0193-round3-sync-owned.sh`와 `.ai/99_workspace/issue-0193-round3-tests-section.sh`, --clear로 이관). 둘 다 커밋하지 않으며, 없어도 위 내용으로 구현할 수 있다. 러너 시안에는 6번의 `알림:` 검사와 `update-5 알림 항목 제거` 격추가 없다.
 - 배포한 안내도: #136과 #144 템플릿(LF, CRLF), 이 저장소의 변경 전 안내도(`ed6459c`), 규칙이 배포된 저장소 5곳의 사본에서 모두 그 행 하나만 지웠다.
 - 반례: F-7~F-10의 입력이 모두 새 문장대로 끝났다.
 - 기존 검사: 커밋한 정리 검사 45건을 시안에 돌리니 실패한 24건이 회차 3 목록과 같다. 목록대로 고치고 새 검사 2건과 격추 4건을 더한 40건은 모두 통과했다.
@@ -476,7 +476,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 - **목표**: 안내도를 고치는 스크립트와 그 약속을 없애, 표 해석과 드문 실패에서 이어지던 발견을 원인째 없앤다.
 - **대상 요구사항**: R2, R5
 - **대응 발견**: F-13, F-14, F-15, F-16, F-17
-- **테스트 먼저**: 시안 `.ai/99_workspace/issue-0193-round4-draft.diff`(커밋하지 않은 파일)에서 `tests/` 아래 변경만 먼저 넣는다. 시안은 `ai-workspace/`에서 `patch -p1`로 적용하며 `8acacc4`부터 지금까지 그 디렉토리는 바뀌지 않았다. 시안 파일이 없으면 짐작으로 다시 만들지 않고 묻는다.
+- **테스트 먼저**: 시안 `./issue-0193-round4-draft.diff`(커밋하지 않은 파일) (작성 시점 경로는 `.ai/99_workspace/issue-0193-round4-draft.diff`, --clear로 이관)에서 `tests/` 아래 변경만 먼저 넣는다. 시안은 `ai-workspace/`에서 `patch -p1`로 적용하며 `8acacc4`부터 지금까지 그 디렉토리는 바뀌지 않았다. 시안 파일이 없으면 짐작으로 다시 만들지 않고 묻는다.
   1. `run-tests.sh`: `지우거나 바꾸는 기존 검사`의 회차 4 목록과 같은지 이름으로 견준다. 29건을 지우고 4건을 고치고 8건을 더한다. `폐기한 규칙 정리` 절 밖은 바꾸지 않는다.
   2. `fixtures/update4-retired-rule/`: 예시 4개의 입력과 기대 파일, `README.md`까지 9개 파일이다. 예시 파일은 시안 그대로 쓰고, `README.md`의 `실행 방법`은 아래 접기의 문장으로 바꾼다.
   - **실패 확인**: `SKILL.md`를 고치기 전에 `ai-workspace/tests/run-tests.sh`에서 10건이 실패하고 257건이 통과하는 것을 본다. 실패하는 것은 검사 5건(`배포된 저장소`, `지울 것 없음`, `찾는 줄`, `절차`, `규칙 파일 삭제 실패`)과 격추 5건(`찾기 명령 제거`, `찾기를 표 행으로 한정`, `찾기의 -a 제거`, `지우지 않는 줄 조항 제거`, `update-5 남은 줄 항목 제거`)이다. 계획할 때 저장소 밖 사본에서 확인한 값이다. 그 뒤 테스트 커밋을 만든다.
@@ -579,7 +579,7 @@ AC가 직접 가리키는 산출물은 여기로 미루지 않고 일반 Task에
 `--clear`가 archive 이관 직전에 이 체크박스를 체크하고 PR은 그 뒤에 만든다. PR을 만든 뒤에는 이슈 문서를 고치지 않는다.
 -->
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현을 따라 적는 문서와 이슈 기록을 정리하고 PR을 만든다.
 - **작업 내용**:
   1. **전체 회귀**: repo 전체 테스트와 `테스트 계획`의 `[D]` 줄을 모두 실행해 통과를 확인한다. `확인` 칸에 `이관`을 적은 줄은 실행하지 않는다. AC7 줄은 드래프트 PR 뒤에만 통과하므로 여기서 실행하지 않고 6번에서 실행한다(D7). 감사를 생략한 위임 경로는 실행하기 전에 이 이슈의 미커밋 변경을 커밋하고, 통과하면 모든 줄의 `위임 실행` SHA를 실행한 커밋으로 고친다(issue-work `## 위임 경로`의 `판정 뒤 변경`).
@@ -600,8 +600,8 @@ AC가 직접 가리키는 산출물은 여기로 미루지 않고 일반 Task에
     <summary>검증 명령 — repo 루트에서 실행, 출력 0건이면 통과</summary>
 
     ```bash
-    P=.ai/90_issues/active/issue-0193/issue-0193-plan.md
-    S=.ai/90_issues/active/issue-0193/issue-0193-summary.md
+    P=.ai/90_issues/archive/issue-0193/issue-0193-plan.md
+    S=.ai/90_issues/archive/issue-0193/issue-0193-summary.md
     { grep -qE '^### Task ' "$P" && grep -qE '^### Task ' "$S" \
       && diff <(grep -E '^### Task ' "$P") <(grep -E '^### Task ' "$S") \
       || echo '위반: 입력 접근 실패 또는 Task 집합 불일치'; }
@@ -615,7 +615,7 @@ AC가 직접 가리키는 산출물은 여기로 미루지 않고 일반 Task에
     <summary>검증 명령 — repo 루트에서 실행, 출력 0이면 통과</summary>
 
     ```bash
-    S=.ai/90_issues/active/issue-0193/issue-0193-summary.md
+    S=.ai/90_issues/archive/issue-0193/issue-0193-summary.md
     awk '
       /^### Task / { if (o && !n && v != 1) b++; o = 1; v = 0; n = ($0 ~ /^### Task N/) }
       o && /^- \*\*결과\*\*:/ {
@@ -634,7 +634,7 @@ AC가 직접 가리키는 산출물은 여기로 미루지 않고 일반 Task에
     <summary>검증 명령 — repo 루트에서 실행, 출력 0이면 통과</summary>
 
     ```bash
-    S=.ai/90_issues/active/issue-0193/issue-0193-summary.md
+    S=.ai/90_issues/archive/issue-0193/issue-0193-summary.md
     awk '
       /^### Task / { if (o && !n && d && (t != 1 || m != 1)) b++; o = 1; d = 0; t = 0; m = 0; n = ($0 ~ /^### Task N/) }
       o && /^- \*\*결과\*\*: (완료|부분 완료)[[:space:]]*$/ { d = 1 }
