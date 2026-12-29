@@ -56,6 +56,9 @@ front() {
   awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } { print }' "$1"
 }
 
+# outside <본문> — 표와 빈 행과 코드 블록의 안쪽을 뺀 나머지를 출력한다. 코드 블록의 시작과 끝 줄은 남겨, 더하거나 닫지 않은 블록이 행의 수에 드러나게 한다 (issue #191).
+outside() { printf '%s\n' "$1" | awk '/^[[:space:]]*```/ { code = !code; print; next } !code && NF && !/^\|/'; }
+
 # has <본문> <문자열> — 고정 문자열 포함 여부. grep -q 는 앞 명령을 SIGPIPE 로 끝내 pipefail 에 걸린다 (K-0099).
 has() { printf '%s\n' "$1" | grep -F -- "$2" > /dev/null; }
 
@@ -3597,17 +3600,14 @@ lost_rules() {
     !($0 in seen) { sub(/^- \*\*/, ""); sub(/\*\*:.*/, ""); sub(/^  - /, ""); sub(/:.*/, ""); print }'
 }
 
-# outside <본문> — 코드 블록과 표와 빈 행을 뺀 나머지를 출력한다.
-outside() { printf '%s\n' "$1" | awk '/^[[:space:]]*```/ { code = !code; next } !code && NF && !/^\|/'; }
-
 review_violations() {
   local f="$1/SKILL.md" s place titles
   s="$(sec "$f" "$Q_REVIEW")"
   has_line "$s" "$REVIEW_LEAD" || echo '첫 문단'
   [ "$(printf '%s\n' "$s" | grep '^|')" = "$REVIEW_TABLE" ] || echo '워커 표'
   lost_rules "$s" "$REVIEW_RULES"
-  # 덧붙인 행과 자리를 옮긴 하위 항목을 찾으려고 표와 코드 블록 밖의 행을 순서까지 통째로 견준다.
-  [ "$(outside "$s")" = "$(printf '%s\n' "$REVIEW_LEAD" "$REVIEW_RULES" "$REVIEW_NOTE_INTRO" "$REVIEW_FIRST_INTRO")" ] || echo '순서와 행의 수'
+  # 덧붙인 행과 코드 블록, 자리를 옮긴 하위 항목을 찾으려고 표와 코드 블록 안쪽을 뺀 행을 순서까지 통째로 견준다.
+  [ "$(outside "$s")" = "$(printf '%s\n' "$REVIEW_LEAD" "$REVIEW_RULES" "$REVIEW_NOTE_INTRO" '```' '```' "$REVIEW_FIRST_INTRO" '```' '```')" ] || echo '순서와 행의 수'
   [ "$(fence "$s" 1)" = "$REVIEW_NOTE" ] || echo '리뷰 조치의 문구'
   [ "$(fence "$s" 2)" = "$REVIEW_FIRST" ] || echo '첫 항목의 문구'
   has_line "$(sec "$f" "$R_SKILLS")" "$REVIEW_SKILL" || echo '관련 skill'
