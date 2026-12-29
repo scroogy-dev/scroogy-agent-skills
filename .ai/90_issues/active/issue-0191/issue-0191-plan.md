@@ -266,7 +266,7 @@ spec을 쓴 주체와 구현하는 주체가 같아도 수행한다 — 세션�
 
 ### Task 1: 완료 보고 뒤로 이어 가기와 정식 PR 전환
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 완료 보고와 함께 정식 PR로 바꿀지 묻고, 소유자가 승인한 때만 bot이 바꾼다.
 - **대상 요구사항**: R5
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/templates/completion-report-template.md`, `issue-orchestrate/tests/run-tests.sh`
