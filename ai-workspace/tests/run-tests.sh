@@ -2627,6 +2627,152 @@ ret_proc() {
   proc_need "$s" 'update-5 원문' '`삭제:` 행을 그대로'
 }
 
+# 규칙 표 확인(D11, 최종 1차 F-1): 헤더와 구분선이 규칙 표가 아니면 경로가 든 행이 있어도 그대로 두고, 출력 없이 성공으로 끝난다.
+ret_table() {
+  local h="$2" r="$RET_144" I="$RET/.ai/AI-CONTEXT.md" rc
+  local p='| .ai/10_rules/ide-tools.md | .ai/10_rules/team.md |' a='| `.ai/10_rules/a.md` | A | 늘 |' t3='| 파일 | 설명 | 사용 시점 |' s3='|---|---|---|'
+  local crlf='{ printf "%s\r\n", $0 }'
+  ret_drop '설명·파일 2열' "$h" '## 프로젝트 규칙' '' '| 설명 | 파일 |' '|---|---|' "$p" '' '## 메모'
+  ret_drop '설명·파일 3열' "$h" '## 프로젝트 규칙' '' '| 설명 | 파일 | 사용 시점 |' "$s3" '| .ai/10_rules/ide-tools.md | .ai/10_rules/team.md | 늘 |' '' '## 메모'
+  ret_drop '첫 칸이 문서' "$h" '## 프로젝트 규칙' '' '| 문서 | 설명 | 사용 시점 |' "$s3" "$r" "$a"
+  ret_drop '셋째 칸 이름 다름' "$h" '## 프로젝트 규칙' '' '| 파일 | 설명 | 때 |' "$s3" "$r" "$a"
+  ret_drop '한 칸에 적은 헤더' "$h" '## 프로젝트 규칙' '' '| 파일/설명 |' '|---|' '| .ai/10_rules/ide-tools.md |'
+  ret_drop '헤더 없는 행' "$h" '## 프로젝트 규칙' '' "$r" '' '## 메모'
+  ret_drop '구분선 없음' "$h" '## 프로젝트 규칙' '' "$t3" "$a" "$r" '' '## 메모'
+  ret_drop '구분선 자리에 경로 행' "$h" '## 프로젝트 규칙' '' "$t3" "$r" "$r" '' '## 메모'
+  ret_drop '구분선의 빈 칸' "$h" '## 프로젝트 규칙' '' "$t3" '|---||---|' "$r"
+  ret_drop '구분선의 다른 글자' "$h" '## 프로젝트 규칙' '' "$t3" '|---|-x-|---|' "$r"
+  ret_drop '정렬 표시' "$h" '## 프로젝트 규칙' '' "$t3" '|:---|:---:| ---: |' "$a" "DEL:$r" '' '## 메모'
+
+  # CRLF 안내도: 헤더와 구분선 끝의 CR 을 빼고 본다.
+  ret_fresh
+  own_ctx "$RET/marked" "$OWN_L" '## 프로젝트 규칙' '' '| 파일 | 설명 |' '|:---|---:' '| `.ai/10_rules/a.md` | A |' 'DEL:| `.ai/10_rules/ide-tools.md` | IDE |' '' '## 메모'
+  ret_mark "$RET/marked"
+  awk "$crlf" "$RET/want" > "$RET/want-crlf"; awk "$crlf" "$I" > "$RET/in-crlf"; cp "$RET/in-crlf" "$I"
+  "$h" --drop-rule "$RET_PATH" "$RET/.ai" > "$RET/out" 2>&1; rc=$?
+  { [ "$rc" -eq 0 ] && cmp -s "$RET/want-out" "$RET/out" && cmp -s "$RET/want-crlf" "$I"; } || echo 'CRLF 규칙 표'
+}
+
+# 헤더 상수는 두 헬퍼의 사본이다. 달라지면 update 의 행 검사와 행 삭제가 서로 다른 표를 규칙 표로 본다.
+ret_header() {
+  local k c h
+  for k in RULES_HEADER RULES_HEADER_LEGACY; do
+    c="$(grep "^$k=" "$CHECK")"; h="$(grep "^$k=" "$2")"
+    [ -n "$c" ] || echo "$k 없음"
+    [ "$c" = "$h" ] || echo "$k 불일치"
+  done
+}
+
+# 명령 실패(D12, 최종 1차 F-2·F-3): 헬퍼가 부르는 외부 명령을 하나씩, 부른 순서마다 한 번씩 실패시킨다.
+# PATH 에는 아래 명령만 둔다. 헬퍼가 목록에 없는 명령을 쓰면 정상 실행이 실패해 드러난다. rm 은 뒷정리라 실패시키지 않는다.
+# RET_ONLY 를 주면 그 명령만 본다. 격추 케이스가 실행 시간을 줄이려고 쓴다.
+RET_CMDS='awk cat cmp cp cut dirname grep mkdir mktemp mv rm tail wc'
+
+# ret_tools <디렉토리> <명령> — PATH 로 쓸 디렉토리를 만든다. <명령> 자리에는 RET_FROM~RET_TO 번째 호출만 종료 코드 2로 끝나는 대역을 둔다.
+ret_tools() {
+  local c p
+  mkdir -p "$1/bin" || return 1
+  for c in $RET_CMDS; do
+    p="$(type -P "$c")" || return 1
+    if [ "$c" = "$2" ]; then
+      printf '%s\n' '#!/bin/bash' 'read -r k < "$RET_CNT"; k=$((k + 1)); echo "$k" > "$RET_CNT"' \
+        '[ "$k" -lt "$RET_FROM" ] || [ "$k" -gt "$RET_TO" ] || exit 2' "exec '$p' \"\$@\"" > "$1/bin/$c" || return 1
+      chmod +x "$1/bin/$c" || return 1
+    else
+      ln -s "$p" "$1/bin/$c" || return 1
+    fi
+  done
+}
+
+# ret_tool_run <헬퍼> <디렉토리> <처음> <끝> — 대역을 둔 PATH 로 헬퍼를 실행한다. 부른 횟수는 <디렉토리>/cnt 에 남는다.
+ret_tool_run() {
+  echo 0 > "$2/cnt"
+  RET_CNT="$2/cnt" RET_FROM="$3" RET_TO="$4" PATH="$2/bin" "$BASH" "$1" --drop-rule "$RET_PATH" "$2/.ai"
+}
+
+# ret_tool_dir <명령> — 대역과 안내도를 갖춘 하위 디렉토리를 만들고 경로를 출력한다. 안내도는 끝에 줄바꿈이 없는 dev 템플릿이다.
+ret_tool_dir() {
+  local d
+  d="$(mktemp -d "$TMP/ret-tool.XXXXXX")" && [ -d "$d" ] || return 1
+  mkdir "$d/.ai" && ret_tools "$d" "$1" && ret_ctx "$RET_DEV" "$d/in" "$RET_144" "$RET_USER" \
+    && ret_ctx "$RET_DEV" "$d/want" "$RET_USER" && cp "$d/in" "$d/.ai/AI-CONTEXT.md" || return 1
+  echo "$d"
+}
+
+# ret_cmd_one <헬퍼> <명령> <디렉토리>
+ret_cmd_one() {
+  local h="$1" c="$2" d="$3" I="$3/.ai/AI-CONTEXT.md" n=0 hit=0 k rc o want=1
+  [ "$c" != mktemp ] || want=2
+  while :; do
+    n=$((n + 1))
+    [ "$n" -le 60 ] || { echo "$c 끝나지 않음"; return; }
+    cp "$d/in" "$I"
+    o="$(ret_tool_run "$h" "$d" "$n" "$n" 2>&1)"; rc=$?
+    read -r k < "$d/cnt"
+    [ "$k" -ge "$n" ] || break
+    hit=$n
+    # 어느 호출인지는 괄호 행으로 따로 적는다. 격추 케이스는 앞 행만 견줘 부른 순서가 바뀌어도 흔들리지 않는다.
+    [ "$rc" -eq "$want" ] || { echo "$c 종료 코드"; echo "($c ${n}번째: $rc)"; }
+    cmp -s "$d/in" "$I" || { echo "$c 안내도 변경"; echo "($c ${n}번째)"; }
+    [ "$c" != mktemp ] || continue
+    { [ "$(printf '%s\n' "$o" | grep -c '')" -eq 1 ] && [ "${o#"$RET_NG"}" != "$o" ]; } || { echo "$c 실패 행"; echo "($c ${n}번째: $o)"; }
+  done
+  { [ "$rc" -eq 0 ] && [ "$o" = "$RET_OUT$RET_144" ] && cmp -s "$d/want" "$I"; } || { echo "$c 정상 실행"; echo "($c: $rc $o)"; }
+  # cmp 는 쓰기가 실패한 뒤에만 불려 정상 실행에서 횟수가 0이다.
+  [ "$hit" -ge 1 ] || [ "$c" = cmp ] || echo "$c 실패시키지 못함"
+}
+
+ret_cmd_fail() {
+  local h="$2" c d dirs=''
+  for c in ${RET_ONLY:-$RET_CMDS}; do
+    [ "$c" != rm ] || continue
+    d="$(ret_tool_dir "$c")" || { echo "$c 준비"; continue; }
+    dirs="$dirs $d"
+    ret_cmd_one "$h" "$c" "$d" > "$d/bad" 2>&1 &
+  done
+  wait
+  for d in $dirs; do cat "$d/bad"; done
+}
+
+# .ai 를 검색할 권한이 없으면 안내도가 있어도 없는 것으로 보인다. 관리자 계정은 권한을 받지 않아 건너뛴다.
+ret_search() {
+  local h="$2" o rc I="$RET/.ai/AI-CONTEXT.md"
+  [ "$(id -u)" -ne 0 ] || return
+  ret_fresh; ret_ctx "$RET_DEV" "$I" "$RET_144"; cp "$I" "$RET/before"
+  chmod 000 "$RET/.ai"
+  o="$("$h" --drop-rule "$RET_PATH" "$RET/.ai" 2>&1)"; rc=$?
+  chmod 755 "$RET/.ai"
+  [ "$rc" -eq 1 ] || echo '검색 권한 종료 코드'
+  { [ "$(printf '%s\n' "$o" | grep -c '')" -eq 1 ] && [ "${o#"$RET_NG"}" != "$o" ]; } || echo '검색 권한 실패 행'
+  cmp -s "$RET/before" "$I" || echo '검색 권한 변경'
+}
+
+# 출력 실패(AC10, 최종 1차 F-3): 원문을 내보내지 못하면 안내도를 되돌린다. 되돌리지도 못하면 원본 사본의 경로를 알린다.
+ret_out_fail() {
+  local h="$2" I="$RET/.ai/AI-CONTEXT.md" d n rc bak
+  ret_fresh; ret_ctx "$RET_DEV" "$I" "$RET_144"; cp "$I" "$RET/before"
+  "$h" --drop-rule "$RET_PATH" "$RET/.ai" 2> "$RET/err" 1< /dev/null; rc=$?
+  [ "$rc" -eq 1 ] || echo '출력 실패 종료 코드'
+  grep -xF -e "${RET_NG}출력 실패" "$RET/err" > /dev/null || echo '출력 실패 행'
+  cmp -s "$RET/before" "$I" || echo '출력 실패 변경'
+
+  # 정상 실행의 마지막 cat 이 원문 출력이다. 그때부터 cat 이 모두 실패하면 되돌리기도 실패한다.
+  d="$(ret_tool_dir cat)" || { echo '복구 실패 준비'; return; }
+  ret_tool_run "$h" "$d" 999 999 > /dev/null 2>&1
+  read -r n < "$d/cnt"
+  cp "$d/in" "$d/.ai/AI-CONTEXT.md"
+  ret_tool_run "$h" "$d" "$n" 999 > /dev/null 2> "$d/err"; rc=$?
+  [ "$rc" -eq 1 ] || echo '복구 실패 종료 코드'
+  bak="$(sed -n 's/^실패: AI-CONTEXT\.md 규칙 표 행 — 출력 실패, 복구 실패 (백업: \(.*\))$/\1/p' "$d/err")"
+  case "$bak" in
+    /*/bak.*)
+      cmp -s "$d/in" "$bak" || echo '복구 실패 백업 불일치'
+      rm -rf "${bak%/bak.*}"
+      ;;
+    *) echo '복구 실패 행 없음' ;;
+  esac
+}
+
 ret_case() {
   local out
   out="$("$2" "$SKILL" "$SYNC" 2>&1)"
@@ -2728,6 +2874,11 @@ ret_case '지울 것 없음' ret_none
 ret_case '지운 행의 원문' ret_raw
 ret_case '실패' ret_fail
 ret_case '절차' ret_proc
+ret_case '규칙 표 확인' ret_table
+ret_case '헤더 상수 사본' ret_header
+ret_case '명령 실패' ret_cmd_fail
+ret_case '검색 권한 없음' ret_search
+ret_case '출력 실패' ret_out_fail
 
 ret_kill '규칙 파일 삭제 줄 제거' ret_deployed 'dev/dev 136 규칙 파일 남음' skill drop_line 'rm -f .ai/10_rules/ide-tools.md'
 ret_kill '규칙 파일 삭제 줄 dev 분기로 이동' ret_deployed 'doc/dev 136 규칙 파일 남음' skill ret_into_dev
@@ -2743,6 +2894,18 @@ ret_kill '끝 줄바꿈 유지 제거' ret_deployed 'dev/dev 136 안내도' sync
 ret_kill '지울 행이 없을 때 먼저 끝내기 제거' ret_none '행 없는 지원하지 않는 형식 종료 코드' sync drop_line 'grep -F -e "$VALUE"'
 ret_kill '지원하지 않는 형식 감지 제거' ret_fail '지원하지 않는 형식 종료 코드' sync drop_line 'fail_line "$what" "지원하지 않는 형식:'
 ret_kill '같은 제목 검사 제거' ret_fail '같은 제목 실패 행' sync drop_line 'fail_line "$what" "같은 제목이'
+ret_kill '헤더 확인 제거' ret_table '설명·파일 2열 결과' sync sub_str 'rules = rules_header($0)' 'rules = 1'
+ret_kill '구분선 확인 제거' ret_table '구분선 없음 결과' sync sub_str 'rules = (rules && delimiter($0))' 'rules = rules'
+ret_kill '헤더 상수 한쪽 변경' ret_header 'RULES_HEADER 불일치' sync sub_str "RULES_HEADER='파일/설명/사용 시점'" "RULES_HEADER='문서/설명/사용 시점'"
+ret_kill '구버전 헤더 상수 한쪽 변경' ret_header 'RULES_HEADER_LEGACY 불일치' sync sub_str "RULES_HEADER_LEGACY='파일/설명'" "RULES_HEADER_LEGACY='문서/설명'"
+RET_ONLY=grep ret_kill '표 행 검색의 실패 구분 제거' ret_cmd_fail 'grep 종료 코드' sync drop_line '표 행을 검색할 수 없음'
+RET_ONLY=grep ret_kill '경로 검색의 실패 구분 제거' ret_cmd_fail 'grep 종료 코드' sync sub_str '[ "$rc" -ne 1 ] || return 0' '[ "$rc" -eq 0 ] || return 0'
+RET_ONLY=grep ret_kill '제목 수의 실패 구분 제거' ret_cmd_fail 'grep 종료 코드' sync drop_line '규칙 섹션을 찾을 수 없음'
+RET_ONLY=tail ret_kill '쓰기 직전 확인 제거' ret_cmd_fail 'tail 종료 코드' sync drop_line '결과의 크기가 맞지 않음'
+ret_kill '검색 권한 확인 제거' ret_search '검색 권한 종료 코드' sync drop_line '.ai 를 검색할 권한 없음'
+ret_kill '출력 결과 확인 제거' ret_out_fail '출력 실패 종료 코드' sync sub_str '{ cat "$w/log"; } 2>/dev/null && return 0' '{ cat "$w/log"; } 2>/dev/null; return 0'
+ret_kill '출력 실패 뒤 되돌리기 제거' ret_out_fail '출력 실패 변경' sync sub_str '! { cat "$bak" > "$target"; } 2>/dev/null' 'false'
+ret_kill '되돌리기 실패 시 원본 사본 보존 제거' ret_out_fail '복구 실패 백업 불일치' sync drop_line 'trap - EXIT'
 
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
