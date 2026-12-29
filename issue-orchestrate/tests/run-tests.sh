@@ -730,7 +730,7 @@ FLOW_TABLE='| 순서 | 워커가 하는 일 | 모델 | 끝났다고 보는 기�
 | 8 | 구현 감사 리포트 검토(구현 감사를 생략하면 자체 검증)와 완료 확인 | 구현 | summary `루프 기록`에 `결정`을 적은 커밋 | `마무리`면 순서 9를, `다음 회차`면 2회차부터의 계획 워커를 띄운다 |
 | 9 | Task N의 전체 회귀부터 `--clear`까지. 바꾼 파일을 커밋하고 끝낸다 | 구현 | 바꾼 파일 커밋 | 순서 10을 띄운다. 회귀가 실패했거나 감사 뒤 변경이 드러났으면 아래 `순서 9의 실패`를 따른다 |
 | 10 | PR 제출(git-pr) | 구현 | 드래프트 PR | 순서 11을 띄운다 |
-| 11 | 완료 보고서의 중요 변경 | 구현 검증 | 완료 보고에 담은 중요 변경 | 완료 보고서를 쓰고 보고한다 |'
+| 11 | 완료 보고서의 중요 변경 | 구현 검증 | 완료 보고에 담은 중요 변경 | 완료 보고서를 쓰고 보고한 뒤 `## PR 뒤의 조율`로 간다 |'
 FLOW_SKIP='- **건너뛰는 순서**: 계획 감사를 생략하면 순서 3과 4를, 구현 감사를 생략하면 순서 7을 건너뛴다. 순서 5는 승인받은 이슈 본문 갱신이 있을 때만 띄운다.'
 FLOW_AGAIN='- **되풀이하는 순서**: 계획 감사를 다시 받으면 순서 3과 4를 되풀이한다.'
 FLOW_SECOND='- **2회차부터의 계획**: 계획 모델의 새 워커가 고칠 발견을 plan에 Task로 더하고 커밋한 뒤 끝낸다. 다시 받는 조건에 맞으면 계획 확정에서 멈추고, 맞지 않으면 순서 6으로 가서 더한 Task만 진행한다.'
@@ -793,6 +793,8 @@ assert_reject '새 워커와 고정 문구: 감사 검토를 감사 모델에 �
   sub_in "$C_SKILL" "$FLOW" '| 4 | 계획 감사 리포트 검토와 반영 | 계획 |' '| 4 | 계획 감사 리포트 검토와 반영 | 계획 검증 |'
 assert_reject '새 워커와 고정 문구: 마무리와 PR을 합친 사본 격추' worker_violations '순서표' \
   sub_in "$C_SKILL" "$FLOW" '`--clear`까지. 바꾼 파일을 커밋하고 끝낸다' 'PR 제출까지'
+assert_reject '새 워커와 고정 문구: 완료 보고에서 끝내게 바꾼 사본 격추' worker_violations '순서표' \
+  sub_in "$C_SKILL" "$FLOW" '보고한 뒤 `## PR 뒤의 조율`로 간다' '보고하고 끝낸다'
 assert_reject '새 워커와 고정 문구: 구현 감사를 늘 건너뛰게 바꾼 사본 격추' worker_violations '건너뛰는 순서' \
   sub_in "$C_SKILL" "$F_SKIP" '구현 감사를 생략하면 순서 7을' '순서 7은 늘'
 assert_reject '새 워커와 고정 문구: 되풀이하는 순서를 뺀 사본 격추' worker_violations '되풀이하는 순서' \
@@ -1025,7 +1027,7 @@ fi
 
 # --- 이슈 시작 멈춤 (issue #182) ---
 
-STOP_FIXED='고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 드래프트 PR을 제출한 뒤에는 멈추지 않고 보고하고 끝낸다.'
+STOP_FIXED='고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 드래프트 PR을 제출한 뒤에는 완료 보고까지 멈추지 않는다. 그 뒤에 멈추는 때는 `## PR 뒤의 조율`이 정한다.'
 STOP_START='- **이슈 시작**: issue-work `진행 방식`의 `제시`에 있는 여덟 항목에 단계별 모델을 더해 보여 주고 소유자의 선택을 받는다.'
 STOP_START_WAIT='선택을 받기 전에는 워커를 띄우지 않는다.'
 STOP_START_PICK='  - 추천: 단계별 모델과 진행 방식의 추천은 `시작할 때의 추천`을 따른다.'
@@ -1043,6 +1045,8 @@ start_stop_violations() {
 assert_clean '이슈 시작 멈춤: 추천과 소유자의 선택' start_stop_violations
 assert_reject '이슈 시작 멈춤: 고정 멈춤에서 뺀 사본 격추' start_stop_violations '고정 멈춤 셋' \
   sub_in "$C_SKILL" "$S_FIXED" '고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다.' '고정 멈춤은 요구사항 승인과 계획 확정이다.'
+assert_reject '이슈 시작 멈춤: 완료 보고 뒤에는 멈추지 않게 바꾼 사본 격추' start_stop_violations '고정 멈춤 셋' \
+  sub_in "$C_SKILL" "$S_FIXED" '완료 보고까지 멈추지 않는다. 그 뒤에 멈추는 때는 `## PR 뒤의 조율`이 정한다.' '멈추지 않고 보고하고 끝낸다.'
 assert_reject '이슈 시작 멈춤: 선택을 뺀 사본 격추' start_stop_violations '보여 주고 선택을 받음' \
   sub_in "$C_SKILL" "$S_FIXED" '보여 주고 소유자의 선택을 받는다.' '보여 준다.'
 assert_reject '이슈 시작 멈춤: 단계별 모델을 뺀 사본 격추' start_stop_violations '보여 주고 선택을 받음' \
@@ -3136,7 +3140,7 @@ GIT_PR="$ROOT/../git-pr/SKILL.md"
 
 # --- 순서 10의 제출 대상 (issue #190) ---
 
-TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
+TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
 
 target_violations() {
   local s
@@ -3157,11 +3161,11 @@ assert_reject '순서 10의 제출 대상: 예외를 하위 항목으로 더한 
 assert_reject '순서 10의 제출 대상: 정식으로도 제출하게 바꾼 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" '드래프트로만 제출한다.' '드래프트나 정식으로 제출한다.'
 assert_reject '순서 10의 제출 대상: 정식으로 내라고 하면 정식으로 내게 바꾼 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '내라고 하면 정식으로 낸다.'
-assert_reject '순서 10의 제출 대상: 직접 바꾸면 된다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '알리지 않고 드래프트로 낸다.'
+  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '내라고 하면 정식으로 낸다.'
+assert_reject '순서 10의 제출 대상: 나중에 묻는다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '알리지 않고 드래프트로 낸다.'
 assert_reject '순서 10의 제출 대상: bot이 정식으로 바꾸게 한 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
 assert_reject '순서 10의 제출 대상: 정식으로 내라는 답 뒤에 할 일을 뺀 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" ' 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' ''
 assert_reject '순서 10의 제출 대상: 정식으로 내라는 답을 받고 다시 묻게 바꾼 사본 격추' target_violations '제출 대상' \
@@ -3179,6 +3183,82 @@ assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 제시�
 assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 고치게 하지 않는 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" '승인하지 않고 고치게 한다.' '승인하지 않는다.'
 
+# --- 정식 PR 전환 (issue #191) ---
+
+AFTER='## PR 뒤의 조율'
+Q_READY='### 정식 PR 전환'
+AFTER_LEAD='완료 보고를 한 뒤부터 소유자가 머지할 때까지 bot이 할 일이다. 정식 PR 전환, 리뷰 확인, 조치와 테스트, 머지 조건 확인, 머지 요청의 순서로 한다. 즉시 수행(L0)은 PR을 만들지 않으므로 이 절에서 `머지하지 않음`만 따른다.'
+READY_ASK='- **묻는 때**: 완료 보고와 함께 드래프트 PR을 정식 PR로 바꿀지 소유자에게 묻는다. 정식 PR이 된 뒤에야 요청되는 리뷰가 있으므로 리뷰를 받기 전에 바꾸도록 추천한다.'
+READY_DO='- **바꾸는 때**: 소유자가 그 건을 승인하면 bot이 저장소와 PR 번호를 지정해 바꾼다. 승인을 받기 전에는 바꾸지 않는다.'
+READY_AFTER='- **바꾼 뒤**: PR을 다시 조회해 정식 PR인지 확인하고 결과를 알린다. 바꾸지 못했으면 이유를 알리고 어떻게 할지 묻는다.'
+READY_NO='- **바꾸지 않겠다고 할 때**: 드래프트로 두고 다시 묻지 않는다. 리뷰 확인과 조치는 그대로 한다. 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 바꾼다.'
+DONE_READY='- **정식 PR 전환의 질문**: 보고서의 `소유자가 정할 것`에 드래프트 PR을 정식 PR로 바꿀지를 늘 적는다. 답을 받은 뒤의 일은 `정식 PR 전환`을 따른다.'
+DONE_LATER='- **PR 뒤의 결정**: 완료 보고를 한 뒤에 정한 것은 결정 기록 파일 대신 이 보고서의 `결정 기록에 없는 결정`에 이어 적는다.'
+REP_READY='- **정식 PR 전환**: 드래프트 PR을 정식 PR로 바꿀지 <!-- 추천과 이유 -->'
+REP_READY_KEEP='위 줄은 늘 둔다. 더 정할 것이 있으면 항목마다 무엇을 정할지와 bot의 추천을 적는다.'
+REP_LATER='- **결정 기록에 없는 결정**: <!-- 순서 10부터 새로 나왔거나 미리 적은 것과 다르게 정해진 결정. 완료 보고를 한 뒤에 정한 것도 이어 적는다 -->'
+
+ready_violations() {
+  local f="$1/SKILL.md" r="$1/templates/completion-report-template.md" s
+  [ "$(sec "$f" "$AFTER" | sed '/^### /,$d' | grep .)" = "$AFTER_LEAD" ] || echo '절의 첫 문단'
+  s="$(sec "$f" "$Q_READY")"
+  has_line "$s" "$READY_ASK" || echo '묻는 때'
+  has_line "$s" "$READY_DO" || echo '바꾸는 때'
+  has_line "$s" "$READY_AFTER" || echo '바꾼 뒤'
+  has_line "$s" "$READY_NO" || echo '바꾸지 않겠다고 할 때'
+  [ "$(printf '%s\n' "$s" | grep -c .)" -eq 4 ] || echo '행의 수'
+  s="$(sec "$f" "$P_DONE")"
+  has_line "$s" "$DONE_READY" || echo '완료 보고서의 질문'
+  has_line "$s" "$DONE_LATER" || echo 'PR 뒤의 결정'
+  # 첫 행인지 본다. 주석 안으로 옮기면 보고서에 나오지 않는다.
+  s="$(sec "$r" '## 소유자가 정할 것')"
+  [ "$(printf '%s\n' "$s" | awk 'NF { print; exit }')" = "$REP_READY" ] || echo '템플릿의 질문'
+  has_line "$s" "$REP_READY_KEEP" || echo '템플릿의 질문을 늘 둠'
+  has_line "$(sec "$r" '## 건너뛴 것과 남은 것')" "$REP_LATER" || echo '템플릿의 이어 적기'
+}
+
+assert_clean '정식 PR 전환: 완료 보고와 함께 묻고 승인한 때만 바꿈' ready_violations
+assert_reject '정식 PR 전환: 절의 첫 문단을 뺀 사본 격추' ready_violations '절의 첫 문단' \
+  drop_line "$C_SKILL" "$AFTER_LEAD"
+assert_reject '정식 PR 전환: 리뷰를 확인한 뒤의 순서로 옮긴 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" '정식 PR 전환, 리뷰 확인, 조치와 테스트,' '리뷰 확인, 조치와 테스트, 정식 PR 전환,'
+assert_reject '정식 PR 전환: 완료 보고에서 묻는 것을 뺀 사본 격추' ready_violations '묻는 때' \
+  drop_line "$C_SKILL" "$READY_ASK"
+assert_reject '정식 PR 전환: 묻지 않고 바꾸게 바꾼 사본 격추' ready_violations '묻는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '정식 PR로 바꿀지 소유자에게 묻는다.' '묻지 않고 정식 PR로 바꾼다.'
+assert_reject '정식 PR 전환: 리뷰를 받은 뒤로 미루게 바꾼 사본 격추' ready_violations '묻는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '리뷰를 받기 전에 바꾸도록' '리뷰를 받은 뒤에 바꾸도록'
+assert_reject '정식 PR 전환: 승인을 받기 전에 바꾸게 바꾼 사본 격추' ready_violations '바꾸는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '승인을 받기 전에는 바꾸지 않는다.' '승인을 받기 전이라도 바꾼다.'
+assert_reject '정식 PR 전환: 저장소와 PR 번호를 지정하지 않게 바꾼 사본 격추' ready_violations '바꾸는 때' \
+  sub_in "$C_SKILL" "$Q_READY" 'bot이 저장소와 PR 번호를 지정해 바꾼다.' 'bot이 바꾼다.'
+assert_reject '정식 PR 전환: 바꾼 뒤의 확인을 뺀 사본 격추' ready_violations '바꾼 뒤' \
+  sub_in "$C_SKILL" "$Q_READY" 'PR을 다시 조회해 정식 PR인지 확인하고 결과를 알린다.' '결과를 알린다.'
+assert_reject '정식 PR 전환: 바꾸지 못해도 알리지 않게 바꾼 사본 격추' ready_violations '바꾼 뒤' \
+  sub_in "$C_SKILL" "$Q_READY" ' 바꾸지 못했으면 이유를 알리고 어떻게 할지 묻는다.' ''
+assert_reject '정식 PR 전환: 바꾸지 않겠다고 해도 다시 묻게 바꾼 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" '드래프트로 두고 다시 묻지 않는다.' '드래프트로 두고 PR을 확인할 때마다 다시 묻는다.'
+assert_reject '정식 PR 전환: 드래프트면 리뷰를 확인하지 않게 바꾼 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" '리뷰 확인과 조치는 그대로 한다.' '리뷰 확인과 조치도 하지 않는다.'
+assert_reject '정식 PR 전환: 나중에 바꾸라고 할 때를 뺀 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" ' 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 바꾼다.' ''
+assert_reject '정식 PR 전환: 예외를 더한 사본 격추' ready_violations '행의 수' \
+  add_after "$C_SKILL" "$READY_DO" '  - 급할 때: 승인을 받기 전에 바꾼다.'
+assert_reject '정식 PR 전환: 완료 보고서에서 질문을 뺀 사본 격추' ready_violations '완료 보고서의 질문' \
+  drop_line "$C_SKILL" "$DONE_READY"
+assert_reject '정식 PR 전환: 완료 보고서의 질문을 때에 따라 적게 바꾼 사본 격추' ready_violations '완료 보고서의 질문' \
+  sub_in "$C_SKILL" "$P_DONE" '정식 PR로 바꿀지를 늘 적는다.' '정식 PR로 바꿀지를 필요할 때만 적는다.'
+assert_reject '정식 PR 전환: PR 뒤에 정한 것을 결정 기록 파일에 적게 바꾼 사본 격추' ready_violations 'PR 뒤의 결정' \
+  sub_in "$C_SKILL" "$P_DONE" '결정 기록 파일 대신 이 보고서의 `결정 기록에 없는 결정`에 이어 적는다.' '결정 기록 파일에 이어 적는다.'
+assert_reject '정식 PR 전환: 템플릿에서 줄을 뺀 사본 격추' ready_violations '템플릿의 질문' \
+  drop_line "$C_REP" "$REP_READY"
+assert_reject '정식 PR 전환: 템플릿의 줄을 주석 안으로 옮긴 사본 격추' ready_violations '템플릿의 질문' \
+  move_after "$C_REP" "$REP_READY" "$REP_READY_KEEP"
+assert_reject '정식 PR 전환: 템플릿의 줄을 늘 두지 않게 바꾼 사본 격추' ready_violations '템플릿의 질문을 늘 둠' \
+  sub_str "$C_REP" '위 줄은 늘 둔다.' '위 줄은 없어도 된다.'
+assert_reject '정식 PR 전환: 템플릿에서 이어 적기를 뺀 사본 격추' ready_violations '템플릿의 이어 적기' \
+  sub_str "$C_REP" ' 완료 보고를 한 뒤에 정한 것도 이어 적는다' ''
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
@@ -3189,6 +3269,7 @@ SKILL_HEADINGS='## 개요
 ## 워커 운영
 ## 멈추는 시점
 ## 대리 답변
+## PR 뒤의 조율
 ## 결정 기록
 ## 보고
 ## bot에 적용하기'
@@ -3197,9 +3278,11 @@ heading_violations() {
   [ "$(awk '/^```/ { code = !code } !code && /^## /' "$1/SKILL.md")" = "$SKILL_HEADINGS" ] || echo '절의 순서'
 }
 
-assert_clean '절의 순서: 열한 절' heading_violations
+assert_clean '절의 순서: 열두 절' heading_violations
 assert_reject '절의 순서: 절의 이름을 바꾼 사본 격추' heading_violations '절의 순서' \
   sub_str "$C_SKILL" '## 보고' '## 알림'
+assert_reject '절의 순서: PR 뒤의 조율을 뺀 사본 격추' heading_violations '절의 순서' \
+  drop_line "$C_SKILL" '## PR 뒤의 조율'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"
