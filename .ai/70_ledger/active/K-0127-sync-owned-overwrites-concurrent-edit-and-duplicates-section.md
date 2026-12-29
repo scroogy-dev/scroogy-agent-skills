@@ -22,11 +22,11 @@
 <details>
 <summary>근거·배경 펼치기</summary>
 
-- **위치**: `ai-workspace/scripts/sync-owned.sh` 224행 `write_file`(쓰기 전에 원본과 견주지 않음), 315행 `sync_sections`의 `grep -qxF`(종료 코드 2 이상을 구분하지 않음). 줄 번호는 `99f4853` 기준이다. `write_file`, `sync_sections`, `run_profile`, `run_context`의 코드는 이슈 #193의 변경 전인 `ed6459c`와 같다.
+- **위치**: `ai-workspace/scripts/sync-owned.sh` 212행 `write_file`(쓰기 전에 원본과 견주지 않음), 303행 `sync_sections`의 `grep -qxF`(종료 코드 2 이상을 구분하지 않음). 줄 번호는 `da3ad01` 기준이다. `write_file`, `sync_sections`, `run_profile`, `run_context`의 코드는 이슈 #193의 변경 전인 `ed6459c`와 같다.
 - **확인 방법**: 저장소 밖 임시 디렉토리의 안내도 사본에서 `99f4853`의 헬퍼를 실행했다. 처리 도중에 저장한 편집이 두 모드에서 모두 사라졌다. `grep -q`만 실패하게 바꾸니 `## Git 정책`이 1개에서 2개가 되었다.
 - **확인하지 않은 것**: `--dirs`도 `write_file`과 `sync_sections`를 써서 같은 한계가 있을 것으로 보이지만 실행하지 않았다.
 - **위험도 산출**: `classify-risk.sh --impact '스펙·기능 달성 차단' --likelihood '특수 조건·엣지'` → 중간(MEDIUM)
-- **`--drop-rule`과의 관계**: 같은 틈이 이슈 #193이 더한 `--drop-rule`에도 있었다(최종 감사 2차 F-9). 그 모드는 이슈 #193의 다음 회차에서 고치고, 이 항목은 기존 모드만 가리킨다.
+- **행을 지우던 모드와의 관계**: 같은 틈이 이슈 #193이 더했던 행 삭제 모드에도 있었다(최종 감사 2차 F-9). 그 모드는 이슈 #193에서 없앴고, 이 항목은 기존 모드만 가리킨다.
 - **고칠 때의 방향**: 처음에 만든 사본 하나에서 결과를 만들고, 쓰기 직전에 안내도가 그 사본과 같은지 견준다. 검색은 종료 코드 1만 `없음`으로 보고 2 이상은 실패로 보고한다.
 
 </details>

@@ -15,9 +15,9 @@
 - `ai-workspace/tests/run-tests.sh`: 1164행(`/u3-fix`), 1316행(`/own`), 2001행(`/uf-boundary`), 2310행(`/prof`), 2336행(`/prof-snap`)
 - `issue-work/tests/run-tests.sh`: 7070행(`/ahx-repo`)
 
-이슈 #193이 ai-workspace 러너에 더한 아래 자리도 원인이 같다. 지우지는 않고 최상위 바로 아래에 파일이나 디렉토리를 만들려 한다. 줄 번호는 `99f4853` 기준이다.
+이슈 #193이 ai-workspace 러너에 더한 아래 자리도 원인이 같다. 지우지는 않고 최상위 바로 아래에 파일이나 디렉토리를 만들려 한다. 줄 번호는 `da3ad01` 기준이다.
 
-- `ai-workspace/tests/run-tests.sh`: 264행과 319행(`/init1.sh`), 2848행의 `ret_kill`(`/ret-mut`), 2875행과 2912행(`/ret-guard`)
+- `ai-workspace/tests/run-tests.sh`: 264행과 319행(`/init1.sh`), 2588행의 `ret_kill`(`/ret-mut`), 2610행과 2647행(`/ret-guard`)
 
 ## 재검토 이력
 

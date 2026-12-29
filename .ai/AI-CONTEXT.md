@@ -61,9 +61,9 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 ├── .ai/                        # AI 협업 가이드 문서 (이 디렉토리)
 ├── ai-workspace/               # .ai 작업공간 관리 스킬
 │   ├── references/             # 구버전 마이그레이션 참조 문서
-│   ├── scripts/                # 멱등 보강 검사·프로파일 판정 헬퍼, 소유 파일·구간 동기화와 폐기한 규칙 행 정리 헬퍼 (check-context.sh, sync-owned.sh)
+│   ├── scripts/                # 멱등 보강 검사·프로파일 판정 헬퍼, 소유 파일·구간 동기화 헬퍼 (check-context.sh, sync-owned.sh)
 │   ├── templates/              # 프로파일별 템플릿 (원장 index 골격·항목 템플릿 포함)
-│   └── tests/                  # 헬퍼 테스트(검사·프로파일 판정·소유 구간 동기화)·문서 구조 검사 + update-3 파일 정리·update-4 멱등 보강 fixture + local 템플릿 `## 감사 호출` 절 검사 (배포 제외)
+│   └── tests/                  # 헬퍼 테스트(검사·프로파일 판정·소유 구간 동기화)·문서 구조 검사 + update-3 파일 정리·update-4 멱등 보강 fixture + 폐기한 규칙 행 정리 모의 실행 fixture + local 템플릿 `## 감사 호출` 절 검사 (배포 제외)
 ├── ai-workspace-directory/     # 워크스페이스 로비 .ai/AI-CONTEXT.md 생성·재구성 스킬
 │   ├── references/             # 표준 섹션 구조·SSoT 체크리스트·예시
 │   ├── scripts/                # 로비 형식·분량 검사 헬퍼 (check-lobby.sh)
