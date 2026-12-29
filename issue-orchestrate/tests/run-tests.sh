@@ -3322,16 +3322,21 @@ assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 고치�
 
 # --- 정식 PR 전환 (issue #191) ---
 
+# block_after <파일> <기준 행> <안쪽 행> — 글자가 같은 첫 기준 행 다음에 한 행짜리 코드 블록을 더한다.
+block_after() {
+  add_after "$1" "$2" '@@block@@' && sub_str "$1" '@@block@@' "$(printf '\n```\n%s\n```' "$3")"
+}
+
 AFTER='## PR 뒤의 조율'
 Q_READY='### 정식 PR 전환'
-AFTER_LEAD='완료 보고를 한 뒤부터 소유자가 머지할 때까지 bot이 할 일이다. 정식 PR 전환, 리뷰 확인, 조치와 테스트, 머지 조건 확인, 머지 요청의 순서로 한다. 즉시 수행(L0)은 PR을 만들지 않으므로 이 절에서 `머지하지 않음`만 따른다.'
-READY_ASK='- **묻는 때**: 완료 보고와 함께 드래프트 PR을 정식 PR로 바꿀지 소유자에게 묻는다. 정식 PR이 된 뒤에야 요청되는 리뷰가 있으므로 리뷰를 받기 전에 바꾸도록 추천한다.'
-READY_DO='- **바꾸는 때**: 소유자가 그 건을 승인하면 bot이 저장소와 PR 번호를 지정해 바꾼다. 승인을 받기 전에는 바꾸지 않는다.'
+AFTER_LEAD='완료 보고를 한 뒤부터 소유자가 머지할 때까지 bot이 할 일이다. 정식 PR 전환, 리뷰 확인, 조치와 테스트, 머지 조건 확인, 머지 요청의 순서로 한다. 이 절이 가리키는 다른 스킬의 절차와 이 절이 다르면 이 절을 따른다. 이 절에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다. 즉시 수행(L0)은 PR을 만들지 않으므로 이 절에서 `머지하지 않음`만 따른다.'
+READY_ASK='- **묻는 때**: 완료 보고와 함께 PR의 최신 커밋을 적고, 드래프트 PR을 정식 PR로 바꿀지 소유자에게 묻는다. 정식 PR이 된 뒤에야 요청되는 리뷰가 있으므로 리뷰를 받기 전에 바꾸도록 추천한다.'
+READY_DO='- **바꾸는 때**: 소유자가 그 건을 승인하면 bot이 저장소와 PR 번호를 지정해 바꾼다. 승인을 받기 전에는 바꾸지 않는다. 바꾸기 직전에 PR을 다시 읽는다. 읽지 못했거나 최신 커밋이 소유자에게 마지막으로 알린 것과 다르면 바꾸지 않고, 그 이유나 새 커밋을 알린 뒤 다시 묻는다.'
 READY_AFTER='- **바꾼 뒤**: PR을 다시 조회해 정식 PR인지 확인하고 결과를 알린다. 바꾸지 못했으면 이유를 알리고 어떻게 할지 묻는다.'
-READY_NO='- **바꾸지 않겠다고 할 때**: 드래프트로 두고 다시 묻지 않는다. 리뷰 확인과 조치는 그대로 한다. 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 바꾼다.'
-DONE_READY='- **정식 PR 전환의 질문**: 보고서의 `소유자가 정할 것`에 드래프트 PR을 정식 PR로 바꿀지를 늘 적는다. 답을 받은 뒤의 일은 `정식 PR 전환`을 따른다.'
+READY_NO='- **바꾸지 않겠다고 할 때**: 드래프트로 두고 다시 묻지 않는다. 리뷰 확인과 조치는 그대로 한다. 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 `바꾸는 때`를 따른다.'
+DONE_READY='- **정식 PR 전환의 질문**: 보고서의 `소유자가 정할 것`에 PR의 최신 커밋과 드래프트 PR을 정식 PR로 바꿀지를 늘 적는다. 답을 받은 뒤의 일은 `정식 PR 전환`을 따른다.'
 DONE_LATER='- **PR 뒤의 결정**: 완료 보고를 한 뒤에 정한 것은 결정 기록 파일 대신 이 보고서의 `결정 기록에 없는 결정`에 이어 적는다.'
-REP_READY='- **정식 PR 전환**: 드래프트 PR을 정식 PR로 바꿀지 <!-- 추천과 이유 -->'
+REP_READY='- **정식 PR 전환**: 드래프트 PR을 정식 PR로 바꿀지 <!-- PR의 최신 커밋, 추천과 이유 -->'
 REP_READY_KEEP='위 줄은 늘 둔다. 더 정할 것이 있으면 항목마다 무엇을 정할지와 bot의 추천을 적는다.'
 REP_LATER='- **결정 기록에 없는 결정**: <!-- 순서 10부터 새로 나왔거나 미리 적은 것과 다르게 정해진 결정. 완료 보고를 한 뒤에 정한 것도 이어 적는다 -->'
 
@@ -3359,6 +3364,12 @@ assert_reject '정식 PR 전환: 절의 첫 문단을 뺀 사본 격추' ready_v
   drop_line "$C_SKILL" "$AFTER_LEAD"
 assert_reject '정식 PR 전환: 리뷰를 확인한 뒤의 순서로 옮긴 사본 격추' ready_violations '절의 첫 문단' \
   sub_in "$C_SKILL" "$AFTER" '정식 PR 전환, 리뷰 확인, 조치와 테스트,' '리뷰 확인, 조치와 테스트, 정식 PR 전환,'
+assert_reject '정식 PR 전환: 다른 스킬의 절차가 먼저이게 바꾼 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" '다르면 이 절을 따른다.' '다르면 그 스킬을 따른다.'
+assert_reject '정식 PR 전환: 적지 않은 것은 따르지 않아도 되게 바꾼 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" ' 이 절에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다.' ''
+assert_reject '정식 PR 전환: 보고서의 질문에서 최신 커밋을 뺀 사본 격추' ready_violations '완료 보고서의 질문' \
+  sub_in "$C_SKILL" "$P_DONE" '`소유자가 정할 것`에 PR의 최신 커밋과 드래프트 PR을' '`소유자가 정할 것`에 드래프트 PR을'
 assert_reject '정식 PR 전환: 완료 보고에서 묻는 것을 뺀 사본 격추' ready_violations '묻는 때' \
   drop_line "$C_SKILL" "$READY_ASK"
 assert_reject '정식 PR 전환: 묻지 않고 바꾸게 바꾼 사본 격추' ready_violations '묻는 때' \
@@ -3378,7 +3389,19 @@ assert_reject '정식 PR 전환: 바꾸지 않겠다고 해도 다시 묻게 바
 assert_reject '정식 PR 전환: 드래프트면 리뷰를 확인하지 않게 바꾼 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
   sub_in "$C_SKILL" "$Q_READY" '리뷰 확인과 조치는 그대로 한다.' '리뷰 확인과 조치도 하지 않는다.'
 assert_reject '정식 PR 전환: 나중에 바꾸라고 할 때를 뺀 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
-  sub_in "$C_SKILL" "$Q_READY" ' 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 바꾼다.' ''
+  sub_in "$C_SKILL" "$Q_READY" ' 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 `바꾸는 때`를 따른다.' ''
+while IFS='~' read -r name want from to; do
+  assert_reject "정식 PR 전환: ${name} 사본 격추" ready_violations "$want" sub_in "$C_SKILL" "$Q_READY" "$from" "$to"
+done <<'LIST'
+물을 때 최신 커밋을 적지 않게 바꾼~묻는 때~PR의 최신 커밋을 적고, 드래프트 PR을~드래프트 PR을
+바꾸기 직전에 다시 읽지 않게 바꾼~바꾸는 때~ 바꾸기 직전에 PR을 다시 읽는다.~
+읽지 못해도 바꾸게 바꾼~바꾸는 때~읽지 못했거나 최신 커밋이~읽지 못했으면 그대로 바꾼다. 최신 커밋이
+커밋이 달라도 바꾸게 바꾼~바꾸는 때~다르면 바꾸지 않고, 그 이유나 새 커밋을 알린 뒤 다시 묻는다.~달라도 바꾸고, 새 커밋을 알린다.
+다시 묻지 않게 바꾼~바꾸는 때~알린 뒤 다시 묻는다.~알리기만 한다.
+나중에 바꾸라고 하면 견주지 않고 바꾸게 한~바꾸지 않겠다고 할 때~보고 `바꾸는 때`를 따른다.~보고 바로 바꾼다.
+LIST
+assert_reject '정식 PR 전환: 템플릿에서 최신 커밋을 뺀 사본 격추' ready_violations '템플릿의 질문' \
+  sub_str "$C_REP" 'PR의 최신 커밋, 추천과 이유' '추천과 이유'
 assert_reject '정식 PR 전환: 예외를 더한 사본 격추' ready_violations '행의 수' \
   add_after "$C_SKILL" "$READY_DO" '  - 급할 때: 승인을 받기 전에 바꾼다.'
 assert_reject '정식 PR 전환: 완료 보고서에서 질문을 뺀 사본 격추' ready_violations '완료 보고서의 질문' \
@@ -3400,13 +3423,16 @@ assert_reject '정식 PR 전환: 템플릿에서 이어 적기를 뺀 사본 격
 
 Q_WATCH='### PR 감시'
 R_SKILLS='## 관련 skill'
-WATCH_WHEN='- **거는 때**: 정식 PR 전환의 답을 받은 뒤 처음 건다. 그 뒤로는 실행 중인 워커 없이 기다리기 시작할 때마다 다시 건다. 감시는 한 번 깨어나면 없어지기 때문이다. 이미 걸어 둔 것이 있으면 더 걸지 않는다.'
-WATCH_HOW='- **거는 방법**: Orca의 PR 감시 명령을 쓴다. 명령은 `orca-cli` 스킬을 따른다.'
-WATCH_LIMIT='- **기한**: 감시마다 기한을 둔다. 소유자가 정하지 않았으면 그 명령의 기본값을 쓴다. 앱이 단 리뷰로는 깨어나지 않을 수 있기 때문이다.'
+WATCH_WHEN='- **거는 때**: 정식 PR 전환의 답을 받은 뒤 처음 건다. 그 뒤로는 실행 중인 워커 없이 기다리기 시작할 때마다 다시 건다. 감시는 한 번 깨어나면 없어지기 때문이다. 이미 걸어 둔 것이 있으면 더 걸지 않는다. 감시는 Orca 안의 예약이라 `승인 없이 하는 외부 쓰기`로 세지 않고, 걸거나 지울 때 소유자에게 묻지 않는다.'
+WATCH_HOW='- **거는 방법**: Orca의 PR 감시 명령을 쓴다. 명령은 `orca-cli` 스킬을 따른다. 지시문에는 그 스킬의 예시 대신 아래 `감시에 넣는 지시문`만 넣는다. 예시는 소유자가 정하기 전에 워커에게 수정을 보내고, 머지 조건을 다 보지 않고 머지할 수 있다고 알린다.'
+WATCH_SIGNAL='- **신호**: 걸기 전에 상태 체크와 충돌을 읽는다. 이미 끝난 상태 체크와 이미 있는 충돌은 걸자마자 깨우므로 그 신호를 빼고 건다. 읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다. PR 감시 명령은 신호를 고르지 못하므로, 이때는 `orca-cli` 스킬의 `automations` 자료대로 신호를 골라 한 번만 깨어나는 예약을 건다. 리뷰, 댓글, 머지, 닫힘과 기한은 늘 둔다.'
+WATCH_LIMIT='- **기한**: 감시마다 기한을 둔다. 소유자가 정하지 않았으면 PR 감시 명령의 기본값과 같게 두고, 신호를 골라 걸 때는 그 값을 직접 적는다. 앱이나 소유자가 단 리뷰로는 깨어나지 않을 수 있기 때문이다.'
 WATCH_WAKE='- **깨어났을 때**: 리뷰가 달리거나 기한이 되어 깨어나면, 소유자가 알리지 않아도 `PR을 확인할 때`의 일을 한다. 다른 이유로 깨어나도 같다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다.'
-WATCH_NONE='- **걸 수 없을 때**: 명령이 실패했거나 감시에 필요한 스킬이나 연결이 없는 때다. 걸 수 없다는 사실과 이유를 소유자에게 알리고, 리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다. 같은 이유로 다시 걸지 못하면 한 줄로 알린다. 그 뒤에는 소유자가 알려 줄 때 `PR을 확인할 때`의 일을 한다.'
+WATCH_NONE='- **걸 수 없을 때**: 명령이 실패했거나, 감시에 필요한 스킬이나 연결이 없거나, `감시에 넣는 지시문`을 넣을 수 없는 때다. 걸 수 없다는 사실과 이유를 소유자에게 알리고, 리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다. 같은 이유로 다시 걸지 못하면 한 줄로 알린다. 그 뒤에는 소유자가 알려 줄 때 `PR을 확인할 때`의 일을 한다.'
 WATCH_TOLD='- **소유자가 알려 줄 때**: 감시를 걸었어도 소유자가 알려 주면 `PR을 확인할 때`의 일을 한다.'
 WATCH_END='- **끝내는 때**: 머지를 요청했거나, PR이 머지되거나 닫혔거나, 소유자가 그만 보라고 한 때다. 다시 걸지 않고, 걸어 둔 것이 남아 있으면 지운다. 머지를 요청한 뒤 PR을 다시 확인해 소유자의 답이나 부족한 조건을 기다리게 되면 `거는 때`대로 다시 건다.'
+WATCH_NOTE_INTRO='감시에 넣는 지시문은 아래와 같다.'
+WATCH_NOTE='PR <저장소>#<번호>의 감시가 깨어났다. issue-orchestrate의 `PR을 확인할 때`를 1부터 한다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다. 그 절을 거치지 않고 워커에게 수정을 보내거나, 머지할 수 있다고 알리거나, 감시를 다시 걸지 않는다.'
 WATCH_SKILL='- orca-cli (권장): Orca가 제공하는 스킬입니다. PR 감시를 거는 명령은 이 스킬을 따릅니다. 없으면 PR 감시를 걸 수 없는 것으로 봅니다.'
 
 watch_violations() {
@@ -3414,12 +3440,14 @@ watch_violations() {
   s="$(sec "$1/SKILL.md" "$Q_WATCH")"
   has_line "$s" "$WATCH_WHEN" || echo '거는 때'
   has_line "$s" "$WATCH_HOW" || echo '거는 방법'
+  has_line "$s" "$WATCH_SIGNAL" || echo '신호'
   has_line "$s" "$WATCH_LIMIT" || echo '기한'
   has_line "$s" "$WATCH_WAKE" || echo '깨어났을 때'
   has_line "$s" "$WATCH_NONE" || echo '걸 수 없을 때'
   has_line "$s" "$WATCH_TOLD" || echo '소유자가 알려 줄 때'
   has_line "$s" "$WATCH_END" || echo '끝내는 때'
-  [ "$(printf '%s\n' "$s" | grep -c .)" -eq 7 ] || echo '행의 수'
+  [ "$(fence "$s" 1)" = "$WATCH_NOTE" ] || echo '감시에 넣는 지시문'
+  [ "$(outside "$s")" = "$(printf '%s\n' "$WATCH_WHEN" "$WATCH_HOW" "$WATCH_SIGNAL" "$WATCH_LIMIT" "$WATCH_WAKE" "$WATCH_NONE" "$WATCH_TOLD" "$WATCH_END" "$WATCH_NOTE_INTRO" '```' '```')" ] || echo '행의 수'
   has_line "$(sec "$1/SKILL.md" "$R_SKILLS")" "$WATCH_SKILL" || echo '관련 skill'
 }
 
@@ -3435,7 +3463,7 @@ assert_reject 'PR 감시: 거는 방법을 뺀 사본 격추' watch_violations '
 assert_reject 'PR 감시: 기한을 뺀 사본 격추' watch_violations '기한' \
   drop_line "$C_SKILL" "$WATCH_LIMIT"
 assert_reject 'PR 감시: 소유자가 정한 때만 기한을 두게 바꾼 사본 격추' watch_violations '기한' \
-  sub_in "$C_SKILL" "$Q_WATCH" '소유자가 정하지 않았으면 그 명령의 기본값을 쓴다.' '소유자가 정하지 않았으면 기한을 두지 않는다.'
+  sub_in "$C_SKILL" "$Q_WATCH" '소유자가 정하지 않았으면 PR 감시 명령의 기본값과 같게 두고,' '소유자가 정하지 않았으면 기한을 두지 않고,'
 assert_reject 'PR 감시: 소유자가 알릴 때까지 기다리게 바꾼 사본 격추' watch_violations '깨어났을 때' \
   sub_in "$C_SKILL" "$Q_WATCH" '소유자가 알리지 않아도 `PR을 확인할 때`의 일을 한다.' '소유자가 알릴 때까지 기다린다.'
 assert_reject 'PR 감시: 기한에 깨어나면 확인하지 않게 바꾼 사본 격추' watch_violations '깨어났을 때' \
@@ -3445,7 +3473,7 @@ assert_reject 'PR 감시: 다른 이유로 깨어나면 확인하지 않게 바�
 assert_reject 'PR 감시: 워커가 실행 중에도 확인하게 바꾼 사본 격추' watch_violations '깨어났을 때' \
   sub_in "$C_SKILL" "$Q_WATCH" '워커가 실행 중이면 그 워커가 끝난 뒤에 한다.' '워커가 실행 중이어도 바로 한다.'
 assert_reject 'PR 감시: 스킬이나 연결이 없는 때를 뺀 사본 격추' watch_violations '걸 수 없을 때' \
-  sub_in "$C_SKILL" "$Q_WATCH" '명령이 실패했거나 감시에 필요한 스킬이나 연결이 없는 때다.' '명령이 실패한 때다.'
+  sub_in "$C_SKILL" "$Q_WATCH" '명령이 실패했거나, 감시에 필요한 스킬이나 연결이 없거나,' '명령이 실패했거나,'
 assert_reject 'PR 감시: 걸 수 없을 때 알리지 않게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
   sub_in "$C_SKILL" "$Q_WATCH" ' 걸 수 없다는 사실과 이유를 소유자에게 알리고, 리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다.' ''
 assert_reject 'PR 감시: 리뷰가 달린 것만 알려 달라고 하게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
@@ -3466,6 +3494,42 @@ assert_reject 'PR 감시: 걸어 둔 것을 지우지 않게 바꾼 사본 격�
   sub_in "$C_SKILL" "$Q_WATCH" '걸어 둔 것이 남아 있으면 지운다.' '걸어 둔 것은 그대로 둔다.'
 assert_reject 'PR 감시: 머지를 요청한 뒤 다시 기다리게 되어도 걸지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
   sub_in "$C_SKILL" "$Q_WATCH" '기다리게 되면 `거는 때`대로 다시 건다.' '기다리게 되어도 다시 걸지 않는다.'
+assert_reject 'PR 감시: 안내서의 예시 지시문을 넣게 바꾼 사본 격추' watch_violations '거는 방법' \
+  sub_in "$C_SKILL" "$Q_WATCH" '지시문에는 그 스킬의 예시 대신 아래 `감시에 넣는 지시문`만 넣는다.' '지시문에는 그 스킬의 예시를 넣는다.'
+assert_reject 'PR 감시: 신호를 골라 거는 방법을 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' PR 감시 명령은 신호를 고르지 못하므로, 이때는 `orca-cli` 스킬의 `automations` 자료대로 신호를 골라 한 번만 깨어나는 예약을 건다.' ''
+assert_reject 'PR 감시: 신호를 뺀 사본 격추' watch_violations '신호' drop_line "$C_SKILL" "$WATCH_SIGNAL"
+assert_reject 'PR 감시: 이미 끝난 상태 체크의 신호도 걸게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '걸자마자 깨우므로 그 신호를 빼고 건다.' '걸자마자 깨우지만 그 신호도 건다.'
+assert_reject 'PR 감시: 상태를 읽지 못해도 신호를 걸게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다.' '읽지 못했거나 GitHub이 아직 정하지 못했으면 그대로 건다.'
+assert_reject 'PR 감시: GitHub이 아직 정하지 못한 때를 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다.' '읽지 못했으면 그 신호도 뺀다.'
+assert_reject 'PR 감시: 걸기 전에 상태를 읽지 않게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' 걸기 전에 상태 체크와 충돌을 읽는다.' ''
+assert_reject 'PR 감시: 이미 있는 충돌을 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '이미 끝난 상태 체크와 이미 있는 충돌은' '이미 끝난 상태 체크는'
+assert_reject 'PR 감시: 리뷰의 신호도 빼게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '리뷰, 댓글, 머지, 닫힘과 기한은 늘 둔다.' '기한만 늘 둔다.'
+assert_reject 'PR 감시: 신호를 골라 걸 때 기한을 적지 않게 바꾼 사본 격추' watch_violations '기한' \
+  sub_in "$C_SKILL" "$Q_WATCH" '신호를 골라 걸 때는 그 값을 직접 적는다.' '신호를 골라 걸 때는 적지 않는다.'
+assert_reject 'PR 감시: 지시문을 넣을 수 없어도 걸게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '연결이 없거나, `감시에 넣는 지시문`을 넣을 수 없는 때다.' '연결이 없는 때다. `감시에 넣는 지시문`을 넣을 수 없으면 그 스킬의 예시로 건다.'
+assert_reject 'PR 감시: 감시를 걸 때마다 승인을 받게 바꾼 사본 격추' watch_violations '거는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '걸거나 지울 때 소유자에게 묻지 않는다.' '걸 때마다 소유자의 승인을 받는다.'
+while IFS='~' read -r name from to; do
+  assert_reject "PR 감시: 지시문에서 ${name} 사본 격추" watch_violations '감시에 넣는 지시문' sub_in "$C_SKILL" "$Q_WATCH" "$from" "$to"
+done <<'LIST'
+확인하는 순서를 뺀~issue-orchestrate의 `PR을 확인할 때`를 1부터 한다.~PR을 읽고 필요한 일을 한다.
+바로 수정을 보내게 바꾼~워커에게 수정을 보내거나, 머지할~머지할
+머지할 수 있다고 바로 알리게 바꾼~ 머지할 수 있다고 알리거나,~
+감시를 바로 다시 걸게 바꾼~알리거나, 감시를 다시 걸지 않는다.~알리지 않는다.
+워커가 실행 중이어도 바로 하게 바꾼~1부터 한다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다. 그 절을~1부터 한다. 그 절을
+LIST
+assert_reject 'PR 감시: 지시문을 코드 블록 밖으로 뺀 사본 격추' watch_violations '감시에 넣는 지시문' \
+  move_after "$C_SKILL" 'PR <저장소>#<번호>의 감시가' "$WATCH_NOTE_INTRO"
+assert_reject 'PR 감시: 둘째 코드 블록을 더한 사본 격추' watch_violations '행의 수' \
+  block_after "$C_SKILL" "$WATCH_NOTE_INTRO" '고칠 것이 있으면 바로 워커에게 보낸다.'
 assert_reject 'PR 감시: 예외를 더한 사본 격추' watch_violations '행의 수' \
   add_after "$C_SKILL" "$WATCH_WAKE" '  - 기한이 되었을 때: 확인하지 않고 다시 걸기만 한다.'
 assert_reject 'PR 감시: 관련 skill에서 뺀 사본 격추' watch_violations '관련 skill' \
@@ -3476,7 +3540,7 @@ assert_reject 'PR 감시: 감시에 쓸 스킬을 필수로 바꾼 사본 격추
 # --- PR을 확인할 때 (issue #191) ---
 
 Q_LOOK='### PR을 확인할 때'
-LOOK_LEAD='PR을 확인하는 이유와 관계없이 PR을 새로 읽고 아래 순서로 한다. 워커에게 맡긴 일이 끝나면 그 결과에서 물을 것을 소유자에게 먼저 묻고 1부터 다시 한다. 소유자의 답대로 할 일을 마쳤을 때도 1부터 다시 한다.'
+LOOK_LEAD='PR을 확인하는 이유와 관계없이 PR을 새로 읽고 아래 순서로 한다. 읽지 못했으면 이유를 알리고 `PR 감시`로 기다린다. 워커에게 맡긴 일이 끝나면 그 결과에서 물을 것을 소유자에게 먼저 묻고 1부터 다시 한다. 소유자의 답대로 할 일을 마쳤을 때도 1부터 다시 한다.'
 LOOK_1='1. PR이 머지됐거나 닫혔으면 그 사실을 알리고 끝낸다.'
 LOOK_2='2. 아직 보고하지 않은 리뷰나 댓글이 있으면 `리뷰 지적의 조치`대로 리뷰 확인 워커를 띄운다. 워커가 게시했다고 보고한 답글은 뺀다.'
 LOOK_3='3. `## PR 뒤의 조율`에서 소유자에게 묻고 답을 받지 못한 것이 하나라도 있으면 답을 기다린다. 머지 조건은 확인하지 않는다. 무엇을 물었든 같으며 지적과 감사 발견의 처리, 고칠 파일을 더할지, 리뷰 조치의 모델, 실패한 테스트나 하지 못한 push의 처리, 구현 감사를 다시 받을지, 승인이 필요한 저장소인지, 부족한 조건의 처리가 모두 든다. 부족한 조건의 처리를 물은 뒤 새로 읽은 PR에서 그 조건이 채워졌으면 그 질문은 기다리지 않는다.'
@@ -3522,6 +3586,8 @@ assert_reject 'PR을 확인할 때: 3번을 4번 뒤로 옮긴 사본 격추' lo
   move_after "$C_SKILL" "$LOOK_3" "$LOOK_4"
 assert_reject 'PR을 확인할 때: 워커가 게시한 답글도 세게 바꾼 사본 격추' look_violations '2번' \
   sub_in "$C_SKILL" "$Q_LOOK" '워커가 게시했다고 보고한 답글은 뺀다.' '워커가 게시했다고 보고한 답글도 넣는다.'
+assert_reject 'PR을 확인할 때: 읽지 못해도 이어 가게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" '읽지 못했으면 이유를 알리고 `PR 감시`로 기다린다.' '읽지 못한 것은 빼고 이어 간다.'
 assert_reject 'PR을 확인할 때: 답을 받기 전에 머지 조건을 확인하게 바꾼 사본 격추' look_violations '3번' \
   sub_in "$C_SKILL" "$Q_LOOK" '답을 기다린다. 머지 조건은 확인하지 않는다.' '답을 기다리면서 머지 조건을 확인한다.'
 assert_reject 'PR을 확인할 때: 지적의 처리와 구현 감사의 답만 기다리게 바꾼 사본 격추' look_violations '3번' \
