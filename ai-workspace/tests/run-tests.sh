@@ -2406,6 +2406,281 @@ prof_kill '쓰기 펜스·주석 제외 제거' prof_scope '범위 쓰기 결과
 prof_kill '쓰기 행 정리 제거' prof_write '행 정리 결과' sync sub_str 'if (rows > 1) { keep = 0; changed = 1 }' 'if (rows > 1) { changed = 1 }'
 prof_kill '쓰기 값 비교 제거' prof_write '표기 차이 출력' sync sub_str 'else if (cell($0, 3) != value) { out = row; changed = 1 }' 'else { out = row; changed = 1 }'
 
+# --- 폐기한 규칙 정리 (#193) ----------------------------------------------------------
+#
+# update 는 폐기한 `ide-tools.md` 파일(update-1)과 안내도 규칙 표의 그 행(update-4, `sync-owned.sh --drop-rule`)을 지운다.
+# 검사 함수는 SKILL.md 와 sync-owned.sh 경로를 받아 위반을 1행씩 출력한다. 명령은 SKILL.md 코드 블록에서 꺼내 임시 저장소에서 실행한다.
+# 격추 케이스는 보호 코드나 절차를 지우거나 뒤집은 사본을 같은 함수에 넣어 기대한 위반이 나오는지 본다.
+
+RET="$TMP/ret"
+RET_PATH='.ai/10_rules/ide-tools.md'
+RET_OUT='삭제: AI-CONTEXT.md 규칙 표 행 — '
+RET_NG='실패: AI-CONTEXT.md 규칙 표 행 — '
+RET_USER='| `.ai/10_rules/team-rule.md` | 사용자 규칙 | 배포 전 |'
+# 배포된 행 문구 둘(#136, #144)과 사용자가 설명을 고친 행. 고친 행에는 셸·awk 가 바꿀 수 있는 글자를 넣는다.
+RET_136='| `.ai/10_rules/ide-tools.md`          | IDE 도구 우선 규칙 (IntelliJ MCP 연결 시 심볼·호출 관계·이름 변경·수정 후 검증은 IDE 도구 먼저, 연결 실패·문서·문자열 검색은 grep, 빈 결과는 grep으로 재확인) | 코드 탐색·수정 전 |'
+RET_144='| `.ai/10_rules/ide-tools.md`          | IDE 도구 우선 규칙 (IntelliJ MCP 연결 시 심볼·호출 관계·이름 변경·수정 후 검증과 테스트·커버리지·로컬 서버·디버깅 실행은 IDE 도구 먼저, 표에 없는 작업은 기존 도구, 연결 실패·문서·문자열 검색은 grep, 빈 결과는 grep으로 재확인, `[D]`·회귀 판정은 러너 명령) | 코드 탐색·수정·실행 전 |'
+RET_EDIT='| .ai/10_rules/ide-tools.md | 우리 팀은 A&B  100% \n 그대로, $HOME \\ "따옴표" | 늘 |  '
+
+RET_DEV="$TMP/ret-dev.md"
+RET_DOC="$TMP/ret-doc.md"
+prepare "$TPL_DIR/dev/.ai/AI-CONTEXT.md" "$RET_DEV"
+prepare "$TPL_DIR/doc/.ai/AI-CONTEXT.md" "$RET_DOC"
+
+# ret_ctx <안내도 원본> <대상> <행>... — 규칙 표의 file-change-policy.md 행 바로 뒤에 행을 넣는다.
+# 배포 템플릿처럼 파일 끝에 줄바꿈을 두지 않는다. 끝에 줄바꿈이 있는 안내도는 ret_drop 의 입력이 본다.
+ret_ctx() {
+  local src="$1" dst="$2"; shift 2
+  ROWS="$(printf '%s\n' "$@")" awk '{ printf "%s%s", nl, $0; nl = "\n" } index($0, "| `.ai/10_rules/file-change-policy.md`") == 1 { printf "\n%s", ENVIRON["ROWS"]; hit = 1 } END { exit !hit }' "$src" > "$dst"
+}
+
+ret_fresh() { rm -rf "$RET"; mkdir -p "$RET/.ai/10_rules"; }
+
+# ret_call_block <SKILL.md> → update-4 `#### 폐기한 규칙 행 정리`의 첫 bash 코드 블록. 헬퍼 경로 자리표시자 줄은 빼고 환경 변수로 넘긴다.
+ret_call_block() {
+  proc_sec "$1" '^#### 폐기한 규칙 행 정리' '^###' \
+    | awk '/^```bash$/ { c = 1; next } c && /^```$/ { exit } c && !/^sync=/'
+}
+
+# ret_flow <SKILL.md> <헬퍼> <프로파일> — update-1 코드 블록과 update-4 호출을 이어 실행한다. 호출의 출력은 RET_O, 종료 코드는 RET_RC 에 둔다.
+# 블록이 `.ai/` 아래 파일을 지운다. 작업 디렉토리가 비면 이 저장소의 파일을 지우므로 임시 디렉토리 아래에 실제로 있을 때만 실행한다.
+ret_flow() {
+  RET_O=''; RET_RC=127
+  { [ -n "$TMP" ] && [ "$RET" = "$TMP/ret" ] && [ -d "$RET/.ai" ]; } || { echo '작업 디렉토리 없음'; return; }
+  update1_block "$1" > "$TMP/ret-u1.sh"
+  ret_call_block "$1" > "$TMP/ret-u4.sh"
+  run_update1 "$TMP/ret-u1.sh" "$3" "$RET"
+  [ -s "$RET/.ai/10_rules/context-loading.md" ] || echo 'update-1 실행 실패'
+  [ -s "$TMP/ret-u4.sh" ] || return
+  RET_O="$(cd "$RET" && sync="$2" bash "$TMP/ret-u4.sh" 2>&1)"; RET_RC=$?
+}
+
+# ret_mark <표시한 파일> — `DEL:`로 시작하는 행이 지울 행이다. 입력과 기대 파일, 기대 출력을 만든다.
+ret_mark() {
+  sed 's/^DEL://' "$1" > "$RET/.ai/AI-CONTEXT.md"
+  awk '!/^DEL:/' "$1" > "$RET/want"
+  P="$RET_OUT" awk 'sub(/^DEL:/, "") { print ENVIRON["P"] $0 }' "$1" > "$RET/want-out"
+}
+
+# ret_drop <라벨> <헬퍼> [<행>...] — 행을 표시한 안내도로 읽어 헬퍼를 실행하고 결과와 두 번째 실행을 본다.
+ret_drop() {
+  local label="$1" h="$2" I="$RET/.ai/AI-CONTEXT.md" o rc
+  shift 2
+  ret_fresh
+  own_ctx "$RET/marked" "$OWN_L" "$@"
+  ret_mark "$RET/marked"
+  "$h" --drop-rule "$RET_PATH" "$RET/.ai" > "$RET/out" 2>&1; rc=$?
+  [ "$rc" -eq 0 ] || echo "$label 종료 코드"
+  cmp -s "$RET/want" "$I" || echo "$label 결과"
+  cmp -s "$RET/want-out" "$RET/out" || echo "$label 출력"
+  o="$("$h" --drop-rule "$RET_PATH" "$RET/.ai" 2>&1)"; rc=$?
+  { [ "$rc" -eq 0 ] && [ -z "$o" ]; } || echo "$label 다시 실행 출력"
+  cmp -s "$RET/want" "$I" || echo "$label 다시 실행 변경"
+}
+
+# 배포된 저장소(AC4): 고른 프로파일·안내도 선언·행 문구와 관계없이 파일과 그 행만 사라진다.
+ret_deployed() {
+  local combo profile base name row
+  for combo in dev/dev doc/dev doc/doc; do
+    profile="${combo%/*}"
+    base="$RET_DEV"; [ "${combo#*/}" = dev ] || base="$RET_DOC"
+    for name in 136 144 edit; do
+      row="$RET_136"; [ "$name" != 144 ] || row="$RET_144"; [ "$name" != edit ] || row="$RET_EDIT"
+      ret_fresh
+      echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+      echo '사용자 규칙' > "$RET/.ai/10_rules/team-rule.md"
+      ret_ctx "$base" "$RET/.ai/AI-CONTEXT.md" "$row" "$RET_USER" || echo "$combo $name 입력 준비"
+      ret_ctx "$base" "$RET/want" "$RET_USER" || echo "$combo $name 기대 준비"
+      ret_flow "$1" "$2" "$profile"
+      [ "$RET_RC" -eq 0 ] || echo "$combo $name 종료 코드"
+      [ ! -e "$RET/$RET_PATH" ] || echo "$combo $name 규칙 파일 남음"
+      [ "$(cat "$RET/.ai/10_rules/team-rule.md" 2>/dev/null)" = '사용자 규칙' ] || echo "$combo $name 사용자 규칙 파일 변경"
+      cmp -s "$RET/want" "$RET/.ai/AI-CONTEXT.md" || echo "$combo $name 안내도"
+      cp "$RET/.ai/AI-CONTEXT.md" "$RET/once"
+      ret_flow "$1" "$2" "$profile"
+      { [ "$RET_RC" -eq 0 ] && [ -z "$RET_O" ]; } || echo "$combo $name 다시 실행 출력"
+      cmp -s "$RET/once" "$RET/.ai/AI-CONTEXT.md" || echo "$combo $name 다시 실행 변경"
+    done
+  done
+}
+
+# 보존(AC4, D11): 규칙 섹션 첫 표의 `파일` 칸이 그 경로인 행만 지운다.
+ret_preserve() {
+  local h="$2" r="$RET_144" I
+  local t3='| 파일 | 설명 | 사용 시점 |' s3='|---|---|---|'
+  ret_drop '확장 열' "$h" '## 프로젝트 규칙' '' '| 파일 | 설명 | 사용 시점 | 담당 |' '|---|---|---|---|' \
+    '| `.ai/10_rules/a.md` | A | 늘 | 가 |' 'DEL:| `.ai/10_rules/ide-tools.md` | IDE | 늘 | 나 |' '| `.ai/10_rules/z.md` | Z | 늘 | 다 |' '' '## 메모' '' '본문'
+  ret_drop '2열' "$h" '## 프로젝트 규칙' '' '| 파일 | 설명 |' '|---|---|' \
+    '| `.ai/10_rules/a.md` | A |' 'DEL:| `.ai/10_rules/ide-tools.md` | IDE |' '' '## 메모'
+  ret_drop '순서 어긋남' "$h" '## 프로젝트 규칙' '' "$t3" "$s3" \
+    '| `.ai/10_rules/z.md` | Z | 늘 |' "DEL:$r" '| `.ai/10_rules/a.md` | A | 늘 |' '' '## 메모'
+  ret_drop '같은 행 둘' "$h" '## 프로젝트 규칙' '' "$t3" "$s3" \
+    "DEL:$RET_136" '| `.ai/10_rules/a.md` | A | 늘 |' "DEL:$RET_EDIT" '' '## 메모'
+  ret_drop '코드 펜스' "$h" '## 프로젝트 규칙' '' '```' "$t3" "$s3" "$r" '```' '' "$t3" "$s3" "DEL:$r" '| `.ai/10_rules/z.md` | Z | 늘 |'
+  ret_drop 'HTML 주석' "$h" '## 프로젝트 규칙' '' '<!--' "$t3" "$s3" "$r" '-->' '' "$t3" "$s3" "DEL:$r" '| `.ai/10_rules/z.md` | Z | 늘 |'
+  ret_drop '둘째 표' "$h" '## 프로젝트 규칙' '' "$t3" "$s3" "DEL:$r" '' '메모' '' "$t3" "$s3" "$r" '' '## 메모'
+  ret_drop '다른 섹션' "$h" '## 앞 섹션' '' "$t3" "$s3" "$r" '' '## 프로젝트 규칙' '' "$t3" "$s3" "DEL:$r" '' '## 뒤 섹션' '' "$t3" "$s3" "$r"
+  ret_drop '설명 칸' "$h" '## 프로젝트 규칙' '' "$t3" "$s3" \
+    '| `.ai/10_rules/a.md` | `.ai/10_rules/ide-tools.md` 참고 | 늘 |' "DEL:$r" '| `.ai/10_rules/my-ide-tools.md` | 내 규칙 | 늘 |' '' '`.ai/10_rules/ide-tools.md` 는 본문이다'
+
+  # 권한과 심볼릭 링크를 유지한다.
+  ret_fresh
+  I="$RET/.ai/AI-CONTEXT.md"
+  ret_ctx "$RET_DEV" "$RET/real.md" "$r" "$RET_USER"; ret_ctx "$RET_DEV" "$RET/want" "$RET_USER"
+  chmod 600 "$RET/real.md"; ln -s "$RET/real.md" "$I"
+  "$h" --drop-rule "$RET_PATH" "$RET/.ai" >/dev/null 2>&1
+  [ -L "$I" ] || echo '심볼릭 링크 사라짐'
+  [ "$(ls -l "$RET/real.md" | cut -c1-10)" = '-rw-------' ] || echo '권한 바뀜'
+  cmp -s "$RET/want" "$RET/real.md" || echo '링크 대상 결과'
+}
+
+# ret_same <라벨> <SKILL.md> <헬퍼> <프로파일> — 지금 안내도로 실행해 성공, 무출력, 무변경인지 본다. 안내도가 없으면 생기지 않아야 한다.
+ret_same() {
+  local I="$RET/.ai/AI-CONTEXT.md"
+  rm -f "$RET/before"; [ ! -e "$I" ] || cp "$I" "$RET/before"
+  ret_flow "$2" "$3" "$4"
+  [ "$RET_RC" -eq 0 ] || echo "$1 종료 코드"
+  [ -z "$RET_O" ] || echo "$1 출력"
+  if [ -e "$RET/before" ]; then cmp -s "$RET/before" "$I" || echo "$1 변경"; else [ ! -e "$I" ] || echo "$1 파일 생김"; fi
+  [ ! -e "$RET/$RET_PATH" ] || echo "$1 규칙 파일 생김"
+}
+
+# 지울 것 없음(AC5, D12)
+ret_none() {
+  local I="$RET/.ai/AI-CONTEXT.md"
+  ret_fresh; cp "$RET_DEV" "$I"; ret_same 'dev 저장소' "$1" "$2" dev
+  ret_fresh; cp "$RET_DOC" "$I"; ret_same 'doc 저장소' "$1" "$2" doc
+  ret_fresh; ret_same '안내도 없음' "$1" "$2" dev
+  ret_fresh; own_ctx "$I" "$OWN_L" '## 메모' '' '| 파일 | 설명 |' '|---|---|' "$RET_136"; ret_same '규칙 섹션 없음' "$1" "$2" dev
+  ret_fresh; own_ctx "$I" "$OWN_L" '## 프로젝트 규칙' '' '`.ai/10_rules/ide-tools.md` 를 본다' '' '## 메모'; ret_same '규칙 표 없음' "$1" "$2" dev
+  ret_fresh; own_ctx "$I" "$OWN_L" '## 프로젝트 규칙' '' '`.ai/10_rules/ide-tools.md` 를 본다' '' '제목' '---' '' '```' '닫히지 않음'; ret_same '행 없는 지원하지 않는 형식' "$1" "$2" dev
+}
+
+# 지운 행의 원문(AC10): `삭제:` 행이 입력의 행과 글자까지 같다. 줄 끝의 CR만 뺀다.
+ret_raw() {
+  local row crlf='NR > 1 { printf "\r\n" } { printf "%s", $0 }'
+  for row in "$RET_136" "$RET_144" "$RET_EDIT"; do
+    ret_fresh; ret_ctx "$RET_DEV" "$RET/.ai/AI-CONTEXT.md" "$row"
+    ret_flow "$1" "$2" dev
+    [ "$RET_O" = "$RET_OUT$row" ] || echo "원문 [${row:0:40}]"
+  done
+  ret_fresh; ret_ctx "$RET_DEV" "$RET/.ai/AI-CONTEXT.md" "$RET_136" "$RET_EDIT"
+  ret_flow "$1" "$2" dev
+  [ "$RET_O" = "$RET_OUT$RET_136"$'\n'"$RET_OUT$RET_EDIT" ] || echo '두 행 원문'
+  ret_fresh; ret_ctx "$RET_DEV" "$RET/lf" "$RET_144" "$RET_USER"; ret_ctx "$RET_DEV" "$RET/lf-want" "$RET_USER"
+  awk "$crlf" "$RET/lf" > "$RET/.ai/AI-CONTEXT.md"; awk "$crlf" "$RET/lf-want" > "$RET/want"
+  ret_flow "$1" "$2" dev
+  [ "$RET_O" = "$RET_OUT$RET_144" ] || echo 'CRLF 원문'
+  cmp -s "$RET/want" "$RET/.ai/AI-CONTEXT.md" || echo 'CRLF 결과'
+}
+
+# ret_fail_one <라벨> <기대 사유> <헬퍼> — 종료 코드 1, 실패 행 하나, 무변경을 본다.
+ret_fail_one() {
+  local I="$RET/.ai/AI-CONTEXT.md" o rc
+  cp "$I" "$RET/before"
+  o="$("$3" --drop-rule "$RET_PATH" "$RET/.ai" 2>&1)"; rc=$?
+  [ "$rc" -eq 1 ] || echo "$1 종료 코드"
+  [ "$o" = "$RET_NG$2" ] || echo "$1 실패 행"
+  cmp -s "$RET/before" "$I" || echo "$1 변경"
+}
+
+# 실패(D12): 지울 행이 있는데 구간 경계를 정할 수 없으면 바꾸지 않는다.
+ret_fail() {
+  local h="$2" I="$RET/.ai/AI-CONTEXT.md" o rc bad
+  local head=('## 프로젝트 규칙' '' '| 파일 | 설명 | 사용 시점 |' '|---|---|---|' "$RET_144" '')
+  ret_fresh; own_ctx "$I" "$OWN_L" "${head[@]}" $'##\t메모'; ret_fail_one '지원하지 않는 형식' '지원하지 않는 형식: 탭 구분 제목 (12행)' "$h"
+  ret_fresh; own_ctx "$I" "$OWN_L" "${head[@]}" '```' '메모'; ret_fail_one '닫히지 않은 펜스' '닫히지 않은 코드 펜스' "$h"
+  ret_fresh; own_ctx "$I" "$OWN_L" "${head[@]}" '<!-- 메모'; ret_fail_one '닫히지 않은 주석' '닫히지 않은 HTML 주석' "$h"
+  ret_fresh; own_ctx "$I" "$OWN_L" "${head[@]}" '## 프로젝트 규칙' '' '메모'; ret_fail_one '같은 제목' '같은 제목이 2개' "$h"
+  if [ "$(id -u)" -ne 0 ]; then
+    ret_fresh; own_ctx "$I" "$OWN_L" "${head[@]}"; chmod 444 "$I"; ret_fail_one '쓰기 실패' '쓰기 실패' "$h"
+  fi
+  ret_fresh; ln -s "$RET/none" "$I"
+  o="$("$h" --drop-rule "$RET_PATH" "$RET/.ai" 2>&1)"; rc=$?
+  { [ "$rc" -eq 1 ] && [ "$o" = "${RET_NG}끊긴 심볼릭 링크" ]; } || echo '끊긴 링크'
+
+  ret_fresh; ret_ctx "$RET_DEV" "$I" "$RET_144"; cp "$I" "$RET/before"
+  for bad in '' 'ide-tools.md' '10_rules/ide-tools.md' '.ai/10_rules/' '.ai/10_rules/.md' '.ai/10_rules/a/b.md' '.ai/10_rules/ide-tools.txt' './.ai/10_rules/ide-tools.md'; do
+    "$h" --drop-rule "$bad" "$RET/.ai" >/dev/null 2>&1; [ $? -eq 2 ] || echo "경로 인자 [$bad] 종료 코드"
+  done
+  "$h" --drop-rule "$RET_PATH" >/dev/null 2>&1; [ $? -eq 2 ] || echo '인자 부족 종료 코드'
+  "$h" --drop-rule "$RET_PATH" "$RET/none" >/dev/null 2>&1; [ $? -eq 2 ] || echo '.ai 없음 종료 코드'
+  cmp -s "$RET/before" "$I" || echo '사용 오류 변경'
+}
+
+# 절차: 삭제 줄은 프로파일 분기 밖에, 헬퍼 호출은 update-4 안의 멱등 보강 검사 앞에 있다.
+ret_proc() {
+  local f="$1" s
+  [ "$(update1_block "$f" | awk '/^if / { d++ } /^fi$/ { d-- } $0 == "rm -f .ai/10_rules/ide-tools.md" { print d + 0 }')" = 0 ] || echo 'update-1 삭제 줄'
+  awk -v c="\"\$sync\" --drop-rule '.ai/10_rules/ide-tools.md' '.ai'" '
+    /^### update-4단계/ { a = NR } $0 == c { n++; b = NR } /^#### 멱등 보강 검사 \(신규\)/ { e = NR }
+    END { exit !(n == 1 && a && e && a < b && b < e) }' "$f" || echo 'update-4 호출 위치'
+  s="$(proc_sec "$f" '^#### 폐기한 규칙 행 정리' '^###')"
+  proc_need "$s" 'update-4 고친 행' '설명을 고친 행도 지웁니다'
+  proc_need "$s" 'update-4 정리 실패 처리' '`실패:` 행을 update-5 보고에 싣습니다'
+  s="$(proc_sec "$f" '^### update-5단계' '^---$')"
+  proc_need "$s" 'update-5 원문' '`삭제:` 행을 그대로'
+}
+
+ret_case() {
+  local out
+  out="$("$2" "$SKILL" "$SYNC" 2>&1)"
+  if [ -z "$out" ]; then
+    ok "폐기한 규칙 정리: $1 통과"
+  else
+    ng "폐기한 규칙 정리: $1 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+# ret_kill <라벨> <검사 함수> <기대 위반> <skill|sync> <변형 함수> <변형 인자>...
+ret_kill() {
+  local label="$1" fn="$2" want="$3" which="$4" f="$SKILL" h="$SYNC" mut="$TMP/ret-mut" op out
+  shift 4
+  if [ "$which" = skill ]; then cp "$SKILL" "$mut"; f="$mut"; else cp "$SYNC" "$mut"; h="$mut"; fi
+  op="$1"; shift
+  "$op" "$mut" "$@" || { ng "폐기한 규칙 정리: $label — 변형 실패"; return; }
+  if [ "$which" = sync ]; then
+    chmod +x "$mut"
+    bash -n "$mut" 2>/dev/null || { ng "폐기한 규칙 정리: $label — 변형 사본 문법 오류"; return; }
+  fi
+  out="$("$fn" "$f" "$h" 2>&1)"
+  if printf '%s\n' "$out" | grep -xF -e "$want" >/dev/null; then
+    ok "폐기한 규칙 정리: $label 격추"
+  else
+    ng "폐기한 규칙 정리: $label — 위반에 '$want' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+# ret_into_dev <파일> — update-1 의 삭제 줄을 dev 분기 안으로 옮긴다.
+ret_into_dev() {
+  awk '$0 == "rm -f .ai/10_rules/ide-tools.md" { x = 1; next }
+    { print }
+    x && !y && /^if \[ "\$PROFILE" = "dev" \]; then$/ { print "  rm -f .ai/10_rules/ide-tools.md"; y = 1 }
+    END { exit !y }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+ret_case '배포된 저장소' ret_deployed
+ret_case '보존' ret_preserve
+ret_case '지울 것 없음' ret_none
+ret_case '지운 행의 원문' ret_raw
+ret_case '실패' ret_fail
+ret_case '절차' ret_proc
+
+ret_kill '규칙 파일 삭제 줄 제거' ret_deployed 'dev/dev 136 규칙 파일 남음' skill drop_line 'rm -f .ai/10_rules/ide-tools.md'
+ret_kill '규칙 파일 삭제 줄 dev 분기로 이동' ret_deployed 'doc/dev 136 규칙 파일 남음' skill ret_into_dev
+ret_kill '삭제 줄 분기 위치' ret_proc 'update-1 삭제 줄' skill ret_into_dev
+ret_kill '헬퍼 호출 제거' ret_deployed 'dev/dev 136 안내도' skill drop_line '"$sync" --drop-rule'
+ret_kill '헬퍼 호출을 검사 뒤로 이동' ret_proc 'update-4 호출 위치' skill swap_lines '#### 폐기한 규칙 행 정리' '#### 멱등 보강 검사 (신규)'
+ret_kill 'update-5 원문 항목 제거' ret_proc 'update-5 원문' skill drop_line '`삭제:` 행을 그대로'
+ret_kill '첫 표 제한 제거' ret_preserve '둘째 표 결과' sync sub_str '} else if (table) ended = 1' '}'
+ret_kill '펜스 제외 제거' ret_preserve '코드 펜스 결과' sync sub_str 'hide = (fence_ch != "" || in_comment)' 'hide = in_comment'
+ret_kill '주석 제외 제거' ret_preserve 'HTML 주석 결과' sync sub_str 'hide = (fence_ch != "" || in_comment)' 'hide = (fence_ch != "")'
+ret_kill '칸 비교를 행 전체 검색으로 변경' ret_preserve '설명 칸 결과' sync sub_str 'gone = (v == rule)' 'gone = index($0, rule)'
+ret_kill '끝 줄바꿈 유지 제거' ret_deployed 'dev/dev 136 안내도' sync sub_str '[ -n "$(tail -c 1 "$target")" ]' 'false'
+ret_kill '지울 행이 없을 때 먼저 끝내기 제거' ret_none '행 없는 지원하지 않는 형식 종료 코드' sync drop_line 'grep -F -e "$VALUE"'
+ret_kill '지원하지 않는 형식 감지 제거' ret_fail '지원하지 않는 형식 종료 코드' sync drop_line 'fail_line "$what" "지원하지 않는 형식:'
+ret_kill '같은 제목 검사 제거' ret_fail '같은 제목 실패 행' sync drop_line 'fail_line "$what" "같은 제목이'
+
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
 # macOS awk 의 == 는 en_US.UTF-8 에서 길이가 같은 서로 다른 한글 문자열을 같다고 본다.
