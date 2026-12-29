@@ -15,3 +15,12 @@
 | 11 | 2026-12-29 요구사항 승인 | 규칙 제거에 필요한 범위에서 기존 테스트와 기대 파일을 지우거나 기대값을 바꾸는 것을 승인한다 | 소유자 | - | - | - | - |
 | 12 | 2026-12-29 요구사항 승인 | 원장 K-0017과 K-0112는 이번 이슈에서 함께 해소하지 않는다 | 소유자 | - | - | - | - |
 | 13 | 2026-12-29 순서 1 | spec 요구사항: 포함의 묶음 이름 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 14 | 2026-12-29 순서 2 | spec D11 지우는 행의 범위 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 15 | 2026-12-29 순서 2 | spec D12 지울 수 없거나 지울 것이 없을 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 16 | 2026-12-29 순서 2 | plan 설계 결정: 행 삭제를 `sync-owned.sh`의 새 모드 `--drop-rule`에 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 17 | 2026-12-29 순서 2 | plan 설계 결정: 규칙 파일은 update-1에서 프로파일 분기 밖의 `rm -f`로 지우기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 18 | 2026-12-29 순서 2 | plan 설계 결정: 행 삭제를 update-4의 멱등 보강 검사보다 먼저 하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 19 | 2026-12-29 순서 2 | plan 설계 결정: 완료 보고에 헬퍼의 `삭제:` 행을 그대로 옮기기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 20 | 2026-12-29 순서 2 | plan 설계 결정: 되돌리기 어려운 변경을 git-pr 신호 4, `추가 조치 필요`로 판단하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 21 | 2026-12-29 순서 2 | plan 테스트 계획: AC7을 종결하고 확인하는 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 22 | 2026-12-29 순서 2 | plan 지우거나 바꾸는 기존 검사 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
