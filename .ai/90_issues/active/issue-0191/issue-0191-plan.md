@@ -875,7 +875,7 @@ outside() { printf '%s\n' "$1" | awk '/^[[:space:]]*```/ { code = !code; print; 
 
 ### Task 8: 정식 전환 직전의 대조와 PR 감시의 지시문, 신호
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 감시가 깨어나면 정한 순서로만 PR을 확인하고, 정식 PR로 바꾸기 직전에 소유자가 승인한 커밋인지 다시 본다.
 - **대상 요구사항**: R1, R2, R3, R5, R6, R7, R8
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/templates/completion-report-template.md`, `issue-orchestrate/tests/run-tests.sh`
