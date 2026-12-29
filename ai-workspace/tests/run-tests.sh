@@ -2434,7 +2434,12 @@ ret_ctx() {
   ROWS="$(printf '%s\n' "$@")" awk '{ printf "%s%s", nl, $0; nl = "\n" } index($0, "| `.ai/10_rules/file-change-policy.md`") == 1 { printf "\n%s", ENVIRON["ROWS"]; hit = 1 } END { exit !hit }' "$src" > "$dst"
 }
 
-ret_fresh() { rm -rf "$RET"; mkdir -p "$RET/.ai/10_rules"; }
+# 임시 디렉토리를 만들지 못했으면 RET 이 최상위 바로 아래 경로가 된다. 지우기 전에 확인하고, 부르는 쪽이 반환값을 보지 않으므로 exit 로 끝낸다.
+# 검사 함수는 모두 명령 치환 안에서 실행되어 그 검사만 끝나고, 출력이 위반으로 잡힌다.
+ret_fresh() {
+  { [ -n "$TMP" ] && [ -d "$TMP" ] && [ "$RET" = "$TMP/ret" ]; } || { echo '작업 디렉토리 없음'; exit 1; }
+  rm -rf "$RET"; mkdir -p "$RET/.ai/10_rules"
+}
 
 # ret_call_block <SKILL.md> → update-4 `#### 폐기한 규칙 행 정리`의 첫 bash 코드 블록. 헬퍼 경로 자리표시자 줄은 빼고 환경 변수로 넘긴다.
 ret_call_block() {
@@ -2658,6 +2663,64 @@ ret_into_dev() {
     x && !y && /^if \[ "\$PROFILE" = "dev" \]; then$/ { print "  rm -f .ai/10_rules/ide-tools.md"; y = 1 }
     END { exit !y }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
+
+# ret_fresh 의 임시 경로 확인: 경로를 확인하지 못하면 `rm`·`mkdir` 를 부르지 않고 끝난다 (#193 최종 1차 F-6).
+# 정의만 꺼내 하위 셸에서 실행한다. 두 명령은 인자만 출력하는 함수로 바꾸고 PATH 도 비워 실제로 지우거나 만들지 않는다.
+RET_GUARD="$TMP/ret-guard"
+ret_fresh_def() { awk '/^ret_fresh\(\) \{/ { f = 1 } f { print } f && (/^\}$/ || /^ret_fresh.*\}$/) { exit }' "$HERE/run-tests.sh"; }
+
+# ret_fresh_probe <정의 파일> <TMP 값> <RET 값> — 부른 명령과 메시지를 출력하고 ret_fresh 의 종료 코드를 돌려준다.
+ret_fresh_probe() {
+  (
+    rm() { echo "rm $*"; }
+    mkdir() { echo "mkdir $*"; }
+    PATH=/nonexistent
+    { [ "$(type -t rm)" = function ] && [ "$(type -t mkdir)" = function ]; } || { echo '대역 없음'; exit 99; }
+    . "$1" || { echo '정의 없음'; exit 98; }
+    TMP="$2"; RET="$3"
+    ret_fresh
+  )
+}
+
+# ret_guard <정의 파일>
+ret_guard() {
+  local def="$1" d="$RET_GUARD/dir" name t r o rc
+  mkdir -p "$d"
+  [ -s "$def" ] || { echo 'ret_fresh 정의 없음'; return; }
+  for name in '빈 TMP' '없는 TMP' '다른 RET' '빈 RET'; do
+    t="$d"; r="$d/ret"
+    case "$name" in
+      '빈 TMP') t=''; r='/ret' ;;
+      '없는 TMP') t="$RET_GUARD/none"; r="$t/ret" ;;
+      '다른 RET') r="$RET_GUARD/other" ;;
+      '빈 RET') r='' ;;
+    esac
+    o="$(ret_fresh_probe "$def" "$t" "$r" 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] || echo "$name 종료 코드"
+    [ "$o" = '작업 디렉토리 없음' ] || echo "$name 명령 호출"
+  done
+  o="$(ret_fresh_probe "$def" "$d" "$d/ret" 2>&1)"; rc=$?
+  { [ "$rc" -eq 0 ] && [ "$o" = "rm -rf $d/ret"$'\n'"mkdir -p $d/ret/.ai/10_rules" ]; } || echo '정상 값'
+}
+
+mkdir -p "$RET_GUARD"
+ret_fresh_def > "$RET_GUARD/def"
+out="$(ret_guard "$RET_GUARD/def" 2>&1)"
+if [ -z "$out" ]; then
+  ok '폐기한 규칙 정리: ret_fresh의 임시 경로 확인 통과'
+else
+  ng "폐기한 규칙 정리: ret_fresh의 임시 경로 확인 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+if drop_line "$RET_GUARD/def" '작업 디렉토리 없음'; then
+  out="$(ret_guard "$RET_GUARD/def" 2>&1)"
+  if printf '%s\n' "$out" | grep -xF -e '빈 TMP 명령 호출' > /dev/null; then
+    ok '폐기한 규칙 정리: ret_fresh의 확인 제거 격추'
+  else
+    ng "폐기한 규칙 정리: ret_fresh의 확인 제거 — 위반에 '빈 TMP 명령 호출' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+else
+  ng '폐기한 규칙 정리: ret_fresh의 확인 제거 — 변형 실패'
+fi
 
 ret_case '배포된 저장소' ret_deployed
 ret_case '보존' ret_preserve
