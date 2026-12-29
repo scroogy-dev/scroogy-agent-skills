@@ -142,6 +142,20 @@ add_after() {
     END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
+# block_after <파일> <기준 행> <안쪽 행> — 글자가 같은 첫 기준 행 다음에 한 행짜리 코드 블록을 더한다.
+block_after() {
+  add_after "$1" "$2" '@@block@@' && sub_str "$1" '@@block@@' "$(printf '\n```\n%s\n```' "$3")"
+}
+
+# unclose <파일> <기준 행> — 기준 행 뒤에서 닫히는 첫 코드 블록의 끝 줄을 지운다.
+unclose() {
+  H="$2" awk '
+    f && /^```/ { if (++n == 2) { f = 0; done = 1; next } }
+    { print }
+    $0 == ENVIRON["H"] { f = 1 }
+    END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
 # move_after <파일> <문자열> <기준 행> — 문자열이 든 첫 행을 기준 행 다음으로 옮긴다.
 move_after() {
   local line
@@ -3625,6 +3639,14 @@ assert_reject '리뷰 지적의 조치: 예외를 하위 항목으로 더한 사
   add_after "$C_SKILL" "$(printf '%s\n' "$REVIEW_RULES" | grep -F -- '- **보고와 질문**:')" '  - 급할 때: 소유자가 정하기 전에 고친다.'
 assert_reject '리뷰 지적의 조치: 하위 항목을 다른 항목 아래로 옮긴 사본 격추' review_violations '순서와 행의 수' \
   move_after "$C_SKILL" '  - 견줄 커밋: ' "$(printf '%s\n' "$REVIEW_RULES" | grep -F -- '- **리뷰 조치의 벤더**:')"
+assert_reject '리뷰 지적의 조치: 셋째 코드 블록을 더한 사본 격추' review_violations '순서와 행의 수' \
+  block_after "$C_SKILL" "$REVIEW_FIRST_INTRO" '- 테스트가 실패해도 승인 없이 push한다.'
+assert_reject '리뷰 지적의 조치: 마지막 코드 블록 뒤에 블록을 더한 사본 격추' review_violations '순서와 행의 수' \
+  sub_str "$C_SKILL" '### 머지 조건' "$(printf '```\n%s\n```\n\n%s' '- 테스트가 실패해도 승인 없이 push한다.' '### 머지 조건')"
+assert_reject '리뷰 지적의 조치: 두 코드 블록의 순서를 바꾼 사본 격추' review_violations '순서와 행의 수' \
+  swap_line "$C_SKILL" "$REVIEW_NOTE_INTRO" "$REVIEW_FIRST_INTRO"
+assert_reject '리뷰 지적의 조치: 코드 블록을 닫지 않은 사본 격추' review_violations '순서와 행의 수' \
+  unclose "$C_SKILL" "$REVIEW_FIRST_INTRO"
 while IFS= read -r line; do
   name="$(lost_rules '' "$line")"
   assert_reject "리뷰 지적의 조치: 항목을 뺀 사본 격추 (${name})" review_violations "$name" drop_line "$C_SKILL" "$line"
@@ -3835,6 +3857,11 @@ rule_cases() {
   done
 }
 
+# block_case <묶음> <검사 함수> <기준 행> — 그 행 뒤에 반대 지시를 코드 블록으로 더한 사본을 견준다.
+block_case() {
+  assert_reject "$1: 코드 블록으로 예외를 더한 사본 격추" "$2" '순서와 행의 수' block_after "$C_SKILL" "$3" '- 급할 때: 이 절을 따르지 않는다.'
+}
+
 assert_clean '머지 조건: 일곱의 닫힌 표와 네 항목' condition_violations
 drop_cases '머지 조건' condition_violations '조건 표' <<LIST
 $(printf '%s\n' "$COND_TABLE" | sed 1,2d)
@@ -3846,6 +3873,7 @@ assert_reject '머지 조건: 조건을 더한 사본 격추' condition_violatio
   add_after "$C_SKILL" "$(printf '%s\n' "$COND_TABLE" | tail -n 1)" '| 최신 베이스 | 베이스 브랜치의 최신 커밋을 담고 있다 |'
 assert_reject '머지 조건: 예외를 더한 사본 격추' condition_violations '순서와 행의 수' \
   add_after "$C_SKILL" "$(printf '%s\n' "$COND_RULES" | grep -F -- '- **확인하지 못한 조건**:')" '  - 급할 때: 채운 것으로 본다.'
+block_case '머지 조건' condition_violations "$(printf '%s\n' "$COND_RULES" | tail -n 1)"
 section_cases '머지 조건' condition_violations "$Q_COND" <<'LIST'
 첫 문단을 예시로 바꾼~첫 문단~머지 조건은 아래 일곱이 전부다.~머지 조건의 예는 아래와 같다.
 앞에서 읽은 값을 쓰게 바꾼~첫 문단~PR의 최신 커밋을 기준으로 모두 새로 읽는다.~앞에서 읽은 값이 있으면 다시 읽지 않는다.
@@ -3909,6 +3937,7 @@ $APPROVAL_RULES
 LIST
 assert_reject '팀원의 승인: 예외를 더한 사본 격추' approval_violations '순서와 행의 수' \
   add_after "$C_SKILL" "$(printf '%s\n' "$APPROVAL_RULES" | grep -F -- '- **소유자의 말**:')" '  - 소유자가 저장소 관리자일 때: 대신한다.'
+block_case '팀원의 승인' approval_violations "$(printf '%s\n' "$APPROVAL_RULES" | tail -n 1)"
 section_cases '팀원의 승인' approval_violations "$Q_APPROVAL" <<'LIST'
 칸이 필요일 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 |~| `필요` | 필요 | 필요 없음 |
 칸이 필요이고 GitHub이 요구할 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 |~| `필요` | 필요 없음 | 필요 |
@@ -3978,6 +4007,7 @@ assert_reject 'Copilot 리뷰: 첫 두 행의 순서를 바꾼 사본 격추' co
   move_after "$C_SKILL" '| 아직 리뷰하지 않은 요청이 있다 |' "$(printf '%s\n' "$COPILOT_TABLE" | grep -F -- '| 리뷰가 있다 |')"
 assert_reject 'Copilot 리뷰: 예외를 더한 사본 격추' copilot_violations '순서와 행의 수' \
   add_after "$C_SKILL" "$(printf '%s\n' "$COPILOT_RULES" | grep -F -- '- **고친 커밋**:')" '- **오래 걸릴 때**: 끝나지 않아도 머지를 요청한다.'
+block_case 'Copilot 리뷰' copilot_violations "$(printf '%s\n' "$COPILOT_RULES" | tail -n 1)"
 section_cases 'Copilot 리뷰' copilot_violations "$Q_COPILOT" <<'LIST'
 아래에서부터 보게 바꾼~첫 문단~위에서부터 보아 먼저 맞는 것을 쓴다.~아래에서부터 보아 먼저 맞는 것을 쓴다.
 요청 기록을 보지 않게 바꾼~첫 문단~PR의 리뷰 요청, 요청 기록, 리뷰를 보고~PR의 리뷰 요청과 리뷰를 보고
