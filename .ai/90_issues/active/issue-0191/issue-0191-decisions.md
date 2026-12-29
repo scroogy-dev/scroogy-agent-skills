@@ -83,3 +83,15 @@
 | 79 | 2026-12-29 2회차 계획 | PR 감시에 줄 지시문에 워커가 실행 중이면 그 워커가 끝난 뒤에 한다는 문장을 더한다 | 소유자 | - | - | - | - |
 | 80 | 2026-12-29 2회차 계획 | 소유자가 PR 코멘트 없이 직접 말한 수정이나 원장 등재도 `PR 코멘트가 아닌 것`에 넣어 같은 규칙으로 처리한다. 고친 커밋은 전체 테스트를 통과하고 정한 파일만 바뀌었을 때 다시 묻지 않고 작업 브랜치에 push한다 | 소유자 | - | - | - | - |
 | 81 | 2026-12-29 계획 확정(2회차) | 2회차 계획을 확정하기 전에 계획 감사를 한 번 더(3차) 받는다. 바뀌는 검사 기대값의 승인과 모델 재확인은 다음 계획 확정으로 미룬다 | 소유자 | - | - | - | - |
+| 82 | 2026-12-29 2회차 계획 | spec D37 전환 직전의 대조: 읽지 못한 때와 나중에 바꾸라고 할 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 83 | 2026-12-29 2회차 계획 | spec D39 감시의 신호: 신호를 골라 걸 때의 기한 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 84 | 2026-12-29 2회차 계획 | spec D42 resolve된 스레드의 지적: 읽은 리뷰와 댓글의 보고 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 85 | 2026-12-29 2회차 계획 | spec D43 검증 실패와 거부된 push: push 직전의 대조가 어긋난 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 86 | 2026-12-29 2회차 계획 | plan Task 9: 다 풀지 못한 병합의 끝났다고 보는 기준 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | issue-work `작업 진행 중`의 변경 통제(구체화) | - |
+| 87 | 2026-12-29 2회차 계획 | plan 설계 결정: 소유자의 답마다의 끝, 질문이 없는 길의 끝 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 88 | 2026-12-29 2회차 계획 | plan 설계 결정: 검사의 읽기 함수 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 89 | 2026-12-29 2회차 계획 | plan 설계 결정: 순서의 근거(2회차) | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | xhigh | 재량 | - |
+| 90 | 2026-12-29 순서 4(3차) | 계획 감사 3차의 F-9(중간, 스펙 결속 없음)를 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 91 | 2026-12-29 순서 4(3차) | 계획 감사 3차의 F-10(낮음)을 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 92 | 2026-12-29 순서 4(3차) | 계획 감사 3차의 F-11(낮음)을 원장으로 이관한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
+| 93 | 2026-12-29 순서 4(3차) | 계획 감사 3차의 F-12(정보)를 보류한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
