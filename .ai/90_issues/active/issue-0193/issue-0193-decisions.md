@@ -73,3 +73,14 @@
 | 69 | 2026-12-29 반복 멈춤 | AC4를 배포한 모양이라는 조건이 없던 문장으로 되돌리고, GitHub 이슈 본문의 AC4 한 줄도 같은 문장으로 고친다 | 소유자 | - | - | - | 47 |
 | 70 | 2026-12-29 반복 멈춤 | 행을 지우는 스크립트를 보던 커밋한 검사 29건의 삭제와 4건의 수정을 승인한다 | 소유자 | - | - | - | - |
 | 71 | 2026-12-29 반복 멈춤 | 행을 지운 결과는 자동 테스트 대신 구현 감사 모델이 예시 안내도 4개로 절차를 실행해 판정한다 | 소유자 | - | - | - | 10 |
+| 72 | 2026-12-29 회차 4 계획 | spec D11 지우는 행의 범위와 정한 경계 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | 53, 54 |
+| 73 | 2026-12-29 회차 4 계획 | spec D12 지우는 방법, 실패, 보장하지 않는 것 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | 55, 56 |
+| 74 | 2026-12-29 회차 4 계획 | spec D13 배포한 모양이면이라는 조건을 빼기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | 57 |
+| 75 | 2026-12-29 회차 4 계획 | plan 설계 결정: 경로가 든 줄을 `grep` 한 줄로 찾기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 16, 58, 59 |
+| 76 | 2026-12-29 회차 4 계획 | plan 설계 결정: 완료 보고의 남은 줄은 update-4를 마친 뒤 다시 찾기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 19 |
+| 77 | 2026-12-29 회차 4 계획 | plan `실패를 확인하는 방법`: 확인할 실패를 셋으로 줄이기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 60, 61, 62, 63 |
+| 78 | 2026-12-29 회차 4 계획 | plan `지우거나 바꾸는 기존 검사`: 회차 3 목록은 이름만 남기기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 79 | 2026-12-29 회차 4 계획 | plan `테스트로 못 보는 항목`: 모의 실행을 감사의 맨 앞에 하고 예시마다의 정답은 fixture `README.md`에만 두기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 80 | 2026-12-29 회차 4 계획 | plan Task 8: 절차의 두 문장 다듬기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 81 | 2026-12-29 회차 4 계획 | plan Task 8: fixture `README.md`의 실행 방법 바꾸기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 82 | 2026-12-29 회차 4 계획 | plan Task 9: 없어진 동작을 적은 문장을 검색 명령 두 개로 찾기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
