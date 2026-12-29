@@ -2758,15 +2758,27 @@ ret_cmd_one() {
 }
 
 ret_cmd_fail() {
-  local h="$2" c d dirs=''
+  local h="$2" c d dirs=()
   for c in ${RET_ONLY:-$RET_CMDS}; do
     [ "$c" != rm ] || continue
     d="$(ret_tool_dir "$c")" || { echo "$c 준비"; continue; }
-    dirs="$dirs $d"
+    dirs+=("$d")
     ret_cmd_one "$h" "$c" "$d" > "$d/bad" 2>&1 &
   done
   wait
-  for d in $dirs; do cat "$d/bad"; done
+  for d in "${dirs[@]}"; do cat "$d/bad"; done
+}
+
+# 공백이 든 임시 경로(최종 2차 F-12): 임시 경로에 공백이 있어도 `명령 실패`가 결과를 읽는다.
+# 헬퍼 원본에서는 위반이 없고, 원문 출력의 결과 확인을 뺀 사본에서는 위반이 나와야 한다.
+ret_space() {
+  local d="$TMP/ret space" mut="$TMP/ret-space-mut" o
+  { mkdir -p "$d" && cp "$2" "$mut" \
+    && sub_str "$mut" '{ cat "$log"; } 2>/dev/null && return 0' '{ cat "$log"; } 2>/dev/null; return 0'; } || { echo '준비'; return; }
+  o="$(TMP="$d"; RET_ONLY=cat; ret_cmd_fail "$1" "$2" 2>&1)"
+  [ -z "$o" ] || echo "원본 위반: $o"
+  o="$(TMP="$d"; RET_ONLY=cat; ret_cmd_fail "$1" "$mut" 2>&1)"
+  printf '%s\n' "$o" | grep -xF -e 'cat 종료 코드' > /dev/null || echo "사본 위반 없음: $o"
 }
 
 # .ai 를 검색할 권한이 없으면 안내도가 있어도 없는 것으로 보인다. 관리자 계정은 권한을 받지 않아 건너뛴다.
@@ -3021,6 +3033,7 @@ ret_case '절차' ret_proc
 ret_case '규칙 표 확인' ret_table
 ret_case '헤더 상수 사본' ret_header
 ret_case '명령 실패' ret_cmd_fail
+ret_case '공백이 든 임시 경로' ret_space
 ret_case '검색 권한 없음' ret_search
 ret_case '출력 실패' ret_out_fail
 ret_case '처리 중 편집' ret_race
