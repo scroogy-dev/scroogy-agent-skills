@@ -22,8 +22,10 @@
 #   AI-CONTEXT.md `## 프로젝트 도메인` 첫 표의 `profile` 행을 명시한 값의 한 행으로 맞춘다.
 #   행이 없으면 표 끝에 넣고, 둘 이상이면 첫 행을 그 값으로 바꾸고 나머지를 지운다. 섹션이나 표가 없으면 실패로 보고한다.
 # --drop-rule (update-4):
-#   AI-CONTEXT.md `## 프로젝트 규칙` 첫 표에서 `파일` 칸(백틱·양끝 공백 제외)이 그 경로인 행을 모두 지운다. 경로는 `.ai/10_rules/<이름>.md` 형식이다.
-#   안내도·섹션·표·행이 없으면 출력 없이 성공으로 끝난다. 경로가 든 표 행이 하나도 없으면 아래 구간 규칙의 형식 검사도 하지 않는다.
+#   AI-CONTEXT.md `## 프로젝트 규칙` 첫 표가 규칙 표일 때 `파일` 칸(백틱·양끝 공백 제외)이 그 경로인 행을 모두 지운다. 경로는 `.ai/10_rules/<이름>.md` 형식이다.
+#   규칙 표는 첫 행이 `파일`·`설명`·`사용 시점`(뒤의 확장 열 허용)이나 구버전 `파일`·`설명` 헤더이고 다음 행이 구분선인 표다.
+#   안내도·섹션·규칙 표·행이 없으면 출력 없이 성공으로 끝난다. 경로가 든 표 행이 하나도 없으면 아래 구간 규칙의 형식 검사도 하지 않는다.
+#   조회·쓰기·원문 출력 가운데 하나라도 실패하면 안내도를 원래 내용으로 두고 실패로 보고한다. 조회 실패를 지울 것이 없는 것으로 보지 않는다.
 #
 # 구간 규칙:
 #   코드 펜스(앞 공백 3칸까지, 백틱·물결 3개 이상)와 HTML 주석 안의 제목은 제목으로 세지 않는다. 제목 앞 공백 3칸까지와 끝 공백은 무시한다.
@@ -44,12 +46,17 @@
 #   추가: <경로>[ <구간>]
 #   삭제: <경로> 규칙 표 행 — <행 원문, 줄 끝의 CR 제외>
 #   실패: <경로>[ <구간>] — <사유>
+#   --drop-rule 이 `삭제:` 행을 표준 출력에 다 쓰지 못하면 안내도를 되돌리고 `실패:` 행을 표준 오류에 낸다. 앞에 나온 `삭제:` 행은 지워지지 않은 것이다.
 # 종료 코드: 0 실패 없음 / 1 실패 1건 이상(다른 대상은 계속 처리) / 2 사용오류
 
 set -o pipefail
 export LC_ALL=C
 
 usage() { sed -n '3,/^# 종료 코드:/p' "$0" | sed 's/^# \{0,1\}//'; }
+
+# `## 프로젝트 규칙` 표의 헤더. check-context.sh 에 같은 사본이 있다. 행 검사와 행 삭제가 같은 표를 규칙 표로 봐야 하므로 함께 고친다 (tests/run-tests.sh 가 일치를 검사한다).
+RULES_HEADER='파일/설명/사용 시점'
+RULES_HEADER_LEGACY='파일/설명'
 
 failures=0
 serial=0
@@ -446,46 +453,81 @@ run_profile() {
   write_file "$rel profile" "$w/out" "$target" && echo "${verb}: $rel profile"
 }
 
-# drop_rule_rows <구간 파일> <규칙 파일 경로> <결과 파일> — 첫 표에서 `파일` 칸이 그 경로인 행을 뺀 구간을 쓰고, 뺀 행을 출력한다.
-# 행 인정 기준은 check-context.sh 의 표준 행 검사와 같고, 코드 펜스와 HTML 주석 안의 행은 표로 보지 않는다.
+# drop_rule_rows <구간 파일> <규칙 파일 경로> <결과 파일> — 첫 표가 규칙 표이면 `파일` 칸이 그 경로인 행을 뺀 구간을 쓰고, 뺀 행을 줄 끝의 CR까지 그대로 출력한다.
+# 헤더와 칸을 견주는 기준은 check-context.sh 와 같다. 코드 펜스와 HTML 주석 안의 행은 표로 보지 않는다.
 drop_rule_rows() {
-  RULE="$2" OUT_FILE="$3" awk "$MD_TRACK_AWK"'
+  RULE="$2" OUT_FILE="$3" HEADER="$RULES_HEADER" LEGACY="$RULES_HEADER_LEGACY" awk "$MD_TRACK_AWK"'
+    function trim(v) {
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+      return v
+    }
+    # 앞 세 칸의 이름과 순서를 본다. 그 뒤의 사용자 확장 열은 허용하고, 두 칸이면 구버전 헤더만 인정한다.
+    function rules_header(line,    c, n, i, names) {
+      n = split(line, c, "|")
+      names = trim(c[2])
+      for (i = 3; i <= n - 1 && i <= 4; i++) names = names "/" trim(c[i])
+      return (n - 2 >= 3 && names == ENVIRON["HEADER"]) || (n - 2 == 2 && names == ENVIRON["LEGACY"])
+    }
+    # 칸마다 `-` 가 하나 이상이고 `:` 와 공백만 더 있으면 구분선이다. 마지막 `|` 뒤는 칸으로 세지 않는다.
+    function delimiter(line,    c, n, i) {
+      n = split(line, c, "|")
+      if (trim(c[n]) == "") n--
+      if (n < 2) return 0
+      for (i = 2; i <= n; i++) if (c[i] !~ /-/ || c[i] !~ /^[-:[:space:]]+$/) return 0
+      return 1
+    }
     BEGIN { rule = ENVIRON["RULE"]; dest = ENVIRON["OUT_FILE"]; printf "" > dest }
     {
       hide = (fence_ch != "" || in_comment)
       gone = 0
       if (!hide && !ended && $0 ~ /^\|/) {
-        table = 1
-        split($0, c, "|")
-        v = c[2]
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
-        gsub(/`/, "", v)
-        gone = (v == rule)
+        table++
+        if (table == 1) rules = rules_header($0)
+        else if (table == 2) rules = (rules && delimiter($0))
+        else if (rules) {
+          split($0, c, "|")
+          v = trim(c[2])
+          gsub(/`/, "", v)
+          gone = (v == rule)
+        }
       } else if (table) ended = 1
-      if (gone) { raw = $0; sub(/\r$/, "", raw); print raw }
+      if (gone) print
       else print > dest
       md_track($0)
     }
   ' "$1"
 }
 
+# 명령의 실패와 `없음`을 구분한다. grep 은 종료 코드 1만 `없음`이고 2 이상은 실패다.
+# 쓰기 전에 할 수 있는 확인과 준비는 모두 쓰기 전에 끝내고, 쓴 뒤에는 준비한 원문을 내보내기만 한다.
 run_drop_rule() {
-  local what='AI-CONTEXT.md 규칙 표 행' target="$AI/AI-CONTEXT.md" w="$TMP/rule" why n k sec
+  local what='AI-CONTEXT.md 규칙 표 행' target="$AI/AI-CONTEXT.md" w="$TMP/rule" bak="$TMP/bak.rule" why n k sec rc size_in size_out size_gone
   build_failed=0
+  # 검색 권한이 없으면 안내도가 있어도 아래 -e 가 거짓이다.
+  [ -x "$AI" ] || { fail_line "$what" '.ai 를 검색할 권한 없음'; return; }
   [ -e "$target" ] || [ -L "$target" ] || return 0
   why="$(target_problem "$target")"
   [ -z "$why" ] || { fail_line "$what" "$why"; return; }
   # 지울 행이 없는 안내도는 지원하지 않는 형식이 있어도 실패로 보고하지 않는다.
-  grep '^|' "$target" | grep -F -e "$VALUE" >/dev/null || return 0
-  why="$(unsupported_form "$target")" || { fail_line "$what" "지원하지 않는 형식: ${why}"; return; }
-  why="$(split_md "$target" "$w" '## ')" || { fail_line "$what" "$why"; return; }
-  n="$(grep -cxF -e '## 프로젝트 규칙' "$w/titles")"
+  # 두 검색을 파이프로 이으면 앞 검색의 실패가 뒤 검색의 `없음`에 가려지므로 나눠서 본다.
+  rc=0
+  grep '^|' "$target" > "$TMP/rule-rows" || rc=$?
+  [ "$rc" -le 1 ] || { fail_line "$what" '표 행을 검색할 수 없음'; return; }
+  rc=0
+  grep -F -e "$VALUE" "$TMP/rule-rows" > /dev/null || rc=$?
+  [ "$rc" -ne 1 ] || return 0
+  [ "$rc" -eq 0 ] || { fail_line "$what" '경로가 든 행을 검색할 수 없음'; return; }
+  why="$(unsupported_form "$target")" || { fail_line "$what" "지원하지 않는 형식: ${why:-판정하지 못함}"; return; }
+  why="$(split_md "$target" "$w" '## ')" || { fail_line "$what" "${why:-판정하지 못함}"; return; }
+  rc=0
+  n="$(grep -cxF -e '## 프로젝트 규칙' "$w/titles")" || rc=$?
+  { [ "$rc" -le 1 ] && [[ "$n" =~ ^[0-9]+$ ]]; } || { fail_line "$what" '규칙 섹션을 찾을 수 없음'; return; }
   [ "$n" -ge 1 ] || return 0
   [ "$n" -eq 1 ] || { fail_line "$what" "같은 제목이 ${n}개"; return; }
-  sec="$(grep -nxF -e '## 프로젝트 규칙' "$w/titles" | cut -d: -f1)"
+  { sec="$(grep -nxF -e '## 프로젝트 규칙' "$w/titles" | cut -d: -f1)" && [[ "$sec" =~ ^[0-9]+$ ]]; } || { fail_line "$what" '규칙 섹션의 위치를 알 수 없음'; return; }
   drop_rule_rows "$w/$sec" "$VALUE" "$w/new" > "$w/gone" || { fail_line "$what" '구간을 고칠 수 없음'; return; }
   [ -s "$w/gone" ] || return 0
-  n="$(grep -c '' "$w/titles")"
+  { n="$(grep -c '' "$w/titles")" && [[ "$n" =~ ^[0-9]+$ ]]; } || { fail_line "$what" '구간 수를 셀 수 없음'; return; }
   for ((k = 0; k <= n; k++)); do
     if [ "$k" -eq "$sec" ]; then add_to "$w/out" cat "$w/new"; else add_to "$w/out" cat "$w/$k"; fi
   done
@@ -494,8 +536,21 @@ run_drop_rule() {
     add_to "$w/out.tmp" awk '{ printf "%s%s", nl, $0; nl = "\n" }' "$w/out"
     take_tmp "$w/out"
   fi
+  WHAT="$what" add_to "$w/log" awk '{ sub(/\r$/, ""); print "삭제: " ENVIRON["WHAT"] " — " $0 }' "$w/gone"
+  cp "$target" "$bak" 2>/dev/null || build_failed=1
   [ "$build_failed" -eq 0 ] || { fail_line "$what" '임시 결과를 만들 수 없음'; return; }
-  write_file "$what" "$w/out" "$target" && WHAT="$what" awk '{ print "삭제: " ENVIRON["WHAT"] " — " $0 }' "$w/gone"
+  # 구간이 빠지거나 끝 줄바꿈이 바뀐 결과를 쓰지 않는다. 지운 행은 행마다 줄바꿈 하나를 붙여 두어 안내도 끝에 줄바꿈이 없어도 식이 맞는다.
+  size_in="$(wc -c < "$target")" && size_out="$(wc -c < "$w/out")" && size_gone="$(wc -c < "$w/gone")" || size_in=''
+  { [ -n "$size_in" ] && [ "$((size_out + size_gone))" -eq "$size_in" ]; } || { fail_line "$what" '결과의 크기가 맞지 않음'; return; }
+  write_file "$what" "$w/out" "$target" || return
+  { cat "$w/log"; } 2>/dev/null && return 0
+  # 표준 출력에 쓰지 못한 때이므로 되돌린 뒤 표준 오류로 알린다.
+  if ! { cat "$bak" > "$target"; } 2>/dev/null; then
+    trap - EXIT
+    fail_line "$what" "출력 실패, 복구 실패 (백업: ${bak})" >&2
+    return
+  fi
+  fail_line "$what" '출력 실패' >&2
 }
 
 case "${1:-}" in
