@@ -68,3 +68,4 @@
 | 64 | 2026-12-29 회차 3 계획 | plan Task 6: 결과 만들기 실패 입력, `알림:` 보고 확인, 격추 5건을 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 65 | 2026-12-29 회차 3 계획 | plan Task 6: `처리 중 편집`을 시간 대신 명령 대역으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
 | 66 | 2026-12-29 회차 3 계획 | plan Task 7: 검사와 수정을 한 커밋으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 67 | 2026-12-29 순서 6 Task 6 | 안내도의 한 줄에서 NUL 바이트 뒤에 나오는 경로는 보장하지 않는 것으로 spec D12에 적고 코드는 고치지 않는다 | 소유자 | - | - | - | - |
