@@ -52,3 +52,19 @@
 | 48 | 2026-12-29 반복 멈춤 | 정리 기능을 단순하게 바꾸면서 커밋한 검사 24건을 바꾸는 것을 승인한다. 그 가운데 11건은 없어지는 코드를 보는 격추라 지운다 | 소유자 | - | - | - | - |
 | 49 | 2026-12-29 반복 멈춤 | F-12는 고치고, F-11은 고치지 않고 K-0112에 더한다 | 소유자 | - | - | - | - |
 | 50 | 2026-12-29 반복 멈춤 | `sync-owned.sh`의 기존 모드에 있던 한계를 고치지 않고 원장에 올린다(K-0127) | 소유자 | - | - | - | - |
+| 51 | 2026-12-29 회차 3 계획 | 배포한 모양이 아니어서 지우지 않고 알릴 때는 `알림:` 행과 종료 코드 0으로 끝내고 완료 보고에 적는다. AC4와 AC5의 문장은 그대로 둔다 | 소유자 | - | - | - | - |
+| 52 | 2026-12-29 회차 3 계획 | `명령 실패` 검사에서 실패시킬 명령을 `cat`, `cmp`, `cp`, `mktemp`, `rm` 다섯 개로 줄인다 | 소유자 | - | - | - | - |
+| 53 | 2026-12-29 회차 3 계획 | spec D11 배포한 모양의 세 조건 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | 14, 32 |
+| 54 | 2026-12-29 회차 3 계획 | spec D11 경로가 든 표 행 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 55 | 2026-12-29 회차 3 계획 | spec D12 보장하는 실패와 보장하지 않는 것 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | 15, 33, 34 |
+| 56 | 2026-12-29 회차 3 계획 | spec D12 보장하지 않는 틈의 범위 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 57 | 2026-12-29 회차 3 계획 | spec D13 배포한 모양이면이라는 조건 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | - |
+| 58 | 2026-12-29 회차 3 계획 | plan 설계 결정: 구간을 나누지 않고 사본 하나를 한 번 읽어 결과를 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 59 | 2026-12-29 회차 3 계획 | plan 설계 결정: 헤더 상수를 안내도 템플릿과 견주기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 39 |
+| 60 | 2026-12-29 회차 3 계획 | plan `실패를 확인하는 방법`: `write_file`을 거치지 않고 비교 바로 다음에 쓰기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 61 | 2026-12-29 회차 3 계획 | plan `실패를 확인하는 방법`: 읽은 내용을 다시 쓴 파일과 안내도를 비교하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 35 |
+| 62 | 2026-12-29 회차 3 계획 | plan `실패를 확인하는 방법`: 출력에 실패하면 안내도가 방금 쓴 결과와 같을 때만 되돌리기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 37 |
+| 63 | 2026-12-29 회차 3 계획 | plan `실패를 확인하는 방법`: 조회 명령을 없애 끝 줄바꿈 조회와 앞 검색의 임시 파일을 두지 않기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | 36, 44 |
+| 64 | 2026-12-29 회차 3 계획 | plan Task 6: 결과 만들기 실패 입력, `알림:` 보고 확인, 격추 5건을 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 65 | 2026-12-29 회차 3 계획 | plan Task 6: `처리 중 편집`을 시간 대신 명령 대역으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 66 | 2026-12-29 회차 3 계획 | plan Task 7: 검사와 수정을 한 커밋으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
