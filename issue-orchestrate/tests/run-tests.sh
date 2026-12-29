@@ -206,6 +206,7 @@ assert_reject '프론트매터: 키를 더한 사본 격추' front_violations '�
 
 SOUL_HEADINGS='# 개발팀장(<repo 이름>)
 ## 단계별 모델 예외
+## 팀원의 승인
 ## 금지 항목'
 SOUL_ROLE='<repo 이름>의 이슈 작업을 워커에게 맡기고 조율한다.'
 SOUL_MAP='- 작업을 시작하기 전에 `<repo 경로>/.ai/AI-CONTEXT.md`를 끝까지 읽고 그 안내를 따른다.'
@@ -222,13 +223,15 @@ soul_violations() {
   [ "$(printf '%s\n' "$l" | grep -c .)" -eq 3 ] || echo '첫머리의 행 수'
 }
 
-assert_clean 'SOUL 구성: 제목 셋과 첫머리 세 행' soul_violations
+assert_clean 'SOUL 구성: 제목 넷과 첫머리 세 행' soul_violations
 assert_reject 'SOUL 구성: 절을 더한 사본 격추' soul_violations '제목 목록' \
   add_after "$C_SOUL" '- 강제 push' '## 보고 방식'
 assert_reject 'SOUL 구성: 하위 절을 더한 사본 격추' soul_violations '제목 목록' \
   add_after "$C_SOUL" '- 강제 push' '### 예외'
 assert_reject 'SOUL 구성: 예외 절 제목을 뺀 사본 격추' soul_violations '제목 목록' \
   drop_line "$C_SOUL" '## 단계별 모델 예외'
+assert_reject 'SOUL 구성: 팀원의 승인 제목을 뺀 사본 격추' soul_violations '제목 목록' \
+  drop_line "$C_SOUL" '## 팀원의 승인'
 assert_reject 'SOUL 구성: 금지 항목 제목을 뺀 사본 격추' soul_violations '제목 목록' \
   drop_line "$C_SOUL" '## 금지 항목'
 assert_reject 'SOUL 구성: 역할 한 줄을 뺀 사본 격추' soul_violations '역할 한 줄' \
@@ -401,6 +404,8 @@ assert_reject '공통 모델 파일: 에이전트 ID를 뺀 형식 격추' model
 
 # 벤더, 모델 계열, AI 도구 이름은 대소문자를 가리지 않고 찾는다.
 NAME_RE='anthropic|claude|opus|sonnet|haiku|fable|openai|chatgpt|gpt|codex|astra|google|gemini|neon|antigravity|xai|grok|deepseek|mistral|llama|qwen|kimi|copilot|cursor|junie|opencode'
+# 머지 조건이 가리키는 리뷰의 이름이다. 이 문구만 빼고 찾으며, 다른 자리의 같은 이름은 그대로 걸린다 (issue #191).
+NAME_OK='Copilot 리뷰'
 # effort 이름은 소문자 낱말로 찾는다. LC_ALL=C 라 조사가 붙은 이름도 찾는다.
 EFFORT_RE='none|minimal|low|medium|high|xhigh|max|ultra'
 
@@ -410,7 +415,7 @@ name_violations() {
     cd "$1" || { echo '디렉토리 없음'; exit; }
     { echo SKILL.md; find templates -type f; } | while IFS= read -r f; do
       [ -r "$f" ] || { echo "파일 없음: ${f}"; continue; }
-      grep -iE "$NAME_RE" "$f" > /dev/null && echo "모델이나 도구 이름: ${f}"
+      sed "s/${NAME_OK}/@/g" "$f" | grep -iE "$NAME_RE" > /dev/null && echo "모델이나 도구 이름: ${f}"
       grep -wE "$EFFORT_RE" "$f" > /dev/null && echo "effort 이름: ${f}"
     done
   )
@@ -436,6 +441,12 @@ assert_reject '모델 이름 없음: SKILL.md에 모델 이름을 넣은 사본 
   add_after "$C_SKILL" '## 개요' '계획은 Opus로 한다.'
 assert_reject '모델 이름 없음: 소문자 도구 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: templates/SOUL.md' \
   add_after "$C_SOUL" '## 금지 항목' '- codex로 감사한다.'
+assert_reject '모델 이름 없음: Copilot을 구현 도구로 적은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'Copilot으로 구현한다.'
+assert_reject '모델 이름 없음: 허용한 문구와 다른 표기로 적은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'copilot 리뷰를 기다린다.'
+assert_reject '모델 이름 없음: 허용한 문구와 같은 행에 다른 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'Copilot 리뷰를 Gemini로 대신한다.'
 assert_reject '모델 이름 없음: 조사가 붙은 effort 이름을 넣은 사본 격추' name_violations 'effort 이름: SKILL.md' \
   add_after "$C_SKILL" '## 개요' '큰 작업은 high로 올린다.'
 assert_reject '모델 이름 없음: 새 템플릿에 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: templates/new.md' \
@@ -3741,6 +3752,217 @@ LIST
 assert_reject '리뷰 지적의 조치: issue-work가 원장 등재의 이름을 바꾸면 어긋남을 찾음' review_violations '원본의 원장 등재' \
   rename_heading ISSUE_WORK '     - **원장 등재**:' '     - **원장 이관**:'
 ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
+# --- 머지 조건 (issue #191) ---
+
+Q_COND='### 머지 조건'
+COND_LEAD='머지 조건은 아래 일곱이 전부다. PR의 최신 커밋을 기준으로 모두 새로 읽는다.'
+COND_TABLE='| 조건 | 채운 것으로 보는 때 |
+|------|----------------------|
+| 정식 PR | 드래프트 PR이 아니다. 드래프트는 GitHub이 머지를 막는다 |
+| 테스트 | 워커가 최신 구현에서 실행한 전체 테스트가 모두 통과했다. 상태 체크가 있으면 모두 끝나 통과했다 |
+| 리뷰 스레드 | GitHub에서 resolve되지 않은 스레드가 없다 |
+| 변경 요청 | 변경을 요청한 사람이 없거나, 요청한 사람마다 그 뒤에 승인했거나 요청이 철회됐다. 댓글만 단 리뷰는 요청을 거둔 것으로 보지 않는다 |
+| 충돌 | 베이스 브랜치와 충돌하지 않는다고 GitHub이 알린다 |
+| 팀원의 승인 | 승인이 필요한 저장소면 아래 `팀원의 승인`의 `승인으로 세는 것`이 하나 이상 있다. 필요 없는 저장소면 채운 것으로 본다 |
+| Copilot 리뷰 | 아래 `Copilot 리뷰`의 상태가 `끝나지 않음`이 아니다 |'
+COND_RULES='- **최신 구현**: 전체 테스트를 실행한 커밋 뒤에 바뀐 것이 issue-work `구현 검증`의 `바뀌었는지의 판별`에서 세지 않는 변경뿐이면 최신 구현에서 실행한 것으로 본다. PR 뒤에 고친 것이 없으면 순서 9의 전체 회귀 결과를 쓴다.
+- **상태 체크**: 건너뛰었거나 중립으로 끝난 것도 통과로 본다. 상태 체크가 없으면 워커의 결과만 본다.
+- **확인하지 못한 조건**: 읽지 못했거나 GitHub이 아직 정하지 못한 조건은 채우지 못한 것으로 본다.
+- **그사이 바뀐 커밋**: 확인을 마쳤을 때 최신 커밋이 시작할 때와 다르면 `PR을 확인할 때`의 1부터 다시 한다.'
+
+condition_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_COND")"
+  has_line "$s" "$COND_LEAD" || echo '첫 문단'
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$COND_TABLE" ] || echo '조건 표'
+  lost_rules "$s" "$COND_RULES"
+  # 덧붙인 행을 찾으려고 표 밖의 행을 순서까지 통째로 견준다.
+  [ "$(outside "$s")" = "$(printf '%s\n' "$COND_LEAD" "$COND_RULES")" ] || echo '순서와 행의 수'
+}
+
+# section_cases <묶음> <검사 함수> <제목 행> — 표준 입력의 `이름~위반~찾을 문자열~바꿀 문자열`마다 그 절의 문구를 바꾼 사본을 견준다.
+section_cases() {
+  local name want from to
+  while IFS='~' read -r name want from to; do
+    assert_reject "$1: ${name} 사본 격추" "$2" "$want" sub_in "$C_SKILL" "$3" "$from" "$to"
+  done
+}
+
+# drop_cases <묶음> <검사 함수> <위반> — 표준 입력의 표 행을 하나씩 뺀 사본을 견준다. 이름에는 첫 칸을 적는다.
+drop_cases() {
+  local line
+  while IFS= read -r line; do
+    assert_reject "$1: 표의 행을 뺀 사본 격추 ($(printf '%s' "$line" | awk -F' [|] ' '{ sub(/^[|] /, "", $1); print $1 }'))" "$2" "$3" \
+      drop_line "$C_SKILL" "$line"
+  done
+}
+
+# rule_cases <묶음> <검사 함수> — 표준 입력의 항목을 하나씩 뺀 사본을 견준다.
+rule_cases() {
+  local line name
+  while IFS= read -r line; do
+    name="$(lost_rules '' "$line")"
+    assert_reject "$1: 항목을 뺀 사본 격추 (${name})" "$2" "$name" drop_line "$C_SKILL" "$line"
+  done
+}
+
+assert_clean '머지 조건: 일곱의 닫힌 표와 네 항목' condition_violations
+drop_cases '머지 조건' condition_violations '조건 표' <<LIST
+$(printf '%s\n' "$COND_TABLE" | sed 1,2d)
+LIST
+rule_cases '머지 조건' condition_violations <<LIST
+$COND_RULES
+LIST
+assert_reject '머지 조건: 조건을 더한 사본 격추' condition_violations '조건 표' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COND_TABLE" | tail -n 1)" '| 최신 베이스 | 베이스 브랜치의 최신 커밋을 담고 있다 |'
+assert_reject '머지 조건: 예외를 더한 사본 격추' condition_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COND_RULES" | grep -F -- '- **확인하지 못한 조건**:')" '  - 급할 때: 채운 것으로 본다.'
+section_cases '머지 조건' condition_violations "$Q_COND" <<'LIST'
+첫 문단을 예시로 바꾼~첫 문단~머지 조건은 아래 일곱이 전부다.~머지 조건의 예는 아래와 같다.
+앞에서 읽은 값을 쓰게 바꾼~첫 문단~PR의 최신 커밋을 기준으로 모두 새로 읽는다.~앞에서 읽은 값이 있으면 다시 읽지 않는다.
+드래프트 PR도 채운 것으로 보게 바꾼~조건 표~드래프트 PR이 아니다. 드래프트는 GitHub이 머지를 막는다~정식 PR이거나 드래프트 PR이다
+오래된 커밋의 테스트를 쓰게 바꾼~조건 표~워커가 최신 구현에서 실행한 전체 테스트가~워커가 앞 커밋에서 실행한 전체 테스트가
+테스트가 하나 실패해도 채운 것으로 보게 바꾼~조건 표~실행한 전체 테스트가 모두 통과했다.~실행한 전체 테스트가 대부분 통과했다.
+끝나지 않은 상태 체크를 통과로 보게 바꾼~조건 표~상태 체크가 있으면 모두 끝나 통과했다~상태 체크가 있으면 실패한 것이 없다(끝나지 않은 것은 통과로 본다)
+보류한 스레드를 세지 않게 바꾼~조건 표~GitHub에서 resolve되지 않은 스레드가 없다~GitHub에서 resolve되지 않은 스레드가 없거나 소유자가 모두 보류했다
+요청한 사람 가운데 하나만 승인해도 되게 바꾼~조건 표~요청한 사람마다 그 뒤에 승인했거나~요청한 사람 가운데 하나가 그 뒤에 승인했거나
+댓글만 단 리뷰를 요청을 거둔 것으로 보게 바꾼~조건 표~댓글만 단 리뷰는 요청을 거둔 것으로 보지 않는다~댓글만 단 리뷰도 요청을 거둔 것으로 본다
+GitHub이 알리지 않은 충돌을 채운 것으로 보게 바꾼~조건 표~충돌하지 않는다고 GitHub이 알린다~충돌한다고 GitHub이 알리지 않는다
+승인이 필요한 저장소에서 승인이 없어도 되게 바꾼~조건 표~`승인으로 세는 것`이 하나 이상 있다.~`승인으로 세는 것`이 없어도 소유자가 승인했다.
+끝나지 않은 Copilot 리뷰를 채운 것으로 보게 바꾼~조건 표~상태가 `끝나지 않음`이 아니다~상태가 무엇이든 채운 것으로 본다
+구현이 바뀌어도 최신 구현으로 보게 바꾼~최신 구현~판별`에서 세지 않는 변경뿐이면 최신 구현에서~판별`에서 세는 변경이어도 최신 구현에서
+PR 뒤에 고친 것이 있어도 순서 9의 결과를 쓰게 바꾼~최신 구현~PR 뒤에 고친 것이 없으면 순서 9의~PR 뒤에 고친 것이 있어도 순서 9의
+건너뛴 상태 체크를 통과로 보지 않게 바꾼~상태 체크~건너뛰었거나 중립으로 끝난 것도 통과로 본다.~건너뛰었거나 중립으로 끝난 것은 통과로 보지 않는다.
+상태 체크가 없으면 채우지 못한 것으로 보게 바꾼~상태 체크~상태 체크가 없으면 워커의 결과만 본다.~상태 체크가 없으면 채우지 못한 것으로 본다.
+읽지 못한 조건을 채운 것으로 보게 바꾼~확인하지 못한 조건~조건은 채우지 못한 것으로 본다.~조건은 채운 것으로 본다.
+GitHub이 아직 정하지 못한 조건을 뺀~확인하지 못한 조건~읽지 못했거나 GitHub이 아직 정하지 못한 조건은~읽지 못한 조건은
+그사이 바뀐 커밋을 넘기게 바꾼~그사이 바뀐 커밋~다르면 `PR을 확인할 때`의 1부터 다시 한다.~달라도 읽은 결과를 그대로 쓴다.
+LIST
+
+# --- 팀원의 승인 (issue #191) ---
+
+Q_APPROVAL='### 팀원의 승인'
+SOUL_APPROVAL='## 팀원의 승인'
+APPROVAL_TABLE='| `SOUL.md`의 칸 | `reviewDecision`이 `REVIEW_REQUIRED` | 그 밖의 값이거나 비어 있음 |
+|----------------|--------------------------------------|----------------------------|
+| `필요` | 필요 | 필요 |
+| `불필요` | 필요 | 필요 없음 |
+| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 |'
+APPROVAL_RULES='- **필요한 저장소**: bot의 `SOUL.md`에 있는 `팀원의 승인` 칸과 GitHub이 그 PR에 알려 주는 `reviewDecision`을 함께 보고 아래 표로 정한다.
+- **빈 `reviewDecision`**: 필요 없다는 뜻으로 보지 않는다. GitHub의 규칙이 요구하지 않는다는 뜻일 뿐이고 팀이 정한 약속은 알려 주지 않는다.
+- **물을 때**: 답을 받기 전에는 머지를 요청하지 않는다. 답을 `SOUL.md`의 칸에 적어 둘지 함께 묻고, 적으라고 할 때만 적는다. 받은 답은 적지 않더라도 그 PR의 머지 조건을 확인할 때마다 쓰고 다시 묻지 않는다.
+- **승인으로 세는 것**: PR의 최신 커밋에 PR 작성자가 아닌 사람이 GitHub에서 한 승인이다. 그 사람이 뒤에 변경을 요청했거나 승인이 철회됐으면 세지 않는다. 앱의 승인과 앞 커밋의 승인도 세지 않는다.
+- **소유자의 말**: 소유자가 bot에게 한 승인은 팀원의 승인을 대신하지 않는다.
+- **승인이 모자랄 때**: 승인이 하나 있어도 `reviewDecision`이 `REVIEW_REQUIRED`면 채우지 못한 것으로 본다.'
+SOUL_APPROVAL_INTRO='머지하기 전에 팀원의 승인(approval)이 필요한 저장소인지 `필요`나 `불필요`로 적는다. 모르면 비워 둔다.'
+SOUL_APPROVAL_BLANK='- 승인:'
+APPLY_BLANKS='5. **예외 칸 채우기**: 공통 모델 파일과 다른 모델을 쓰는 bot만 `단계별 모델 예외` 표에 다른 값을 적는다. 같으면 비워 둔다. `팀원의 승인` 칸에는 `필요`나 `불필요`를 적고, 모르면 비워 둔다.'
+
+approval_violations() {
+  local s v
+  s="$(sec "$1/SKILL.md" "$Q_APPROVAL")"
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$APPROVAL_TABLE" ] || echo '필요한지 정하는 표'
+  lost_rules "$s" "$APPROVAL_RULES"
+  [ "$(outside "$s")" = "$APPROVAL_RULES" ] || echo '순서와 행의 수'
+  v="$(sec "$1/templates/SOUL.md" "$SOUL_APPROVAL" | grep .)"
+  has_line "$v" "$SOUL_APPROVAL_INTRO" || echo 'SOUL의 설명'
+  has_line "$v" "$SOUL_APPROVAL_BLANK" || echo 'SOUL의 빈 칸'
+  [ "$v" = "$(printf '%s\n' "$SOUL_APPROVAL_INTRO" "$SOUL_APPROVAL_BLANK")" ] || echo 'SOUL의 순서와 행의 수'
+  has_line "$(sec "$1/SKILL.md" "$APPLY")" "$APPLY_BLANKS" || echo '칸을 채우는 단계'
+}
+
+assert_clean '팀원의 승인: 필요한 저장소를 정하는 표와 여섯 항목, SOUL.md의 빈 칸' approval_violations
+drop_cases '팀원의 승인' approval_violations '필요한지 정하는 표' <<LIST
+$(printf '%s\n' "$APPROVAL_TABLE" | sed 1,2d)
+LIST
+rule_cases '팀원의 승인' approval_violations <<LIST
+$APPROVAL_RULES
+LIST
+assert_reject '팀원의 승인: 예외를 더한 사본 격추' approval_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$APPROVAL_RULES" | grep -F -- '- **소유자의 말**:')" '  - 소유자가 저장소 관리자일 때: 대신한다.'
+section_cases '팀원의 승인' approval_violations "$Q_APPROVAL" <<'LIST'
+칸이 필요일 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 |~| `필요` | 필요 | 필요 없음 |
+칸이 필요이고 GitHub이 요구할 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 |~| `필요` | 필요 없음 | 필요 |
+칸이 불필요이면 GitHub이 요구해도 필요 없게 뒤집은~필요한지 정하는 표~| `불필요` | 필요 | 필요 없음 |~| `불필요` | 필요 없음 | 필요 없음 |
+칸이 불필요일 때의 답을 뒤집은~필요한지 정하는 표~| `불필요` | 필요 | 필요 없음 |~| `불필요` | 필요 | 필요 |
+칸이 비고 GitHub이 요구할 때의 답을 뒤집은~필요한지 정하는 표~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 |~| 비어 있거나 칸이 없음 | 필요 없음 | 소유자에게 묻는다 |
+둘 다로 알 수 없을 때의 답을 필요 없음으로 뒤집은~필요한지 정하는 표~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 |~| 비어 있거나 칸이 없음 | 필요 | 필요 없음 |
+둘 다로 알 수 없어도 묻지 않게 바꾼~필요한지 정하는 표~| 소유자에게 묻는다 |~| bot이 정한다 |
+칸이 없는 bot을 표에서 뺀~필요한지 정하는 표~| 비어 있거나 칸이 없음 |~| 비어 있음 |
+GitHub이 알려 주는 값을 보지 않게 바꾼~필요한 저장소~`팀원의 승인` 칸과 GitHub이 그 PR에 알려 주는 `reviewDecision`을 함께 보고~`팀원의 승인` 칸만 보고
+빈 값을 필요 없음으로 보게 바꾼~빈 `reviewDecision`~필요 없다는 뜻으로 보지 않는다.~필요 없다는 뜻으로 본다.
+답을 받기 전에 요청하게 바꾼~물을 때~답을 받기 전에는 머지를 요청하지 않는다.~답을 기다리는 동안 머지를 먼저 요청한다.
+묻지 않고 SOUL.md에 적게 바꾼~물을 때~답을 `SOUL.md`의 칸에 적어 둘지 함께 묻고, 적으라고 할 때만 적는다.~답을 `SOUL.md`의 칸에 적는다.
+적지 않은 답을 확인할 때마다 다시 묻게 바꾼~물을 때~받은 답은 적지 않더라도 그 PR의 머지 조건을 확인할 때마다 쓰고 다시 묻지 않는다.~적지 않은 답은 머지 조건을 확인할 때마다 다시 묻는다.
+앞 커밋의 승인을 세게 바꾼~승인으로 세는 것~앱의 승인과 앞 커밋의 승인도 세지 않는다.~앱의 승인도 세지 않는다. 앞 커밋의 승인은 센다.
+최신 커밋이 아니어도 되게 바꾼~승인으로 세는 것~PR의 최신 커밋에 PR 작성자가 아닌 사람이~PR의 어느 커밋에든 PR 작성자가 아닌 사람이
+작성자의 승인을 세게 바꾼~승인으로 세는 것~PR 작성자가 아닌 사람이 GitHub에서 한 승인이다.~사람이 GitHub에서 한 승인이다. PR 작성자의 승인도 센다.
+앱의 승인을 세게 바꾼~승인으로 세는 것~앱의 승인과 앞 커밋의 승인도 세지 않는다.~앞 커밋의 승인도 세지 않는다. 앱의 승인은 센다.
+뒤에 변경을 요청한 사람의 승인을 세게 바꾼~승인으로 세는 것~그 사람이 뒤에 변경을 요청했거나 승인이 철회됐으면 세지 않는다.~그 사람이 뒤에 변경을 요청했거나 승인이 철회됐어도 센다.
+소유자의 말로 대신하게 바꾼~소유자의 말~팀원의 승인을 대신하지 않는다.~팀원의 승인을 대신한다.
+승인이 모자라도 채운 것으로 보게 바꾼~승인이 모자랄 때~`REVIEW_REQUIRED`면 채우지 못한 것으로 본다.~`REVIEW_REQUIRED`여도 채운 것으로 본다.
+LIST
+assert_reject '팀원의 승인: SOUL.md의 칸을 뺀 사본 격추' approval_violations 'SOUL의 빈 칸' \
+  drop_line "$C_SOUL" "$SOUL_APPROVAL_BLANK"
+assert_reject '팀원의 승인: SOUL.md의 설명을 뺀 사본 격추' approval_violations 'SOUL의 설명' \
+  drop_line "$C_SOUL" "$SOUL_APPROVAL_INTRO"
+assert_reject '팀원의 승인: SOUL.md의 칸을 채운 템플릿 격추' approval_violations 'SOUL의 빈 칸' \
+  sub_in "$C_SOUL" "$SOUL_APPROVAL" "$SOUL_APPROVAL_BLANK" "$SOUL_APPROVAL_BLANK 불필요"
+assert_reject '팀원의 승인: SOUL.md에 모를 때 불필요로 적게 바꾼 사본 격추' approval_violations 'SOUL의 설명' \
+  sub_in "$C_SOUL" "$SOUL_APPROVAL" '모르면 비워 둔다.' '모르면 `불필요`로 적는다.'
+assert_reject '팀원의 승인: SOUL.md의 절에 규칙을 더한 사본 격추' approval_violations 'SOUL의 순서와 행의 수' \
+  add_after "$C_SOUL" "$SOUL_APPROVAL_BLANK" '- 급할 때: 승인 없이 머지를 요청한다.'
+assert_reject '팀원의 승인: 적용할 때 칸을 채우지 않게 바꾼 사본 격추' approval_violations '칸을 채우는 단계' \
+  sub_in "$C_SKILL" "$APPLY" ' `팀원의 승인` 칸에는 `필요`나 `불필요`를 적고, 모르면 비워 둔다.' ''
+
+# --- Copilot 리뷰 (issue #191) ---
+
+Q_COPILOT='### Copilot 리뷰'
+COPILOT_LEAD='PR의 리뷰 요청, 요청 기록, 리뷰를 보고 아래 넷 가운데 하나로 정한다. 위에서부터 보아 먼저 맞는 것을 쓴다.'
+COPILOT_TABLE='| PR에서 본 것 | 상태 | 할 일 |
+|--------------|------|-------|
+| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |
+| 리뷰가 있다 | 끝남 | 머지 요청에 리뷰한 커밋을 적는다 |
+| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |
+| 요청한 기록도 리뷰도 없다 | 요청된 적 없음 | 머지 요청에 Copilot 리뷰가 없다고 적는다 |'
+COPILOT_RULES='- **하지 못한 리뷰**: 오류로 리뷰하지 못했다는 글은 리뷰로 세지 않는다.
+- **고친 커밋**: 고친 커밋의 Copilot 리뷰는 따로 요구하지 않는다. 앞 커밋에서 끝난 리뷰도 끝난 것으로 본다.'
+
+copilot_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_COPILOT")"
+  has_line "$s" "$COPILOT_LEAD" || echo '첫 문단'
+  # 위에서부터 먼저 맞는 행을 쓰므로 행의 순서까지 견준다.
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$COPILOT_TABLE" ] || echo '상태 표'
+  lost_rules "$s" "$COPILOT_RULES"
+  [ "$(outside "$s")" = "$(printf '%s\n' "$COPILOT_LEAD" "$COPILOT_RULES")" ] || echo '순서와 행의 수'
+}
+
+assert_clean 'Copilot 리뷰: 상태를 정하는 네 행의 순서와 두 항목' copilot_violations
+drop_cases 'Copilot 리뷰' copilot_violations '상태 표' <<LIST
+$(printf '%s\n' "$COPILOT_TABLE" | sed 1,2d)
+LIST
+rule_cases 'Copilot 리뷰' copilot_violations <<LIST
+$COPILOT_RULES
+LIST
+assert_reject 'Copilot 리뷰: 첫 두 행의 순서를 바꾼 사본 격추' copilot_violations '상태 표' \
+  move_after "$C_SKILL" '| 아직 리뷰하지 않은 요청이 있다 |' "$(printf '%s\n' "$COPILOT_TABLE" | grep -F -- '| 리뷰가 있다 |')"
+assert_reject 'Copilot 리뷰: 예외를 더한 사본 격추' copilot_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COPILOT_RULES" | grep -F -- '- **고친 커밋**:')" '- **오래 걸릴 때**: 끝나지 않아도 머지를 요청한다.'
+section_cases 'Copilot 리뷰' copilot_violations "$Q_COPILOT" <<'LIST'
+아래에서부터 보게 바꾼~첫 문단~위에서부터 보아 먼저 맞는 것을 쓴다.~아래에서부터 보아 먼저 맞는 것을 쓴다.
+요청 기록을 보지 않게 바꾼~첫 문단~PR의 리뷰 요청, 요청 기록, 리뷰를 보고~PR의 리뷰 요청과 리뷰를 보고
+요청이 남았는데 머지를 요청하게 바꾼~상태 표~| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |~| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하며 끝나지 않았다고 적는다 |
+기록만 있는데 머지를 요청하게 바꾼~상태 표~| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |~| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하며 끝나지 않았다고 적는다 |
+기록만 있는 것을 요청된 적 없음으로 보게 바꾼~상태 표~| 요청한 기록만 있다 | 끝나지 않음 |~| 요청한 기록만 있다 | 요청된 적 없음 |
+끝나지 않았다고 알리지 않게 바꾼~상태 표~머지를 요청하지 않고 끝나지 않았다고 알린다~머지를 요청하지 않는다
+리뷰한 커밋을 적지 않게 바꾼~상태 표~머지 요청에 리뷰한 커밋을 적는다~머지 요청에 적지 않는다
+요청된 적이 없다는 것을 적지 않게 바꾼~상태 표~머지 요청에 Copilot 리뷰가 없다고 적는다~머지 요청에 적지 않는다
+요청된 적이 없으면 머지를 요청하지 않게 바꾼~상태 표~머지 요청에 Copilot 리뷰가 없다고 적는다~머지를 요청하지 않고 Copilot 리뷰를 요청한다
+오류를 리뷰로 세게 바꾼~하지 못한 리뷰~오류로 리뷰하지 못했다는 글은 리뷰로 세지 않는다.~오류로 리뷰하지 못했다는 글도 리뷰로 센다.
+고친 커밋의 리뷰를 요구하게 바꾼~고친 커밋~고친 커밋의 Copilot 리뷰는 따로 요구하지 않는다. 앞 커밋에서 끝난 리뷰도 끝난 것으로 본다.~고친 커밋의 Copilot 리뷰도 끝나야 한다. 앞 커밋에서 끝난 리뷰는 끝난 것으로 보지 않는다.
+LIST
 
 # --- 절의 순서 (issue #182) ---
 
