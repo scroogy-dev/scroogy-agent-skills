@@ -145,6 +145,8 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0125](active/K-0125-update1-runner-runs-in-cwd-when-case-dir-fails.md) | ai-workspace 러너가 검사용 하위 디렉토리를 만들지 못하면 현재 디렉토리에서 update-1을 실행한다 | known issue | 중간(MEDIUM) | 수용 | `ai-workspace/tests/run-tests.sh`의 `run_update1`, `update1_violations`, `testing_update1_violations`를 고칠 때, K-0112를 고칠 때, 또는 러너를 실행한 뒤 작업 사본의 `.ai/`가 바뀐 사례가 나올 때 |
 | [K-0126](active/K-0126-check-context-reads-fenced-example-table.md) | ai-workspace 검사기가 코드 펜스 안의 예시 표를 실제 규칙 표로 읽는다 | known issue | 낮음(LOW) | 수용 | `ai-workspace/scripts/check-context.sh`의 규칙 표 헤더·표준 행 판정을 고칠 때, 안내도 템플릿의 `## 프로젝트 규칙`에 코드 펜스를 넣을 때, 또는 이미 있는 행을 누락으로 보고한 사례가 나올 때 |
 | [K-0127](active/K-0127-sync-owned-overwrites-concurrent-edit-and-duplicates-section.md) | `sync-owned.sh`의 기존 모드가 처리 중에 저장한 편집을 덮어쓰고, 제목 검색이 실패하면 표준 섹션을 한 번 더 붙인다 | known issue | 중간(MEDIUM) | 수용 | `ai-workspace/scripts/sync-owned.sh`의 쓰기(`write_file`)나 구간 조립(`sync_sections`, `run_profile`)을 고칠 때, 또는 update 뒤에 편집을 잃거나 표준 섹션이 두 번 들어간 사례가 나올 때 |
+| [K-0128](active/K-0128-retired-rule-runner-requires-skipped-denial-as-root.md) | ai-workspace 러너가 관리자 계정에서 삭제 거부 검사를 건너뛰고도 그 결과를 요구해 실패한다 | known issue | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `ret_rm_fail`이나 `ret_update1`을 고칠 때, 관리자 계정으로 실행하는 컨테이너나 CI에서 러너를 부르게 될 때, 또는 이 검사가 관리자 계정에서 실패했다는 보고가 나올 때 |
+| [K-0129](active/K-0129-retired-rule-runner-misses-changed-expected-files.md) | ai-workspace 러너가 폐기한 규칙 정리 예시의 기대 파일이 잘못 바뀌어도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `ret_lines`나 `ai-workspace/tests/fixtures/update4-retired-rule/`의 파일을 고칠 때, 또는 잘못된 기대 파일이 검사를 통과해 머지된 사례가 나올 때 |
 
 ## 수명 주기
 
