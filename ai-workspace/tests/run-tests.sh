@@ -2773,6 +2773,66 @@ ret_out_fail() {
   esac
 }
 
+# ret_update1 <SKILL.md> <프로파일> — update-1 코드 블록만 실행하고 출력을 그대로 낸다. run_update1 은 출력을 버린다.
+# 작업 디렉토리는 ret_flow 와 같은 조건으로 확인한다.
+ret_update1() {
+  { [ -n "$TMP" ] && [ "$RET" = "$TMP/ret" ] && [ -d "$RET/.ai" ]; } || { echo '작업 디렉토리 없음'; return; }
+  update1_block "$1" > "$TMP/ret-u1.sh"
+  (cd "$RET" && SKILL_DIR="$HERE/.." PROFILE="$2" bash "$TMP/ret-u1.sh") 2>&1
+}
+
+# 규칙 파일 삭제 실패(AC4, 최종 1차 F-5): 파일을 지우지 못하면 update-1 이 실패를 알리고, 안내도 행은 update-4 가 그대로 지운다.
+# 삭제만 거부되게 하려고 규칙 파일을 모두 갖춘 뒤 10_rules/ 의 쓰기 권한을 뺀다. 관리자 계정은 권한을 받지 않아 그 부분을 건너뛴다.
+ret_rm_fail() {
+  local p base o have msg='실패: 10_rules/ide-tools.md — 지울 수 없음'
+  for p in dev doc; do
+    base="$RET_DEV"; [ "$p" = dev ] || base="$RET_DOC"
+    for have in 있음 없음; do
+      ret_fresh
+      [ "$have" = 없음 ] || echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+      o="$(ret_update1 "$1" "$p")"
+      case "$o" in *실패:*) echo "$p 파일 $have 실패 행" ;; esac
+      [ ! -e "$RET/$RET_PATH" ] || echo "$p 파일 $have 규칙 파일 남음"
+      [ -s "$RET/.ai/10_rules/context-loading.md" ] || echo "$p 파일 $have 실행 실패"
+    done
+    [ "$(id -u)" -ne 0 ] || continue
+
+    echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+    ret_ctx "$base" "$RET/.ai/AI-CONTEXT.md" "$RET_144" "$RET_USER"; ret_ctx "$base" "$RET/want" "$RET_USER"
+    chmod 555 "$RET/.ai/10_rules"
+    o="$(ret_update1 "$1" "$p")"
+    ret_flow "$1" "$2" "$p"
+    chmod 755 "$RET/.ai/10_rules"
+    [ "$(printf '%s\n' "$o" | grep -cxF -e "$msg")" -eq 1 ] || echo "$p 삭제 거부 실패 행"
+    [ -e "$RET/$RET_PATH" ] || echo "$p 삭제 거부 준비"
+    [ "$RET_RC" -eq 0 ] || echo "$p 삭제 거부 뒤 update-4 종료 코드"
+    [ "$RET_O" = "$RET_OUT$RET_144" ] || echo "$p 삭제 거부 뒤 원문"
+    cmp -s "$RET/want" "$RET/.ai/AI-CONTEXT.md" || echo "$p 삭제 거부 뒤 안내도"
+
+    o="$(ret_update1 "$1" "$p")"
+    case "$o" in *실패:*) echo "$p 권한 복구 뒤 실패 행" ;; esac
+    [ ! -e "$RET/$RET_PATH" ] || echo "$p 권한 복구 뒤 규칙 파일 남음"
+  done
+  proc_need "$(proc_sec "$1" '^### update-5단계' '^---$')" 'update-5 규칙 파일 삭제 실패' 'update-1 코드 블록 출력의 `실패:` 행'
+}
+
+# 행만 남은 저장소(D13, 최종 1차 F-4): 규칙 파일이 처음부터 없어도 안내도의 그 행을 지우고 원문을 낸다.
+# 파일과 행이 모두 없는 저장소(AC5)는 ret_none 이 본다.
+ret_row_only() {
+  local p base
+  for p in dev doc; do
+    base="$RET_DEV"; [ "$p" = dev ] || base="$RET_DOC"
+    ret_fresh
+    ret_ctx "$base" "$RET/.ai/AI-CONTEXT.md" "$RET_144" "$RET_USER" || echo "$p 입력 준비"
+    ret_ctx "$base" "$RET/want" "$RET_USER" || echo "$p 기대 준비"
+    ret_flow "$1" "$2" "$p"
+    [ "$RET_RC" -eq 0 ] || echo "$p 종료 코드"
+    [ "$RET_O" = "$RET_OUT$RET_144" ] || echo "$p 원문"
+    cmp -s "$RET/want" "$RET/.ai/AI-CONTEXT.md" || echo "$p 안내도"
+    [ ! -e "$RET/$RET_PATH" ] || echo "$p 규칙 파일 생김"
+  done
+}
+
 ret_case() {
   local out
   out="$("$2" "$SKILL" "$SYNC" 2>&1)"
@@ -2879,6 +2939,8 @@ ret_case '헤더 상수 사본' ret_header
 ret_case '명령 실패' ret_cmd_fail
 ret_case '검색 권한 없음' ret_search
 ret_case '출력 실패' ret_out_fail
+ret_case '규칙 파일 삭제 실패' ret_rm_fail
+ret_case '행만 남은 저장소' ret_row_only
 
 ret_kill '규칙 파일 삭제 줄 제거' ret_deployed 'dev/dev 136 규칙 파일 남음' skill drop_line 'rm -f .ai/10_rules/ide-tools.md'
 ret_kill '규칙 파일 삭제 줄 dev 분기로 이동' ret_deployed 'doc/dev 136 규칙 파일 남음' skill ret_into_dev
@@ -2906,6 +2968,10 @@ ret_kill '검색 권한 확인 제거' ret_search '검색 권한 종료 코드' 
 ret_kill '출력 결과 확인 제거' ret_out_fail '출력 실패 종료 코드' sync sub_str '{ cat "$w/log"; } 2>/dev/null && return 0' '{ cat "$w/log"; } 2>/dev/null; return 0'
 ret_kill '출력 실패 뒤 되돌리기 제거' ret_out_fail '출력 실패 변경' sync sub_str '! { cat "$bak" > "$target"; } 2>/dev/null' 'false'
 ret_kill '되돌리기 실패 시 원본 사본 보존 제거' ret_out_fail '복구 실패 백업 불일치' sync drop_line 'trap - EXIT'
+ret_kill '규칙 파일 삭제의 종료 코드 확인 제거' ret_rm_fail 'dev 삭제 거부 실패 행' skill drop_line "echo '실패: 10_rules/ide-tools.md"
+ret_kill '없는 규칙 파일을 삭제 실패로 처리' ret_rm_fail 'dev 파일 없음 실패 행' skill sub_str 'rm -f .ai/10_rules/ide-tools.md' 'rm .ai/10_rules/ide-tools.md'
+ret_kill 'update-5 규칙 파일 삭제 실패 항목 제거' ret_rm_fail 'update-5 규칙 파일 삭제 실패' skill drop_line 'update-1 코드 블록 출력의 `실패:` 행'
+ret_kill '규칙 파일이 있을 때만 헬퍼 호출' ret_row_only 'dev 안내도' skill sub_str '"$sync" --drop-rule' '[ ! -e .ai/10_rules/ide-tools.md ] || "$sync" --drop-rule'
 
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
