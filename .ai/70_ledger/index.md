@@ -142,6 +142,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0122](active/K-0122-orchestrate-runner-git-pr-submit-target-word-order.md) | `issue-orchestrate` 러너가 git-pr이 베이스 브랜치와 PR 유형을 제시하지 않게 바뀌어도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `git-pr/SKILL.md` `3. 최종 제시 및 승인`의 `제출 대상`을 고칠 때, `issue-orchestrate/tests/run-tests.sh`의 `원본의 제출 대상` 검사를 고칠 때, 또는 bot이 승인한 베이스 브랜치나 PR 유형을 찾지 못한 사례가 나올 때 |
 | [K-0123](active/K-0123-orchestrate-order10-no-approved-sha-after-early-exit.md) | 제출을 승인하기 전에 순서 10의 워커가 끝나면 이어받을 PR과 견줄 승인 SHA가 없다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `다시 띄울 때의 명령`에서 순서 10의 `있을 때`나 `승인한 값을 알 수 없을 때`, `알 수 없는 값을 물을 때`를 고칠 때, `git-pr/SKILL.md` `4. PR 생성`의 생성 후 head SHA 대조를 고칠 때, 또는 마지막 커밋이 빠진 PR을 제출이 끝난 것으로 처리한 사례가 나올 때 |
 | [K-0124](active/K-0124-orchestrate-runner-sub-item-reader-stops-early.md) | `issue-orchestrate` 러너가 빈 줄 뒤나 세 칸 들여쓰기로 덧붙인 하위 항목을 읽지 않는다 | 기술부채 | 낮음(LOW) | 수용 | `issue-orchestrate/tests/run-tests.sh`의 읽기 함수 `under`나 `덧붙인 하위 항목` 검사를 고칠 때, `issue-orchestrate/SKILL.md`의 `순서 10의 제출 대상`에 하위 항목을 더할 때, 또는 덧붙인 예외가 검사를 통과해 머지된 사례가 나올 때 |
+| [K-0130](active/K-0130-orchestrate-owner-closed-worker-restarted-before-pr.md) | PR을 내기 전의 순서에서 소유자가 직접 닫은 워커를 bot이 다시 띄울 수 있다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `끝내지 못한 워커`의 `세는 워커`, `세지 않는 것`, `다시 띄우기`를 고칠 때, Orca `orchestration` 스킬에서 사용자가 닫은 워커(`closedBy: user`)의 규칙이 바뀔 때, 또는 PR을 내기 전에 소유자가 닫은 워커를 bot이 묻지 않고 다시 띄운 사례가 나올 때 |
 
 ## 수명 주기
 
