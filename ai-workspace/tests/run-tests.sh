@@ -255,6 +255,78 @@ assert_update1_reject '테스트 원칙 update-1 공통 파일 덮어쓰기 조�
   'index($0, "10_rules/testing-principles.md\" .ai/") { print "  [ ! -f .ai/10_rules/testing-principles.md ] && \\"; hit = 1 } { print } END { exit !hit }' \
   testing_update1_violations
 
+# --- init 설치: ide-tools 미배포 (SKILL.md 코드 블록 실행) ---------------------------
+#
+# IDE 도구 우선 규칙(`ide-tools.md`)은 더 배포하지 않는다 (#193). init-1단계 코드 블록을 임시 저장소에서 dev로 실행해
+# 파일, 안내도 규칙 섹션, `context-loading.md` 어디에도 이 규칙이 없는지 본다.
+# 격추는 템플릿 사본에 셋을 하나씩 되돌리고, 그 위반 하나만 나오는지 본다.
+
+I1_BLOCK="$TMP/init1.sh"
+
+# init1_block <SKILL.md> → `### init-1단계` 절의 첫 bash 코드 블록 본문. 자리표시자 두 줄은 빼고 환경 변수로 넘긴다.
+init1_block() {
+  awk '/^### init-1단계/ { f = 1; next }
+       f && /^### / { exit }
+       f && /^```bash$/ { c = 1; next }
+       c && /^```$/ { exit }
+       c && !/^(SKILL_DIR|PROFILE)=/' "$1"
+}
+
+# run_init1 <코드 블록 파일> <스킬 디렉토리> <작업 디렉토리> — 블록을 그 디렉토리에서 dev로 실행한다.
+# 블록이 `rm -rf .ai`를 실행한다. 값이 비면 `cd ''`가 성공해 이 저장소의 `.ai/`를 지우므로, 러너의 임시 디렉토리 아래에 실제로 있는 디렉토리일 때만 실행한다.
+run_init1() {
+  { [ -n "$TMP" ] && [ -d "$TMP" ] && [ -n "$3" ] && [ -d "$3" ]; } || return 1
+  case "$3" in "$TMP"/?*) ;; *) return 1 ;; esac
+  (cd "$3" && SKILL_DIR="$2" PROFILE=dev bash "$1") >/dev/null 2>&1
+}
+
+# init1_ide_violations <스킬 디렉토리> — 어긋난 곳을 1행씩 출력한다. 무출력이면 통과.
+# 블록이 실제로 돌았는지 dev 전용 파일과 안내도 규칙 표의 행으로 먼저 본다. 실행이 실패하면 나머지 검사가 그대로 통과하기 때문이다.
+init1_ide_violations() {
+  local w rules
+  w="$(mktemp -d "$TMP/i1.XXXXXX")" || { echo '실행 실패'; return; }
+  run_init1 "$I1_BLOCK" "$1" "$w" || { echo '실행 실패'; return; }
+  rules="$(awk '/^## 프로젝트 규칙[[:space:]]*$/ { f = 1; next } f && /^## / { exit } f' "$w/.ai/AI-CONTEXT.md" 2>/dev/null)"
+  { [ -f "$w/.ai/10_rules/architecture.md" ] && [ -s "$w/.ai/10_rules/context-loading.md" ] \
+    && printf '%s\n' "$rules" | grep -F '`.ai/10_rules/architecture.md`' >/dev/null; } || { echo '실행 실패'; return; }
+  [ ! -e "$w/.ai/10_rules/ide-tools.md" ] || echo '규칙 파일'
+  ! printf '%s\n' "$rules" | grep -F 'ide-tools' >/dev/null || echo '안내도 규칙 섹션'
+  ! grep -F 'ide-tools' "$w/.ai/10_rules/context-loading.md" >/dev/null || echo 'context-loading 안내'
+}
+
+# assert_init1_reject <설명> <위반 행> <변형 함수> — 변형 함수는 템플릿 사본 디렉토리를 받는다. 위반이 그 1행뿐이어야 한다.
+assert_init1_reject() {
+  local w out
+  w="$(mktemp -d "$TMP/i1s.XXXXXX")" && cp -R "$TPL_DIR" "$w/templates" && "$3" "$w/templates" || { ng "$1 — 변형 실패"; return; }
+  out="$(init1_ide_violations "$w")"
+  if [ "$out" = "$2" ]; then
+    ok "$1"
+  else
+    ng "$1 — 위반 '$2' 하나 기대, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+i_file() { echo '# IDE 도구 우선 규칙' > "$1/dev/.ai/10_rules/ide-tools.md"; }
+i_row()  {
+  awk '{ print } /^\| `\.ai\/10_rules\/file-change-policy\.md`/ { print "| `.ai/10_rules/ide-tools.md` | IDE 도구 우선 규칙 | 코드 탐색·수정·실행 전 |"; hit = 1 } END { exit !hit }' \
+    "$1/dev/.ai/AI-CONTEXT.md" > "$1/ctx.tmp" && mv "$1/ctx.tmp" "$1/dev/.ai/AI-CONTEXT.md"
+}
+i_ctx()  {
+  awk '{ print } /^- `\.ai\/10_rules\/testing-principles-local\.md`/ { print "- `.ai/10_rules/ide-tools.md` — 테스트·서버 실행과 디버깅에 쓸 도구 확인"; hit = 1 } END { exit !hit }' \
+    "$1/shared/.ai/10_rules/context-loading.md" > "$1/ctx.tmp" && mv "$1/ctx.tmp" "$1/shared/.ai/10_rules/context-loading.md"
+}
+
+init1_block "$SKILL" > "$I1_BLOCK"
+out="$(init1_ide_violations "$HERE/..")"
+if [ -z "$out" ]; then
+  ok "init 설치: ide-tools 미배포 통과"
+else
+  ng "init 설치: ide-tools 미배포 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+assert_init1_reject 'init 설치: ide-tools 규칙 파일 배포 격추'       '규칙 파일'            i_file
+assert_init1_reject 'init 설치: ide-tools 안내도 행 배포 격추'       '안내도 규칙 섹션'     i_row
+assert_init1_reject 'init 설치: ide-tools context-loading 안내 배포 격추' 'context-loading 안내' i_ctx
+
 # --- update-1 IDE 도구 우선 규칙 복사 (SKILL.md 코드 블록 실행) ---------------------
 #
 # `ide-tools.md`는 dev 전용 버전 고정 파일이다 (#136). update-1이 dev에서 없을 때와 구버전일 때 모두
