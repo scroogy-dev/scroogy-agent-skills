@@ -33,3 +33,15 @@
 | 29 | 2026-12-29 반복 멈춤 | F-4는 안내도 행을 지우는 동작을 두고 AC5를 파일과 행이 모두 없는 저장소로 좁힌다. GitHub 이슈 본문의 AC5 한 줄도 같은 문장으로 고친다 | 소유자 | - | - | - | - |
 | 30 | 2026-12-29 반복 멈춤 | F-6은 이번에 더한 `ret_fresh`만 고친다. K-0112 전체는 12행대로 함께 해소하지 않는다 | 소유자 | - | - | - | - |
 | 31 | 2026-12-29 반복 멈춤 | 변경 전부터 있던 결함 2건을 원장에 올린다(K-0125, K-0126) | 소유자 | - | - | - | - |
+| 32 | 2026-12-29 회차 2 계획 | spec D11 규칙 표의 조건 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | - |
+| 33 | 2026-12-29 회차 2 계획 | spec D12 규칙 표가 아닌 첫 표 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | - |
+| 34 | 2026-12-29 회차 2 계획 | spec D12 확인하지 못한 때와 규칙 파일을 지우지 못한 때 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `작업 진행 중`의 `변경 통제` | - |
+| 35 | 2026-12-29 회차 2 계획 | plan `실패를 확인하는 방법`: 쓰기 직전 확인을 바이트 수로 하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 36 | 2026-12-29 회차 2 계획 | plan `실패를 확인하는 방법`: `.ai` 검색 권한과 끝 줄바꿈 조회를 대상에 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 37 | 2026-12-29 회차 2 계획 | plan `실패를 확인하는 방법`: 출력에 실패하면 되돌린 뒤 `실패:` 행을 표준 오류로 내기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 38 | 2026-12-29 회차 2 계획 | plan `실패를 확인하는 방법`: 규칙 파일 삭제를 `rm -f` 다음 줄의 종료 코드로 판정하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 39 | 2026-12-29 회차 2 계획 | plan 설계 결정: 헤더 상수를 `sync-owned.sh`에 사본으로 두고 러너가 견주기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 40 | 2026-12-29 회차 2 계획 | plan Task 4: 외부 명령을 하나씩 모두 실패시키는 검사 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 41 | 2026-12-29 회차 2 계획 | plan Task 4: `ret_fresh`의 검사와 수정을 한 커밋으로 만들기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 42 | 2026-12-29 회차 2 계획 | plan Task 4: 대상 파일에 ADR index를 더하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 43 | 2026-12-29 회차 2 계획 | plan Task 5: `행만 남은 저장소`를 처음부터 통과하는 검사로 두고 격추로 확인하기 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
