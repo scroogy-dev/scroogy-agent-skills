@@ -35,16 +35,16 @@ ai-workspace가 IntelliJ MCP용 IDE 도구 우선 규칙(`ide-tools.md`)을 더�
 
 <!-- AC1~AC9는 이슈 본문의 번호와 문장 그대로다. AC10은 이슈 본문에 없어 spec이 직접 썼다(R5). -->
 
-- [ ] AC1: ai-workspace로 새로 설치한 dev 저장소에 `ide-tools.md` 파일이 없고, 안내도 규칙 표와 `context-loading.md`가 이 파일을 가리키지 않는다. (R1)
-- [ ] AC2: 안내도 규칙 표에 `ide-tools.md` 행이 없는 dev 저장소를 검사해도 누락으로 보고하지 않는다. (R1)
-- [ ] AC3: dev 템플릿 `testing-principles-local.md`의 로컬 서버 안내가 IntelliJ MCP와 `ide-tools.md`를 가리키지 않는다. (R1)
-- [ ] AC4: `ide-tools.md`가 배포된 dev 저장소에서 update를 실행하면 그 파일과 안내도 규칙 표의 해당 행이 지워지고, 표의 다른 행은 그대로 남는다. (R2)
-- [ ] AC5: `ide-tools.md` 파일과 안내도 규칙 표의 해당 행이 모두 없는 저장소에서 update를 실행해도 이 정리 단계가 오류 없이 끝나고 안내도 규칙 표를 바꾸지 않는다. (R2)
-- [ ] AC6: ADR 0029와 0030의 상태가 폐기이고 두 파일이 `superseded/`에 있다. (R3)
+- [x] AC1: ai-workspace로 새로 설치한 dev 저장소에 `ide-tools.md` 파일이 없고, 안내도 규칙 표와 `context-loading.md`가 이 파일을 가리키지 않는다. (R1)
+- [x] AC2: 안내도 규칙 표에 `ide-tools.md` 행이 없는 dev 저장소를 검사해도 누락으로 보고하지 않는다. (R1)
+- [x] AC3: dev 템플릿 `testing-principles-local.md`의 로컬 서버 안내가 IntelliJ MCP와 `ide-tools.md`를 가리키지 않는다. (R1)
+- [x] AC4: `ide-tools.md`가 배포된 dev 저장소에서 update를 실행하면 그 파일과 안내도 규칙 표의 해당 행이 지워지고, 표의 다른 행은 그대로 남는다. (R2)
+- [x] AC5: `ide-tools.md` 파일과 안내도 규칙 표의 해당 행이 모두 없는 저장소에서 update를 실행해도 이 정리 단계가 오류 없이 끝나고 안내도 규칙 표를 바꾸지 않는다. (R2)
+- [x] AC6: ADR 0029와 0030의 상태가 폐기이고 두 파일이 `superseded/`에 있다. (R3)
 - [ ] AC7: 원장 K-0028, K-0038~K-0044가 종결되어 `active/`에 남아 있지 않다. (R3)
-- [ ] AC8: 도구별 결정 목록이 `40_domain/index.md`에 유효한 명세로 남아 있지 않다. (R3)
-- [ ] AC9: ADR에서 IDE 도구 규칙을 다시 도입할 조건을 확인할 수 있다. (R4)
-- [ ] AC10: ai-workspace update가 안내도 규칙 표에서 `ide-tools.md` 행을 지우면 완료 보고에 그 행의 원문이 적힌다. (R5)
+- [x] AC8: 도구별 결정 목록이 `40_domain/index.md`에 유효한 명세로 남아 있지 않다. (R3)
+- [x] AC9: ADR에서 IDE 도구 규칙을 다시 도입할 조건을 확인할 수 있다. (R4)
+- [x] AC10: ai-workspace update가 안내도 규칙 표에서 `ide-tools.md` 행을 지우면 완료 보고에 그 행의 원문이 적힌다. (R5)
 
 ---
 
