@@ -964,7 +964,7 @@ PR을 확인하는 이유와 관계없이 PR을 새로 읽고 아래 순서로 �
 
 ### Task 9: 리뷰 확인과 조치에서 빠진 경우와 다른 스킬과 갈리는 규칙
 
-- [ ] 완료
+- [x] 완료
 - **목표**: resolve된 지적도 보고하고, 고친 것을 push하지 못하고 끝나는 모든 길과 다시 받은 감사의 항목마다 다음 할 일이 하나로 정해진다.
 - **대상 요구사항**: R1, R2
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
