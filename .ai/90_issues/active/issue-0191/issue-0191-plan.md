@@ -671,7 +671,7 @@ PR의 리뷰 요청, 요청 기록, 리뷰를 보고 아래 넷 가운데 하나
 
 ### Task 6: ADR과 승인 게이트 정책을 새 규칙에 맞추기
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현 감사가 읽는 결정과 정책이 스킬의 새 규칙과 어긋나지 않는다.
 - **대상 요구사항**: R1, R2, R4, R5
 - **대상 파일**: `.ai/50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md`, `.ai/50_adr/active/0002-skill-independence-intentional-duplication.md`, `.ai/50_adr/active/0012-git-pr-feedback-separate-skill.md`, `.ai/40_domain/policies/local/external-action-approval-gate.md`
