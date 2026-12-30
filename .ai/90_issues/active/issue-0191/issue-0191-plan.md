@@ -1569,7 +1569,7 @@ PR을 확인하는 이유와 관계없이 PR을 새로 읽고 아래 순서로 �
 
 ### Task 15: 3회차에 바뀐 결정을 ADR 0040에 맞추기
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현 감사가 읽는 ADR이 3회차에 고친 규칙과 어긋나지 않는다.
 - **대상 요구사항**: R1, R2, R3, R6
 - **대상 파일**: `.ai/50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md`
