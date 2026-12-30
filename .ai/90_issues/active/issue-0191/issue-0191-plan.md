@@ -1429,7 +1429,7 @@ split_case '리뷰 지적의 조치' review_violations "$REVIEW_TABLE"
 
 ### Task 13: 머지 조건으로 가기 전의 조건을 한곳에 두기
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 소유자가 정한 일이 남았거나 워커가 실행 중이거나 그사이 리뷰가 달렸으면, 그것을 먼저 마치고 나서 머지를 요청한다.
 - **대상 요구사항**: R1, R2, R3, R6
 - **대상 파일**: `issue-orchestrate/SKILL.md`, `issue-orchestrate/tests/run-tests.sh`
