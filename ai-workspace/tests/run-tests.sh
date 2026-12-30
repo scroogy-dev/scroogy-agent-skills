@@ -9,7 +9,7 @@
 # 같은 저장소의 `.ai/AI-CONTEXT.md` 도 검사해 이 repo 안내도가 표준을 유지하는지 함께 본다
 # (파일이 없으면 건너뛴다 — tests/ 는 배포 제외라 통상 저장소 안에서만 실행된다).
 #
-# update-4 멱등 보강 검사의 `## 프로젝트 규칙` 4개 항목에는 fixtures/update4-idempotent/ 의
+# update-4 멱등 보강 검사의 `## 프로젝트 규칙` 5개 항목에는 fixtures/update4-idempotent/ 의
 # 입력·기대 쌍이 따로 있다. 그쪽은 조치(삽입) 결과까지 보는 [QD] 모의 실행이고,
 # 여기서는 그 입력들이 검사 단계에서 실제로 누락으로 잡히는지를 [D] 로 판정한다.
 #
@@ -17,7 +17,7 @@
 
 set -o pipefail
 
-# 문자열을 바이트로 견준다. macOS awk 의 == 는 en_US.UTF-8 에서 서로 다른 한글 문자열을 같다고 보아, 러너 안의 결정 목록 대조(ide_decision_violations)와 소유 구간 검사가 틀린다.
+# 문자열을 바이트로 견준다. macOS awk 의 == 는 en_US.UTF-8 에서 서로 다른 한글 문자열을 같다고 보아, 러너 안의 문자열 대조와 소유 구간 검사가 틀린다.
 export LC_ALL=C
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -255,258 +255,77 @@ assert_update1_reject '테스트 원칙 update-1 공통 파일 덮어쓰기 조�
   'index($0, "10_rules/testing-principles.md\" .ai/") { print "  [ ! -f .ai/10_rules/testing-principles.md ] && \\"; hit = 1 } { print } END { exit !hit }' \
   testing_update1_violations
 
-# --- update-1 IDE 도구 우선 규칙 복사 (SKILL.md 코드 블록 실행) ---------------------
+# --- init 설치: ide-tools 미배포 (SKILL.md 코드 블록 실행) ---------------------------
 #
-# `ide-tools.md`는 dev 전용 버전 고정 파일이다 (#136). update-1이 dev에서 없을 때와 구버전일 때 모두
-# 템플릿 최신본으로 덮어쓰고, doc에서는 만들지 않는다. 위 두 절과 같은 코드 블록 실행으로 판정한다.
+# IDE 도구 우선 규칙(`ide-tools.md`)은 더 배포하지 않는다 (#193). init-1단계 코드 블록을 임시 저장소에서 dev로 실행해
+# 파일, 안내도 규칙 섹션, `context-loading.md` 어디에도 이 규칙이 없는지 본다.
+# 격추는 템플릿 사본에 셋을 하나씩 되돌리고, 그 위반 하나만 나오는지 본다.
 
-IDE_RULE='.ai/10_rules/ide-tools.md'
+I1_BLOCK="$TMP/init1.sh"
 
-# ide_update1_violations <코드 블록 파일> — 어긋난 동작을 1행씩 출력한다. 무출력이면 통과.
-# doc 실행은 문서 규약 파일 생성으로 블록이 실제로 돌았는지 먼저 본다. 실행이 실패하면 미복사 검사가 그대로 통과하기 때문이다.
-ide_update1_violations() {
-  local w
-  w="$(mktemp -d "$TMP/u1.XXXXXX")"; mkdir -p "$w/.ai"
-  run_update1 "$1" dev "$w"
-  cmp -s "$w/$IDE_RULE" "$TPL_DIR/dev/$IDE_RULE" || echo 'dev 신규 복사'
-  w="$(mktemp -d "$TMP/u1.XXXXXX")"; mkdir -p "$w/.ai/10_rules"; echo '구버전' > "$w/$IDE_RULE"
-  run_update1 "$1" dev "$w"
-  cmp -s "$w/$IDE_RULE" "$TPL_DIR/dev/$IDE_RULE" || echo 'dev 구버전 덮어쓰기'
-  w="$(mktemp -d "$TMP/u1.XXXXXX")"; mkdir -p "$w/.ai"
-  run_update1 "$1" doc "$w"
-  [ -e "$w/$CONV" ] || echo 'doc 실행 실패'
-  [ ! -e "$w/$IDE_RULE" ] || echo 'doc 미복사'
+# init1_block <SKILL.md> → `### init-1단계` 절의 첫 bash 코드 블록 본문. 자리표시자 두 줄은 빼고 환경 변수로 넘긴다.
+init1_block() {
+  awk '/^### init-1단계/ { f = 1; next }
+       f && /^### / { exit }
+       f && /^```bash$/ { c = 1; next }
+       c && /^```$/ { exit }
+       c && !/^(SKILL_DIR|PROFILE)=/' "$1"
 }
 
-out="$(ide_update1_violations "$U1_BLOCK")"
+# run_init1 <코드 블록 파일> <스킬 디렉토리> <작업 디렉토리> — 블록을 그 디렉토리에서 dev로 실행한다.
+# 블록이 `rm -rf .ai`를 실행한다. 값이 비면 `cd ''`가 성공해 이 저장소의 `.ai/`를 지우므로, 러너의 임시 디렉토리 아래에 실제로 있는 디렉토리일 때만 실행한다.
+run_init1() {
+  { [ -n "$TMP" ] && [ -d "$TMP" ] && [ -n "$3" ] && [ -d "$3" ]; } || return 1
+  case "$3" in "$TMP"/?*) ;; *) return 1 ;; esac
+  (cd "$3" && SKILL_DIR="$2" PROFILE=dev bash "$1") >/dev/null 2>&1
+}
+
+# init1_ide_violations <스킬 디렉토리> — 어긋난 곳을 1행씩 출력한다. 무출력이면 통과.
+# 블록이 실제로 돌았는지 dev 전용 파일과 안내도 규칙 표의 행으로 먼저 본다. 실행이 실패하면 나머지 검사가 그대로 통과하기 때문이다.
+init1_ide_violations() {
+  local w rules
+  w="$(mktemp -d "$TMP/i1.XXXXXX")" || { echo '실행 실패'; return; }
+  run_init1 "$I1_BLOCK" "$1" "$w" || { echo '실행 실패'; return; }
+  rules="$(awk '/^## 프로젝트 규칙[[:space:]]*$/ { f = 1; next } f && /^## / { exit } f' "$w/.ai/AI-CONTEXT.md" 2>/dev/null)"
+  { [ -f "$w/.ai/10_rules/architecture.md" ] && [ -s "$w/.ai/10_rules/context-loading.md" ] \
+    && printf '%s\n' "$rules" | grep -F '`.ai/10_rules/architecture.md`' >/dev/null; } || { echo '실행 실패'; return; }
+  [ ! -e "$w/.ai/10_rules/ide-tools.md" ] || echo '규칙 파일'
+  ! printf '%s\n' "$rules" | grep -F 'ide-tools' >/dev/null || echo '안내도 규칙 섹션'
+  ! grep -F 'ide-tools' "$w/.ai/10_rules/context-loading.md" >/dev/null || echo 'context-loading 안내'
+}
+
+# assert_init1_reject <설명> <위반 행> <변형 함수> — 변형 함수는 템플릿 사본 디렉토리를 받는다. 위반이 그 1행뿐이어야 한다.
+assert_init1_reject() {
+  local w out
+  w="$(mktemp -d "$TMP/i1s.XXXXXX")" && cp -R "$TPL_DIR" "$w/templates" && "$3" "$w/templates" || { ng "$1 — 변형 실패"; return; }
+  out="$(init1_ide_violations "$w")"
+  if [ "$out" = "$2" ]; then
+    ok "$1"
+  else
+    ng "$1 — 위반 '$2' 하나 기대, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+i_file() { echo '# IDE 도구 우선 규칙' > "$1/dev/.ai/10_rules/ide-tools.md"; }
+i_row()  {
+  awk '{ print } /^\| `\.ai\/10_rules\/file-change-policy\.md`/ { print "| `.ai/10_rules/ide-tools.md` | IDE 도구 우선 규칙 | 코드 탐색·수정·실행 전 |"; hit = 1 } END { exit !hit }' \
+    "$1/dev/.ai/AI-CONTEXT.md" > "$1/ctx.tmp" && mv "$1/ctx.tmp" "$1/dev/.ai/AI-CONTEXT.md"
+}
+i_ctx()  {
+  awk '{ print } /^- `\.ai\/10_rules\/testing-principles-local\.md`/ { print "- `.ai/10_rules/ide-tools.md` — 테스트·서버 실행과 디버깅에 쓸 도구 확인"; hit = 1 } END { exit !hit }' \
+    "$1/shared/.ai/10_rules/context-loading.md" > "$1/ctx.tmp" && mv "$1/ctx.tmp" "$1/shared/.ai/10_rules/context-loading.md"
+}
+
+init1_block "$SKILL" > "$I1_BLOCK"
+out="$(init1_ide_violations "$HERE/..")"
 if [ -z "$out" ]; then
-  ok "ide-tools update-1 복사(dev 신규·구버전 덮어쓰기·doc 미복사) 통과"
+  ok "init 설치: ide-tools 미배포 통과"
 else
-  ng "ide-tools update-1 복사(dev 신규·구버전 덮어쓰기·doc 미복사) 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+  ng "init 설치: ide-tools 미배포 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
 fi
-assert_update1_reject 'ide-tools update-1 복사 줄 삭제 격추' 'dev 신규 복사' \
-  'index($0, "10_rules/ide-tools.md\" .ai/") { hit = 1; next } { print } END { exit !hit }' \
-  ide_update1_violations
-assert_update1_reject 'ide-tools update-1 덮어쓰기 조건 추가 격추' 'dev 구버전 덮어쓰기' \
-  'index($0, "10_rules/ide-tools.md\" .ai/") { print "  [ ! -f .ai/10_rules/ide-tools.md ] && \\"; hit = 1 } { print } END { exit !hit }' \
-  ide_update1_violations
-assert_update1_reject 'ide-tools update-1 doc 분기 복사 추가 격추' 'doc 미복사' \
-  '{ print } /^if \[ "\$PROFILE" = "doc" \]; then$/ { print "  cp \"$SKILL_DIR/templates/dev/.ai/10_rules/ide-tools.md\" .ai/10_rules/ide-tools.md"; hit = 1 } END { exit !hit }' \
-  ide_update1_violations
-
-# --- ide-tools 결정 목록 ---------------------------------------------------------
-#
-# `ide-tools.md`에 적힌 IntelliJ MCP 도구 이름과 도구별 결정 목록(`.ai/40_domain/specs/ide-tools-decisions.md`)이
-# 어긋나면 실패한다 (#144). 도구 이름은 백틱 코드 스팬 내용이 `^[a-z][a-z0-9]*(_[a-z0-9]+)+(\(.*\))?$`에
-# 맞는 것의 `(` 앞부분이다. 다섯 조건을 모두 만족해야 통과다.
-#   0. 결정 목록에 같은 이름의 행이 두 개 이상 없다. 겹치면 마지막 행의 결정만 남아 모순이 통과하기 때문이다.
-#   1. 이름은 모두 결정 목록에 있다.
-#   2. `## 사용자가 요청할 때만 쓰는 도구` 절 안의 이름은 결정이 `쓰지 않음`이다.
-#   3. 그 절 밖의 이름은 결정이 `표에 둠`이다.
-#   4. 결정이 `표에 둠`인 도구는 모두 그 절 밖에 이름이 있다.
-# 결정 목록은 일치 검사의 입력이라, 없으면 건너뛰지 않고 위반으로 보고한다 (저장소 사본 검사의 건너뛰기 관례를 쓰지 않는다).
-# 목록 대조 헬퍼(`check-ide-tool-list.sh`)는 IntelliJ 업데이트 때 새 도구·사라진 도구를 찾는 저장소 전용 도구다.
-
-IDE_TPL="$TPL_DIR/dev/$IDE_RULE"
-IDE_DEC="$HERE/../../.ai/40_domain/specs/ide-tools-decisions.md"
-LISTCHK="$HERE/check-ide-tool-list.sh"
-IDE_LIST="$HERE/fixtures/ide-tool-list/intellij-mcp-tools.txt"
-
-# ide_decision_violations <ide-tools.md> <결정 목록> — 어긋난 곳을 1행씩 출력한다. 무출력이면 통과.
-ide_decision_violations() {
-  local f
-  for f in "$1" "$2"; do
-    if [ ! -f "$f" ] || [ ! -r "$f" ]; then echo "파일 없음: $f"; return; fi
-  done
-  awk -F'|' '
-    function t(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
-    FNR == NR { if ($0 ~ /^\| `[a-z0-9_]+` \|/) { k = t($2); gsub(/`/, "", k)
-                  if (k in dec) print "결정 행 중복: " k
-                  dec[k] = t($3) }
-                next }
-    /^## / { sec = ($0 ~ /^## 사용자가 요청할 때만 쓰는 도구[[:space:]]*$/) }
-    { line = $0
-      while (match(line, /`[^`]+`/)) {
-        c = substr(line, RSTART + 1, RLENGTH - 2); line = substr(line, RSTART + RLENGTH)
-        if (c !~ /^[a-z][a-z0-9]*(_[a-z0-9]+)+(\(.*\))?$/) continue
-        sub(/\(.*/, "", c)
-        if (!(c in dec)) { print "결정 목록에 없음: " c; continue }
-        if (sec) { if (dec[c] != "쓰지 않음") print "요청 전용 절 안인데 " dec[c] ": " c }
-        else { seen[c] = 1; if (dec[c] != "표에 둠") print "요청 전용 절 밖인데 " dec[c] ": " c }
-      } }
-    END { for (k in dec) if (dec[k] == "표에 둠" && !(k in seen)) print "표에 둠인데 절 밖에 이름 없음: " k }
-  ' "$2" "$1" | LC_ALL=C sort -u
-}
-
-out="$(ide_decision_violations "$IDE_TPL" "$IDE_DEC")"
-if [ -z "$out" ]; then
-  ok "ide-tools 결정 목록 일치 통과"
-else
-  ng "ide-tools 결정 목록 일치 통과 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
-fi
-
-# assert_ide_decision_reject <설명> <기대 위반 문구> <변형 함수> — 사본에 변형을 적용하고 기대 위반이 나오는지 본다.
-# 변형 함수는 `<ide-tools.md 사본> <결정 목록 사본>`을 받고, 바꾼 결정 목록 경로를 출력한다(결정 목록 없음 변형용).
-assert_ide_decision_reject() {
-  local w dec out
-  w="$(mktemp -d "$TMP/dec.XXXXXX")"
-  cp "$IDE_TPL" "$w/ide-tools.md"; cp "$IDE_DEC" "$w/decisions.md" 2>/dev/null
-  if ! dec="$("$3" "$w/ide-tools.md" "$w/decisions.md")"; then
-    ng "ide-tools 결정 목록 일치: $1 격추 — 변형 적용 실패"
-    return
-  fi
-  out="$(ide_decision_violations "$w/ide-tools.md" "$dec")"
-  if printf '%s\n' "$out" | grep -qF -- "$2"; then
-    ok "ide-tools 결정 목록 일치: $1 격추"
-  else
-    ng "ide-tools 결정 목록 일치: $1 격추 — 기대 위반 [$2] 없음, 출력 [$(printf '%s' "$out" | tr '\n' ' ')]"
-  fi
-}
-
-# 변형은 모두 실제로 바뀌었는지 확인한다. 바뀌지 않으면 원본이 그대로 통과해 격추가 실패로 보이지 않을 수 있다.
-# 변형은 실제 결정 목록의 특정 도구·결정에 기대지 않는다. 기대면 도구를 일관되게 재분류해도 변형 준비가
-# 실패한다 (#144 최종 감사 2차 F-8). 보류·기존 도구·쓰지 않음 변형은 사본에 가상의 `zz_*` 행을 더하고,
-# 표에 둠 변형은 결정 목록의 첫 `표에 둠` 행 도구(DV_TBL)를 실행할 때 골라 쓴다.
-DV_TBL="$(awk -F'|' '/^\| `[a-z0-9_]+` \| 표에 둠 \|/ { k = $2; gsub(/[ `]/, "", k); print k; exit }' "$IDE_DEC" 2>/dev/null)"
-dv_append()   { printf '%s\n' "- \`$3\`를 쓴다." >> "$1" && echo "$2"; }
-# dv_synth <ide-tools.md> <결정 목록> <이름> <결정> — 결정 목록에 가상 행을 더하고 절 밖 본문에 이름을 더한다.
-dv_synth()    { printf '%s\n' "| \`$3\` | $4 | 변형 |" >> "$2" && dv_append "$1" "$2" "$3"; }
-dv_unknown()  { dv_append "$1" "$2" zz_unknown_tool; }
-dv_hold()     { dv_synth "$1" "$2" zz_hold_tool 보류; }
-dv_existing() { dv_synth "$1" "$2" zz_existing_tool '기존 도구'; }
-dv_unused()   { dv_synth "$1" "$2" zz_unused_tool '쓰지 않음'; }
-dv_delete() {
-  [ -n "$DV_TBL" ] && grep -qE "\`${DV_TBL}(\`|\()" "$1" || return 1
-  sed -E -i.bak "s/\`${DV_TBL}(\([^\`]*\))?\`//g" "$1" && rm -f "$1.bak"
-  ! grep -qE "\`${DV_TBL}(\`|\()" "$1" && echo "$2"
-}
-dv_to_unused() {
-  [ -n "$DV_TBL" ] && grep -qE "^\| \`${DV_TBL}\` \| 표에 둠 \|" "$2" || return 1
-  sed -i.bak "s/^| \`${DV_TBL}\` | 표에 둠 |/| \`${DV_TBL}\` | 쓰지 않음 |/" "$2" && rm -f "$2.bak" && echo "$2"
-}
-dv_in_section() {
-  [ -n "$DV_TBL" ] || return 1
-  awk -v n="$DV_TBL" '{ print } /^## 사용자가 요청할 때만 쓰는 도구[[:space:]]*$/ { print "- `" n "`: 요청할 때만 쓴다."; hit = 1 } END { exit !hit }' "$1" > "$1.tmp" \
-    && mv "$1.tmp" "$1" && echo "$2"
-}
-dv_no_list() { rm -f "$2" && echo "$2"; }
-# 결정 중복: `표에 둠` 행 앞이나 뒤에 같은 이름의 `보류` 행을 더한다. 행 순서와 관계없이 격추해야 한다.
-dv_dup() {
-  [ -n "$DV_TBL" ] || return 1
-  awk -v where="$3" -v n="$DV_TBL" '
-    BEGIN { row = "| `" n "` | 보류 | 중복 변형 |"; pre = "| `" n "` | 표에 둠 |" }
-    index($0, pre) == 1 { if (where == "before") print row
-                          print; if (where == "after") print row; hit = 1; next }
-    { print } END { exit !hit }' "$2" > "$2.tmp" && mv "$2.tmp" "$2" && echo "$2"
-}
-dv_dup_before() { dv_dup "$1" "$2" before; }
-dv_dup_after()  { dv_dup "$1" "$2" after; }
-
-assert_ide_decision_reject '결정 목록에 없는 이름 추가' '결정 목록에 없음: zz_unknown_tool' dv_unknown
-assert_ide_decision_reject '표에 둠 도구 삭제' "표에 둠인데 절 밖에 이름 없음: ${DV_TBL}" dv_delete
-assert_ide_decision_reject '보류 도구 추가' '요청 전용 절 밖인데 보류: zz_hold_tool' dv_hold
-assert_ide_decision_reject '기존 도구 도구 추가' '요청 전용 절 밖인데 기존 도구: zz_existing_tool' dv_existing
-assert_ide_decision_reject '표에 둠 도구를 쓰지 않음으로 변경' "요청 전용 절 밖인데 쓰지 않음: ${DV_TBL}" dv_to_unused
-assert_ide_decision_reject '쓰지 않음 도구를 요청 전용 절 밖에 추가' '요청 전용 절 밖인데 쓰지 않음: zz_unused_tool' dv_unused
-assert_ide_decision_reject '표에 둠 도구를 요청 전용 절에 추가' "요청 전용 절 안인데 표에 둠: ${DV_TBL}" dv_in_section
-assert_ide_decision_reject '결정 목록 없음' '파일 없음: ' dv_no_list
-assert_ide_decision_reject '보류 행을 앞에 둔 결정 중복' "결정 행 중복: ${DV_TBL}" dv_dup_before
-assert_ide_decision_reject '보류 행을 뒤에 둔 결정 중복' "결정 행 중복: ${DV_TBL}" dv_dup_after
-
-# ide_count_violations <목록 사본> <결정 목록> — 목록 사본 줄 수·결정 목록 머리의 `도구 수`·표의 도구 행 수가
-# 모두 같은지 본다. 어긋나면 1행을 출력한다. 도구 수를 고정값으로 두면 IntelliJ 업데이트 뒤 목록을 정상 갱신해도
-# 실패하므로 세 값끼리 맞춘다 (#144 최종 감사 F-2).
-ide_count_violations() {
-  local lines declared rows
-  lines="$(grep -c . "$1")"
-  declared="$(sed -n 's/^- \*\*도구 수\*\*: \([0-9][0-9]*\)[[:space:]]*$/\1/p' "$2" | sed -n 1p)"
-  rows="$(grep -cE '^\| `[a-z0-9_]+` \|' "$2")"
-  if [ -z "$declared" ] || [ "$lines" != "$declared" ] || [ "$rows" != "$declared" ]; then
-    echo "도구 수 불일치: 목록 사본 ${lines}, 머리 ${declared:-없음}, 표 ${rows}"
-  fi
-}
-
-# 목록 대조 헬퍼: 종료 코드와 출력 행을 함께 본다.
-if [ ! -x "$LISTCHK" ]; then
-  ng "ide 도구 목록 대조: 헬퍼 실행 권한 없음 — $LISTCHK"
-else
-  out="$("$LISTCHK" "$IDE_LIST" 2>&1)"; rc=$?
-  cnt="$(ide_count_violations "$IDE_LIST" "$IDE_DEC")"
-  if [ "$rc" -eq 0 ] && [ -z "$out" ] && [ -z "$cnt" ]; then
-    ok "ide 도구 목록 대조: 저장소 사본 통과"
-  else
-    ng "ide 도구 목록 대조: 저장소 사본 통과 — rc=$rc, 출력 [$(printf '%s' "$out" | tr '\n' ' ')] ${cnt}"
-  fi
-
-  # 도구 하나를 목록 사본·표·머리에 함께 더하면 통과하고, 머리의 수만 그대로면 격추한다.
-  wc_="$(mktemp -d "$TMP/cnt.XXXXXX")"
-  { cat "$IDE_LIST"; echo zz_new_tool; } > "$wc_/list"
-  declared="$(sed -n 's/^- \*\*도구 수\*\*: \([0-9][0-9]*\)[[:space:]]*$/\1/p' "$IDE_DEC" | sed -n 1p)"
-  { cat "$IDE_DEC"; echo '| `zz_new_tool` | 보류 | 도구 수 변형 |'; } > "$wc_/stale.md"
-  sed "s/^- \*\*도구 수\*\*: ${declared}[[:space:]]*\$/- **도구 수**: $((declared + 1))/" "$wc_/stale.md" > "$wc_/grown.md"
-  out="$("$LISTCHK" "$wc_/list" "$wc_/grown.md" 2>&1)"; rc=$?
-  cnt="$(ide_count_violations "$wc_/list" "$wc_/grown.md")"
-  if [ -n "$declared" ] && [ "$rc" -eq 0 ] && [ -z "$out" ] && [ -z "$cnt" ]; then
-    ok "ide 도구 목록 대조: 도구 수를 함께 늘린 목록 통과"
-  else
-    ng "ide 도구 목록 대조: 도구 수를 함께 늘린 목록 통과 — rc=$rc, 출력 [$(printf '%s' "$out" | tr '\n' ' ')] ${cnt}"
-  fi
-  cnt="$(ide_count_violations "$wc_/list" "$wc_/stale.md")"
-  if [ -n "$cnt" ]; then
-    ok "ide 도구 목록 대조: 머리 도구 수만 그대로인 목록 격추"
-  else
-    ng "ide 도구 목록 대조: 머리 도구 수만 그대로인 목록 격추 — 불일치 보고 없음"
-  fi
-
-  w="$(mktemp -d "$TMP/lst.XXXXXX")"
-  awk -F'|' '/^\| `[a-z0-9_]+` \|/ { c = $2; gsub(/[ `]/, "", c); print c }' "$IDE_DEC" > "$w/names"
-  first="$(LC_ALL=C sort "$w/names" | sed -n 1p)"
-  # 같은 목록: 순서를 뒤집고 앞뒤 공백·빈 줄·주석 줄을 섞어도 차이가 없어야 한다.
-  { echo '# 주석'; echo; sed 's/^/  /; s/$/ /' "$w/names" | sort -r; } > "$w/same"
-  out="$("$LISTCHK" "$w/same" "$IDE_DEC" 2>&1)"; rc=$?
-  if [ "$rc" -eq 0 ] && [ -z "$out" ] && [ -s "$w/names" ]; then
-    ok "ide 도구 목록 대조: 같은 목록 통과"
-  else
-    ng "ide 도구 목록 대조: 같은 목록 통과 — rc=$rc, 출력 [$(printf '%s' "$out" | tr '\n' ' ')]"
-  fi
-
-  { cat "$w/names"; echo zz_new_tool; } > "$w/new"
-  out="$("$LISTCHK" "$w/new" "$IDE_DEC" 2>&1)"; rc=$?
-  if [ "$rc" -eq 1 ] && [ "$out" = '새 도구: zz_new_tool' ]; then
-    ok "ide 도구 목록 대조: 새 도구 격추"
-  else
-    ng "ide 도구 목록 대조: 새 도구 격추 — rc=$rc, 출력 [$(printf '%s' "$out" | tr '\n' ' ')]"
-  fi
-
-  grep -vxF -- "$first" "$w/names" > "$w/gone"
-  out="$("$LISTCHK" "$w/gone" "$IDE_DEC" 2>&1)"; rc=$?
-  if [ "$rc" -eq 1 ] && [ -n "$first" ] && [ "$out" = "사라진 도구: ${first}" ]; then
-    ok "ide 도구 목록 대조: 사라진 도구 격추"
-  else
-    ng "ide 도구 목록 대조: 사라진 도구 격추 — rc=$rc, 출력 [$(printf '%s' "$out" | tr '\n' ' ')]"
-  fi
-
-  "$LISTCHK" "$w/없는 파일" "$IDE_DEC" > "$w/stdout" 2> "$w/stderr"; rc=$?
-  if [ "$rc" -eq 2 ] && [ ! -s "$w/stdout" ] && [ -s "$w/stderr" ]; then
-    ok "ide 도구 목록 대조: 목록 읽기 실패 격추"
-  else
-    ng "ide 도구 목록 대조: 목록 읽기 실패 격추 — rc=$rc, 표준 출력 [$(tr '\n' ' ' < "$w/stdout")]"
-  fi
-
-  # 인자 수 경계: 0개와 3개는 사용 오류다 (#144 최종 감사 F-7).
-  for n in 0 3; do
-    if [ "$n" -eq 0 ]; then
-      "$LISTCHK" > "$w/stdout" 2> "$w/stderr"; rc=$?
-    else
-      "$LISTCHK" "$w/names" "$IDE_DEC" "$w/names" > "$w/stdout" 2> "$w/stderr"; rc=$?
-    fi
-    if [ "$rc" -eq 2 ] && [ ! -s "$w/stdout" ] && [ -s "$w/stderr" ]; then
-      ok "ide 도구 목록 대조: 인자 ${n}개 격추"
-    else
-      ng "ide 도구 목록 대조: 인자 ${n}개 격추 — rc=$rc, 표준 출력 [$(tr '\n' ' ' < "$w/stdout")]"
-    fi
-  done
-fi
+assert_init1_reject 'init 설치: ide-tools 규칙 파일 배포 격추'       '규칙 파일'            i_file
+assert_init1_reject 'init 설치: ide-tools 안내도 행 배포 격추'       '안내도 규칙 섹션'     i_row
+assert_init1_reject 'init 설치: ide-tools context-loading 안내 배포 격추' 'context-loading 안내' i_ctx
 
 # --- 이 저장소 안내도 -----------------------------------------------------------
 
@@ -554,7 +373,6 @@ m_no_agent()  { sed -i.bak 's/^## 에이전트 운영 지침$/## 운영/' "$1" &
 m_ctxrow()    { sed -i.bak '/`\.ai\/10_rules\/context-loading\.md`/d' "$1" && rm -f "$1.bak"; }
 m_wrrow()     { sed -i.bak '/`\.ai\/10_rules\/writing-principles\.md`/d' "$1" && rm -f "$1.bak"; }
 m_tprow()     { grep -qF '`.ai/10_rules/testing-principles.md`' "$1" && sed -i.bak '/`\.ai\/10_rules\/testing-principles\.md`/d' "$1" && rm -f "$1.bak"; }
-m_iderow()    { grep -qF '`.ai/10_rules/ide-tools.md`' "$1" && sed -i.bak '/`\.ai\/10_rules\/ide-tools\.md`/d' "$1" && rm -f "$1.bak"; }
 m_legacy()    { printf '\n## 워크스페이스 위치\n\n| 항목 | 값 |\n|------|----|\n| building | ws |\n' >> "$1"; }
 # 5차 audit F-5 반례: 열 수는 3이지만 헤더 이름이 표준과 다른 표.
 m_rules_hdr() { sed -i.bak 's/^| 파일 | 설명 | 사용 시점 |$/| foo | bar | baz |/' "$1" && rm -f "$1.bak"; }
@@ -570,8 +388,8 @@ m_rules_2col() {
     { print }
   ' "$1" > "$1.2col" && mv "$1.2col" "$1"
 }
-m_ide_2col()     { m_rules_2col "$1" && m_iderow "$1"; }
-m_ide_2col_hdr() { m_ide_2col "$1" && sed -i.bak 's/^| 파일 | 설명 |$/| 항목 | 내용 |/' "$1" && rm -f "$1.bak"; }
+m_tp_2col()     { m_rules_2col "$1" && m_tprow "$1"; }
+m_tp_2col_hdr() { m_tp_2col "$1" && sed -i.bak 's/^| 파일 | 설명 |$/| 항목 | 내용 |/' "$1" && rm -f "$1.bak"; }
 
 # doc 선언 변형. dev 템플릿에서 출발해 "doc 선언이 `ssot_dir`·dev 표준 문구 4곳 검사를 켠다"를 고정한다.
 # 유사 문구 변형은 `ssot_dir` 행·doc 문구 4곳이 있는 파일로 만들어 격추 원인을 2번째 줄로 한정한다.
@@ -639,15 +457,11 @@ m_row_in_ext() {
 m_ctx_in_ext() { m_row_in_ext '.ai/10_rules/context-loading.md' "$1"; }
 m_wr_in_ext()  { m_row_in_ext '.ai/10_rules/writing-principles.md' "$1"; }
 m_tp_in_ext()  { m_row_in_ext '.ai/10_rules/testing-principles.md' "$1"; }
-m_ide_in_ext() { m_row_in_ext '.ai/10_rules/ide-tools.md' "$1"; }
 
 # `testing-principles.md` 행은 dev 선언일 때만 검사한다 (#122). 행을 지운 같은 입력에서 선언만 바꿔
 # 선언과 무관하게 늘 보고하는 구현을 걸러낸다. doc 선언은 doc 전환을 마친 상태라 헬퍼 전체가 통과해야 한다.
 m_tp_doc()  { m_doc_root "$1" && m_tprow "$1"; }
 m_tp_odd()  { m_tprow "$1" && m_ssot "$1"; }
-# `ide-tools.md` 행도 같은 조건으로 검사한다 (#136). 같은 방식으로 선언만 바꾼 입력을 둔다.
-m_ide_doc() { m_doc_root "$1" && m_iderow "$1"; }
-m_ide_odd() { m_iderow "$1" && m_ssot "$1"; }
 
 # 4차 audit F-9 반례: 두 필수 행을 첫 번째 표에서 빼 같은 H2의 두 번째 표로 옮긴다.
 # 탐색이 첫 번째 표 블록에서 멈추지 않으면 이 입력이 통과한다.
@@ -724,9 +538,9 @@ assert_missing '전제 컨벤션 한 줄'             '전제 컨벤션 한 줄'
 assert_missing '구버전 워크스페이스 위치 섹션'   "'## 워크스페이스 위치' 섹션"        m_legacy
 assert_missing '프로젝트 규칙 표 헤더 이름(5차 audit F-5 반례)' '헤더 이름'          m_rules_hdr
 assert_missing '프로젝트 규칙 표 헤더 순서'      '헤더 이름'                          m_rules_ord
-assert_missing '2열 구버전 표에서도 ide-tools 행 누락 격추(PR #137 리뷰 반례)' 'ide-tools.md` 행' m_ide_2col
+assert_missing '2열 구버전 표에서도 testing-principles 행 누락 격추(PR #137 리뷰 반례)' 'testing-principles.md` 행' m_tp_2col
 assert_not_reported '2열 표 헤더 이름이 다르면 행 검사 건너뜀' \
-  '구버전 표 — 열 확장 대상' 'ide-tools.md` 행' m_ide_2col_hdr
+  '구버전 표 — 열 확장 대상' 'testing-principles.md` 행' m_tp_2col_hdr
 assert_pass    '프로젝트 규칙 표 사용자 확장 열 허용'                                m_rules_4col
 assert_missing 'context-loading.md 경로가 확장 열에만 있음(3차 audit F-8 반례)' 'context-loading.md` 행' m_ctx_in_ext
 assert_missing 'writing-principles.md 경로가 확장 열에만 있음(3차 audit F-8 반례)' 'writing-principles.md` 행' m_wr_in_ext
@@ -737,11 +551,6 @@ assert_missing 'testing-principles 행 경로가 확장 열에만 있음(dev 선
 assert_pass    'testing-principles 행 누락이어도 doc 선언이면 무보고 통과'                          m_tp_doc
 assert_not_reported 'testing-principles 행 누락이어도 비표준 선언이면 이 행 무보고 통과' \
   '본문 두 번째 줄 SSoT' 'testing-principles.md' m_tp_odd
-assert_missing 'ide-tools 행 누락(dev 선언) 격추'                        'ide-tools.md` 행' m_iderow
-assert_missing 'ide-tools 행 경로가 확장 열에만 있음(dev 선언) 격추'     'ide-tools.md` 행' m_ide_in_ext
-assert_pass    'ide-tools 행 누락이어도 doc 선언이면 무보고 통과'                          m_ide_doc
-assert_not_reported 'ide-tools 행 누락이어도 비표준 선언이면 이 행 무보고 통과' \
-  '본문 두 번째 줄 SSoT' 'ide-tools.md' m_ide_odd
 assert_missing 'SSoT 선언 doc ssot_dir 행 없음 격추' 'ssot_dir` 행'           m_doc_noroot
 assert_pass    'SSoT 선언 doc 문구 통과'                                      m_doc_root
 assert_missing 'SSoT 선언 doc 전환 전 dev 표준 문구 잔존 격추(PR #115 리뷰 반례)' 'doc 선언의 충돌 우선순위' m_doc_dev_text
@@ -877,17 +686,17 @@ assert_fixture 'no-rules-table'   '섹션은 있고 표 부재'
 assert_fixture 'legacy-two-col'   '구버전 표 — 열 확장 대상'
 assert_fixture 'missing-rows'     'context-loading.md` 행'
 assert_fixture 'missing-rows-doc' 'context-loading.md` 행'
-# dev 선언 + doc 프로파일 선택 상태 (#136, K-0018). 기대 파일은 doc 골격 뒤에 dev 전용 표준 행 2개를 넣은 결과다.
+# dev 선언 + doc 프로파일 선택 상태 (#136, K-0018). 기대 파일은 doc 골격 뒤에 dev 전용 표준 행 1개를 넣은 결과다.
 assert_fixture 'no-rules-section-mismatch' '섹션 부재'
 assert_fixture 'no-rules-table-mismatch'   '섹션은 있고 표 부재'
 # 행 순서만 어긋난 4열 표 (#138). 기대 파일은 정렬을 승인해 행 단위로 재정렬한 결과다.
 assert_fixture 'unsorted-rows' "표의 행 순서"
 
-# 2열 구버전 표는 열 확장과 함께 표준 행 누락도 보고한다 (PR #137 리뷰). 기대 파일은 표준 행 4개를 넣은 상태라,
-# 출력된 항목만 조치하는 절차로 그 결과에 닿으려면 네 행이 모두 보고돼야 한다.
+# 2열 구버전 표는 열 확장과 함께 표준 행 누락도 보고한다 (PR #137 리뷰). 기대 파일은 표준 행 3개를 넣은 상태라,
+# 출력된 항목만 조치하는 절차로 그 결과에 닿으려면 세 행이 모두 보고돼야 한다.
 {
   out="$("$CHECK" "$FIX/legacy-two-col.input.md" 2>&1)"
-  for row in context-loading writing-principles testing-principles ide-tools; do
+  for row in context-loading writing-principles testing-principles; do
     if printf '%s\n' "$out" | grep -qF "${row}.md\` 행"; then
       ok "fixture 상태 판정(legacy-two-col): ${row}.md 행 누락 보고"
     else
@@ -908,7 +717,7 @@ assert_fixture 'unsorted-rows' "표의 행 순서"
 
 # --- 검사 표 행 수 (SKILL.md 대조) -------------------------------------------------
 #
-# 헬퍼가 다루는 13종 외 2종(디렉토리 구조 관련)은 의도적으로 제외했다.
+# 헬퍼가 다루는 12종 외 2종(디렉토리 구조 관련)은 의도적으로 제외했다.
 # SKILL.md 표가 늘면 이 검사가 걸려 제외 범위를 다시 판단하게 한다.
 
 rows="$(awk '
@@ -919,8 +728,8 @@ rows="$(awk '
 ' "$SKILL")"
 # 헤더·구분선 2행을 뺀 항목 수
 items=$((rows - 2))
-[ "$items" -eq 15 ] \
-  && ok "SKILL.md 멱등 보강 검사 표: ${items}행 (헬퍼 13종 + 트리 관련 2종 제외)" \
+[ "$items" -eq 14 ] \
+  && ok "SKILL.md 멱등 보강 검사 표: ${items}행 (헬퍼 12종 + 트리 관련 2종 제외)" \
   || ng "SKILL.md 멱등 보강 검사 표가 ${items}행입니다 — 헬퍼의 제외 범위를 다시 판단하세요"
 
 # --- 사용오류 ------------------------------------------------------------------
@@ -1207,21 +1016,11 @@ fi
 # 어긋나지 않게 `50_adr/superseded/` 제외를 담는지 본다 (#121). `context-loading.md`는 update-1이 항상 덮어쓰는
 # 파일이라 이 저장소 사본(`.ai/10_rules/context-loading.md`)은 템플릿과 바이트 단위로 같아야 한다 (파일이 없으면 건너뛴다).
 #
-# 테스트 라우팅(#122, #144): "테스트 작성·실행 시" 섹션이 하나 있고 테스트 원칙 두 파일과 `ide-tools.md`를 순서대로 가리키는
-# 항목 3개만 갖는지 본다. 섹션이 "존재하면 읽는다" 안내 아래에 있어야 파일이 없는 doc repo에서 건너뛰므로 그 안내와 SSoT 문장 사이에 있는지도 본다.
-#
-# IDE 도구 라우팅(#136, #144): `ide-tools.md`가 "코드 수정·리뷰·분석 시" 절의 목록 항목 1개와 "테스트 작성·실행 시" 절의 목록 항목 1개로
-# 나오고 파일 전체에서 2곳인지 본다. #144에서 테스트·서버 실행과 디버깅도 이 규칙을 따르게 되어 테스트 절에도 둔다.
-# 그 밖의 절로 옮기거나 중복으로 적으면 읽는 위치가 흐려진다.
+# 테스트 라우팅(#122): "테스트 작성·실행 시" 섹션이 하나 있고 테스트 원칙 두 파일을 순서대로 가리키는
+# 항목 2개만 갖는지 본다. 섹션이 "존재하면 읽는다" 안내 아래에 있어야 파일이 없는 doc repo에서 건너뛰므로 그 안내와 SSoT 문장 사이에 있는지도 본다.
 
 CTX_TPL="$TPL_DIR/shared/.ai/10_rules/context-loading.md"
 REPO_CTX="$HERE/../../.ai/10_rules/context-loading.md"
-
-# ctx_ide_items <파일> <절 제목 행> — 그 절에서 `ide-tools.md`를 가리키는 목록 항목 수를 출력한다.
-ctx_ide_items() {
-  awk -v h="$2" '$0 == h { f = 1; next } f && /^(## |---)/ { exit }
-    f && /^([0-9]+\.|-) `\.ai\/10_rules\/ide-tools\.md`/ { n++ } END { print n + 0 }' "$1"
-}
 
 # ctx_violations <템플릿> [<사본>] — 어긋난 항목을 1행씩 출력한다. 무출력이면 통과.
 ctx_violations() {
@@ -1233,28 +1032,9 @@ ctx_violations() {
   e="$(grep -nF '**SSoT는 `AI-CONTEXT.md`' "$1" | head -1 | cut -d: -f1)"
   { [ "$(printf '%s\n' "$s" | grep -c .)" -eq 1 ] && [ -n "$p" ] && [ -n "$e" ] && [ "$s" -gt "$p" ] && [ "$s" -lt "$e" ] \
     && [ "$(awk '/^## 테스트 작성·실행 시[[:space:]]*$/ { f = 1; next } f && /^(## |---)/ { exit } f && /^- / { sub(/ —.*/, ""); print }' "$1")" \
-         = "$(printf '%s\n' '- `.ai/10_rules/testing-principles.md`' '- `.ai/10_rules/testing-principles-local.md`' '- `.ai/10_rules/ide-tools.md`')" ]; } \
+         = "$(printf '%s\n' '- `.ai/10_rules/testing-principles.md`' '- `.ai/10_rules/testing-principles-local.md`')" ]; } \
     || echo '테스트 라우팅'
-  { [ "$(ctx_ide_items "$1" '## 코드 수정·리뷰·분석 시')" -eq 1 ] && [ "$(ctx_ide_items "$1" '## 테스트 작성·실행 시')" -eq 1 ] \
-    && [ "$(grep -cF '.ai/10_rules/ide-tools.md' "$1")" -eq 2 ]; } || echo 'IDE 도구 라우팅'
   [ -z "${2:-}" ] || cmp -s "$1" "$2" || echo '사본 불일치'
-}
-
-# ctx_drop_ide_in <파일> <절 제목 행> — 그 절 안에서 `ide-tools.md` 경로가 든 행만 지운다. 다른 절의 행은 남긴다.
-ctx_drop_ide_in() {
-  awk -v h="$2" -v k='`.ai/10_rules/ide-tools.md`' '
-    $0 == h { f = 1; print; next } f && /^(## |---)/ { f = 0 }
-    f && index($0, k) { hit = 1; next } { print } END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
-}
-
-# ctx_move_ide <파일> — 코드 절의 `ide-tools.md` 항목을 지우고 "정책·명세 문서 수정 시" 절 첫 항목 뒤로 옮긴다.
-ctx_move_ide() {
-  awk -v k='`.ai/10_rules/ide-tools.md`' '
-    index($0, k) && !m { m = $0; next }
-    { print }
-    $0 == "## 정책·명세 문서 수정 시" { p = 1; next }
-    p && /^- / && m != "" { print "- " substr(m, index(m, k)); p = 0; hit = 1 }
-    END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
 C_CTX="$TMP/context-loading.md"
@@ -1275,9 +1055,9 @@ assert_ctx_reject() {
 
 if [ -r "$CTX_TPL" ]; then
   if [ -r "$REPO_CTX" ]; then
-    desc='context-loading 제약 문장·테스트 라우팅·ide-tools 라우팅·저장소 사본 일치 통과'; out="$(ctx_violations "$CTX_TPL" "$REPO_CTX")"
+    desc='context-loading 제약 문장·테스트 라우팅·저장소 사본 일치 통과'; out="$(ctx_violations "$CTX_TPL" "$REPO_CTX")"
   else
-    desc='context-loading 제약 문장·테스트 라우팅·ide-tools 라우팅(저장소 사본 없음, 대조 건너뜀) 통과'; out="$(ctx_violations "$CTX_TPL")"
+    desc='context-loading 제약 문장·테스트 라우팅(저장소 사본 없음, 대조 건너뜀) 통과'; out="$(ctx_violations "$CTX_TPL")"
   fi
   if [ -z "$out" ]; then
     ok "$desc"
@@ -1290,14 +1070,6 @@ if [ -r "$CTX_TPL" ]; then
     sub_str "$C_CTX_COPY" '이력 확인에만 읽는다.' '이력 확인에만 읽는다. 사본에만 있는 문장이다.'
   assert_ctx_reject 'context-loading 테스트 라우팅 삭제 격추' '테스트 라우팅' \
     drop_sec "$C_CTX" '## 테스트 작성·실행 시'
-  assert_ctx_reject 'context-loading ide-tools 라우팅 코드 절 항목 삭제 격추' 'IDE 도구 라우팅' \
-    ctx_drop_ide_in "$C_CTX" '## 코드 수정·리뷰·분석 시'
-  assert_ctx_reject 'context-loading ide-tools 라우팅 테스트 절 항목 삭제 격추' 'IDE 도구 라우팅' \
-    ctx_drop_ide_in "$C_CTX" '## 테스트 작성·실행 시'
-  assert_ctx_reject 'context-loading ide-tools 라우팅 다른 절로 이동 격추' 'IDE 도구 라우팅' \
-    ctx_move_ide "$C_CTX"
-  assert_ctx_reject 'context-loading ide-tools 라우팅 다른 절에 중복 격추' 'IDE 도구 라우팅' \
-    sub_str "$C_CTX" '- `.ai/40_domain/index.md` — 기존 정책과의 충돌 여부' '- `.ai/40_domain/index.md` — 기존 정책과의 충돌 여부 (`.ai/10_rules/ide-tools.md` 참고)'
 else
   ng "context-loading 제약: 템플릿을 찾을 수 없습니다 — $CTX_TPL"
 fi
@@ -2633,6 +2405,284 @@ prof_kill '일반 검사 잔존 문구 경계 들여쓰기 제거' prof_section_
 prof_kill '쓰기 펜스·주석 제외 제거' prof_scope '범위 쓰기 결과' sync sub_str '!ended && !fence_ch && !in_comment && ' '!ended && '
 prof_kill '쓰기 행 정리 제거' prof_write '행 정리 결과' sync sub_str 'if (rows > 1) { keep = 0; changed = 1 }' 'if (rows > 1) { changed = 1 }'
 prof_kill '쓰기 값 비교 제거' prof_write '표기 차이 출력' sync sub_str 'else if (cell($0, 3) != value) { out = row; changed = 1 }' 'else { out = row; changed = 1 }'
+
+# --- 폐기한 규칙 정리 (#193) ----------------------------------------------------------
+#
+# update 는 폐기한 `ide-tools.md` 파일을 지우고(update-1), 안내도에서 이 경로가 든 줄을 찾아 규칙 표의 행을 지운다(update-4).
+# 찾는 일은 SKILL.md 의 명령이 하고 지우는 일은 AI 가 절차대로 한다. 여기서는 파일 삭제, 찾기 명령의 출력, 절차 문장을 본다.
+# 행을 지운 결과는 fixtures/update4-retired-rule/ 의 모의 실행([QD])이 본다.
+# 격추 케이스는 절차를 지우거나 뒤집은 사본을 같은 함수에 넣어 기대한 위반이 나오는지 본다.
+
+RET="$TMP/ret"
+RET_PATH='.ai/10_rules/ide-tools.md'
+RET_FIX="$HERE/fixtures/update4-retired-rule"
+RET_USER='| `.ai/10_rules/team-rule.md` | 사용자 규칙 | 배포 전 |'
+# 배포된 행 문구 둘(#136, #144)과 사용자가 설명을 고친 행. 고친 행에는 셸·awk 가 바꿀 수 있는 글자를 넣는다.
+RET_136='| `.ai/10_rules/ide-tools.md`          | IDE 도구 우선 규칙 (IntelliJ MCP 연결 시 심볼·호출 관계·이름 변경·수정 후 검증은 IDE 도구 먼저, 연결 실패·문서·문자열 검색은 grep, 빈 결과는 grep으로 재확인) | 코드 탐색·수정 전 |'
+RET_144='| `.ai/10_rules/ide-tools.md`          | IDE 도구 우선 규칙 (IntelliJ MCP 연결 시 심볼·호출 관계·이름 변경·수정 후 검증과 테스트·커버리지·로컬 서버·디버깅 실행은 IDE 도구 먼저, 표에 없는 작업은 기존 도구, 연결 실패·문서·문자열 검색은 grep, 빈 결과는 grep으로 재확인, `[D]`·회귀 판정은 러너 명령) | 코드 탐색·수정·실행 전 |'
+RET_EDIT='| .ai/10_rules/ide-tools.md | 우리 팀은 A&B  100% \n 그대로, $HOME \\ "따옴표" | 늘 |  '
+
+RET_DEV="$TMP/ret-dev.md"
+RET_DOC="$TMP/ret-doc.md"
+prepare "$TPL_DIR/dev/.ai/AI-CONTEXT.md" "$RET_DEV"
+prepare "$TPL_DIR/doc/.ai/AI-CONTEXT.md" "$RET_DOC"
+
+# ret_ctx <안내도 원본> <대상> <행>... — 규칙 표의 file-change-policy.md 행 바로 뒤에 행을 넣는다.
+# 배포 템플릿처럼 파일 끝에 줄바꿈을 두지 않는다. 끝에 줄바꿈이 있는 안내도는 ret_drop 의 입력이 본다.
+ret_ctx() {
+  local src="$1" dst="$2"; shift 2
+  ROWS="$(printf '%s\n' "$@")" awk '{ printf "%s%s", nl, $0; nl = "\n" } index($0, "| `.ai/10_rules/file-change-policy.md`") == 1 { printf "\n%s", ENVIRON["ROWS"]; hit = 1 } END { exit !hit }' "$src" > "$dst"
+}
+
+# 임시 디렉토리를 만들지 못했으면 RET 이 최상위 바로 아래 경로가 된다. 지우기 전에 확인하고, 부르는 쪽이 반환값을 보지 않으므로 exit 로 끝낸다.
+# 검사 함수는 모두 명령 치환 안에서 실행되어 그 검사만 끝나고, 출력이 위반으로 잡힌다.
+ret_fresh() {
+  { [ -n "$TMP" ] && [ -d "$TMP" ] && [ "$RET" = "$TMP/ret" ]; } || { echo '작업 디렉토리 없음'; exit 1; }
+  rm -rf "$RET"; mkdir -p "$RET/.ai/10_rules"
+}
+
+# ret_find <SKILL.md> — `#### 폐기한 규칙 행 정리`의 첫 bash 코드 블록을 작업 디렉토리에서 실행한다. 출력은 RET_O, 종료 코드는 RET_RC 에 둔다.
+ret_find() {
+  RET_O=''; RET_RC=127
+  proc_sec "$1" '^#### 폐기한 규칙 행 정리' '^###' | awk '/^```bash$/ { c = 1; next } c && /^```$/ { exit } c' > "$TMP/ret-find.sh"
+  [ -s "$TMP/ret-find.sh" ] || return
+  RET_O="$(cd "$RET" && bash "$TMP/ret-find.sh" 2>&1)"; RET_RC=$?
+}
+
+# ret_update1 <SKILL.md> <프로파일> — update-1 코드 블록만 실행하고 출력을 그대로 낸다. run_update1 은 출력을 버린다.
+# 블록이 `.ai/` 아래 파일을 지운다. 작업 디렉토리가 비면 이 저장소의 파일을 지우므로 임시 디렉토리 아래에 실제로 있을 때만 실행한다.
+ret_update1() {
+  { [ -n "$TMP" ] && [ "$RET" = "$TMP/ret" ] && [ -d "$RET/.ai" ]; } || { echo '작업 디렉토리 없음'; return; }
+  update1_block "$1" > "$TMP/ret-u1.sh"
+  (cd "$RET" && SKILL_DIR="$HERE/.." PROFILE="$2" bash "$TMP/ret-u1.sh") 2>&1
+}
+
+# 배포된 저장소(AC4·AC10): 고른 프로파일·안내도 선언·행 문구와 관계없이 update-1 은 규칙 파일만 지우고, 찾기 명령은 그 행의 줄 번호와 원문만 낸다.
+# 그 줄만 빼면 기대 안내도와 바이트까지 같고, 다시 찾으면 출력이 없다. `행만`은 규칙 파일이 처음부터 없는 저장소다(D13).
+ret_deployed() {
+  local combo profile base name row n I="$RET/.ai/AI-CONTEXT.md"
+  for combo in dev/dev doc/dev doc/doc; do
+    profile="${combo%/*}"
+    base="$RET_DEV"; [ "${combo#*/}" = dev ] || base="$RET_DOC"
+    for name in 136 144 edit 행만; do
+      case "$name" in 136) row="$RET_136" ;; edit) row="$RET_EDIT" ;; *) row="$RET_144" ;; esac
+      ret_fresh
+      [ "$name" = 행만 ] || echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+      echo '사용자 규칙' > "$RET/.ai/10_rules/team-rule.md"
+      ret_ctx "$base" "$I" "$row" "$RET_USER" || echo "$combo $name 입력 준비"
+      ret_ctx "$base" "$RET/want" "$RET_USER" || echo "$combo $name 기대 준비"
+      cp "$I" "$RET/before"
+      ret_update1 "$1" "$profile" > /dev/null
+      [ -s "$RET/.ai/10_rules/context-loading.md" ] || echo "$combo $name update-1 실행 실패"
+      [ ! -e "$RET/$RET_PATH" ] || echo "$combo $name 규칙 파일 남음"
+      [ "$(cat "$RET/.ai/10_rules/team-rule.md" 2>/dev/null)" = '사용자 규칙' ] || echo "$combo $name 사용자 규칙 파일 변경"
+      ret_find "$1"
+      cmp -s "$RET/before" "$I" || echo "$combo $name 안내도 변경"
+      n="${RET_O%%:*}"
+      { [ "$RET_RC" -eq 0 ] && [ "$RET_O" = "$n:$row" ]; } || { echo "$combo $name 찾기 출력"; continue; }
+      N="$n" awk 'NR == ENVIRON["N"] { next } { printf "%s%s", nl, $0; nl = "\n" }' "$RET/before" > "$I"
+      cmp -s "$RET/want" "$I" || echo "$combo $name 줄 번호"
+      ret_find "$1"
+      { [ "$RET_RC" -eq 1 ] && [ -z "$RET_O" ]; } || echo "$combo $name 다시 찾기 출력"
+    done
+  done
+}
+
+# 지울 것 없음(AC5): 이 경로가 없는 안내도에서는 출력이 없고 종료 코드가 1이며, 규칙 파일도 생기지 않는다.
+ret_none() {
+  local p I="$RET/.ai/AI-CONTEXT.md"
+  for p in dev doc; do
+    ret_fresh
+    if [ "$p" = dev ]; then cp "$RET_DEV" "$I"; else cp "$RET_DOC" "$I"; fi
+    cp "$I" "$RET/before"
+    ret_update1 "$1" "$p" > /dev/null
+    ret_find "$1"
+    [ "$RET_RC" -eq 1 ] || echo "$p 종료 코드"
+    [ -z "$RET_O" ] || echo "$p 출력"
+    cmp -s "$RET/before" "$I" || echo "$p 변경"
+    [ ! -e "$RET/$RET_PATH" ] || echo "$p 규칙 파일 생김"
+  done
+}
+
+# 찾는 줄(AC4): 표 모양, 섹션, 코드 펜스와 관계없이 이 경로가 든 줄을 모두 낸다. fixture 의 기대 파일은 입력에서 지울 행만 뺀 것이다.
+ret_lines() {
+  local c name rows left I="$RET/.ai/AI-CONTEXT.md"
+  for c in 'deployed 11 -' 'edited-table 11 -' 'other-places 11,16,17,24,26 11,16,23,25' 'history-only 14 14'; do
+    read -r name rows left <<< "$c"
+    ret_fresh; cp "$RET_FIX/$name.input.md" "$I"; ret_find "$1"
+    [ "$(printf '%s\n' "$RET_O" | cut -d: -f1 | paste -sd, -)" = "$rows" ] || echo "$name 입력의 줄"
+    cp "$RET_FIX/$name.expected.md" "$I"; ret_find "$1"
+    [ "$(printf '%s' "$RET_O" | cut -d: -f1 | paste -sd, -)" = "${left#-}" ] || echo "$name 기대의 줄"
+    diff "$RET_FIX/$name.input.md" "$RET_FIX/$name.expected.md" | grep '^[<>]' | grep -qvF -e "$RET_PATH" && echo "$name 다른 줄 차이"
+  done
+  # NUL 바이트가 든 안내도도 글로 읽는다. CRLF 안내도에서는 줄 끝의 CR 까지 그대로 낸다.
+  ret_fresh; { printf 'a\0b\n'; printf '%s\r\n' "$RET_144"; } > "$I"; ret_find "$1"
+  [ "$RET_O" = "2:$RET_144"$'\r' ] || echo 'NUL·CRLF 줄'
+}
+
+# 절차: 삭제 줄은 프로파일 분기 밖에, 찾기 명령은 update-4 안의 멱등 보강 검사 앞에 있다.
+ret_proc() {
+  local f="$1" s
+  [ "$(update1_block "$f" | awk '/^if / { d++ } /^fi$/ { d-- } $0 == "rm -f .ai/10_rules/ide-tools.md" { print d + 0 }')" = 0 ] || echo 'update-1 삭제 줄'
+  awk -v c="grep -anF -e '.ai/10_rules/ide-tools.md' '.ai/AI-CONTEXT.md'" '
+    /^### update-4단계/ { a = NR } $0 == c { n++; b = NR } /^#### 멱등 보강 검사 \(신규\)/ { e = NR }
+    END { exit !(n == 1 && a && e && a < b && b < e) }' "$f" || echo 'update-4 찾기 위치'
+  s="$(proc_sec "$f" '^#### 폐기한 규칙 행 정리' '^###')"
+  proc_need "$s" 'update-4 지우는 줄' '`## 프로젝트 규칙` 섹션의 첫 표에서 `파일` 칸이 이 경로인 행입니다'
+  proc_need "$s" 'update-4 고친 행' '설명을 고친 행도 묻지 않고 지웁니다'
+  proc_need "$s" 'update-4 지우지 않는 줄' '규칙 표의 행인지 판단할 수 없는 줄도 바꾸지 않습니다'
+  proc_need "$s" 'update-4 확인' '같은 명령을 다시 실행해 지운 행이 출력에 없는지 봅니다'
+  proc_need "$s" 'update-4 남은 줄 보고' 'update-4를 모두 마친 뒤 같은 명령을 한 번 더 실행한 출력에서 옮깁니다'
+  proc_need "$s" 'update-4 실패 처리' '종료 코드가 2 이상이거나 안내도를 고치지 못하면'
+  s="$(proc_sec "$f" '^### update-5단계' '^---$')"
+  proc_need "$s" 'update-5 원문' '지운 규칙 표 행의 원문'
+  proc_need "$s" 'update-5 남은 줄' '폐기한 규칙 파일을 아직 가리키는 줄'
+  proc_need "$s" 'update-5 행 정리 실패' '폐기한 규칙 행을 찾거나 지우지 못했으면'
+}
+
+# 규칙 파일 삭제 실패(AC4, 최종 1차 F-5): 파일을 지우지 못하면 update-1 이 실패를 알리고, 안내도 행은 그대로 찾는다.
+# 삭제만 거부되게 하려고 규칙 파일을 모두 갖춘 뒤 10_rules/ 의 쓰기 권한을 뺀다. 관리자 계정은 권한을 받지 않아 그 부분을 건너뛴다.
+ret_rm_fail() {
+  local p base o have msg='실패: 10_rules/ide-tools.md — 지울 수 없음'
+  for p in dev doc; do
+    base="$RET_DEV"; [ "$p" = dev ] || base="$RET_DOC"
+    for have in 있음 없음; do
+      ret_fresh
+      [ "$have" = 없음 ] || echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+      o="$(ret_update1 "$1" "$p")"
+      case "$o" in *실패:*) echo "$p 파일 $have 실패 행" ;; esac
+      [ ! -e "$RET/$RET_PATH" ] || echo "$p 파일 $have 규칙 파일 남음"
+      [ -s "$RET/.ai/10_rules/context-loading.md" ] || echo "$p 파일 $have 실행 실패"
+    done
+    [ "$(id -u)" -ne 0 ] || continue
+
+    echo '# IDE 도구 우선 규칙' > "$RET/$RET_PATH"
+    ret_ctx "$base" "$RET/.ai/AI-CONTEXT.md" "$RET_144" "$RET_USER"
+    chmod 555 "$RET/.ai/10_rules"
+    o="$(ret_update1 "$1" "$p")"
+    ret_find "$1"
+    chmod 755 "$RET/.ai/10_rules"
+    [ "$(printf '%s\n' "$o" | grep -cxF -e "$msg")" -eq 1 ] || echo "$p 삭제 거부 실패 행"
+    [ -e "$RET/$RET_PATH" ] || echo "$p 삭제 거부 준비"
+    [ "${RET_O#*:}" = "$RET_144" ] || echo "$p 삭제 거부 뒤 찾기 출력"
+
+    o="$(ret_update1 "$1" "$p")"
+    case "$o" in *실패:*) echo "$p 권한 복구 뒤 실패 행" ;; esac
+    [ ! -e "$RET/$RET_PATH" ] || echo "$p 권한 복구 뒤 규칙 파일 남음"
+  done
+  proc_need "$(proc_sec "$1" '^### update-5단계' '^---$')" 'update-5 규칙 파일 삭제 실패' 'update-1 코드 블록 출력의 `실패:` 행'
+}
+
+ret_case() {
+  local out
+  out="$("$2" "$SKILL" 2>&1)"
+  if [ -z "$out" ]; then
+    ok "폐기한 규칙 정리: $1 통과"
+  else
+    ng "폐기한 규칙 정리: $1 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+# ret_kill <라벨> <검사 함수> <기대 위반> <변형 함수> <변형 인자>...
+ret_kill() {
+  local label="$1" fn="$2" want="$3" op="$4" mut="$TMP/ret-mut" out
+  shift 4
+  cp "$SKILL" "$mut"
+  "$op" "$mut" "$@" || { ng "폐기한 규칙 정리: $label — 변형 실패"; return; }
+  out="$("$fn" "$mut" 2>&1)"
+  if printf '%s\n' "$out" | grep -xF -e "$want" >/dev/null; then
+    ok "폐기한 규칙 정리: $label 격추"
+  else
+    ng "폐기한 규칙 정리: $label — 위반에 '$want' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+}
+
+# ret_into_dev <파일> — update-1 의 삭제 줄을 dev 분기 안으로 옮긴다.
+ret_into_dev() {
+  awk '$0 == "rm -f .ai/10_rules/ide-tools.md" { x = 1; next }
+    { print }
+    x && !y && /^if \[ "\$PROFILE" = "dev" \]; then$/ { print "  rm -f .ai/10_rules/ide-tools.md"; y = 1 }
+    END { exit !y }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+# ret_fresh 의 임시 경로 확인: 경로를 확인하지 못하면 `rm`·`mkdir` 를 부르지 않고 끝난다 (#193 최종 1차 F-6).
+# 정의만 꺼내 하위 셸에서 실행한다. 두 명령은 인자만 출력하는 함수로 바꾸고 PATH 도 비워 실제로 지우거나 만들지 않는다.
+RET_GUARD="$TMP/ret-guard"
+ret_fresh_def() { awk '/^ret_fresh\(\) \{/ { f = 1 } f { print } f && (/^\}$/ || /^ret_fresh.*\}$/) { exit }' "$HERE/run-tests.sh"; }
+
+# ret_fresh_probe <정의 파일> <TMP 값> <RET 값> — 부른 명령과 메시지를 출력하고 ret_fresh 의 종료 코드를 돌려준다.
+ret_fresh_probe() {
+  (
+    rm() { echo "rm $*"; }
+    mkdir() { echo "mkdir $*"; }
+    PATH=/nonexistent
+    { [ "$(type -t rm)" = function ] && [ "$(type -t mkdir)" = function ]; } || { echo '대역 없음'; exit 99; }
+    . "$1" || { echo '정의 없음'; exit 98; }
+    TMP="$2"; RET="$3"
+    ret_fresh
+  )
+}
+
+# ret_guard <정의 파일>
+ret_guard() {
+  local def="$1" d="$RET_GUARD/dir" name t r o rc
+  mkdir -p "$d"
+  [ -s "$def" ] || { echo 'ret_fresh 정의 없음'; return; }
+  for name in '빈 TMP' '없는 TMP' '다른 RET' '빈 RET'; do
+    t="$d"; r="$d/ret"
+    case "$name" in
+      '빈 TMP') t=''; r='/ret' ;;
+      '없는 TMP') t="$RET_GUARD/none"; r="$t/ret" ;;
+      '다른 RET') r="$RET_GUARD/other" ;;
+      '빈 RET') r='' ;;
+    esac
+    o="$(ret_fresh_probe "$def" "$t" "$r" 2>&1)"; rc=$?
+    [ "$rc" -ne 0 ] || echo "$name 종료 코드"
+    [ "$o" = '작업 디렉토리 없음' ] || echo "$name 명령 호출"
+  done
+  o="$(ret_fresh_probe "$def" "$d" "$d/ret" 2>&1)"; rc=$?
+  { [ "$rc" -eq 0 ] && [ "$o" = "rm -rf $d/ret"$'\n'"mkdir -p $d/ret/.ai/10_rules" ]; } || echo '정상 값'
+}
+
+mkdir -p "$RET_GUARD"
+ret_fresh_def > "$RET_GUARD/def"
+out="$(ret_guard "$RET_GUARD/def" 2>&1)"
+if [ -z "$out" ]; then
+  ok '폐기한 규칙 정리: ret_fresh의 임시 경로 확인 통과'
+else
+  ng "폐기한 규칙 정리: ret_fresh의 임시 경로 확인 — 위반: $(printf '%s' "$out" | tr '\n' ' ')"
+fi
+if drop_line "$RET_GUARD/def" '작업 디렉토리 없음'; then
+  out="$(ret_guard "$RET_GUARD/def" 2>&1)"
+  if printf '%s\n' "$out" | grep -xF -e '빈 TMP 명령 호출' > /dev/null; then
+    ok '폐기한 규칙 정리: ret_fresh의 확인 제거 격추'
+  else
+    ng "폐기한 규칙 정리: ret_fresh의 확인 제거 — 위반에 '빈 TMP 명령 호출' 없음, 실제: $(printf '%s' "$out" | tr '\n' ' ')"
+  fi
+else
+  ng '폐기한 규칙 정리: ret_fresh의 확인 제거 — 변형 실패'
+fi
+
+ret_case '배포된 저장소' ret_deployed
+ret_case '지울 것 없음' ret_none
+ret_case '찾는 줄' ret_lines
+ret_case '절차' ret_proc
+ret_case '규칙 파일 삭제 실패' ret_rm_fail
+
+ret_kill '규칙 파일 삭제 줄 제거' ret_deployed 'dev/dev 136 규칙 파일 남음' drop_line 'rm -f .ai/10_rules/ide-tools.md'
+ret_kill '규칙 파일 삭제 줄 dev 분기로 이동' ret_deployed 'doc/dev 136 규칙 파일 남음' ret_into_dev
+ret_kill '삭제 줄 분기 위치' ret_proc 'update-1 삭제 줄' ret_into_dev
+ret_kill '찾기 명령 제거' ret_deployed 'dev/dev 136 찾기 출력' drop_line 'grep -anF -e'
+ret_kill '찾기를 표 행으로 한정' ret_lines 'other-places 입력의 줄' sub_str "grep -anF -e '" "grep -anF -e '| \`"
+ret_kill '찾기의 -a 제거' ret_lines 'NUL·CRLF 줄' sub_str 'grep -anF' 'grep -nF'
+ret_kill '찾기를 검사 뒤로 이동' ret_proc 'update-4 찾기 위치' swap_lines '#### 폐기한 규칙 행 정리' '#### 멱등 보강 검사 (신규)'
+ret_kill '고친 행 조항 제거' ret_proc 'update-4 고친 행' drop_line '**사용자가 고친 행**'
+ret_kill '지우지 않는 줄 조항 제거' ret_proc 'update-4 지우지 않는 줄' drop_line '**지우지 않는 줄**'
+ret_kill 'update-5 원문 항목 제거' ret_proc 'update-5 원문' drop_line '지운 규칙 표 행의 원문'
+ret_kill 'update-5 남은 줄 항목 제거' ret_proc 'update-5 남은 줄' drop_line '아직 가리키는 줄'
+ret_kill '규칙 파일 삭제의 종료 코드 확인 제거' ret_rm_fail 'dev 삭제 거부 실패 행' drop_line "echo '실패: 10_rules/ide-tools.md"
+ret_kill '없는 규칙 파일을 삭제 실패로 처리' ret_rm_fail 'dev 파일 없음 실패 행' sub_str 'rm -f .ai/10_rules/ide-tools.md' 'rm .ai/10_rules/ide-tools.md'
+ret_kill 'update-5 규칙 파일 삭제 실패 항목 제거' ret_rm_fail 'update-5 규칙 파일 삭제 실패' drop_line 'update-1 코드 블록 출력의 `실패:` 행'
 
 # --- 로케일 회귀 ----------------------------------------------------------------
 #
