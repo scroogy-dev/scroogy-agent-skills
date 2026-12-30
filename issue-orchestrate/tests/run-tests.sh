@@ -56,9 +56,6 @@ front() {
   awk 'NR == 1 { if ($0 != "---") exit; next } $0 == "---" { exit } { print }' "$1"
 }
 
-# outside <본문> — 표와 빈 행과 코드 블록의 안쪽을 뺀 나머지를 출력한다. 코드 블록의 시작과 끝 줄은 남겨, 더하거나 닫지 않은 블록이 행의 수에 드러나게 한다 (issue #191).
-outside() { printf '%s\n' "$1" | awk '/^[[:space:]]*```/ { code = !code; print; next } !code && NF && !/^\|/'; }
-
 # has <본문> <문자열> — 고정 문자열 포함 여부. grep -q 는 앞 명령을 SIGPIPE 로 끝내 pipefail 에 걸린다 (K-0099).
 has() { printf '%s\n' "$1" | grep -F -- "$2" > /dev/null; }
 
@@ -3461,7 +3458,8 @@ watch_violations() {
   has_line "$s" "$WATCH_TOLD" || echo '소유자가 알려 줄 때'
   has_line "$s" "$WATCH_END" || echo '끝내는 때'
   [ "$(fence "$s" 1)" = "$WATCH_NOTE" ] || echo '감시에 넣는 지시문'
-  [ "$(outside "$s")" = "$(printf '%s\n' "$WATCH_WHEN" "$WATCH_HOW" "$WATCH_SIGNAL" "$WATCH_LIMIT" "$WATCH_WAKE" "$WATCH_NONE" "$WATCH_TOLD" "$WATCH_END" "$WATCH_NOTE_INTRO" '```' '```')" ] || echo '행의 수'
+  # 덧붙인 행을 찾으려고 표, 코드 블록, 빈 행까지 절 전체를 통째로 견준다. 일부 행을 빼고 견주면 그 행에 더한 지시를 놓친다.
+  [ "$s" = "$(printf '%s\n' '' "$WATCH_WHEN" "$WATCH_HOW" "$WATCH_SIGNAL" "$WATCH_LIMIT" "$WATCH_WAKE" "$WATCH_NONE" "$WATCH_TOLD" "$WATCH_END" '' "$WATCH_NOTE_INTRO" '' '```' "$WATCH_NOTE" '```')" ] || echo '행의 수'
   has_line "$(sec "$1/SKILL.md" "$R_SKILLS")" "$WATCH_SKILL" || echo '관련 skill'
 }
 
@@ -3691,8 +3689,8 @@ review_violations() {
   has_line "$s" "$REVIEW_LEAD" || echo '첫 문단'
   [ "$(printf '%s\n' "$s" | grep '^|')" = "$REVIEW_TABLE" ] || echo '워커 표'
   lost_rules "$s" "$REVIEW_RULES"
-  # 덧붙인 행과 코드 블록, 자리를 옮긴 하위 항목을 찾으려고 표와 코드 블록 안쪽을 뺀 행을 순서까지 통째로 견준다.
-  [ "$(outside "$s")" = "$(printf '%s\n' "$REVIEW_LEAD" "$REVIEW_RULES" "$REVIEW_NOTE_INTRO" '```' '```' "$REVIEW_FIRST_INTRO" '```' '```')" ] || echo '순서와 행의 수'
+  # 덧붙인 행과 코드 블록, 자리를 옮긴 하위 항목을 찾으려고 절 전체를 통째로 견준다.
+  [ "$s" = "$(printf '%s\n' '' "$REVIEW_LEAD" '' "$REVIEW_TABLE" '' "$REVIEW_RULES" '' "$REVIEW_NOTE_INTRO" '' '```' "$REVIEW_NOTE" '```' '' "$REVIEW_FIRST_INTRO" '' '```' "$REVIEW_FIRST" '```')" ] || echo '순서와 행의 수'
   [ "$(fence "$s" 1)" = "$REVIEW_NOTE" ] || echo '리뷰 조치의 문구'
   [ "$(fence "$s" 2)" = "$REVIEW_FIRST" ] || echo '첫 항목의 문구'
   has_line "$(sec "$f" "$R_SKILLS")" "$REVIEW_SKILL" || echo '관련 skill'
@@ -3953,8 +3951,8 @@ condition_violations() {
   has_line "$s" "$COND_LEAD" || echo '첫 문단'
   [ "$(printf '%s\n' "$s" | grep '^|')" = "$COND_TABLE" ] || echo '조건 표'
   lost_rules "$s" "$COND_RULES"
-  # 덧붙인 행을 찾으려고 표 밖의 행을 순서까지 통째로 견준다.
-  [ "$(outside "$s")" = "$(printf '%s\n' "$COND_LEAD" "$COND_RULES")" ] || echo '순서와 행의 수'
+  # 덧붙인 행을 찾으려고 절 전체를 통째로 견준다.
+  [ "$s" = "$(printf '%s\n' '' "$COND_LEAD" '' "$COND_TABLE" '' "$COND_RULES")" ] || echo '순서와 행의 수'
 }
 
 # section_cases <묶음> <검사 함수> <제목 행> — 표준 입력의 `이름~위반~찾을 문자열~바꿀 문자열`마다 그 절의 문구를 바꾼 사본을 견준다.
@@ -4055,7 +4053,8 @@ approval_violations() {
   s="$(sec "$1/SKILL.md" "$Q_APPROVAL")"
   [ "$(printf '%s\n' "$s" | grep '^|')" = "$APPROVAL_TABLE" ] || echo '필요한지 정하는 표'
   lost_rules "$s" "$APPROVAL_RULES"
-  [ "$(outside "$s")" = "$APPROVAL_RULES" ] || echo '순서와 행의 수'
+  # 표는 첫 항목 바로 뒤에 있다.
+  [ "$s" = "$(printf '%s\n' '' "$(printf '%s\n' "$APPROVAL_RULES" | sed -n 1p)" '' "$APPROVAL_TABLE" '' "$(printf '%s\n' "$APPROVAL_RULES" | sed 1d)")" ] || echo '순서와 행의 수'
   v="$(sec "$1/templates/SOUL.md" "$SOUL_APPROVAL" | grep .)"
   has_line "$v" "$SOUL_APPROVAL_INTRO" || echo 'SOUL의 설명'
   has_line "$v" "$SOUL_APPROVAL_BLANK" || echo 'SOUL의 빈 칸'
@@ -4129,7 +4128,7 @@ copilot_violations() {
   # 위에서부터 먼저 맞는 행을 쓰므로 행의 순서까지 견준다.
   [ "$(printf '%s\n' "$s" | grep '^|')" = "$COPILOT_TABLE" ] || echo '상태 표'
   lost_rules "$s" "$COPILOT_RULES"
-  [ "$(outside "$s")" = "$(printf '%s\n' "$COPILOT_LEAD" "$COPILOT_RULES")" ] || echo '순서와 행의 수'
+  [ "$s" = "$(printf '%s\n' '' "$COPILOT_LEAD" '' "$COPILOT_TABLE" '' "$COPILOT_RULES")" ] || echo '순서와 행의 수'
 }
 
 assert_clean 'Copilot 리뷰: 상태를 정하는 네 행의 순서와 두 항목' copilot_violations
