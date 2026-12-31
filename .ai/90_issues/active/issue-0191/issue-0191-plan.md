@@ -1736,7 +1736,7 @@ HEAD가 PR의 최신 커밋과 달라도 감사를 띄우게 바꾼~받을 때~�
 
 ### Task 17: 4회차에 바뀐 결정을 ADR 0040에 맞추기
 
-- [ ] 완료
+- [x] 완료
 - **목표**: 구현 감사가 읽는 ADR이 4회차에 고친 규칙과 어긋나지 않는다.
 - **대상 요구사항**: R2
 - **대상 파일**: `.ai/50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md`
