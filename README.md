@@ -50,7 +50,7 @@ ai-workspace (디렉토리 스캐폴딩)
 ```
 
 `issue-orchestrate`를 뺀 모든 관계는 **권장(약한 의존)**이며, 각 skill은 단독으로도 사용할 수 있습니다.
-`issue-orchestrate`는 다른 skill의 절차를 조율하므로 위에 적은 skill이 모두 설치되어 있어야 합니다.
+`issue-orchestrate`는 다른 skill의 절차를 조율하므로 위에 필수로 적은 skill이 모두 설치되어 있어야 합니다. `orca-cli`는 PR 감시에만 쓰는 권장 skill이며, 없으면 PR 감시를 걸 수 없습니다.
 `git-review`와 `git-review-context`는 함께 쓸 수 있지만 호출 의존 관계는 없습니다.
 
 ## 설치 방법

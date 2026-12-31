@@ -110,7 +110,7 @@ Agent Skills 오픈 포맷을 따르며, Claude Code, Codex 등 다양한 AI 도
 │   └── tests/                  # 헬퍼 테스트(추적성·AC 대조의 새 구조 fixture 포함) + 리포트 템플릿·감사 조항(감사 대상 선택·감사 생략 표시·자동 호출의 실행 주체 예외·감사 모델 확인, AC·결정 사항 대조, 테스트 계획, 관점 3 범위, 판정 수단 결정 기준, 스펙 결속, 변경 전부터 있던 결함의 산출 제외 등) 구조 검사 + git-review 정의 사본 대조 (배포 제외)
 ├── issue-orchestrate/          # Orca bot의 이슈 작업 조율 스킬 (조율하는 bot 전용)
 │   ├── templates/              # bot의 SOUL.md·공통 모델 파일·결정 기록·완료 보고서 템플릿
-│   └── tests/                  # SKILL.md 조항·템플릿 구조 검사 + issue-work·git-pr의 이름과 절 제목 대조 + push 전 확인·변경 통계 명령을 임시 저장소에서 실행하는 검사 (배포 제외)
+│   └── tests/                  # SKILL.md 조항·템플릿 구조 검사 + issue-work·git-pr의 이름과 절 제목 대조 + git-pr-feedback의 절 제목 대조 + push 전 확인·변경 통계 명령을 임시 저장소에서 실행하는 검사 (배포 제외)
 ├── issue-work/                 # 이슈 단위 작업 워크플로우 스킬
 │   ├── scripts/                # --clear 완료·경로 검사, 지표 집계, 원장 링크 검사 헬퍼 (check-clear.sh, summarize-metrics.sh, check-ledger-links.sh)
 │   ├── templates/              # 이슈 작업 문서(spec·plan·summary·workflow)·이슈 본문 템플릿
