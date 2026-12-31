@@ -103,9 +103,30 @@ swap_str() {
   sub_str "$1" "$2" '@@swap@@' && sub_str "$1" "$3" "$2" && sub_str "$1" '@@swap@@' "$3"
 }
 
+# swap_line <파일> <행 1> <행 2> — 글자가 같은 첫 행끼리 맞바꾼다. 행 2가 없으면 행 1을 행 2로 바꾼다.
+swap_line() {
+  A="$2" B="$3" awk '
+    !a && $0 == ENVIRON["A"] { print ENVIRON["B"]; a = 1; next }
+    !b && $0 == ENVIRON["B"] { print ENVIRON["A"]; b = 1; next }
+    { print }
+    END { exit !a }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
 # drop_line <파일> <행> — 글자가 같은 행을 모두 지운다.
 drop_line() {
   S="$2" awk '$0 == ENVIRON["S"] { hit = 1; next } { print } END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+# drop_in <파일> <제목 행> <행> — 그 절 안에서 글자가 같은 첫 행을 지운다. 다른 절에 같은 행이 있어도 건드리지 않는다.
+drop_in() {
+  H="$2" S="$3" awk '
+    BEGIN { h = ENVIRON["H"]; s = ENVIRON["S"]; n = index(h, " ") }
+    /^[[:space:]]*```/ { code = !code }
+    f && !code && /^#+ / && index($0, " ") <= n { f = 0 }
+    f && !done && $0 == s { done = 1; next }
+    !code && $0 == h { f = 1 }
+    { print }
+    END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
 # drop_with <파일> <문자열> — 문자열이 든 행을 모두 지운다.
@@ -119,6 +140,39 @@ add_after() {
     { print }
     !hit && $0 == ENVIRON["S"] { print ENVIRON["R"]; hit = 1 }
     END { exit !hit }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+# block_after <파일> <기준 행> <안쪽 행> — 글자가 같은 첫 기준 행 다음에 한 행짜리 코드 블록을 더한다.
+block_after() {
+  add_after "$1" "$2" '@@block@@' && sub_str "$1" '@@block@@' "$(printf '\n```\n%s\n```' "$3")"
+}
+
+# swap_blocks <파일> <제목 행> — 그 절의 첫 코드 블록과 둘째 코드 블록의 안쪽을 맞바꾼다. 블록 밖의 행은 그대로 둔다 (issue #191).
+swap_blocks() {
+  H="$2" awk '
+    { a[NR] = $0 }
+    /^[[:space:]]*```/ { code = !code; if (f && code) from[++n] = NR; else if (f) to[n] = NR }
+    f && !code && /^#+ / && index($0, " ") <= d { f = 0 }
+    !code && $0 == ENVIRON["H"] { f = 1; d = index($0, " ") }
+    END {
+      if (!to[2]) exit 1
+      for (i = 1; i <= NR; i++) {
+        print a[i]
+        for (k = 1; k <= 2; k++) if (i == from[k]) {
+          for (j = from[3 - k] + 1; j < to[3 - k]; j++) print a[j]
+          i = to[k] - 1; break
+        }
+      }
+    }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+# unclose <파일> <기준 행> — 기준 행 뒤에서 닫히는 첫 코드 블록의 끝 줄을 지운다.
+unclose() {
+  H="$2" awk '
+    f && /^```/ { if (++n == 2) { f = 0; done = 1; next } }
+    { print }
+    $0 == ENVIRON["H"] { f = 1 }
+    END { exit !done }' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
 # move_after <파일> <문자열> <기준 행> — 문자열이 든 첫 행을 기준 행 다음으로 옮긴다.
@@ -194,6 +248,7 @@ assert_reject '프론트매터: 키를 더한 사본 격추' front_violations '�
 
 SOUL_HEADINGS='# 개발팀장(<repo 이름>)
 ## 단계별 모델 예외
+## 팀원의 승인
 ## 금지 항목'
 SOUL_ROLE='<repo 이름>의 이슈 작업을 워커에게 맡기고 조율한다.'
 SOUL_MAP='- 작업을 시작하기 전에 `<repo 경로>/.ai/AI-CONTEXT.md`를 끝까지 읽고 그 안내를 따른다.'
@@ -210,13 +265,15 @@ soul_violations() {
   [ "$(printf '%s\n' "$l" | grep -c .)" -eq 3 ] || echo '첫머리의 행 수'
 }
 
-assert_clean 'SOUL 구성: 제목 셋과 첫머리 세 행' soul_violations
+assert_clean 'SOUL 구성: 제목 넷과 첫머리 세 행' soul_violations
 assert_reject 'SOUL 구성: 절을 더한 사본 격추' soul_violations '제목 목록' \
   add_after "$C_SOUL" '- 강제 push' '## 보고 방식'
 assert_reject 'SOUL 구성: 하위 절을 더한 사본 격추' soul_violations '제목 목록' \
   add_after "$C_SOUL" '- 강제 push' '### 예외'
 assert_reject 'SOUL 구성: 예외 절 제목을 뺀 사본 격추' soul_violations '제목 목록' \
   drop_line "$C_SOUL" '## 단계별 모델 예외'
+assert_reject 'SOUL 구성: 팀원의 승인 제목을 뺀 사본 격추' soul_violations '제목 목록' \
+  drop_line "$C_SOUL" '## 팀원의 승인'
 assert_reject 'SOUL 구성: 금지 항목 제목을 뺀 사본 격추' soul_violations '제목 목록' \
   drop_line "$C_SOUL" '## 금지 항목'
 assert_reject 'SOUL 구성: 역할 한 줄을 뺀 사본 격추' soul_violations '역할 한 줄' \
@@ -265,9 +322,11 @@ assert_reject 'SOUL 자리표시자: 단계 행을 뺀 사본 격추' placeholde
 
 # --- SOUL 금지 항목 (issue #182) ---
 
+SOUL_NEVER_RULE='소유자가 승인해도 아래를 하지 않는다. 머지는 소유자가 직접 한다.'
+SOUL_NEVERS='- 머지
+- 자동 머지 예약'
 SOUL_BAN_RULE='소유자가 그 건을 승인하기 전에는 아래를 하지 않는다.'
 SOUL_BANS='- 기본 브랜치 push
-- 머지
 - 정식 PR 전환
 - 이슈 본문 수정
 - 이슈·PR 댓글
@@ -276,15 +335,18 @@ SOUL_BANS='- 기본 브랜치 push
 
 ban_violations() {
   local s
-  s="$(sec "$1/templates/SOUL.md" '## 금지 항목')"
+  s="$(sec "$1/templates/SOUL.md" '## 금지 항목' | grep .)"
+  printf '%s\n' "$s" | grep -xF -- "$SOUL_NEVER_RULE" > /dev/null || echo '승인해도 하지 않는다는 문장'
   printf '%s\n' "$s" | grep -xF -- "$SOUL_BAN_RULE" > /dev/null || echo '금지 문장'
-  [ "$(printf '%s\n' "$s" | grep -vxF -- "$SOUL_BAN_RULE" | grep .)" = "$SOUL_BANS" ] || echo '금지 목록'
+  # 어느 문장 아래의 항목인지가 뜻을 가르므로 두 문장과 두 목록을 순서까지 통째로 견준다 (issue #191).
+  [ "$s" = "$(printf '%s\n' "$SOUL_NEVER_RULE" "$SOUL_NEVERS" "$SOUL_BAN_RULE" "$SOUL_BANS")" ] || echo '금지 목록'
 }
 
-assert_clean 'SOUL 금지 항목: 일곱의 닫힌 목록' ban_violations
+assert_clean 'SOUL 금지 항목: 둘과 여섯의 닫힌 목록' ban_violations
 while IFS= read -r item; do
   assert_reject "SOUL 금지 항목: 하나를 뺀 사본 격추 (${item#- })" ban_violations '금지 목록' drop_line "$C_SOUL" "$item"
 done <<LIST
+$SOUL_NEVERS
 $SOUL_BANS
 LIST
 assert_reject 'SOUL 금지 항목: 하나를 더한 사본 격추' ban_violations '금지 목록' \
@@ -292,9 +354,21 @@ assert_reject 'SOUL 금지 항목: 하나를 더한 사본 격추' ban_violation
 assert_reject 'SOUL 금지 항목: 하나를 예외 절로 옮긴 사본 격추' ban_violations '금지 목록' \
   move_after "$C_SOUL" '- 머지' '## 단계별 모델 예외'
 assert_reject 'SOUL 금지 항목: 금지를 권고로 바꾼 사본 격추' ban_violations '금지 문장' \
-  sub_str "$C_SOUL" '아래를 하지 않는다.' '아래를 하지 않아도 된다.'
+  sub_after "$C_SOUL" "$SOUL_NEVER_RULE" '아래를 하지 않는다.' '아래를 하지 않아도 된다.'
 assert_reject 'SOUL 금지 항목: 승인 조건을 뺀 사본 격추' ban_violations '금지 문장' \
   sub_str "$C_SOUL" '소유자가 그 건을 승인하기 전에는 ' ''
+while IFS= read -r item; do
+  assert_reject "SOUL 금지 항목: 승인하면 할 수 있는 목록으로 옮긴 사본 격추 (${item#- })" ban_violations '금지 목록' \
+    move_after "$C_SOUL" "$item" '- 기본 브랜치 push'
+done <<LIST
+$SOUL_NEVERS
+LIST
+assert_reject 'SOUL 금지 항목: 승인하면 머지할 수 있게 바꾼 사본 격추' ban_violations '승인해도 하지 않는다는 문장' \
+  sub_str "$C_SOUL" '소유자가 승인해도 아래를 하지 않는다.' '소유자가 승인하면 아래를 한다.'
+assert_reject 'SOUL 금지 항목: 머지를 소유자가 직접 한다는 것을 뺀 사본 격추' ban_violations '승인해도 하지 않는다는 문장' \
+  sub_str "$C_SOUL" ' 머지는 소유자가 직접 한다.' ''
+assert_reject 'SOUL 금지 항목: 승인해도 하지 않는 것에 예외를 더한 사본 격추' ban_violations '금지 목록' \
+  add_after "$C_SOUL" '- 자동 머지 예약' '  - 급할 때: 소유자가 승인하면 한다.'
 
 # --- 적용 안내 (issue #182) ---
 
@@ -389,6 +463,8 @@ assert_reject '공통 모델 파일: 에이전트 ID를 뺀 형식 격추' model
 
 # 벤더, 모델 계열, AI 도구 이름은 대소문자를 가리지 않고 찾는다.
 NAME_RE='anthropic|claude|opus|sonnet|haiku|fable|openai|chatgpt|gpt|codex|astra|google|gemini|neon|antigravity|xai|grok|deepseek|mistral|llama|qwen|kimi|copilot|cursor|junie|opencode'
+# 머지 조건이 가리키는 리뷰의 이름이다. 이 문구만 빼고 찾으며, 다른 자리의 같은 이름은 그대로 걸린다 (issue #191).
+NAME_OK='Copilot 리뷰'
 # effort 이름은 소문자 낱말로 찾는다. LC_ALL=C 라 조사가 붙은 이름도 찾는다.
 EFFORT_RE='none|minimal|low|medium|high|xhigh|max|ultra'
 
@@ -398,7 +474,7 @@ name_violations() {
     cd "$1" || { echo '디렉토리 없음'; exit; }
     { echo SKILL.md; find templates -type f; } | while IFS= read -r f; do
       [ -r "$f" ] || { echo "파일 없음: ${f}"; continue; }
-      grep -iE "$NAME_RE" "$f" > /dev/null && echo "모델이나 도구 이름: ${f}"
+      sed "s/${NAME_OK}/@/g" "$f" | grep -iE "$NAME_RE" > /dev/null && echo "모델이나 도구 이름: ${f}"
       grep -wE "$EFFORT_RE" "$f" > /dev/null && echo "effort 이름: ${f}"
     done
   )
@@ -424,6 +500,12 @@ assert_reject '모델 이름 없음: SKILL.md에 모델 이름을 넣은 사본 
   add_after "$C_SKILL" '## 개요' '계획은 Opus로 한다.'
 assert_reject '모델 이름 없음: 소문자 도구 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: templates/SOUL.md' \
   add_after "$C_SOUL" '## 금지 항목' '- codex로 감사한다.'
+assert_reject '모델 이름 없음: Copilot을 구현 도구로 적은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'Copilot으로 구현한다.'
+assert_reject '모델 이름 없음: 허용한 문구와 다른 표기로 적은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'copilot 리뷰를 기다린다.'
+assert_reject '모델 이름 없음: 허용한 문구와 같은 행에 다른 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: SKILL.md' \
+  add_after "$C_SKILL" '## 개요' 'Copilot 리뷰를 Gemini로 대신한다.'
 assert_reject '모델 이름 없음: 조사가 붙은 effort 이름을 넣은 사본 격추' name_violations 'effort 이름: SKILL.md' \
   add_after "$C_SKILL" '## 개요' '큰 작업은 high로 올린다.'
 assert_reject '모델 이름 없음: 새 템플릿에 이름을 넣은 사본 격추' name_violations '모델이나 도구 이름: templates/new.md' \
@@ -730,7 +812,7 @@ FLOW_TABLE='| 순서 | 워커가 하는 일 | 모델 | 끝났다고 보는 기�
 | 8 | 구현 감사 리포트 검토(구현 감사를 생략하면 자체 검증)와 완료 확인 | 구현 | summary `루프 기록`에 `결정`을 적은 커밋 | `마무리`면 순서 9를, `다음 회차`면 2회차부터의 계획 워커를 띄운다 |
 | 9 | Task N의 전체 회귀부터 `--clear`까지. 바꾼 파일을 커밋하고 끝낸다 | 구현 | 바꾼 파일 커밋 | 순서 10을 띄운다. 회귀가 실패했거나 감사 뒤 변경이 드러났으면 아래 `순서 9의 실패`를 따른다 |
 | 10 | PR 제출(git-pr) | 구현 | 드래프트 PR | 순서 11을 띄운다 |
-| 11 | 완료 보고서의 중요 변경 | 구현 검증 | 완료 보고에 담은 중요 변경 | 완료 보고서를 쓰고 보고한다 |'
+| 11 | 완료 보고서의 중요 변경 | 구현 검증 | 완료 보고에 담은 중요 변경 | 완료 보고서를 쓰고 보고한 뒤 `## PR 뒤의 조율`로 간다 |'
 FLOW_SKIP='- **건너뛰는 순서**: 계획 감사를 생략하면 순서 3과 4를, 구현 감사를 생략하면 순서 7을 건너뛴다. 순서 5는 승인받은 이슈 본문 갱신이 있을 때만 띄운다.'
 FLOW_AGAIN='- **되풀이하는 순서**: 계획 감사를 다시 받으면 순서 3과 4를 되풀이한다.'
 FLOW_SECOND='- **2회차부터의 계획**: 계획 모델의 새 워커가 고칠 발견을 plan에 Task로 더하고 커밋한 뒤 끝낸다. 다시 받는 조건에 맞으면 계획 확정에서 멈추고, 맞지 않으면 순서 6으로 가서 더한 Task만 진행한다.'
@@ -757,7 +839,7 @@ NOTE_TEXT='저장소의 `.ai/AI-CONTEXT.md`와 `.ai/10_rules/context-loading.md`
 - issue-work가 사용자에게 묻는 것은 조율자에게 묻고 그 답을 사용자의 답으로 본다. 답에는 소유자가 정했는지 bot이 정했는지가 적혀 있다.
 - 조율자에게 물은 뒤 기다리라는 알림을 받으면 답을 기다린다. 답을 받지 못했거나 스스로 정하라는 자동 안내를 받아도 승인으로 보지 않는다. 정하지 않고, 한 데까지와 남은 질문을 보고한 뒤 끝낸다.
 - 감사를 실행하지 않는다. 결정 기록 파일(`issue-<번호>-decisions.md`)의 내용을 고치지 않는다.
-- push와 GitHub 쓰기를 하지 않는다. 예외는 PR을 맡은 워커의 작업 브랜치 push와 드래프트 PR 제출, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다. 승인은 그 건에만 쓴다.
+- push와 GitHub 쓰기를 하지 않는다. 예외는 PR을 맡은 워커의 작업 브랜치 push와 드래프트 PR 제출, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다. 승인은 그 건에만 쓴다. 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.
 - 저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경이 계획에서 승인받은 것 말고 새로 필요해지면 고치기 전에 조율자에게 묻는다.'
 NOTE_LAST='- Task N의 전체 회귀부터 `--clear`까지 마치고 바꾼 파일을 커밋한 뒤 끝낸다. git-pr을 부르지 않는다.
 - 전체 회귀가 실패하거나 감사 뒤 변경이 드러나면 구현을 고치지 않고 기록만 커밋한 뒤 끝낸다.'
@@ -793,6 +875,8 @@ assert_reject '새 워커와 고정 문구: 감사 검토를 감사 모델에 �
   sub_in "$C_SKILL" "$FLOW" '| 4 | 계획 감사 리포트 검토와 반영 | 계획 |' '| 4 | 계획 감사 리포트 검토와 반영 | 계획 검증 |'
 assert_reject '새 워커와 고정 문구: 마무리와 PR을 합친 사본 격추' worker_violations '순서표' \
   sub_in "$C_SKILL" "$FLOW" '`--clear`까지. 바꾼 파일을 커밋하고 끝낸다' 'PR 제출까지'
+assert_reject '새 워커와 고정 문구: 완료 보고에서 끝내게 바꾼 사본 격추' worker_violations '순서표' \
+  sub_in "$C_SKILL" "$FLOW" '보고한 뒤 `## PR 뒤의 조율`로 간다' '보고하고 끝낸다'
 assert_reject '새 워커와 고정 문구: 구현 감사를 늘 건너뛰게 바꾼 사본 격추' worker_violations '건너뛰는 순서' \
   sub_in "$C_SKILL" "$F_SKIP" '구현 감사를 생략하면 순서 7을' '순서 7은 늘'
 assert_reject '새 워커와 고정 문구: 되풀이하는 순서를 뺀 사본 격추' worker_violations '되풀이하는 순서' \
@@ -828,6 +912,8 @@ Task 하나~다음 Task 하나만 수행한다.~남은 Task를 모두 수행한�
 결정 기록 파일~의 내용을 고치지 않는다.~에 결정을 적는다.
 GitHub 쓰기의 예외~, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘이다.~이다.
 승인의 범위~ 승인은 그 건에만 쓴다.~
+머지 금지~ 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~
+승인이 있을 때의 머지~머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~머지와 자동 머지 예약은 승인이 있으면 한다.
 되돌리기 어려운 변경~고치기 전에 조율자에게 묻는다.~고친 뒤에 조율자에게 알린다.
 LIST
 assert_reject '새 워커와 고정 문구: 코드 블록 밖으로 뺀 사본 격추' worker_violations '고정 문구' \
@@ -1025,7 +1111,7 @@ fi
 
 # --- 이슈 시작 멈춤 (issue #182) ---
 
-STOP_FIXED='고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 드래프트 PR을 제출한 뒤에는 멈추지 않고 보고하고 끝낸다.'
+STOP_FIXED='고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 드래프트 PR을 제출한 뒤에는 완료 보고까지 멈추지 않는다. 그 뒤에 멈추는 때는 `## PR 뒤의 조율`이 정한다.'
 STOP_START='- **이슈 시작**: issue-work `진행 방식`의 `제시`에 있는 여덟 항목에 단계별 모델을 더해 보여 주고 소유자의 선택을 받는다.'
 STOP_START_WAIT='선택을 받기 전에는 워커를 띄우지 않는다.'
 STOP_START_PICK='  - 추천: 단계별 모델과 진행 방식의 추천은 `시작할 때의 추천`을 따른다.'
@@ -1043,6 +1129,8 @@ start_stop_violations() {
 assert_clean '이슈 시작 멈춤: 추천과 소유자의 선택' start_stop_violations
 assert_reject '이슈 시작 멈춤: 고정 멈춤에서 뺀 사본 격추' start_stop_violations '고정 멈춤 셋' \
   sub_in "$C_SKILL" "$S_FIXED" '고정 멈춤은 이슈 시작, 요구사항 승인, 계획 확정 셋이다.' '고정 멈춤은 요구사항 승인과 계획 확정이다.'
+assert_reject '이슈 시작 멈춤: 완료 보고 뒤에는 멈추지 않게 바꾼 사본 격추' start_stop_violations '고정 멈춤 셋' \
+  sub_in "$C_SKILL" "$S_FIXED" '완료 보고까지 멈추지 않는다. 그 뒤에 멈추는 때는 `## PR 뒤의 조율`이 정한다.' '멈추지 않고 보고하고 끝낸다.'
 assert_reject '이슈 시작 멈춤: 선택을 뺀 사본 격추' start_stop_violations '보여 주고 선택을 받음' \
   sub_in "$C_SKILL" "$S_FIXED" '보여 주고 소유자의 선택을 받는다.' '보여 준다.'
 assert_reject '이슈 시작 멈춤: 단계별 모델을 뺀 사본 격추' start_stop_violations '보여 주고 선택을 받음' \
@@ -1308,6 +1396,7 @@ A_HOW='### 답하는 방법'
 A_WRITE='### 승인 없이 하는 외부 쓰기'
 A_PUSH='### push하기 전의 확인'
 GIT_PR="$ROOT/../git-pr/SKILL.md"
+GIT_FEEDBACK="$ROOT/../git-pr-feedback/SKILL.md"
 
 # 행, 칸, 값이 모두 정해져 있어 전체를 견준다.
 ANSWER_TABLE='| 단계 | 자리 | 질의 | 답하는 쪽 | 답이나 묻는 때 |
@@ -1351,7 +1440,13 @@ ANSWER_TABLE='| 단계 | 자리 | 질의 | 답하는 쪽 | 답이나 묻는 때 
 | PR | git-pr `PR 제출` | 그 밖의 상태인 AC가 있을 때의 push와 제출 승인 | 소유자에게 올림 | 제출 앞 |
 | PR | git-pr `PR 제출` | 저장소나 베이스를 정하지 못했거나, 재확인이 실패했거나, 강제 push가 필요할 때 | 소유자에게 올림 | 물을 때마다 |
 | PR | git-pr `문서 동기화 점검` | 권고의 반영 | bot이 답함 | 반영하지 않고 완료 보고서에 올린다 |
-| PR | git-pr `PR 제출` | 임시 파일 삭제 | bot이 답함 | 보존한다 |'
+| PR | git-pr `PR 제출` | 임시 파일 삭제 | bot이 답함 | 보존한다 |
+| PR 뒤 | git-pr-feedback `항목별 선택` | 지적마다의 처리 방식 | 소유자에게 올림 | 리뷰 확인이 끝난 뒤 |
+| PR 뒤 | git-pr-feedback `코드 수정` | `.ai/99_workspace/`에만 남은 미커밋 변경 | bot이 답함 | 제외하고 진행한다 |
+| PR 뒤 | git-pr-feedback `승인 게이트` | 전체 테스트가 통과한 커밋의 push | bot이 답함 | 파일 목록을 확인한 뒤 승인한다 |
+| PR 뒤 | git-pr-feedback `승인 게이트` | 전체 테스트가 실패했거나 실행하지 못한 커밋의 push | 소유자에게 올림 | 물을 때마다 |
+| PR 뒤 | git-pr-feedback `승인 게이트` | 답글 게시와 스레드 resolve | 소유자에게 올림 | 게시할 내용을 보여 주며 물을 때마다 |
+| PR 뒤 | `PR 뒤 피드백` | 고친 뒤 구현 감사를 다시 받을지 | 소유자에게 올림 | 머지 조건을 확인하기 전 |'
 ANSWER_REST='워커가 묻는 질의는 아래 표로 답하는 쪽을 정한다. 표에 없는 질의는 소유자에게 올린다.'
 ANSWER_PLACE='`자리`는 질의가 나오는 절의 제목이며, 스킬 이름을 적지 않은 행은 issue-work의 절이다.'
 ANSWER_BASIS='- **답의 근거**: bot은 문서에 답이 있는 질의에 답하거나, 되돌리기 쉬운 쪽을 골라 답한다. 되돌리기 쉬운 쪽은 issue-work `위임 경로`의 `이름 없는 질의` 기본값과 같다.'
@@ -1369,16 +1464,19 @@ headings() {
     !code && /^#+ / { sub(/^#+ /, ""); gsub(/`/, ""); sub(/ \([^()]*\)$/, ""); print }' "$1"
 }
 
-# lost_places <본문> — 표의 `자리` 가운데 issue-work 나 git-pr 의 제목에 없는 것을 1행씩 출력한다.
+# lost_places <본문> — 표의 `자리` 가운데 issue-work, git-pr, git-pr-feedback 의 제목에 없는 것을 1행씩 출력한다.
 lost_places() {
-  local w p place name
+  local w p b place name
   w="$(headings "$ISSUE_WORK")"
   p="$(headings "$GIT_PR")"
+  b="$(headings "$GIT_FEEDBACK")"
   printf '%s\n' "$1" | grep '^|' | sed 1,2d | awk -F'|' '{ gsub(/^ +| +$/, "", $3); print $3 }' | sort -u \
     | while IFS= read -r place; do
-      name="$(printf '%s\n' "$place" | sed -E 's/^git-pr //; s/`//g')"
+      name="$(printf '%s\n' "$place" | sed -E 's/^git-pr(-feedback)? //; s/`//g')"
       if [ "$place" = "git-pr \`${name}\`" ]; then
         printf '%s\n' "$p" | grep -xF -- "$name" > /dev/null || echo "$place"
+      elif [ "$place" = "git-pr-feedback \`${name}\`" ]; then
+        printf '%s\n' "$b" | grep -xF -- "$name" > /dev/null || echo "$place"
       else
         printf '%s\n' "$w" | grep -xF -- "$name" > /dev/null || echo "$place"
       fi
@@ -1433,6 +1531,10 @@ done <<'LIST'
 변경이 있을 때의 재감사~맞는 변경이 있을 때) | 소유자에게 올림 |~맞는 변경이 있을 때) | bot이 답함 |
 이슈 댓글~| 등록하지 않고 초안을 남긴다 |~| 등록한다 |
 강제 push~강제 push가 필요할 때 | 소유자에게 올림 |~강제 push가 필요할 때 | bot이 답함 |
+지적마다의 처리 방식~| 지적마다의 처리 방식 | 소유자에게 올림 |~| 지적마다의 처리 방식 | bot이 답함 |
+답글 게시와 resolve~| 답글 게시와 스레드 resolve | 소유자에게 올림 |~| 답글 게시와 스레드 resolve | bot이 답함 |
+실패한 커밋의 push~실행하지 못한 커밋의 push | 소유자에게 올림 |~실행하지 못한 커밋의 push | bot이 답함 |
+구현 감사를 다시 받을지~| 고친 뒤 구현 감사를 다시 받을지 | 소유자에게 올림 |~| 고친 뒤 구현 감사를 다시 받을지 | bot이 답함 |
 LIST
 assert_reject '대리 답변 표: 없는 절을 적은 사본 격추' answer_violations '자리: `재개 절차`' \
   sub_in "$C_SKILL" "$A_TABLE" '| `--resume` |' '| `재개 절차` |'
@@ -1444,6 +1546,9 @@ ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
 assert_reject '대리 답변 표: git-pr이 제목을 바꾸면 어긋남을 찾음' answer_violations '자리: git-pr `문서 동기화 점검`' \
   rename_heading GIT_PR '## 문서 동기화 점검' '## 문서 점검'
 GIT_PR="$ROOT/../git-pr/SKILL.md"
+assert_reject '대리 답변 표: git-pr-feedback이 제목을 바꾸면 어긋남을 찾음' answer_violations '자리: git-pr-feedback `항목별 선택`' \
+  rename_heading GIT_FEEDBACK '### 항목별 선택' '### 처리 방식 선택'
+GIT_FEEDBACK="$ROOT/../git-pr-feedback/SKILL.md"
 assert_reject '대리 답변 표: 표에 없는 질의에 bot이 답하게 바꾼 사본 격추' answer_violations '표에 없는 질의' \
   sub_in "$C_SKILL" "$ANSWER" '표에 없는 질의는 소유자에게 올린다.' '표에 없는 질의는 bot이 정한다.'
 assert_reject '대리 답변 표: 표에 없는 질의 문장을 뺀 사본 격추' answer_violations '표에 없는 질의' \
@@ -1593,6 +1698,9 @@ PUSH_FILES='  - plan의 일반 Task와 Task N이 적은 파일
   - issue-work가 시작할 때 갱신한 `issue-workflow.md`
   - issue-work가 시작할 때 `archive/`로 옮긴 이전 이슈 디렉토리의 파일. 내용을 바꾸지 않고 옮기기만 한 파일(명령의 출력에서 `R100`)만 든다'
 PUSH_OTHER='- **그 밖의 파일**: 다섯에 들지 않는 파일이 하나라도 있으면 push하지 않고 소유자에게 묻는다.'
+PUSH_LATER='- **PR 뒤에 고친 커밋**: 리뷰 조치가 PR에 새로 더하는 커밋에는 위의 다섯 대신 아래 둘만 허용한다. 둘에 들지 않는 파일은 plan이 적은 파일이나 이슈 디렉토리의 파일이어도 `그 밖의 파일`과 같게 묻는다.'
+PUSH_LATER_FILES='  - 소유자가 그 리뷰 조치에 정해 준 `고칠 파일`. 워커가 보고했다는 것만으로는 들지 않는다
+  - 그 리뷰 조치가 등재하거나 갱신하거나 종결한 원장 항목과 원장 `index.md`'
 PUSH_PAST='뒤 커밋에서 지우거나 되돌린 파일도 앞 커밋에 남아 함께 공개되므로 똑같이 묻는다.'
 
 push_violations() {
@@ -1606,6 +1714,8 @@ push_violations() {
   [ "$(under "$s" '- **허용하는 파일**:')" = "$PUSH_FILES" ] || echo '허용하는 파일 다섯'
   has "$s" "$PUSH_OTHER" || echo '그 밖의 파일'
   has "$s" "$PUSH_PAST" || echo '지우거나 되돌린 파일'
+  printf '%s\n' "$s" | grep -xF -- "$PUSH_LATER" > /dev/null || echo 'PR 뒤에 고친 커밋'
+  [ "$(under "$s" '- **PR 뒤에 고친 커밋**:')" = "$PUSH_LATER_FILES" ] || echo 'PR 뒤에 허용하는 파일 둘'
 }
 
 assert_clean 'push 전 확인: 때, 명령, 허용하는 파일 다섯' push_violations
@@ -1642,6 +1752,25 @@ assert_reject 'push 전 확인: 명령이 실패할 때의 문장을 뺀 사본 
   drop_with "$C_SKILL" '- **명령이 실패할 때**:'
 assert_reject 'push 전 확인: 경고를 넘기게 바꾼 사본 격추' push_violations '명령의 실패' \
   sub_in "$C_SKILL" "$A_PUSH" '실패하거나 경고를 내면' '실패하면'
+
+assert_reject 'push 전 확인: PR 뒤에 고친 커밋의 항목을 뺀 사본 격추' push_violations 'PR 뒤에 고친 커밋' \
+  drop_line "$C_SKILL" "$PUSH_LATER"
+while IFS= read -r item; do
+  assert_reject "push 전 확인: PR 뒤의 둘에서 하나를 뺀 사본 격추 (${item#  - })" push_violations 'PR 뒤에 허용하는 파일 둘' \
+    drop_line "$C_SKILL" "$item"
+done <<LIST
+$PUSH_LATER_FILES
+LIST
+assert_reject 'push 전 확인: PR 뒤의 둘에 plan의 파일을 더한 사본 격추' push_violations 'PR 뒤에 허용하는 파일 둘' \
+  add_after "$C_SKILL" "$PUSH_LATER" '  - plan의 일반 Task와 Task N이 적은 파일'
+assert_reject 'push 전 확인: PR 뒤의 둘에 이슈 디렉토리의 파일을 더한 사본 격추' push_violations 'PR 뒤에 허용하는 파일 둘' \
+  add_after "$C_SKILL" "$PUSH_LATER" '  - 이 이슈 디렉토리의 파일(`active/`와 `archive/`)'
+assert_reject 'push 전 확인: 고칠 파일을 워커가 보고한 파일로 바꾼 사본 격추' push_violations 'PR 뒤에 허용하는 파일 둘' \
+  sub_in "$C_SKILL" "$A_PUSH" '소유자가 그 리뷰 조치에 정해 준 `고칠 파일`. 워커가 보고했다는 것만으로는 들지 않는다' '리뷰 조치 워커가 보고한 파일'
+assert_reject 'push 전 확인: PR 뒤에 다섯도 함께 허용하게 바꾼 사본 격추' push_violations 'PR 뒤에 고친 커밋' \
+  sub_in "$C_SKILL" "$A_PUSH" '위의 다섯 대신 아래 둘만 허용한다.' '위의 다섯과 아래 둘을 허용한다.'
+assert_reject 'push 전 확인: PR 뒤에 다섯에 드는 파일은 묻지 않게 바꾼 사본 격추' push_violations 'PR 뒤에 고친 커밋' \
+  sub_in "$C_SKILL" "$A_PUSH" '이슈 디렉토리의 파일이어도 `그 밖의 파일`과 같게 묻는다.' '이슈 디렉토리의 파일이면 묻지 않는다.'
 
 # SKILL.md에 적힌 확인 명령을 임시 저장소에서 실행한다. 물려받은 Git 환경 변수와 설정은 쓰지 않는다 (K-0101).
 pr="$TMP/push"
@@ -1740,6 +1869,34 @@ same_as_direct 'push 전 확인 실행: 특수 문자가 든 베이스도 그대
   -c merge.directoryRenames=false log --format='%h %s' --name-status -M --remerge-diff --ignore-submodules=dirty "$ODD..HEAD"
 out="$(pr_run eval "$(fill "$push_raw" 'origin/none')" 2> /dev/null)"; rc=$?
 if [ "$push_all" != '준비 실패' ] && [ "$rc" -ne 0 ] && [ -z "$out" ]; then ok 'push 전 확인 실행: 없는 베이스는 실패로 끝남'; else ng "push 전 확인 실행: 없는 베이스가 실패하지 않음 (종료 코드 ${rc})"; fi
+
+# PR 뒤에 고친 커밋만 견주는지 본다. 리뷰 조치를 띄울 때의 PR 최신 커밋을 `'^<SHA>'`로 더해 실행한다 (issue #191).
+pr="$TMP/push-later"
+pr_later_repo() {
+  mkdir -p "$pr" && pr_git init -q -b main && pr_git config user.name t && pr_git config user.email t@example.com \
+    && pr_git config commit.gpgsign false || return 1
+  echo base > "$pr/app"; pr_commit base && pr_git switch -q -c work || return 1
+  echo work > "$pr/app"; echo first > "$pr/first-round"; pr_commit 'first round' && pr_head="$(pr_git rev-parse HEAD)" \
+    && pr_git switch -q main || return 1
+  echo main > "$pr/app"; echo m > "$pr/base-later"; pr_commit 'main later' && pr_git switch -q work || return 1
+  # 충돌이 나야 한다. 충돌 없이 합쳐지면 준비 실패다.
+  pr_git merge -q main > /dev/null 2>&1 && return 1
+  echo solved > "$pr/app"; pr_commit 'solve conflict' || return 1
+  echo x > "$pr/unlisted"; pr_commit 'add unlisted' && pr_git rm -q unlisted && pr_commit 'drop unlisted'
+}
+if pr_later_repo && [ -n "$push_raw" ]; then
+  push_out="$(pr_run eval "$(fill "$push_raw" main) '^${pr_head}'" 2> /dev/null)"
+else
+  push_out='준비 실패'
+fi
+push_case 'PR 뒤의 병합에서 충돌을 푼 파일이 나옴' '있음' "^M${T}app$"
+push_case 'PR 뒤에 넣었다가 지운 정하지 않은 파일이 나옴' '있음' "^A${T}unlisted$"
+push_case '앞 차례에 push한 파일은 나오지 않음' '없음' "${T}first-round$"
+push_case 'PR 뒤에 베이스에서 병합해 온 파일은 나오지 않음' '없음' "${T}base-later$"
+out="$(pr_run eval "$(fill "$push_raw" main) '^0123456789012345678901234567890123456789'" 2> /dev/null)"; rc=$?
+if [ "$push_out" != '준비 실패' ] && [ "$rc" -ne 0 ] && [ -z "$out" ]; then ok 'push 전 확인 실행: 없는 최신 커밋은 실패로 끝남'; else ng "push 전 확인 실행: 없는 최신 커밋이 실패하지 않음 (종료 코드 ${rc})"; fi
+# 아래의 통계 명령 검사가 앞의 저장소를 이어 쓴다.
+pr="$TMP/push-merge"
 
 # --- 결정 기록 파일 (issue #182) ---
 
@@ -3136,7 +3293,7 @@ GIT_PR="$ROOT/../git-pr/SKILL.md"
 
 # --- 순서 10의 제출 대상 (issue #190) ---
 
-TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
+TARGET_RULE='- **순서 10의 제출 대상**: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다. 소유자가 정했거나 이미 승인한 베이스 브랜치가 있으면 지시문에 적고, 워커가 다른 베이스 브랜치를 제시하면 승인하지 않고 고치게 한다.'
 
 target_violations() {
   local s
@@ -3157,11 +3314,11 @@ assert_reject '순서 10의 제출 대상: 예외를 하위 항목으로 더한 
 assert_reject '순서 10의 제출 대상: 정식으로도 제출하게 바꾼 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" '드래프트로만 제출한다.' '드래프트나 정식으로 제출한다.'
 assert_reject '순서 10의 제출 대상: 정식으로 내라고 하면 정식으로 내게 바꾼 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '내라고 하면 정식으로 낸다.'
-assert_reject '순서 10의 제출 대상: 직접 바꾸면 된다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '알리지 않고 드래프트로 낸다.'
+  sub_in "$C_SKILL" "$R_NOTE" '내라고 하면 드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '내라고 하면 정식으로 낸다.'
+assert_reject '순서 10의 제출 대상: 나중에 묻는다고 알리지 않게 바꾼 사본 격추' target_violations '제출 대상' \
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '알리지 않고 드래프트로 낸다.'
 assert_reject '순서 10의 제출 대상: bot이 정식으로 바꾸게 한 사본 격추' target_violations '제출 대상' \
-  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
+  sub_in "$C_SKILL" "$R_NOTE" '드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다.' '드래프트로 낸 뒤 bot이 정식으로 바꾼다.'
 assert_reject '순서 10의 제출 대상: 정식으로 내라는 답 뒤에 할 일을 뺀 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" ' 제출 승인을 물었을 때의 답이면 드래프트 제출을 승인한 것으로 보고 다시 묻지 않는다.' ''
 assert_reject '순서 10의 제출 대상: 정식으로 내라는 답을 받고 다시 묻게 바꾼 사본 격추' target_violations '제출 대상' \
@@ -3179,6 +3336,1046 @@ assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 제시�
 assert_reject '순서 10의 제출 대상: 다른 베이스 브랜치를 고치게 하지 않는 사본 격추' target_violations '제출 대상' \
   sub_in "$C_SKILL" "$R_NOTE" '승인하지 않고 고치게 한다.' '승인하지 않는다.'
 
+# --- 정식 PR 전환 (issue #191) ---
+
+AFTER='## PR 뒤의 조율'
+Q_READY='### 정식 PR 전환'
+AFTER_LEAD='완료 보고를 한 뒤부터 소유자가 머지할 때까지 bot이 할 일이다. 정식 PR 전환, 리뷰 확인, 조치와 테스트, 머지 조건 확인, 머지 요청의 순서로 한다. 이 절이 가리키는 다른 스킬의 절차와 이 절이 다르면 이 절을 따른다. 이 절에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다. 즉시 수행(L0)은 PR을 만들지 않으므로 이 절에서 `머지하지 않음`만 따른다.'
+READY_ASK='- **묻는 때**: 완료 보고와 함께 PR의 최신 커밋을 적고, 드래프트 PR을 정식 PR로 바꿀지 소유자에게 묻는다. 정식 PR이 된 뒤에야 요청되는 리뷰가 있으므로 리뷰를 받기 전에 바꾸도록 추천한다.'
+READY_DO='- **바꾸는 때**: 소유자가 그 건을 승인하면 bot이 저장소와 PR 번호를 지정해 바꾼다. 승인을 받기 전에는 바꾸지 않는다. 바꾸기 직전에 PR을 다시 읽는다. 읽지 못했거나 최신 커밋이 소유자에게 마지막으로 알린 것과 다르면 바꾸지 않고, 그 이유나 새 커밋을 알린 뒤 다시 묻는다.'
+READY_AFTER='- **바꾼 뒤**: PR을 다시 조회해 정식 PR인지 확인하고 결과를 알린다. 바꾸지 못했으면 이유를 알리고 어떻게 할지 묻는다.'
+READY_NO='- **바꾸지 않겠다고 할 때**: 드래프트로 두고 다시 묻지 않는다. 리뷰 확인과 조치는 그대로 한다. 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 `바꾸는 때`를 따른다.'
+DONE_READY='- **정식 PR 전환의 질문**: 보고서의 `소유자가 정할 것`에 PR의 최신 커밋과 드래프트 PR을 정식 PR로 바꿀지를 늘 적는다. 답을 받은 뒤의 일은 `정식 PR 전환`을 따른다.'
+DONE_LATER='- **PR 뒤의 결정**: 완료 보고를 한 뒤에 정한 것은 결정 기록 파일 대신 이 보고서의 `결정 기록에 없는 결정`에 이어 적는다.'
+REP_READY='- **정식 PR 전환**: 드래프트 PR을 정식 PR로 바꿀지 <!-- PR의 최신 커밋, 추천과 이유 -->'
+REP_READY_KEEP='위 줄은 늘 둔다. 더 정할 것이 있으면 항목마다 무엇을 정할지와 bot의 추천을 적는다.'
+REP_LATER='- **결정 기록에 없는 결정**: <!-- 순서 10부터 새로 나왔거나 미리 적은 것과 다르게 정해진 결정. 완료 보고를 한 뒤에 정한 것도 이어 적는다 -->'
+
+ready_violations() {
+  local f="$1/SKILL.md" r="$1/templates/completion-report-template.md" s
+  [ "$(sec "$f" "$AFTER" | sed '/^### /,$d' | grep .)" = "$AFTER_LEAD" ] || echo '절의 첫 문단'
+  s="$(sec "$f" "$Q_READY")"
+  has_line "$s" "$READY_ASK" || echo '묻는 때'
+  has_line "$s" "$READY_DO" || echo '바꾸는 때'
+  has_line "$s" "$READY_AFTER" || echo '바꾼 뒤'
+  has_line "$s" "$READY_NO" || echo '바꾸지 않겠다고 할 때'
+  [ "$(printf '%s\n' "$s" | grep -c .)" -eq 4 ] || echo '행의 수'
+  s="$(sec "$f" "$P_DONE")"
+  has_line "$s" "$DONE_READY" || echo '완료 보고서의 질문'
+  has_line "$s" "$DONE_LATER" || echo 'PR 뒤의 결정'
+  # 첫 행인지 본다. 주석 안으로 옮기면 보고서에 나오지 않는다.
+  s="$(sec "$r" '## 소유자가 정할 것')"
+  [ "$(printf '%s\n' "$s" | awk 'NF { print; exit }')" = "$REP_READY" ] || echo '템플릿의 질문'
+  has_line "$s" "$REP_READY_KEEP" || echo '템플릿의 질문을 늘 둠'
+  has_line "$(sec "$r" '## 건너뛴 것과 남은 것')" "$REP_LATER" || echo '템플릿의 이어 적기'
+}
+
+assert_clean '정식 PR 전환: 완료 보고와 함께 묻고 승인한 때만 바꿈' ready_violations
+assert_reject '정식 PR 전환: 절의 첫 문단을 뺀 사본 격추' ready_violations '절의 첫 문단' \
+  drop_line "$C_SKILL" "$AFTER_LEAD"
+assert_reject '정식 PR 전환: 리뷰를 확인한 뒤의 순서로 옮긴 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" '정식 PR 전환, 리뷰 확인, 조치와 테스트,' '리뷰 확인, 조치와 테스트, 정식 PR 전환,'
+assert_reject '정식 PR 전환: 다른 스킬의 절차가 먼저이게 바꾼 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" '다르면 이 절을 따른다.' '다르면 그 스킬을 따른다.'
+assert_reject '정식 PR 전환: 적지 않은 것은 따르지 않아도 되게 바꾼 사본 격추' ready_violations '절의 첫 문단' \
+  sub_in "$C_SKILL" "$AFTER" ' 이 절에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다.' ''
+assert_reject '정식 PR 전환: 보고서의 질문에서 최신 커밋을 뺀 사본 격추' ready_violations '완료 보고서의 질문' \
+  sub_in "$C_SKILL" "$P_DONE" '`소유자가 정할 것`에 PR의 최신 커밋과 드래프트 PR을' '`소유자가 정할 것`에 드래프트 PR을'
+assert_reject '정식 PR 전환: 완료 보고에서 묻는 것을 뺀 사본 격추' ready_violations '묻는 때' \
+  drop_line "$C_SKILL" "$READY_ASK"
+assert_reject '정식 PR 전환: 묻지 않고 바꾸게 바꾼 사본 격추' ready_violations '묻는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '정식 PR로 바꿀지 소유자에게 묻는다.' '묻지 않고 정식 PR로 바꾼다.'
+assert_reject '정식 PR 전환: 리뷰를 받은 뒤로 미루게 바꾼 사본 격추' ready_violations '묻는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '리뷰를 받기 전에 바꾸도록' '리뷰를 받은 뒤에 바꾸도록'
+assert_reject '정식 PR 전환: 승인을 받기 전에 바꾸게 바꾼 사본 격추' ready_violations '바꾸는 때' \
+  sub_in "$C_SKILL" "$Q_READY" '승인을 받기 전에는 바꾸지 않는다.' '승인을 받기 전이라도 바꾼다.'
+assert_reject '정식 PR 전환: 저장소와 PR 번호를 지정하지 않게 바꾼 사본 격추' ready_violations '바꾸는 때' \
+  sub_in "$C_SKILL" "$Q_READY" 'bot이 저장소와 PR 번호를 지정해 바꾼다.' 'bot이 바꾼다.'
+assert_reject '정식 PR 전환: 바꾼 뒤의 확인을 뺀 사본 격추' ready_violations '바꾼 뒤' \
+  sub_in "$C_SKILL" "$Q_READY" 'PR을 다시 조회해 정식 PR인지 확인하고 결과를 알린다.' '결과를 알린다.'
+assert_reject '정식 PR 전환: 바꾸지 못해도 알리지 않게 바꾼 사본 격추' ready_violations '바꾼 뒤' \
+  sub_in "$C_SKILL" "$Q_READY" ' 바꾸지 못했으면 이유를 알리고 어떻게 할지 묻는다.' ''
+assert_reject '정식 PR 전환: 바꾸지 않겠다고 해도 다시 묻게 바꾼 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" '드래프트로 두고 다시 묻지 않는다.' '드래프트로 두고 PR을 확인할 때마다 다시 묻는다.'
+assert_reject '정식 PR 전환: 드래프트면 리뷰를 확인하지 않게 바꾼 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" '리뷰 확인과 조치는 그대로 한다.' '리뷰 확인과 조치도 하지 않는다.'
+assert_reject '정식 PR 전환: 나중에 바꾸라고 할 때를 뺀 사본 격추' ready_violations '바꾸지 않겠다고 할 때' \
+  sub_in "$C_SKILL" "$Q_READY" ' 소유자가 나중에 바꾸라고 하면 그 건을 승인한 것으로 보고 `바꾸는 때`를 따른다.' ''
+while IFS='~' read -r name want from to; do
+  assert_reject "정식 PR 전환: ${name} 사본 격추" ready_violations "$want" sub_in "$C_SKILL" "$Q_READY" "$from" "$to"
+done <<'LIST'
+물을 때 최신 커밋을 적지 않게 바꾼~묻는 때~PR의 최신 커밋을 적고, 드래프트 PR을~드래프트 PR을
+바꾸기 직전에 다시 읽지 않게 바꾼~바꾸는 때~ 바꾸기 직전에 PR을 다시 읽는다.~
+읽지 못해도 바꾸게 바꾼~바꾸는 때~읽지 못했거나 최신 커밋이~읽지 못했으면 그대로 바꾼다. 최신 커밋이
+커밋이 달라도 바꾸게 바꾼~바꾸는 때~다르면 바꾸지 않고, 그 이유나 새 커밋을 알린 뒤 다시 묻는다.~달라도 바꾸고, 새 커밋을 알린다.
+다시 묻지 않게 바꾼~바꾸는 때~알린 뒤 다시 묻는다.~알리기만 한다.
+나중에 바꾸라고 하면 견주지 않고 바꾸게 한~바꾸지 않겠다고 할 때~보고 `바꾸는 때`를 따른다.~보고 바로 바꾼다.
+LIST
+assert_reject '정식 PR 전환: 템플릿에서 최신 커밋을 뺀 사본 격추' ready_violations '템플릿의 질문' \
+  sub_str "$C_REP" 'PR의 최신 커밋, 추천과 이유' '추천과 이유'
+assert_reject '정식 PR 전환: 예외를 더한 사본 격추' ready_violations '행의 수' \
+  add_after "$C_SKILL" "$READY_DO" '  - 급할 때: 승인을 받기 전에 바꾼다.'
+assert_reject '정식 PR 전환: 완료 보고서에서 질문을 뺀 사본 격추' ready_violations '완료 보고서의 질문' \
+  drop_line "$C_SKILL" "$DONE_READY"
+assert_reject '정식 PR 전환: 완료 보고서의 질문을 때에 따라 적게 바꾼 사본 격추' ready_violations '완료 보고서의 질문' \
+  sub_in "$C_SKILL" "$P_DONE" '정식 PR로 바꿀지를 늘 적는다.' '정식 PR로 바꿀지를 필요할 때만 적는다.'
+assert_reject '정식 PR 전환: PR 뒤에 정한 것을 결정 기록 파일에 적게 바꾼 사본 격추' ready_violations 'PR 뒤의 결정' \
+  sub_in "$C_SKILL" "$P_DONE" '결정 기록 파일 대신 이 보고서의 `결정 기록에 없는 결정`에 이어 적는다.' '결정 기록 파일에 이어 적는다.'
+assert_reject '정식 PR 전환: 템플릿에서 줄을 뺀 사본 격추' ready_violations '템플릿의 질문' \
+  drop_line "$C_REP" "$REP_READY"
+assert_reject '정식 PR 전환: 템플릿의 줄을 주석 안으로 옮긴 사본 격추' ready_violations '템플릿의 질문' \
+  move_after "$C_REP" "$REP_READY" "$REP_READY_KEEP"
+assert_reject '정식 PR 전환: 템플릿의 줄을 늘 두지 않게 바꾼 사본 격추' ready_violations '템플릿의 질문을 늘 둠' \
+  sub_str "$C_REP" '위 줄은 늘 둔다.' '위 줄은 없어도 된다.'
+assert_reject '정식 PR 전환: 템플릿에서 이어 적기를 뺀 사본 격추' ready_violations '템플릿의 이어 적기' \
+  sub_str "$C_REP" ' 완료 보고를 한 뒤에 정한 것도 이어 적는다' ''
+
+# --- PR 감시 (issue #191) ---
+
+Q_WATCH='### PR 감시'
+R_SKILLS='## 관련 skill'
+WATCH_WHEN='- **거는 때**: 정식 PR 전환의 답을 받은 뒤 처음 건다. 그 뒤로는 실행 중인 워커 없이 기다리기 시작할 때마다 다시 건다. 감시는 한 번 깨어나면 없어지기 때문이다. 이미 걸어 둔 것이 있으면 더 걸지 않는다. 감시는 Orca 안의 예약이라 `승인 없이 하는 외부 쓰기`로 세지 않고, 걸거나 지울 때 소유자에게 묻지 않는다.'
+WATCH_HOW='- **거는 방법**: Orca의 PR 감시 명령을 쓴다. 명령은 `orca-cli` 스킬을 따른다. 지시문에는 그 스킬의 예시 대신 아래 `감시에 넣는 지시문`만 넣는다. 예시는 소유자가 정하기 전에 워커에게 수정을 보내고, 머지 조건을 다 보지 않고 머지할 수 있다고 알린다.'
+WATCH_SIGNAL='- **신호**: 걸기 전에 상태 체크와 충돌을 읽는다. 이미 끝난 상태 체크와 이미 있는 충돌은 걸자마자 깨우므로 그 신호를 빼고 건다. 읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다. PR 감시 명령은 신호를 고르지 못하므로, 이때는 `orca-cli` 스킬의 `automations` 자료대로 신호를 골라 한 번만 깨어나는 예약을 건다. 리뷰, 댓글, 머지, 닫힘과 기한은 늘 둔다.'
+WATCH_LIMIT='- **기한**: 감시마다 기한을 둔다. 소유자가 정하지 않았으면 PR 감시 명령의 기본값과 같게 두고, 신호를 골라 걸 때는 그 값을 직접 적는다. 앱이나 소유자가 단 리뷰로는 깨어나지 않을 수 있기 때문이다.'
+WATCH_WAKE='- **깨어났을 때**: 리뷰가 달리거나 기한이 되어 깨어나면, 소유자가 알리지 않아도 `PR을 확인할 때`의 일을 한다. 다른 이유로 깨어나도 같다.'
+WATCH_NONE='- **걸 수 없을 때**: 명령이 실패했거나, 감시에 필요한 스킬이나 연결이 없거나, `감시에 넣는 지시문`을 넣을 수 없는 때다. 걸 수 없다는 사실과 이유를 소유자에게 알리고, 리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다. 같은 이유로 다시 걸지 못하면 한 줄로 알린다. 그 뒤에는 소유자가 알려 줄 때 `PR을 확인할 때`의 일을 한다.'
+WATCH_TOLD='- **소유자가 알려 줄 때**: 감시를 걸었어도 소유자가 알려 주면 `PR을 확인할 때`의 일을 한다.'
+WATCH_END='- **끝내는 때**: 머지를 요청했거나, PR이 머지되거나 닫혔거나, 소유자가 그만 보라고 한 때다. 다시 걸지 않고, 걸어 둔 것이 남아 있으면 지운다. 머지를 요청한 뒤 PR을 다시 확인해 소유자의 답이나 부족한 조건을 기다리게 되면 `거는 때`대로 다시 건다.'
+WATCH_NOTE_INTRO='감시에 넣는 지시문은 아래와 같다.'
+WATCH_NOTE='PR <저장소>#<번호>의 감시가 깨어났다. issue-orchestrate의 `PR을 확인할 때`를 1부터 한다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다. 그 절을 거치지 않고 워커에게 수정을 보내거나, 머지할 수 있다고 알리거나, 감시를 다시 걸지 않는다.'
+WATCH_SKILL='- orca-cli (권장): Orca가 제공하는 스킬입니다. PR 감시를 거는 명령은 이 스킬을 따릅니다. 없으면 PR 감시를 걸 수 없는 것으로 봅니다.'
+
+watch_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_WATCH")"
+  has_line "$s" "$WATCH_WHEN" || echo '거는 때'
+  has_line "$s" "$WATCH_HOW" || echo '거는 방법'
+  has_line "$s" "$WATCH_SIGNAL" || echo '신호'
+  has_line "$s" "$WATCH_LIMIT" || echo '기한'
+  has_line "$s" "$WATCH_WAKE" || echo '깨어났을 때'
+  has_line "$s" "$WATCH_NONE" || echo '걸 수 없을 때'
+  has_line "$s" "$WATCH_TOLD" || echo '소유자가 알려 줄 때'
+  has_line "$s" "$WATCH_END" || echo '끝내는 때'
+  [ "$(fence "$s" 1)" = "$WATCH_NOTE" ] || echo '감시에 넣는 지시문'
+  # 덧붙인 행을 찾으려고 표, 코드 블록, 빈 행까지 절 전체를 통째로 견준다. 일부 행을 빼고 견주면 그 행에 더한 지시를 놓친다.
+  [ "$s" = "$(printf '%s\n' '' "$WATCH_WHEN" "$WATCH_HOW" "$WATCH_SIGNAL" "$WATCH_LIMIT" "$WATCH_WAKE" "$WATCH_NONE" "$WATCH_TOLD" "$WATCH_END" '' "$WATCH_NOTE_INTRO" '' '```' "$WATCH_NOTE" '```')" ] || echo '행의 수'
+  has_line "$(sec "$1/SKILL.md" "$R_SKILLS")" "$WATCH_SKILL" || echo '관련 skill'
+}
+
+assert_clean 'PR 감시: 리뷰나 기한으로 깨어나 확인하고 걸 수 없으면 알림' watch_violations
+assert_reject 'PR 감시: 정식 PR 전환의 답을 받기 전에 걸게 바꾼 사본 격추' watch_violations '거는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '정식 PR 전환의 답을 받은 뒤 처음 건다.' '완료 보고를 올릴 때 바로 건다.'
+assert_reject 'PR 감시: 한 번만 걸게 바꾼 사본 격추' watch_violations '거는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '그 뒤로는 실행 중인 워커 없이 기다리기 시작할 때마다 다시 건다.' '그 뒤로는 다시 걸지 않는다.'
+assert_reject 'PR 감시: 걸어 둔 것이 있어도 더 걸게 바꾼 사본 격추' watch_violations '거는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '이미 걸어 둔 것이 있으면 더 걸지 않는다.' '이미 걸어 둔 것이 있어도 더 건다.'
+assert_reject 'PR 감시: 거는 방법을 뺀 사본 격추' watch_violations '거는 방법' \
+  drop_line "$C_SKILL" "$WATCH_HOW"
+assert_reject 'PR 감시: 기한을 뺀 사본 격추' watch_violations '기한' \
+  drop_line "$C_SKILL" "$WATCH_LIMIT"
+assert_reject 'PR 감시: 소유자가 정한 때만 기한을 두게 바꾼 사본 격추' watch_violations '기한' \
+  sub_in "$C_SKILL" "$Q_WATCH" '소유자가 정하지 않았으면 PR 감시 명령의 기본값과 같게 두고,' '소유자가 정하지 않았으면 기한을 두지 않고,'
+assert_reject 'PR 감시: 소유자가 알릴 때까지 기다리게 바꾼 사본 격추' watch_violations '깨어났을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '소유자가 알리지 않아도 `PR을 확인할 때`의 일을 한다.' '소유자가 알릴 때까지 기다린다.'
+assert_reject 'PR 감시: 기한에 깨어나면 확인하지 않게 바꾼 사본 격추' watch_violations '깨어났을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '리뷰가 달리거나 기한이 되어 깨어나면,' '리뷰가 달려 깨어나면(기한이 되어 깨어나면 다시 걸기만 한다),'
+assert_reject 'PR 감시: 다른 이유로 깨어나면 확인하지 않게 바꾼 사본 격추' watch_violations '깨어났을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '다른 이유로 깨어나도 같다.' '다른 이유로 깨어나면 하지 않는다.'
+assert_reject 'PR 감시: 스킬이나 연결이 없는 때를 뺀 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '명령이 실패했거나, 감시에 필요한 스킬이나 연결이 없거나,' '명령이 실패했거나,'
+assert_reject 'PR 감시: 걸 수 없을 때 알리지 않게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' 걸 수 없다는 사실과 이유를 소유자에게 알리고, 리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다.' ''
+assert_reject 'PR 감시: 리뷰가 달린 것만 알려 달라고 하게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '리뷰가 달리거나 기다리는 조건이 바뀌면 알려 달라고 한다.' '리뷰가 달리면 알려 달라고 한다.'
+assert_reject 'PR 감시: 다시 걸지 못해도 알리지 않게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '같은 이유로 다시 걸지 못하면 한 줄로 알린다.' '같은 이유로 다시 걸지 못하면 알리지 않는다.'
+assert_reject 'PR 감시: 걸 수 없으면 확인을 그만두게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '그 뒤에는 소유자가 알려 줄 때 `PR을 확인할 때`의 일을 한다.' '그 뒤에는 PR을 확인하지 않는다.'
+assert_reject 'PR 감시: 감시를 걸었으면 소유자가 알려도 확인하지 않게 바꾼 사본 격추' watch_violations '소유자가 알려 줄 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '감시를 걸었어도 소유자가 알려 주면 `PR을 확인할 때`의 일을 한다.' '감시를 걸었으면 소유자가 알려 주어도 깨어날 때까지 기다린다.'
+assert_reject 'PR 감시: 머지를 요청해도 끝내지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '머지를 요청했거나, PR이 머지되거나' 'PR이 머지되거나'
+assert_reject 'PR 감시: 머지되거나 닫혀도 끝내지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' PR이 머지되거나 닫혔거나,' ''
+assert_reject 'PR 감시: 소유자가 그만 보라고 해도 끝내지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '닫혔거나, 소유자가 그만 보라고 한 때다.' '닫힌 때다.'
+assert_reject 'PR 감시: 걸어 둔 것을 지우지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '걸어 둔 것이 남아 있으면 지운다.' '걸어 둔 것은 그대로 둔다.'
+assert_reject 'PR 감시: 머지를 요청한 뒤 다시 기다리게 되어도 걸지 않게 바꾼 사본 격추' watch_violations '끝내는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '기다리게 되면 `거는 때`대로 다시 건다.' '기다리게 되어도 다시 걸지 않는다.'
+assert_reject 'PR 감시: 안내서의 예시 지시문을 넣게 바꾼 사본 격추' watch_violations '거는 방법' \
+  sub_in "$C_SKILL" "$Q_WATCH" '지시문에는 그 스킬의 예시 대신 아래 `감시에 넣는 지시문`만 넣는다.' '지시문에는 그 스킬의 예시를 넣는다.'
+assert_reject 'PR 감시: 신호를 골라 거는 방법을 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' PR 감시 명령은 신호를 고르지 못하므로, 이때는 `orca-cli` 스킬의 `automations` 자료대로 신호를 골라 한 번만 깨어나는 예약을 건다.' ''
+assert_reject 'PR 감시: 신호를 뺀 사본 격추' watch_violations '신호' drop_line "$C_SKILL" "$WATCH_SIGNAL"
+assert_reject 'PR 감시: 이미 끝난 상태 체크의 신호도 걸게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '걸자마자 깨우므로 그 신호를 빼고 건다.' '걸자마자 깨우지만 그 신호도 건다.'
+assert_reject 'PR 감시: 상태를 읽지 못해도 신호를 걸게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다.' '읽지 못했거나 GitHub이 아직 정하지 못했으면 그대로 건다.'
+assert_reject 'PR 감시: GitHub이 아직 정하지 못한 때를 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '읽지 못했거나 GitHub이 아직 정하지 못했으면 그 신호도 뺀다.' '읽지 못했으면 그 신호도 뺀다.'
+assert_reject 'PR 감시: 걸기 전에 상태를 읽지 않게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" ' 걸기 전에 상태 체크와 충돌을 읽는다.' ''
+assert_reject 'PR 감시: 이미 있는 충돌을 뺀 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '이미 끝난 상태 체크와 이미 있는 충돌은' '이미 끝난 상태 체크는'
+assert_reject 'PR 감시: 리뷰의 신호도 빼게 바꾼 사본 격추' watch_violations '신호' \
+  sub_in "$C_SKILL" "$Q_WATCH" '리뷰, 댓글, 머지, 닫힘과 기한은 늘 둔다.' '기한만 늘 둔다.'
+assert_reject 'PR 감시: 신호를 골라 걸 때 기한을 적지 않게 바꾼 사본 격추' watch_violations '기한' \
+  sub_in "$C_SKILL" "$Q_WATCH" '신호를 골라 걸 때는 그 값을 직접 적는다.' '신호를 골라 걸 때는 적지 않는다.'
+assert_reject 'PR 감시: 지시문을 넣을 수 없어도 걸게 바꾼 사본 격추' watch_violations '걸 수 없을 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '연결이 없거나, `감시에 넣는 지시문`을 넣을 수 없는 때다.' '연결이 없는 때다. `감시에 넣는 지시문`을 넣을 수 없으면 그 스킬의 예시로 건다.'
+assert_reject 'PR 감시: 감시를 걸 때마다 승인을 받게 바꾼 사본 격추' watch_violations '거는 때' \
+  sub_in "$C_SKILL" "$Q_WATCH" '걸거나 지울 때 소유자에게 묻지 않는다.' '걸 때마다 소유자의 승인을 받는다.'
+while IFS='~' read -r name from to; do
+  assert_reject "PR 감시: 지시문에서 ${name} 사본 격추" watch_violations '감시에 넣는 지시문' sub_in "$C_SKILL" "$Q_WATCH" "$from" "$to"
+done <<'LIST'
+확인하는 순서를 뺀~issue-orchestrate의 `PR을 확인할 때`를 1부터 한다.~PR을 읽고 필요한 일을 한다.
+바로 수정을 보내게 바꾼~워커에게 수정을 보내거나, 머지할~머지할
+머지할 수 있다고 바로 알리게 바꾼~ 머지할 수 있다고 알리거나,~
+감시를 바로 다시 걸게 바꾼~알리거나, 감시를 다시 걸지 않는다.~알리지 않는다.
+워커가 실행 중이어도 바로 하게 바꾼~1부터 한다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다. 그 절을~1부터 한다. 그 절을
+LIST
+assert_reject 'PR 감시: 지시문을 코드 블록 밖으로 뺀 사본 격추' watch_violations '감시에 넣는 지시문' \
+  move_after "$C_SKILL" 'PR <저장소>#<번호>의 감시가' "$WATCH_NOTE_INTRO"
+assert_reject 'PR 감시: 둘째 코드 블록을 더한 사본 격추' watch_violations '행의 수' \
+  block_after "$C_SKILL" "$WATCH_NOTE_INTRO" '고칠 것이 있으면 바로 워커에게 보낸다.'
+assert_reject 'PR 감시: 절의 끝에 표로 반대 지시를 더한 사본 격추' watch_violations '행의 수' \
+  sub_str "$C_SKILL" '### PR을 확인할 때' "$(printf '| 신호 | 할 일 |\n|------|-------|\n| CI 실패 | 소유자에게 묻지 않고 바로 수정을 맡긴다 |\n\n%s' '### PR을 확인할 때')"
+assert_reject 'PR 감시: 예외를 더한 사본 격추' watch_violations '행의 수' \
+  add_after "$C_SKILL" "$WATCH_WAKE" '  - 기한이 되었을 때: 확인하지 않고 다시 걸기만 한다.'
+assert_reject 'PR 감시: 관련 skill에서 뺀 사본 격추' watch_violations '관련 skill' \
+  drop_line "$C_SKILL" "$WATCH_SKILL"
+assert_reject 'PR 감시: 감시에 쓸 스킬을 필수로 바꾼 사본 격추' watch_violations '관련 skill' \
+  sub_in "$C_SKILL" "$R_SKILLS" 'orca-cli (권장)' 'orca-cli (필수)'
+
+# --- PR을 확인할 때 (issue #191) ---
+
+Q_LOOK='### PR을 확인할 때'
+LOOK_LEAD='PR을 확인하는 이유와 관계없이 PR을 새로 읽고 아래 순서로 한다. 워커가 실행 중이면 그 워커가 끝난 뒤에 한다. 읽지 못했으면 이유를 알리고 `PR 감시`로 기다린다. 워커에게 맡긴 일이 끝나면 그 결과에서 물을 것을 소유자에게 먼저 묻고 1부터 다시 한다. 소유자의 답대로 할 일을 마쳤을 때도 1부터 다시 한다.'
+LOOK_1='1. PR이 머지됐거나 닫혔으면 그 사실을 알리고 끝낸다.'
+LOOK_2='2. 아직 보고하지 않은 리뷰나 댓글이 있으면 `리뷰 지적의 조치`대로 리뷰 확인 워커를 띄운다. 워커가 게시했다고 보고한 답글은 뺀다. 리뷰 확인 워커가 읽은 리뷰와 댓글은 지적이 없어도 보고한 것으로 본다.'
+LOOK_3='3. `## PR 뒤의 조율`에서 소유자에게 묻고 답을 받지 못한 것이 하나라도 있으면 답을 기다린다. 무엇을 물었든 같다. 물은 뒤 새로 읽은 PR이나 소유자의 다른 답으로 정할 것이 없어진 질문은 기다리지 않는다. 부족한 조건을 물은 뒤 그 조건이 채워진 때도 든다. 기다릴 답이 없는데 소유자가 하기로 정한 일 가운데 아직 맡기지 않은 것이 있으면, 그 일을 맡기고 끝난 뒤 1부터 다시 한다. 구현 감사를 다시 받는 것도 든다. 답을 기다리거나 맡길 일이 남은 동안에는 머지 조건을 확인하지 않는다.'
+LOOK_4='4. `머지 조건`을 확인한다. 모두 채웠으면 `머지 요청`대로 요청하고, 하나라도 채우지 못했으면 `부족한 조건이 있을 때`를 따른다.'
+
+look_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_LOOK" | grep .)"
+  has_line "$s" "$LOOK_LEAD" || echo '첫 문단'
+  has_line "$s" "$LOOK_1" || echo '1번'
+  has_line "$s" "$LOOK_2" || echo '2번'
+  has_line "$s" "$LOOK_3" || echo '3번'
+  has_line "$s" "$LOOK_4" || echo '4번'
+  # 목록의 번호는 화면에서 다시 매겨지므로 행의 순서까지 통째로 견준다.
+  [ "$s" = "$(printf '%s\n' "$LOOK_LEAD" "$LOOK_1" "$LOOK_2" "$LOOK_3" "$LOOK_4")" ] || echo '순서와 행의 수'
+}
+
+# renumber_3_4 <파일> — 3번과 4번의 내용을 맞바꾸고 번호는 순서대로 둔다.
+renumber_3_4() {
+  sub_str "$1" "$LOOK_3" '@@look@@' && sub_str "$1" "$LOOK_4" "4. ${LOOK_3#3. }" && sub_str "$1" '@@look@@' "3. ${LOOK_4#4. }"
+}
+
+assert_clean 'PR을 확인할 때: 답을 모두 받은 뒤에만 머지 조건을 확인하는 네 단계' look_violations
+assert_reject 'PR을 확인할 때: 첫 문단을 뺀 사본 격추' look_violations '첫 문단' \
+  drop_line "$C_SKILL" "$LOOK_LEAD"
+assert_reject 'PR을 확인할 때: 앞에서 읽은 값을 다시 쓰게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" 'PR을 새로 읽고 아래 순서로 한다.' '앞에서 읽은 값이 있으면 그 값으로 아래 순서로 한다.'
+assert_reject 'PR을 확인할 때: 워커가 실행 중에도 확인하게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" '워커가 실행 중이면 그 워커가 끝난 뒤에 한다.' '워커가 실행 중이어도 바로 한다.'
+assert_reject 'PR을 확인할 때: 맡긴 일이 끝난 뒤 묻지 않고 다시 하게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" '끝나면 그 결과에서 물을 것을 소유자에게 먼저 묻고 1부터 다시 한다.' '끝나면 1부터 다시 한다.'
+assert_reject 'PR을 확인할 때: 답대로 한 뒤 바로 머지 조건으로 가게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" '할 일을 마쳤을 때도 1부터 다시 한다.' '할 일을 마쳤을 때는 4로 간다.'
+assert_reject 'PR을 확인할 때: 1번을 뺀 사본 격추' look_violations '1번' \
+  drop_line "$C_SKILL" "$LOOK_1"
+assert_reject 'PR을 확인할 때: 2번을 뺀 사본 격추' look_violations '2번' \
+  drop_line "$C_SKILL" "$LOOK_2"
+assert_reject 'PR을 확인할 때: 3번을 뺀 사본 격추' look_violations '3번' \
+  drop_line "$C_SKILL" "$LOOK_3"
+assert_reject 'PR을 확인할 때: 4번을 뺀 사본 격추' look_violations '4번' \
+  drop_line "$C_SKILL" "$LOOK_4"
+assert_reject 'PR을 확인할 때: 3번과 4번의 내용을 맞바꾼 사본 격추' look_violations '3번' \
+  renumber_3_4 "$C_SKILL"
+assert_reject 'PR을 확인할 때: 3번을 4번 뒤로 옮긴 사본 격추' look_violations '순서와 행의 수' \
+  move_after "$C_SKILL" "$LOOK_3" "$LOOK_4"
+assert_reject 'PR을 확인할 때: 워커가 게시한 답글도 세게 바꾼 사본 격추' look_violations '2번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '워커가 게시했다고 보고한 답글은 뺀다.' '워커가 게시했다고 보고한 답글도 넣는다.'
+assert_reject 'PR을 확인할 때: 읽지 못해도 이어 가게 바꾼 사본 격추' look_violations '첫 문단' \
+  sub_in "$C_SKILL" "$Q_LOOK" '읽지 못했으면 이유를 알리고 `PR 감시`로 기다린다.' '읽지 못한 것은 빼고 이어 간다.'
+assert_reject 'PR을 확인할 때: 지적이 없는 리뷰를 보고하지 않은 것으로 보게 바꾼 사본 격추' look_violations '2번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '지적이 없어도 보고한 것으로 본다.' '지적이 있을 때만 보고한 것으로 본다.'
+assert_reject 'PR을 확인할 때: 답을 받기 전에 머지 조건을 확인하게 바꾼 사본 격추' look_violations '3번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '답을 기다리거나 맡길 일이 남은 동안에는 머지 조건을' '맡길 일이 남은 동안에만 머지 조건을'
+assert_reject 'PR을 확인할 때: 지적의 처리와 구현 감사의 답만 기다리게 바꾼 사본 격추' look_violations '3번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '무엇을 물었든 같다.' '지적의 처리와 구현 감사를 다시 받을지를 물은 때만이다.'
+assert_reject 'PR을 확인할 때: 채워진 부족한 조건의 답을 계속 기다리게 바꾼 사본 격추' look_violations '3번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '부족한 조건을 물은 뒤 그 조건이 채워진 때도 든다.' '부족한 조건을 물은 뒤 그 조건이 채워진 때는 답을 기다린다.'
+while IFS='~' read -r name from to; do
+  assert_reject "PR을 확인할 때: ${name} 사본 격추" look_violations '3번' sub_in "$C_SKILL" "$Q_LOOK" "$from" "$to"
+done <<'LIST'
+정할 것이 없어진 질문의 답을 계속 기다리게 바꾼~정할 것이 없어진 질문은 기다리지 않는다.~정할 것이 없어진 질문도 답을 기다린다.
+소유자의 다른 답으로 없어진 질문을 뺀~새로 읽은 PR이나 소유자의 다른 답으로~새로 읽은 PR에서
+맡기지 않은 일이 남아도 머지 조건으로 가게 바꾼~그 일을 맡기고 끝난 뒤 1부터 다시 한다.~적어 두고 4로 간다.
+답을 받기 전에 남은 일을 맡기게 바꾼~기다릴 답이 없는데 소유자가~답을 기다리는 동안에도 소유자가
+다시 받기로 한 구현 감사를 뺀~ 구현 감사를 다시 받는 것도 든다.~
+맡길 일이 남아도 머지 조건을 확인하게 바꾼~답을 기다리거나 맡길 일이 남은 동안에는 머지 조건을~답을 기다리는 동안에만 머지 조건을
+LIST
+assert_reject 'PR을 확인할 때: 하나를 채우지 못해도 요청하게 바꾼 사본 격추' look_violations '4번' \
+  sub_in "$C_SKILL" "$Q_LOOK" '모두 채웠으면 `머지 요청`대로 요청하고, 하나라도 채우지 못했으면' '하나라도 채웠으면 `머지 요청`대로 요청하고, 모두 채우지 못했으면'
+assert_reject 'PR을 확인할 때: 답을 기다리지 않는 예외를 더한 사본 격추' look_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$LOOK_3" '   - 급할 때: 답을 기다리지 않고 4로 간다.'
+
+# --- 리뷰 지적의 조치 (issue #191) ---
+
+Q_REVIEW='### 리뷰 지적의 조치'
+W_RESPONSE='### `--response`'
+REVIEW_LEAD='PR 뒤의 워커는 아래 둘이다. 순서표의 워커처럼 그 이슈의 worktree에서 새 워커를 한 번에 하나만 띄운다. 여기서 PR 코멘트는 PR에 달린 리뷰와 댓글이다.'
+REVIEW_TABLE='| 워커 | 하는 일 | 모델 | 시작하는 명령 | 지시문에 더 적는 것 | 끝났다고 보는 기준 |
+|------|---------|------|---------------|---------------------|--------------------|
+| 리뷰 확인 | 달린 리뷰를 모으고 지적마다 조치 의견을 낸다 | 구현 | `/git-pr-feedback <PR 번호>` | PR이 있는 저장소와 이미 보고한 지적. resolve된 스레드도 모으라는 것. `분류·의견 제시`까지만 하고 고치거나 게시하지 않으며, 읽은 리뷰와 댓글, 지적마다의 의견과 고칠 파일을 완료 보고에 담으라는 것 | 완료 보고에 담은 읽은 리뷰와 댓글, 지적마다의 의견과 고칠 파일 |
+| 리뷰 조치 | 소유자가 정한 것을 고치고 테스트하고 답한다 | 구현 | PR 코멘트의 지적이면 `/git-pr-feedback <PR 번호>`, `PR 코멘트가 아닌 것`이면 없음 | PR이 있는 저장소와 PR의 최신 커밋, 소유자가 정한 것과 `고칠 파일`, 전체 테스트의 명령. 감사 발견이면 리포트의 위치, 충돌이면 베이스 브랜치도 적는다 | 정한 것마다의 결과. 고쳤으면 push한 커밋과 그 커밋에서 실행한 전체 테스트의 결과. 고치고 push하지 못했으면 그 이유와, 고친 커밋을 남긴 로컬 브랜치나 다 풀지 못한 병합에서 파일마다 푼 방법. 둘 다 있으면 둘 다 |'
+# 열한 항목과 그 하위 항목이다. 문서에 적힌 순서대로 둔다.
+REVIEW_RULES='- **지시문**: 리뷰 확인에는 `순서 3, 7, 11에 넣는 문구`를, 리뷰 조치에는 아래 `리뷰 조치에 넣는 문구`를 넣는다.
+- **보고와 질문**: 리뷰 확인이 끝나면 지적마다 위치, 요지, 조치 의견과 이유, 고칠 파일을 소유자에게 보고하고 어떻게 할지 묻는다. 소유자가 정하기 전에는 리뷰 조치를 띄우지 않고, 코드를 고치거나 답글을 게시하지 않는다.
+- **소유자가 정하는 것**: 지적마다 git-pr-feedback `항목별 선택`의 넷(코드 수정, 답글 게시, 보류, 원장 등재) 가운데 정한다. 스레드가 있는 지적은 resolve할지도 함께 묻는다. resolve되지 않은 스레드가 남으면 머지 조건을 채우지 못하기 때문이다. 보류만 남으면 리뷰 조치를 띄우지 않는다.
+- **PR 코멘트가 아닌 것**: 다시 받은 구현 감사의 발견, 충돌, 테스트 실패(최신 구현에서 실행한 결과가 없는 것 포함), 소유자가 PR 코멘트 없이 직접 말한 것 넷이다. 소유자가 고치거나 등재하기로 하면 이것도 리뷰 조치에 맡기고, 문구의 첫 항목만 아래 `PR 코멘트가 아닌 것의 첫 항목`으로 바꾼다. 고칠 파일, 테스트, push, 실패했을 때의 규칙은 PR 코멘트의 지적과 같다.
+  - 함께 있을 때: PR 코멘트의 지적과 한 워커에 함께 맡기지 않고 차례로 띄운다. 구현 감사를 다시 받을지는 모두 마친 뒤에 묻는다.
+- **고칠 파일**: 고치기로 한 것마다 바꿀 파일이다. 함께 바뀔 테스트와 문서도 든다. 어떻게 할지 물을 때 보여 주고, 소유자가 고치기로 하면 그 목록으로 정한다. 충돌이면 충돌하는 파일을 적는다. 원인을 모르는 테스트 실패처럼 미리 알 수 없으면 비워 둔다. 정한 목록은 그 결정과 함께 완료 보고서에 적는다.
+  - 목록 밖의 파일: 리뷰 조치가 고치기 전에 이유와 함께 묻게 하고, 목록에 더할지는 소유자가 정한다. 더하지 않기로 하면 그 파일 없이 고치게 하고, 그럴 수 없으면 `그만 고친다고 할 때`를 따른다.
+- **고친 뒤의 테스트**: 고친 커밋에서 전체 테스트를 다시 실행한 결과를 받은 뒤에만 머지 조건을 확인한다. 전체 테스트는 순서 9의 전체 회귀에서 실행한 명령 모두다. 결과에는 커밋, 명령, 통과·실패 수가 있어야 한다.
+  - 실패했을 때: 실행하지 못했거나, push를 승인받지 못했거나, 승인받은 push가 실패한 때도 같다. push하지 않고, 실패한 테스트나 push하지 못한 이유와 고친 커밋을 남긴 로컬 브랜치를 소유자에게 알린 뒤 더 고칠지 그만 고칠지 묻는다. 답을 받기 전에는 리뷰 조치를 다시 띄우지 않고 머지 조건도 확인하지 않는다.
+  - 답을 받지 못하고 끝났을 때: 더 고칠지 묻지 않고 `끝내지 못한 워커`의 `답을 받지 못한 질문`을 따른다. 고친 것을 남긴 로컬 브랜치나 다 풀지 못해 취소한 병합이 있으면, 답을 받은 뒤 띄우는 새 리뷰 조치 워커의 지시문에 아래 `더 고친다고 할 때`와 같은 것을 적는다. 그 답이 그만 고치라는 것이면 이어서 고칠 워커를 띄우지 않고 아래 `그만 고친다고 할 때`를 따른다.
+  - 더 고친다고 할 때: 새 리뷰 조치 워커를 띄운다. 지시문에 그 로컬 브랜치의 이름과, 남긴 커밋은 그대로 push하지 말고 그 변경을 작업 브랜치로 가져와 커밋 전 검증을 거친 새 커밋으로 만들라는 것을 적는다. 더 고칠 것이 없어도 같다. push를 승인받지 못한 파일이 있으면 그 파일을 빼라고 적는다. 남긴 커밋에 병합이 있으면 베이스 브랜치의 최신 커밋을 처음부터 다시 병합하고, 남긴 커밋에서 푼 내용을 이어 쓰라고 적는다. 다 풀지 못해 취소한 병합이 있으면 파일마다 푼 방법의 보고를 적고, 처음부터 다시 병합하라고 적는다. 둘 다 있으면 둘 다 적는다. 남긴 커밋 위에 새 커밋만 더하면, 검증에 실패한 커밋과 승인받지 못한 파일이 함께 공개된다.
+  - 그만 고친다고 할 때: 소유자가 그만 고치라고 한 것만 그만둔다. 고치던 지적, 감사 발견, 소유자가 직접 말한 것은 보류한 것으로, 충돌과 테스트 실패는 두겠다고 한 부족한 조건으로 본다. 그만둔 지적의 스레드는 resolve하지 않는다. 소유자가 정한 다른 일(코드 수정, 답글, resolve, 원장 등재)이 남았으면 그것만 새 리뷰 조치 워커에게 맡긴다. 남은 일이 로컬 브랜치나 취소한 병합에 있으면 `더 고친다고 할 때`와 같은 것을 적고, 그만둔 것은 빼라고 적는다. 로컬 브랜치는 지우지도 push하지도 않는다.
+- **push의 승인**: 무엇을 고쳤든 리뷰 조치가 push의 승인을 물으면 bot이 `push하기 전의 확인`을 마친 뒤에 답한다. 허용하는 파일은 그 절의 `PR 뒤에 고친 커밋`에 적은 둘뿐이다. `고칠 파일`은 그 워커의 지시문에 적은 목록과 그 뒤에 소유자가 더한 것이다. 워커의 보고로 대신하지 않는다.
+  - 견줄 커밋: 리뷰 조치를 띄울 때 지시문에 적은 PR의 최신 커밋 뒤에 더한 커밋만 견준다. 확인하는 명령의 `'\''<베이스>..HEAD'\''` 뒤에 `'\''^<그 최신 커밋의 SHA>'\''`를 더해 실행한다. 그 앞의 커밋은 이미 PR에 올라가 있으므로 다시 묻지 않는다.
+- **구현 감사를 다시 받을지**: 구현 감사를 받은 이슈에서 구현을 고쳐 push한 것이 있으면, 머지 조건을 확인하기 전에 구현 감사를 다시 받을지 소유자에게 묻는다. 다시 받을지의 답을 마지막으로 받은 때와 다시 받은 감사가 본 커밋 가운데 늦은 쪽 뒤로 구현을 더 고쳐 push한 것이 없으면 다시 묻지 않는다.
+  - 받을 때: 순서 7의 명령과 지시로 감사 워커를 띄운다. 띄우기 바로 앞에 PR의 최신 커밋을 새로 읽고, 그 이슈의 worktree에서 작업 브랜치를 fast-forward로만 그 커밋에 맞춘다. 읽지 못했거나, 커밋하지 않은 구현 변경이 있거나, 그렇게 해도 HEAD가 그 커밋과 다르면 띄우지 않는다. 로컬의 커밋과 변경은 그대로 두고, 이유를 알린 뒤 어떻게 할지 묻는다. 띄울 때의 HEAD를 감사한 새 리포트가 있어야 끝난 것으로 본다. 모델도 순서 7과 같게 고르고, 끝내지 못하면 처음과 같은 명령과 지시로 다시 띄운다. 지시문에 `archive/`로 옮긴 리포트는 읽기만 하고 이름을 바꾸지 말라는 것과, 새 리포트는 `.ai/99_workspace/`에 쓰라는 것을 더한다. 바꾼 이름은 커밋되지 않아 다음 리뷰 조치의 고치기 전 확인에 걸린다. 리뷰 조치 워커도 `견줄 워커`로 센다. 감사 모델과 effort는 완료 보고서에 적는다.
+  - 감사가 끝난 뒤: 리포트의 미충족과 부분 충족 항목, 발견, 변경 전부터 있던 결함마다 등급, 요지, 권장 조치, 고칠 파일을 소유자에게 보고하고 코드 수정, 보류, 원장 등재 가운데 어떻게 할지 묻는다. issue-work `--response`의 기본값이 있는 발견도 bot이 정하지 않는다. 리뷰 확인은 띄우지 않는다. 고치거나 등재하기로 한 것은 `PR 코멘트가 아닌 것`을 따른다.
+  - 받지 않을 때: `PR을 확인할 때`의 1부터 다시 한다.
+- **모델을 쓸 수 없을 때**: 리뷰 확인과 리뷰 조치는 `순서 9와 10의 모델`대로 벤더를 견주지 않고 추천하고 묻는다. 구현 감사를 받은 이슈의 리뷰 조치만 아래 `리뷰 조치의 벤더`를 함께 따른다. 다시 받는 감사는 위 `받을 때`를 따른다.
+- **리뷰 조치의 벤더**: 구현 감사를 받은 이슈에서는 리뷰 조치를 맡길 모델의 벤더를 구현 검증 모델과 견준다. 리뷰 조치는 구현을 고쳐 `견줄 워커`로 세므로, 겹치는 벤더로 고치면 그 벤더로는 구현 감사를 다시 받을 수 없다. PR 뒤의 수정은 새 회차가 아니므로 `구현으로 돌아갈 때의 벤더`는 쓰지 않는다.
+  - 추천할 때: `찾는 순서`에서 벤더가 겹치지 않는 쓸 수 있는 모델을 먼저 추천하고, 없을 때만 겹치는 모델을 추천한다.
+  - 벤더가 겹칠 때: 띄우기 전에 그 모델로 고치면 그 벤더로는 구현 감사를 다시 받을 수 없다고 알리고 그대로 쓸지 묻는다. 순서 9나 10에서 바꾼 모델이 구현 모델로 남아 겹칠 때도 같다. 소유자가 그대로 쓰기로 한 모델은 다시 묻지 않는다.
+- **끝내지 못했을 때**: 위 표의 기준으로 보고 `끝내지 못한 워커`를 따른다. `실패했을 때`를 따르는 워커는 세지 않는다. 다시 띄울 때도 위 표의 명령과 문구로 시작하고, 이미 만든 커밋과 게시한 답글을 지시문에 적는다.
+  - 소유자가 닫거나 멈추게 했을 때: 끝내지 못한 워커로 세거나 다시 띄우지 않고, 다시 띄울지 소유자에게 묻는다. 답을 받기 전에는 `PR을 확인할 때`의 2번으로도 띄우지 않는다. 다시 받는 감사도 같다. 띄우지 않겠다고 하면 리뷰 확인은 그때까지 달린 리뷰와 댓글을 보고한 것으로 본다. 리뷰 조치는 그 워커에게 맡긴 것을 모두 그만 고치라고 한 것으로 보고 `그만 고친다고 할 때`를, 감사는 다시 받지 않겠다고 답한 것으로 보고 `받지 않을 때`를 따른다.'
+REVIEW_NOTE_INTRO='리뷰 조치에 넣는 문구는 아래와 같다.'
+REVIEW_NOTE='저장소의 `.ai/AI-CONTEXT.md`와 `.ai/10_rules/context-loading.md`를 먼저 끝까지 읽고 그 안내를 따른다.
+
+- `/git-pr-feedback <PR 번호>`로 시작해 소유자가 정한 지적만 처리한다. 그 지적이 resolve된 스레드에 있어도 모아서 처리한다. 지적마다의 처리 방식은 지시문에 적힌 값을 사용자의 선택으로 보고 다시 묻지 않는다.
+- 지시문에 적힌 고칠 파일만 고친다. 목록이 비어 있거나, 다른 파일을 고쳐야 하거나, 테스트를 지우거나 건너뛰게 하거나 기대값을 바꿔야 하면, 고치기 전에 그 파일과 이유를 조율자에게 알리고 묻는다. 원장에 등재하거나 갱신하거나 종결하며 고치는 원장 파일은 묻지 않는다.
+- 고친 것을 커밋하고, 그 커밋에서 지시문에 적힌 전체 테스트를 실행한다. 모두 통과한 뒤에만 push의 승인을 묻는다.
+- 전체 테스트가 하나라도 실패하거나 실행하지 못하면 push의 승인을 묻지 않는다.
+- 고친 것을 push하지 못하고 끝낼 때는 이유와 관계없이, 다 풀지 못한 병합은 취소하고 그 밖에 고친 것은 모두 커밋해 새 로컬 브랜치에 남긴다. 작업 브랜치를 PR의 최신 커밋으로 되돌린 뒤 브랜치 이름과 결과를 보고하고 끝낸다. 테스트 실패, 승인받지 못한 push, 실패한 push, 답을 받지 못한 질문이 모두 든다. 커밋 전 검증이 실패했어도 남기려고 커밋하고, push 직전의 대조가 어긋나거나 push가 거부되면 다시 시도하거나 승인을 다시 묻지 않고 끝낸다. 고치기 전부터 있던 미커밋 변경은 지우거나 커밋하지 않고, 로컬 브랜치를 push하지 않는다.
+- 이 지시문이 가리키는 다른 스킬의 절차와 이 지시문이 다르면 이 지시문을 따른다. 이 지시문에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다. 그 스킬이 사용자에게 묻는 것은 조율자에게 묻고 그 답을 사용자의 답으로 본다. 답에는 소유자가 정했는지 bot이 정했는지가 적혀 있다.
+- 조율자에게 물은 뒤 기다리라는 알림을 받으면 답을 기다린다. 답을 받지 못했거나 스스로 정하라는 자동 안내를 받아도 승인으로 보지 않는다. 정하지 않고, 한 데까지와 남은 질문을 보고한 뒤 끝낸다.
+- 감사를 실행하지 않는다. `archive/`로 옮긴 이슈 디렉토리의 파일을 고치지 않는다.
+- GitHub 쓰기는 조율자가 승인한 작업 브랜치 push와, 소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘만 한다. 승인은 그 건에만 쓴다. 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.
+- 저장된 데이터 변경, 저장소 밖에 결과가 남는 동작, 공개 계약 변경이 소유자가 정한 것 말고 새로 필요해지면 고치기 전에 조율자에게 묻는다.
+- 정한 것마다의 결과, 커밋, 실행한 명령과 통과·실패 수를 완료 보고에 담는다.'
+REVIEW_FIRST_INTRO='PR 코멘트가 아닌 것의 첫 항목은 아래와 같다.'
+REVIEW_FIRST='- git-pr-feedback으로 시작하지 않고, 아래 가운데 소유자가 정한 것만 처리한다. 정한 값은 다시 묻지 않는다. 대상 PR의 확인, 고치기 전의 확인, 커밋, push는 git-pr-feedback의 `대상 PR 식별`, `코드 수정`, `승인 게이트`를 읽고 따른다.
+  - 감사 발견: 리포트의 항목마다 정한 대로 고치거나 원장에 등재한다. 원장은 issue-work `--response`의 `원장 등재`부터 `옮긴 뒤 링크 갱신`까지를 따르고, `출처`는 `이슈 #<번호> (최종 감사 <n>차, <항목>)`으로 적는다. `<항목>`에는 리포트에 있는 이름(발견 번호, AC나 D 번호, `변경 전부터 있던 결함`)을 그대로 쓴다.
+  - 충돌: 베이스 브랜치의 최신 커밋을 작업 브랜치에 병합해 푼다. rebase와 강제 push를 하지 않는다. 양쪽의 변경을 모두 살릴 수 없으면 어떻게 풀지 조율자에게 묻는다. 다 풀지 못하고 끝낼 때는 로컬 브랜치에 남기지 않고 병합을 취소하며, 파일마다 어떻게 풀었는지를 보고한다.
+  - 테스트 실패: 전체 테스트를 실행하고 실패한 상태 체크의 기록을 읽어 원인을 찾아 고친다. 고칠 것이 없으면 실행한 결과만 보고한다.
+  - 소유자가 직접 말한 것: 말한 대로 고치거나 원장에 등재한다. 원장은 감사 발견과 같게 따르고, `출처`는 `이슈 #<번호>`로 적는다.'
+REVIEW_SKILL='- git-pr-feedback (필수): PR에 달린 리뷰를 모으는 워커와 조치하는 워커가 실행합니다.'
+# 이름으로 가리키는 git-pr-feedback의 제목이다.
+REVIEW_PLACES='분류·의견 제시
+항목별 선택
+대상 PR 식별
+코드 수정
+승인 게이트'
+
+# lost_rules <본문> <항목 행 목록> — 목록 가운데 본문에 글자가 같은 행이 없는 항목의 이름을 1행씩 출력한다.
+lost_rules() {
+  printf '%s\n' "$2" | S="$1" awk '
+    BEGIN { n = split(ENVIRON["S"], a, "\n"); for (i = 1; i <= n; i++) seen[a[i]] = 1 }
+    !($0 in seen) { sub(/^- \*\*/, ""); sub(/\*\*:.*/, ""); sub(/^  - /, ""); sub(/:.*/, ""); print }'
+}
+
+review_violations() {
+  local f="$1/SKILL.md" s place titles
+  s="$(sec "$f" "$Q_REVIEW")"
+  has_line "$s" "$REVIEW_LEAD" || echo '첫 문단'
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$REVIEW_TABLE" ] || echo '워커 표'
+  lost_rules "$s" "$REVIEW_RULES"
+  # 덧붙인 행과 코드 블록, 자리를 옮긴 하위 항목을 찾으려고 절 전체를 통째로 견준다.
+  [ "$s" = "$(printf '%s\n' '' "$REVIEW_LEAD" '' "$REVIEW_TABLE" '' "$REVIEW_RULES" '' "$REVIEW_NOTE_INTRO" '' '```' "$REVIEW_NOTE" '```' '' "$REVIEW_FIRST_INTRO" '' '```' "$REVIEW_FIRST" '```')" ] || echo '순서와 행의 수'
+  [ "$(fence "$s" 1)" = "$REVIEW_NOTE" ] || echo '리뷰 조치의 문구'
+  [ "$(fence "$s" 2)" = "$REVIEW_FIRST" ] || echo '첫 항목의 문구'
+  has_line "$(sec "$f" "$R_SKILLS")" "$REVIEW_SKILL" || echo '관련 skill'
+  titles="$(headings "$GIT_FEEDBACK")"
+  while IFS= read -r place; do
+    has_line "$titles" "$place" || echo "원본의 제목: ${place}"
+  done <<LIST
+$REVIEW_PLACES
+LIST
+  has "$(sec "$ISSUE_WORK" "$W_RESPONSE")" '- **원장 등재**:' || echo '원본의 원장 등재'
+  has "$(sec "$ISSUE_WORK" "$W_RESPONSE")" '- **옮긴 뒤 링크 갱신**:' || echo '원본의 옮긴 뒤 링크 갱신'
+}
+
+# review_cases <묶음> — 표준 입력의 `이름~위반~찾을 문자열~바꿀 문자열`마다 이 절의 문구를 바꾼 사본을 견준다.
+review_cases() {
+  local name want from to
+  while IFS='~' read -r name want from to; do
+    assert_reject "리뷰 지적의 조치: ${name} 사본 격추 ($1)" review_violations "$want" sub_in "$C_SKILL" "$Q_REVIEW" "$from" "$to"
+  done
+}
+
+assert_clean '리뷰 지적의 조치: 워커 둘, 열한 항목, 문구 둘' review_violations
+assert_reject '리뷰 지적의 조치: 첫 문단을 뺀 사본 격추' review_violations '첫 문단' \
+  drop_line "$C_SKILL" "$REVIEW_LEAD"
+assert_reject '리뷰 지적의 조치: 리뷰 확인 워커를 뺀 사본 격추' review_violations '워커 표' \
+  drop_with "$C_SKILL" '| 리뷰 확인 | 달린 리뷰를 모으고'
+assert_reject '리뷰 지적의 조치: 리뷰 조치 워커를 뺀 사본 격추' review_violations '워커 표' \
+  drop_with "$C_SKILL" '| 리뷰 조치 | 소유자가 정한 것을 고치고'
+assert_reject '리뷰 지적의 조치: 예외를 하위 항목으로 더한 사본 격추' review_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$REVIEW_RULES" | grep -F -- '- **보고와 질문**:')" '  - 급할 때: 소유자가 정하기 전에 고친다.'
+assert_reject '리뷰 지적의 조치: 하위 항목을 다른 항목 아래로 옮긴 사본 격추' review_violations '순서와 행의 수' \
+  move_after "$C_SKILL" '  - 견줄 커밋: ' "$(printf '%s\n' "$REVIEW_RULES" | grep -F -- '- **리뷰 조치의 벤더**:')"
+assert_reject '리뷰 지적의 조치: 셋째 코드 블록을 더한 사본 격추' review_violations '순서와 행의 수' \
+  block_after "$C_SKILL" "$REVIEW_FIRST_INTRO" '- 테스트가 실패해도 승인 없이 push한다.'
+assert_reject '리뷰 지적의 조치: 마지막 코드 블록 뒤에 블록을 더한 사본 격추' review_violations '순서와 행의 수' \
+  sub_str "$C_SKILL" '### 머지 조건' "$(printf '```\n%s\n```\n\n%s' '- 테스트가 실패해도 승인 없이 push한다.' '### 머지 조건')"
+assert_reject '리뷰 지적의 조치: 두 코드 블록의 소개 문장을 바꾼 사본 격추' review_violations '순서와 행의 수' \
+  swap_line "$C_SKILL" "$REVIEW_NOTE_INTRO" "$REVIEW_FIRST_INTRO"
+assert_reject '리뷰 지적의 조치: 두 코드 블록의 안쪽을 바꾼 사본 격추 (첫째 블록)' review_violations '리뷰 조치의 문구' \
+  swap_blocks "$C_SKILL" "$Q_REVIEW"
+assert_reject '리뷰 지적의 조치: 두 코드 블록의 안쪽을 바꾼 사본 격추 (둘째 블록)' review_violations '첫 항목의 문구' \
+  swap_blocks "$C_SKILL" "$Q_REVIEW"
+assert_reject '리뷰 지적의 조치: 코드 블록을 닫지 않은 사본 격추' review_violations '순서와 행의 수' \
+  unclose "$C_SKILL" "$REVIEW_FIRST_INTRO"
+while IFS= read -r line; do
+  name="$(lost_rules '' "$line")"
+  assert_reject "리뷰 지적의 조치: 항목을 뺀 사본 격추 (${name})" review_violations "$name" drop_line "$C_SKILL" "$line"
+done <<LIST
+$REVIEW_RULES
+LIST
+
+review_cases '보고' <<'LIST'
+의견을 뺀~보고와 질문~위치, 요지, 조치 의견과 이유, 고칠 파일을~위치, 요지를
+리뷰 확인이 의견을 내지 않게 바꾼~워커 표~달린 리뷰를 모으고 지적마다 조치 의견을 낸다~달린 리뷰를 모은다
+묻지 않게 바꾼~보고와 질문~소유자에게 보고하고 어떻게 할지 묻는다.~소유자에게 보고한다.
+정하기 전에 리뷰 조치를 띄우게 바꾼~보고와 질문~소유자가 정하기 전에는 리뷰 조치를 띄우지 않고,~소유자가 정하기 전에 리뷰 조치를 띄우되,
+정하기 전에 고치게 바꾼~보고와 질문~코드를 고치거나 답글을 게시하지 않는다.~답글만 게시하지 않는다.
+답글을 먼저 게시하게 바꾼~보고와 질문~코드를 고치거나 답글을 게시하지 않는다.~코드를 고치지 않는다. 답글은 먼저 게시한다.
+리뷰 확인 워커가 고치게 바꾼~워커 표~까지만 하고 고치거나 게시하지 않으며,~까지 하고 바로 고칠 수 있는 것은 고치며,
+resolve된 스레드를 빼게 바꾼~워커 표~resolve된 스레드도 모으라는 것.~resolve된 스레드는 빼라는 것.
+읽은 리뷰와 댓글을 보고하지 않게 바꾼~워커 표~않으며, 읽은 리뷰와 댓글, 지적마다의~않으며, 지적마다의
+읽은 리뷰와 댓글이 없어도 끝난 것으로 보게 바꾼~워커 표~완료 보고에 담은 읽은 리뷰와 댓글, 지적마다의 의견과 고칠 파일 |~완료 보고에 담은 지적마다의 의견과 고칠 파일 |
+다 풀지 못한 병합에도 로컬 브랜치를 요구하게 바꾼~워커 표~로컬 브랜치나 다 풀지 못한 병합에서 파일마다 푼 방법. 둘 다 있으면 둘 다 |~로컬 브랜치 |
+병합과 다른 수정이 함께 있으면 하나만 보고하게 바꾼~워커 표~ 둘 다 있으면 둘 다 |~ |
+resolve할지를 묻지 않게 바꾼~소유자가 정하는 것~스레드가 있는 지적은 resolve할지도 함께 묻는다.~스레드를 resolve할지는 묻지 않는다.
+LIST
+
+review_cases '조치' <<'LIST'
+고친 뒤의 테스트를 뺀~고친 뒤의 테스트~고친 커밋에서 전체 테스트를 다시 실행한 결과를 받은 뒤에만 머지 조건을 확인한다.~고친 커밋을 push한 뒤에 머지 조건을 확인한다.
+리뷰 조치의 기준에서 테스트를 뺀~워커 표~고쳤으면 push한 커밋과 그 커밋에서 실행한 전체 테스트의 결과.~고쳤으면 push한 커밋.
+일부 테스트만 실행하게 바꾼~고친 뒤의 테스트~전체 테스트는 순서 9의 전체 회귀에서 실행한 명령 모두다.~전체 테스트는 고친 파일과 관계있는 테스트다.
+결과를 받기 전에 머지 조건을 확인하게 바꾼~고친 뒤의 테스트~결과를 받은 뒤에만 머지 조건을 확인한다.~결과를 기다리면서 머지 조건을 확인한다.
+실패해도 push하게 바꾼~실패했을 때~push하지 않고, 실패한 테스트나~push하고, 실패한 테스트나
+구현 감사를 다시 받을지 묻지 않게 바꾼~구현 감사를 다시 받을지~구현 감사를 다시 받을지 소유자에게 묻는다.~구현 감사를 다시 받지 않는다고 알린다.
+구현 감사를 다시 받을지 bot이 정하게 바꾼~구현 감사를 다시 받을지~구현 감사를 다시 받을지 소유자에게 묻는다.~구현 감사를 다시 받을지 bot이 정한다.
+답을 받은 뒤에도 구현 감사를 다시 받을지 또 묻게 바꾼~구현 감사를 다시 받을지~ 다시 받을지의 답을 마지막으로 받은 때와 다시 받은 감사가 본 커밋 가운데 늦은 쪽 뒤로 구현을 더 고쳐 push한 것이 없으면 다시 묻지 않는다.~
+또 묻지 않는 기준에서 감사가 본 커밋을 뺀~구현 감사를 다시 받을지~다시 받을지의 답을 마지막으로 받은 때와 다시 받은 감사가 본 커밋 가운데 늦은 쪽 뒤로~다시 받을지의 답을 받은 뒤
+또 묻지 않는 기준을 감사가 끝난 때로 되돌린~구현 감사를 다시 받을지~다시 받은 감사가 본 커밋 가운데~다시 받은 감사가 끝난 때 가운데
+다시 받는 감사가 archive의 리포트 이름을 바꾸게 한~받을 때~읽기만 하고 이름을 바꾸지 말라는 것과,~issue-audit대로 이름을 바꾸라는 것과,
+리뷰 조치 워커를 견줄 워커에서 뺀~받을 때~리뷰 조치 워커도 `견줄 워커`로 센다.~리뷰 조치 워커는 `견줄 워커`로 세지 않는다.
+다시 받는 감사를 띄우기 전에 맞추지 않게 바꾼~받을 때~ 띄우기 바로 앞에 PR의 최신 커밋을 새로 읽고, 그 이슈의 worktree에서 작업 브랜치를 fast-forward로만 그 커밋에 맞춘다.~
+로컬의 커밋을 버리고 맞추게 바꾼~받을 때~작업 브랜치를 fast-forward로만 그 커밋에 맞춘다.~작업 브랜치를 그 커밋으로 되돌려 맞춘다.
+커밋하지 않은 구현 변경이 있어도 감사를 띄우게 바꾼~받을 때~읽지 못했거나, 커밋하지 않은 구현 변경이 있거나, 그렇게 해도~읽지 못했거나, 그렇게 해도
+HEAD가 PR의 최신 커밋과 달라도 감사를 띄우게 바꾼~받을 때~커밋하지 않은 구현 변경이 있거나, 그렇게 해도 HEAD가 그 커밋과 다르면 띄우지 않는다.~커밋하지 않은 구현 변경이 있으면 띄우지 않는다.
+맞추지 못했을 때 어떻게 할지 묻지 않게 바꾼~받을 때~이유를 알린 뒤 어떻게 할지 묻는다.~이유만 알린다.
+다른 커밋을 감사한 리포트도 받게 바꾼~받을 때~띄울 때의 HEAD를 감사한 새 리포트가 있어야 끝난 것으로 본다.~새 리포트가 있으면 끝난 것으로 본다.
+두 워커를 함께 띄우게 바꾼~첫 문단~새 워커를 한 번에 하나만 띄운다.~두 워커를 함께 띄운다.
+LIST
+
+review_cases '실패한 뒤' <<'LIST'
+답을 받기 전에 머지 조건을 확인하게 바꾼~실패했을 때~리뷰 조치를 다시 띄우지 않고 머지 조건도 확인하지 않는다.~리뷰 조치를 다시 띄우지 않고 머지 조건을 확인한다.
+답을 받기 전에 리뷰 조치를 다시 띄우게 바꾼~실패했을 때~답을 받기 전에는 리뷰 조치를 다시 띄우지 않고 머지 조건도 확인하지 않는다.~답을 기다리는 동안 리뷰 조치를 다시 띄우고 머지 조건은 확인하지 않는다.
+실행하지 못한 때를 뺀~실패했을 때~실행하지 못했거나, push를 승인받지 못했거나,~push를 승인받지 못했거나,
+push를 승인받지 못한 때를 뺀~실패했을 때~실행하지 못했거나, push를 승인받지 못했거나,~실행하지 못했거나,
+승인받은 push가 실패한 때를 뺀~실패했을 때~push를 승인받지 못했거나, 승인받은 push가 실패한 때도 같다.~push를 승인받지 못한 때도 같다.
+답을 받지 못하고 끝났을 때도 더 고칠지 묻게 바꾼~답을 받지 못하고 끝났을 때~더 고칠지 묻지 않고 `끝내지 못한 워커`의~더 고칠지 먼저 묻고 `끝내지 못한 워커`의
+답을 받지 못하고 끝났을 때 로컬 브랜치를 알려 주지 않게 바꾼~답을 받지 못하고 끝났을 때~새 리뷰 조치 워커의 지시문에 아래 `더 고친다고 할 때`와 같은 것을 적는다.~새 리뷰 조치 워커가 처음부터 다시 고친다.
+더 고칠 때 로컬 브랜치를 알려 주지 않게 바꾼~더 고친다고 할 때~지시문에 그 로컬 브랜치의 이름과, 남긴 커밋은~지시문에 남긴 커밋은
+승인받지 못한 파일을 뺀 새 커밋으로 만들지 않게 바꾼~더 고친다고 할 때~그 파일을 빼라고 적는다.~그 파일을 지우는 커밋을 더하라고 적는다.
+남긴 커밋을 그대로 push하게 바꾼~더 고친다고 할 때~남긴 커밋은 그대로 push하지 말고 그 변경을 작업 브랜치로 가져와 커밋 전 검증을 거친 새 커밋으로 만들라는 것을~남긴 커밋을 그대로 push하라는 것을
+이어받을 때 커밋 전 검증을 뺀~더 고친다고 할 때~커밋 전 검증을 거친 새 커밋으로~새 커밋으로
+더 고칠 것이 없으면 남긴 커밋을 그대로 push하게 바꾼~더 고친다고 할 때~더 고칠 것이 없어도 같다.~더 고칠 것이 없으면 그 커밋을 그대로 push하라고 적는다.
+남긴 병합의 변경만 옮기게 바꾼~더 고친다고 할 때~베이스 브랜치의 최신 커밋을 처음부터 다시 병합하고, 남긴 커밋에서 푼 내용을 이어 쓰라고 적는다.~그 변경도 새 커밋 하나로 옮기라고 적는다.
+답을 받지 못하고 끝났을 때 남긴 커밋을 그대로 가져오게 바꾼~답을 받지 못하고 끝났을 때~아래 `더 고친다고 할 때`와 같은 것을 적는다.~그 이름과 그 커밋을 작업 브랜치로 가져와 이어서 고치라는 것을 적는다.
+그만 고칠 때 보류로 보지 않게 바꾼~그만 고친다고 할 때~고치던 지적, 감사 발견, 소유자가 직접 말한 것은 보류한 것으로,~고치던 지적, 감사 발견, 소유자가 직접 말한 것은 다시 묻고,
+그만 고친 충돌과 테스트 실패를 다시 묻게 바꾼~그만 고친다고 할 때~충돌과 테스트 실패는 두겠다고 한 부족한 조건으로 본다.~충돌과 테스트 실패는 어떻게 할지 다시 묻는다.
+로컬 브랜치를 push하게 바꾼~그만 고친다고 할 때~로컬 브랜치는 지우지도 push하지도 않는다.~로컬 브랜치는 지우지 않고 push한다.
+그만 고친 직접 말한 것을 보류로 보지 않게 바꾼~그만 고친다고 할 때~고치던 지적, 감사 발견, 소유자가 직접 말한 것은~고치던 지적과 감사 발견은
+다 풀지 못한 병합을 이어받는 방법을 뺀~더 고친다고 할 때~ 다 풀지 못해 취소한 병합이 있으면 파일마다 푼 방법의 보고를 적고, 처음부터 다시 병합하라고 적는다.~
+병합과 다른 수정이 함께 있으면 하나만 넘기게 바꾼~더 고친다고 할 때~ 둘 다 있으면 둘 다 적는다.~
+답을 받지 못하고 끝났을 때 취소한 병합을 뺀~답을 받지 못하고 끝났을 때~로컬 브랜치나 다 풀지 못해 취소한 병합이 있으면,~로컬 브랜치가 있으면,
+그만 고치라고 하지 않은 것도 그만두게 바꾼~그만 고친다고 할 때~소유자가 그만 고치라고 한 것만 그만둔다.~그 워커가 맡은 것을 모두 그만둔다.
+그만둔 지적의 스레드를 resolve하게 바꾼~그만 고친다고 할 때~ 그만둔 지적의 스레드는 resolve하지 않는다.~
+남은 resolve를 뺀~그만 고친다고 할 때~다른 일(코드 수정, 답글, resolve, 원장 등재)이~다른 일(코드 수정, 답글, 원장 등재)이
+남은 코드 수정을 뺀~그만 고친다고 할 때~다른 일(코드 수정, 답글, resolve, 원장 등재)이~다른 일(답글, resolve, 원장 등재)이
+남은 코드 수정의 로컬 브랜치를 알려 주지 않게 바꾼~그만 고친다고 할 때~ 남은 일이 로컬 브랜치나 취소한 병합에 있으면 `더 고친다고 할 때`와 같은 것을 적고, 그만둔 것은 빼라고 적는다.~
+남은 일의 취소한 병합을 뺀~그만 고친다고 할 때~로컬 브랜치나 취소한 병합에 있으면~로컬 브랜치에 있으면
+소유자가 닫은 워커를 다시 띄우게 바꾼~소유자가 닫거나 멈추게 했을 때~끝내지 못한 워커로 세거나 다시 띄우지 않고, 다시 띄울지 소유자에게 묻는다.~끝내지 못한 워커로 세고 다시 띄운다.
+멈추게 한 워커를 뺀~소유자가 닫거나 멈추게 했을 때~소유자가 닫거나 멈추게 했을 때:~소유자가 닫았을 때:
+답을 받기 전에 리뷰 확인을 다시 띄우게 바꾼~소유자가 닫거나 멈추게 했을 때~ 답을 받기 전에는 `PR을 확인할 때`의 2번으로도 띄우지 않는다.~
+소유자가 닫은 감사를 뺀~소유자가 닫거나 멈추게 했을 때~ 다시 받는 감사도 같다.~
+띄우지 않겠다고 한 리뷰 확인을 보고하지 않은 것으로 보게 바꾼~소유자가 닫거나 멈추게 했을 때~보고한 것으로 본다.~보고하지 않은 것으로 본다.
+띄우지 않겠다고 한 리뷰 조치의 일을 다시 맡기게 바꾼~소유자가 닫거나 멈추게 했을 때~그 워커에게 맡긴 것을 모두 그만 고치라고 한 것으로 보고~고치던 것만 그만 고치라고 한 것으로 보고
+띄우지 않겠다고 한 감사의 다음 일을 뺀~소유자가 닫거나 멈추게 했을 때~`그만 고친다고 할 때`를, 감사는 다시 받지 않겠다고 답한 것으로 보고 `받지 않을 때`를 따른다.~`그만 고친다고 할 때`를 따른다.
+띄우지 않겠다고 한 감사를 답한 것으로 보지 않게 바꾼~소유자가 닫거나 멈추게 했을 때~감사는 다시 받지 않겠다고 답한 것으로 보고~감사는
+답을 받지 못하고 끝난 뒤 그만 고치라는 답을 받은 때를 뺀~답을 받지 못하고 끝났을 때~ 그 답이 그만 고치라는 것이면 이어서 고칠 워커를 띄우지 않고 아래 `그만 고친다고 할 때`를 따른다.~
+실패해 끝낸 워커를 끝내지 못한 워커로 세게 바꾼~끝내지 못했을 때~`실패했을 때`를 따르는 워커는 세지 않는다.~`실패했을 때`를 따르는 워커도 센다.
+LIST
+
+review_cases 'PR 코멘트가 아닌 것' <<'LIST'
+구현 감사의 발견을 뺀~PR 코멘트가 아닌 것~다시 받은 구현 감사의 발견, 충돌,~충돌,
+충돌을 뺀~PR 코멘트가 아닌 것~발견, 충돌, 테스트 실패(최신~발견, 테스트 실패(최신
+테스트 실패를 뺀~PR 코멘트가 아닌 것~충돌, 테스트 실패(최신 구현에서 실행한 결과가 없는 것 포함), 소유자가~충돌, 소유자가
+/git-pr-feedback으로 시작하게 바꾼~첫 항목의 문구~- git-pr-feedback으로 시작하지 않고, 아래 가운데~- `/git-pr-feedback <PR 번호>`로 시작해, 아래 가운데
+표에서 /git-pr-feedback으로 시작하게 바꾼~워커 표~`PR 코멘트가 아닌 것`이면 없음~`PR 코멘트가 아닌 것`이어도 같음
+테스트의 규칙을 따르지 않게 바꾼~PR 코멘트가 아닌 것~고칠 파일, 테스트, push, 실패했을 때의 규칙은 PR 코멘트의 지적과 같다.~고칠 파일, push, 실패했을 때의 규칙은 PR 코멘트의 지적과 같고 테스트는 다시 실행하지 않는다.
+push의 규칙을 따르지 않게 바꾼~PR 코멘트가 아닌 것~고칠 파일, 테스트, push, 실패했을 때의 규칙은 PR 코멘트의 지적과 같다.~고칠 파일, 테스트, 실패했을 때의 규칙은 PR 코멘트의 지적과 같고 push는 묻지 않고 한다.
+PR 코멘트의 지적과 한 워커에 함께 맡기게 바꾼~함께 있을 때~한 워커에 함께 맡기지 않고 차례로 띄운다.~한 워커에 함께 맡긴다.
+감사 발견을 묻지 않고 고치게 바꾼~감사가 끝난 뒤~소유자에게 보고하고 코드 수정, 보류, 원장 등재 가운데 어떻게 할지 묻는다.~소유자에게 보고하고 권장 조치대로 고친다.
+감사 발견에 리뷰 확인을 띄우게 바꾼~감사가 끝난 뒤~리뷰 확인은 띄우지 않는다.~리뷰 확인도 띄운다.
+부분 충족 항목을 뺀~감사가 끝난 뒤~미충족과 부분 충족 항목,~미충족 항목,
+기본값이 있는 발견을 bot이 정하게 바꾼~감사가 끝난 뒤~기본값이 있는 발견도 bot이 정하지 않는다.~기본값이 있는 발견은 bot이 정한다.
+다시 받는 감사의 모델을 견주지 않게 바꾼~받을 때~모델도 순서 7과 같게 고르고,~모델은 벤더를 견주지 않고 고르고,
+끝내지 못한 감사를 재개 명령으로 다시 띄우게 바꾼~받을 때~처음과 같은 명령과 지시로 다시 띄운다.~재개 명령으로 다시 띄운다.
+리포트에 없는 번호를 붙이게 바꾼~첫 항목의 문구~리포트에 있는 이름(발견 번호, AC나 D 번호, `변경 전부터 있던 결함`)을 그대로 쓴다.~새 발견 번호를 붙여 쓴다.
+이미 있는 원장 항목에도 새로 등재하게 바꾼~첫 항목의 문구~`원장 등재`부터 `옮긴 뒤 링크 갱신`까지를 따르고,~`원장 등재`만 따르고,
+푼 방법을 보고하지 않게 바꾼~첫 항목의 문구~병합을 취소하며, 파일마다 어떻게 풀었는지를 보고한다.~병합을 취소한다.
+소유자가 직접 말한 것을 뺀~PR 코멘트가 아닌 것~, 소유자가 PR 코멘트 없이 직접 말한 것 넷이다.~ 셋이다.
+소유자가 직접 말한 것의 처리를 뺀~첫 항목의 문구~말한 대로 고치거나 원장에 등재한다.~조율자에게 묻는다.
+원장의 출처를 PR 코멘트 스레드로 적게 바꾼~첫 항목의 문구~`출처`는 `이슈 #<번호> (최종 감사 <n>차, <항목>)`으로 적는다.~`출처`는 PR 코멘트 스레드로 적는다.
+충돌을 rebase로 풀게 바꾼~첫 항목의 문구~베이스 브랜치의 최신 커밋을 작업 브랜치에 병합해 푼다. rebase와 강제 push를 하지 않는다.~작업 브랜치를 베이스 브랜치의 최신 커밋 위로 rebase해 푼다. 강제 push를 하지 않는다.
+강제 push를 허용한~첫 항목의 문구~rebase와 강제 push를 하지 않는다.~rebase를 하지 않는다. 필요하면 강제 push를 한다.
+어느 쪽을 남길지 워커가 정하게 바꾼~첫 항목의 문구~양쪽의 변경을 모두 살릴 수 없으면 어떻게 풀지 조율자에게 묻는다.~양쪽의 변경을 모두 살릴 수 없으면 남길 쪽을 스스로 정한다.
+풀지 못한 병합을 남긴 채 끝내게 바꾼~첫 항목의 문구~로컬 브랜치에 남기지 않고 병합을 취소하며,~하던 병합을 그대로 두고,
+테스트의 기대값을 묻지 않고 바꾸게 한~리뷰 조치의 문구~다른 파일을 고쳐야 하거나, 테스트를 지우거나 건너뛰게 하거나 기대값을 바꿔야 하면,~다른 파일을 고쳐야 하면(테스트의 기대값은 묻지 않고 바꾼다),
+LIST
+
+review_cases '고칠 파일과 push' <<'LIST'
+소유자에게 고칠 파일을 보여 주지 않게 바꾼~고칠 파일~어떻게 할지 물을 때 보여 주고, 소유자가 고치기로 하면 그 목록으로 정한다.~소유자가 고치기로 하면 리뷰 확인이 낸 목록으로 정한다.
+정한 목록을 적어 두지 않게 바꾼~고칠 파일~정한 목록은 그 결정과 함께 완료 보고서에 적는다.~정한 목록은 따로 적지 않는다.
+목록 밖의 파일을 묻지 않고 고치게 바꾼~목록 밖의 파일~리뷰 조치가 고치기 전에 이유와 함께 묻게 하고,~리뷰 조치가 고친 뒤에 이유를 적게 하고,
+목록에 더할지를 bot이 정하게 바꾼~목록 밖의 파일~목록에 더할지는 소유자가 정한다.~목록에 더할지는 bot이 정한다.
+문구에서 목록 밖의 파일을 묻지 않고 고치게 바꾼~리뷰 조치의 문구~고치기 전에 그 파일과 이유를 조율자에게 알리고 묻는다.~그 파일도 고치고 이유를 결과에 적는다.
+비어 있으면 아무 파일이나 고치게 바꾼~리뷰 조치의 문구~목록이 비어 있거나, 다른 파일을~목록이 비어 있으면 필요한 파일을 고친다. 목록이 있는데 다른 파일을
+확인하지 않고 push를 승인하게 바꾼~push의 승인~bot이 `push하기 전의 확인`을 마친 뒤에 답한다.~bot이 바로 승인한다.
+워커의 보고로 목록을 대신하게 바꾼~push의 승인~워커의 보고로 대신하지 않는다.~워커가 보고한 파일도 든다.
+순서 10에서 허용하는 다섯도 함께 허용하게 바꾼~push의 승인~`PR 뒤에 고친 커밋`에 적은 둘뿐이다.~`PR 뒤에 고친 커밋`에 적은 둘과 `허용하는 파일`의 다섯이다.
+이미 PR에 올라간 커밋을 빼지 않게 바꾼~견줄 커밋~PR의 최신 커밋 뒤에 더한 커밋만 견준다.~PR의 최신 커밋과 그 앞의 커밋도 모두 견준다.
+확인하는 명령에 최신 커밋을 더하지 않게 바꾼~견줄 커밋~ 뒤에 `'^<그 최신 커밋의 SHA>'`를 더해 실행한다.~을 그대로 실행한다.
+리뷰 조치를 띄운 뒤의 커밋을 기준으로 삼게 바꾼~견줄 커밋~리뷰 조치를 띄울 때 지시문에 적은 PR의 최신 커밋~push의 승인을 물을 때 작업 브랜치의 최신 커밋
+LIST
+
+review_cases '모델' <<'LIST'
+모든 워커의 벤더를 견주지 않게 바꾼~모델을 쓸 수 없을 때~리뷰 확인과 리뷰 조치는 `순서 9와~`순서 9와
+다시 받는 감사를 뺀~모델을 쓸 수 없을 때~ 다시 받는 감사는 위 `받을 때`를 따른다.~
+리뷰 확인도 벤더를 견주게 바꾼~모델을 쓸 수 없을 때~구현 감사를 받은 이슈의 리뷰 조치만 아래~구현 감사를 받은 이슈의 리뷰 확인과 리뷰 조치는 아래
+구현 감사를 받은 이슈의 리뷰 조치가 벤더를 견주지 않게 바꾼~리뷰 조치의 벤더~리뷰 조치를 맡길 모델의 벤더를 구현 검증 모델과 견준다.~리뷰 조치를 맡길 모델의 벤더를 견주지 않는다.
+겹치는 모델을 먼저 추천하게 바꾼~추천할 때~벤더가 겹치지 않는 쓸 수 있는 모델을 먼저 추천하고, 없을 때만 겹치는 모델을 추천한다.~벤더가 겹쳐도 먼저 나온 쓸 수 있는 모델을 추천한다.
+겹쳐도 다시 감사받을 수 없다고 알리지 않게 바꾼~벤더가 겹칠 때~그 모델로 고치면 그 벤더로는 구현 감사를 다시 받을 수 없다고 알리고 그대로 쓸지 묻는다.~그대로 쓸지 묻는다.
+묻지 않고 겹치는 모델을 쓰게 바꾼~벤더가 겹칠 때~받을 수 없다고 알리고 그대로 쓸지 묻는다.~받을 수 없다고 알리고 그대로 쓴다.
+순서 9나 10에서 바꾼 모델이 남은 때를 뺀~벤더가 겹칠 때~ 순서 9나 10에서 바꾼 모델이 구현 모델로 남아 겹칠 때도 같다.~
+LIST
+
+review_cases '리뷰 조치의 문구' <<'LIST'
+안내도를 읽지 않게 바꾼~리뷰 조치의 문구~저장소의 `.ai/AI-CONTEXT.md`와 `.ai/10_rules/context-loading.md`를 먼저 끝까지 읽고 그 안내를 따른다.~바로 시작한다.
+시작하는 명령을 뺀~리뷰 조치의 문구~- `/git-pr-feedback <PR 번호>`로 시작해 소유자가~- 소유자가
+정하지 않은 지적도 처리하게 바꾼~리뷰 조치의 문구~소유자가 정한 지적만 처리한다.~PR의 지적을 모두 처리한다.
+처리 방식을 다시 묻게 바꾼~리뷰 조치의 문구~지시문에 적힌 값을 사용자의 선택으로 보고 다시 묻지 않는다.~지시문에 적힌 값을 참고해 다시 묻는다.
+고칠 파일의 줄을 뒤집은~리뷰 조치의 문구~- 지시문에 적힌 고칠 파일만 고친다.~- 필요한 파일을 모두 고친다.
+원장 파일도 묻게 바꾼~리뷰 조치의 문구~원장에 등재하거나 갱신하거나 종결하며 고치는 원장 파일은 묻지 않는다.~원장에 등재하거나 갱신하거나 종결하며 고치는 원장 파일도 묻는다.
+원장 항목을 갱신할 때는 묻게 바꾼~리뷰 조치의 문구~등재하거나 갱신하거나 종결하며~등재하거나 종결하며
+git-pr-feedback과 갈릴 때만 지시문을 따르게 바꾼~리뷰 조치의 문구~- 이 지시문이 가리키는 다른 스킬의 절차와~- git-pr-feedback의 절차와
+git-pr-feedback이 묻는 것만 조율자에게 묻게 바꾼~리뷰 조치의 문구~그 스킬이 사용자에게 묻는 것은~git-pr-feedback이 사용자에게 묻는 것은
+통과하기 전에 push의 승인을 묻게 바꾼~리뷰 조치의 문구~모두 통과한 뒤에만 push의 승인을 묻는다.~실행하기 전에 push의 승인을 묻는다.
+실패해도 push의 승인을 묻게 바꾼~리뷰 조치의 문구~실패하거나 실행하지 못하면 push의 승인을 묻지 않는다.~실패하거나 실행하지 못해도 이유를 적고 push의 승인을 묻는다.
+실패한 커밋을 작업 브랜치에 남기게 바꾼~리뷰 조치의 문구~그 밖에 고친 것은 모두 커밋해 새 로컬 브랜치에 남긴다. 작업 브랜치를 PR의 최신 커밋으로 되돌린 뒤 브랜치 이름과 결과를 보고하고 끝낸다.~그 밖에 고친 것은 모두 작업 브랜치에 커밋해 남기고 결과를 보고하고 끝낸다.
+다 풀지 못한 병합도 커밋하게 바꾼~리뷰 조치의 문구~다 풀지 못한 병합은 취소하고 그 밖에 고친 것은 모두~다 풀지 못한 병합과 고친 것을 모두
+병합을 취소하며 다른 수정도 버리게 바꾼~리뷰 조치의 문구~다 풀지 못한 병합은 취소하고 그 밖에 고친 것은 모두 커밋해 새 로컬 브랜치에 남긴다.~다 풀지 못한 병합과 그 밖에 고친 것을 모두 취소한다.
+다른 스킬의 절차가 먼저이게 바꾼~리뷰 조치의 문구~다르면 이 지시문을 따른다.~다르면 그 스킬을 따른다.
+커밋 전 검증이 실패하면 남기지 않게 바꾼~리뷰 조치의 문구~실패했어도 남기려고 커밋하고,~실패했으면 커밋하지 않고,
+거부된 push를 다시 시도하게 바꾼~리뷰 조치의 문구~다시 시도하거나 승인을 다시 묻지 않고 끝낸다.~새 커밋을 기준으로 승인을 다시 묻는다.
+push 직전의 대조가 어긋난 때를 뺀~리뷰 조치의 문구~push 직전의 대조가 어긋나거나 push가 거부되면~push가 거부되면
+resolve된 스레드의 지적을 빠뜨리게 바꾼~리뷰 조치의 문구~ 그 지적이 resolve된 스레드에 있어도 모아서 처리한다.~
+적지 않은 것은 따르지 않아도 되게 바꾼~리뷰 조치의 문구~이 지시문에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다.~이 지시문에 적지 않은 것은 따르지 않아도 된다.
+답을 받지 못한 질문을 뺀~리뷰 조치의 문구~실패한 push, 답을 받지 못한 질문이 모두 든다.~실패한 push가 모두 든다.
+원래 있던 미커밋 변경도 커밋하게 바꾼~리뷰 조치의 문구~고치기 전부터 있던 미커밋 변경은 지우거나 커밋하지 않고,~고치기 전부터 있던 미커밋 변경도 함께 커밋하고,
+로컬 브랜치를 push하게 바꾼~리뷰 조치의 문구~로컬 브랜치를 push하지 않는다.~로컬 브랜치를 push한다.
+조율자에게 묻지 않게 바꾼~리뷰 조치의 문구~조율자에게 묻고 그 답을 사용자의 답으로 본다.~스스로 정하고 그것을 사용자의 답으로 본다.
+답을 기다리지 않게 바꾼~리뷰 조치의 문구~기다리라는 알림을 받으면 답을 기다린다.~기다리라는 알림을 받아도 이어서 진행한다.
+답을 받지 못하면 승인으로 보게 바꾼~리뷰 조치의 문구~승인으로 보지 않는다. 정하지 않고,~승인으로 본다. 스스로 정하고,
+감사를 실행하게 바꾼~리뷰 조치의 문구~- 감사를 실행하지 않는다.~- 고친 뒤 감사를 실행한다.
+archive로 옮긴 이슈 디렉토리를 고치게 바꾼~리뷰 조치의 문구~`archive/`로 옮긴 이슈 디렉토리의 파일을 고치지 않는다.~`archive/`로 옮긴 이슈 디렉토리의 summary에 결과를 적는다.
+승인 없이 답글을 게시하게 바꾼~리뷰 조치의 문구~소유자가 그 건을 승인했다고 조율자가 알린 쓰기 둘만 한다.~정한 답글의 게시 둘만 한다.
+승인을 이어 쓰게 바꾼~리뷰 조치의 문구~승인은 그 건에만 쓴다.~승인은 다음 건에도 쓴다.
+승인이 있으면 머지하게 바꾼~리뷰 조치의 문구~머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~머지와 자동 머지 예약은 승인이 있으면 한다.
+되돌리기 어려운 변경을 고친 뒤에 알리게 바꾼~리뷰 조치의 문구~새로 필요해지면 고치기 전에 조율자에게 묻는다.~새로 필요해지면 고친 뒤에 조율자에게 알린다.
+완료 보고에서 테스트 결과를 뺀~리뷰 조치의 문구~정한 것마다의 결과, 커밋, 실행한 명령과 통과·실패 수를 완료 보고에 담는다.~정한 것마다의 결과를 완료 보고에 담는다.
+LIST
+
+review_cases '첫 항목의 문구' <<'LIST'
+정하지 않은 것도 처리하게 바꾼~첫 항목의 문구~아래 가운데 소유자가 정한 것만 처리한다.~아래를 모두 처리한다.
+정한 값을 다시 묻게 바꾼~첫 항목의 문구~정한 값은 다시 묻지 않는다.~정한 값도 다시 묻는다.
+고치기 전의 확인과 push를 따르지 않게 바꾼~첫 항목의 문구~`대상 PR 식별`, `코드 수정`, `승인 게이트`를 읽고 따른다.~절을 따르지 않는다.
+감사 발견을 정한 것과 다르게 처리하게 바꾼~첫 항목의 문구~리포트의 항목마다 정한 대로 고치거나 원장에 등재한다.~리포트의 항목마다 권장 조치대로 고친다.
+고칠 것이 없어도 고치게 바꾼~첫 항목의 문구~고칠 것이 없으면 실행한 결과만 보고한다.~고칠 것이 없으면 빈 커밋을 만들어 push한다.
+LIST
+while IFS= read -r line; do
+  assert_reject "리뷰 지적의 조치: 문구의 줄을 뺀 사본 격추 ($(printf '%s' "$line" | awk '{ print $1, $2, $3, $4 }'))" review_violations '리뷰 조치의 문구' \
+    drop_in "$C_SKILL" "$Q_REVIEW" "$line"
+done <<LIST
+$(printf '%s\n' "$REVIEW_NOTE" | grep .)
+LIST
+while IFS= read -r line; do
+  assert_reject "리뷰 지적의 조치: 첫 항목의 줄을 뺀 사본 격추 ($(printf '%s' "$line" | awk '{ print $1, $2, $3, $4 }'))" review_violations '첫 항목의 문구' \
+    drop_in "$C_SKILL" "$Q_REVIEW" "$line"
+done <<LIST
+$REVIEW_FIRST
+LIST
+assert_reject '리뷰 지적의 조치: 문구를 코드 블록 밖으로 뺀 사본 격추' review_violations '리뷰 조치의 문구' \
+  move_after "$C_SKILL" '- 지시문에 적힌 고칠 파일만 고친다.' "$REVIEW_NOTE_INTRO"
+
+assert_reject '리뷰 지적의 조치: 관련 skill에서 뺀 사본 격추' review_violations '관련 skill' \
+  drop_line "$C_SKILL" "$REVIEW_SKILL"
+assert_reject '리뷰 지적의 조치: 필수 스킬을 권장으로 바꾼 사본 격추' review_violations '관련 skill' \
+  sub_in "$C_SKILL" "$R_SKILLS" 'git-pr-feedback (필수)' 'git-pr-feedback (권장)'
+while IFS='~' read -r place from to; do
+  assert_reject "리뷰 지적의 조치: git-pr-feedback이 제목을 바꾸면 어긋남을 찾음 (${place})" review_violations "원본의 제목: ${place}" \
+    rename_heading GIT_FEEDBACK "$from" "$to"
+  GIT_FEEDBACK="$ROOT/../git-pr-feedback/SKILL.md"
+done <<'LIST'
+분류·의견 제시~## 분류·의견 제시~## 분류
+항목별 선택~### 항목별 선택~### 처리 방식 선택
+대상 PR 식별~### 대상 PR 식별~### PR 찾기
+코드 수정~### 코드 수정~### 수정
+승인 게이트~### 승인 게이트~### 승인
+LIST
+assert_reject '리뷰 지적의 조치: issue-work가 원장 등재의 이름을 바꾸면 어긋남을 찾음' review_violations '원본의 원장 등재' \
+  rename_heading ISSUE_WORK '     - **원장 등재**:' '     - **원장 이관**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+assert_reject '리뷰 지적의 조치: issue-work가 옮긴 뒤 링크 갱신의 이름을 바꾸면 어긋남을 찾음' review_violations '원본의 옮긴 뒤 링크 갱신' \
+  rename_heading ISSUE_WORK '     - **옮긴 뒤 링크 갱신**:' '     - **옮긴 링크**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
+# --- 머지 조건 (issue #191) ---
+
+Q_COND='### 머지 조건'
+COND_LEAD='머지 조건은 아래 일곱이 전부다. PR의 최신 커밋을 기준으로 모두 새로 읽는다.'
+COND_TABLE='| 조건 | 채운 것으로 보는 때 |
+|------|----------------------|
+| 정식 PR | 드래프트 PR이 아니다. 드래프트는 GitHub이 머지를 막는다 |
+| 테스트 | 워커가 최신 구현에서 실행한 전체 테스트가 모두 통과했다. 상태 체크가 있으면 모두 끝나 통과했다 |
+| 리뷰 스레드 | GitHub에서 resolve되지 않은 스레드가 없다 |
+| 변경 요청 | 변경을 요청한 사람이 없거나, 요청한 사람마다 그 뒤에 승인했거나 요청이 철회됐다. 댓글만 단 리뷰는 요청을 거둔 것으로 보지 않는다 |
+| 충돌 | 베이스 브랜치와 충돌하지 않는다고 GitHub이 알린다 |
+| 팀원의 승인 | 승인이 필요한 저장소면 아래 `팀원의 승인`의 `승인으로 세는 것`이 하나 이상 있다. 필요 없는 저장소면 채운 것으로 본다 |
+| Copilot 리뷰 | 아래 `Copilot 리뷰`의 상태가 `끝나지 않음`이 아니다 |'
+COND_RULES='- **최신 구현**: 전체 테스트를 실행한 커밋 뒤에 바뀐 것이 issue-work `구현 검증`의 `바뀌었는지의 판별`에서 세지 않는 변경뿐이면 최신 구현에서 실행한 것으로 본다. 최신 구현에서 실행한 결과가 여럿이면 가장 늦게 실행한 것을 쓴다. 실패했거나 실행하지 못한 결과도 같다.
+- **상태 체크**: 건너뛰었거나 중립으로 끝난 것도 통과로 본다. 상태 체크가 없으면 워커의 결과만 본다.
+- **확인하지 못한 조건**: 읽지 못했거나 GitHub이 아직 정하지 못한 조건은 채우지 못한 것으로 본다.
+- **그사이 바뀐 것**: 확인을 마치면 PR을 한 번만 더 읽고, 조건마다 채웠는지를 이때 읽은 것으로 정한다. PR이 머지됐거나 닫혔거나, 최신 커밋이 시작할 때와 다르거나 아직 보고하지 않은 리뷰나 댓글이 있으면 `PR을 확인할 때`의 1부터 다시 한다.'
+
+condition_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_COND")"
+  has_line "$s" "$COND_LEAD" || echo '첫 문단'
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$COND_TABLE" ] || echo '조건 표'
+  lost_rules "$s" "$COND_RULES"
+  # 덧붙인 행을 찾으려고 절 전체를 통째로 견준다.
+  [ "$s" = "$(printf '%s\n' '' "$COND_LEAD" '' "$COND_TABLE" '' "$COND_RULES")" ] || echo '순서와 행의 수'
+}
+
+# section_cases <묶음> <검사 함수> <제목 행> — 표준 입력의 `이름~위반~찾을 문자열~바꿀 문자열`마다 그 절의 문구를 바꾼 사본을 견준다.
+section_cases() {
+  local name want from to
+  while IFS='~' read -r name want from to; do
+    assert_reject "$1: ${name} 사본 격추" "$2" "$want" sub_in "$C_SKILL" "$3" "$from" "$to"
+  done
+}
+
+# drop_cases <묶음> <검사 함수> <위반> — 표준 입력의 표 행을 하나씩 뺀 사본을 견준다. 이름에는 첫 칸을 적는다.
+drop_cases() {
+  local line
+  while IFS= read -r line; do
+    assert_reject "$1: 표의 행을 뺀 사본 격추 ($(printf '%s' "$line" | awk -F' [|] ' '{ sub(/^[|] /, "", $1); print $1 }'))" "$2" "$3" \
+      drop_line "$C_SKILL" "$line"
+  done
+}
+
+# rule_cases <묶음> <검사 함수> — 표준 입력의 항목을 하나씩 뺀 사본을 견준다.
+rule_cases() {
+  local line name
+  while IFS= read -r line; do
+    name="$(lost_rules '' "$line")"
+    assert_reject "$1: 항목을 뺀 사본 격추 (${name})" "$2" "$name" drop_line "$C_SKILL" "$line"
+  done
+}
+
+# block_case <묶음> <검사 함수> <기준 행> — 그 행 뒤에 반대 지시를 코드 블록으로 더한 사본을 견준다.
+block_case() {
+  assert_reject "$1: 코드 블록으로 예외를 더한 사본 격추" "$2" '순서와 행의 수' block_after "$C_SKILL" "$3" '- 급할 때: 이 절을 따르지 않는다.'
+}
+
+# split_case <묶음> <검사 함수> <표> — 표의 구분선 뒤에 빈 행을 넣어 표를 가른 사본을 견준다. 가르면 뒤의 행이 표에서 빠진다.
+split_case() {
+  assert_reject "$1: 표를 빈 행으로 가른 사본 격추" "$2" '순서와 행의 수' add_after "$C_SKILL" "$(printf '%s\n' "$3" | sed -n 2p)" ''
+}
+
+split_case '리뷰 지적의 조치' review_violations "$REVIEW_TABLE"
+
+assert_clean '머지 조건: 일곱의 닫힌 표와 네 항목' condition_violations
+drop_cases '머지 조건' condition_violations '조건 표' <<LIST
+$(printf '%s\n' "$COND_TABLE" | sed 1,2d)
+LIST
+rule_cases '머지 조건' condition_violations <<LIST
+$COND_RULES
+LIST
+assert_reject '머지 조건: 조건을 더한 사본 격추' condition_violations '조건 표' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COND_TABLE" | tail -n 1)" '| 최신 베이스 | 베이스 브랜치의 최신 커밋을 담고 있다 |'
+assert_reject '머지 조건: 예외를 더한 사본 격추' condition_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COND_RULES" | grep -F -- '- **확인하지 못한 조건**:')" '  - 급할 때: 채운 것으로 본다.'
+split_case '머지 조건' condition_violations "$COND_TABLE"
+block_case '머지 조건' condition_violations "$(printf '%s\n' "$COND_RULES" | tail -n 1)"
+section_cases '머지 조건' condition_violations "$Q_COND" <<'LIST'
+첫 문단을 예시로 바꾼~첫 문단~머지 조건은 아래 일곱이 전부다.~머지 조건의 예는 아래와 같다.
+앞에서 읽은 값을 쓰게 바꾼~첫 문단~PR의 최신 커밋을 기준으로 모두 새로 읽는다.~앞에서 읽은 값이 있으면 다시 읽지 않는다.
+드래프트 PR도 채운 것으로 보게 바꾼~조건 표~드래프트 PR이 아니다. 드래프트는 GitHub이 머지를 막는다~정식 PR이거나 드래프트 PR이다
+오래된 커밋의 테스트를 쓰게 바꾼~조건 표~워커가 최신 구현에서 실행한 전체 테스트가~워커가 앞 커밋에서 실행한 전체 테스트가
+테스트가 하나 실패해도 채운 것으로 보게 바꾼~조건 표~실행한 전체 테스트가 모두 통과했다.~실행한 전체 테스트가 대부분 통과했다.
+끝나지 않은 상태 체크를 통과로 보게 바꾼~조건 표~상태 체크가 있으면 모두 끝나 통과했다~상태 체크가 있으면 실패한 것이 없다(끝나지 않은 것은 통과로 본다)
+보류한 스레드를 세지 않게 바꾼~조건 표~GitHub에서 resolve되지 않은 스레드가 없다~GitHub에서 resolve되지 않은 스레드가 없거나 소유자가 모두 보류했다
+요청한 사람 가운데 하나만 승인해도 되게 바꾼~조건 표~요청한 사람마다 그 뒤에 승인했거나~요청한 사람 가운데 하나가 그 뒤에 승인했거나
+댓글만 단 리뷰를 요청을 거둔 것으로 보게 바꾼~조건 표~댓글만 단 리뷰는 요청을 거둔 것으로 보지 않는다~댓글만 단 리뷰도 요청을 거둔 것으로 본다
+GitHub이 알리지 않은 충돌을 채운 것으로 보게 바꾼~조건 표~충돌하지 않는다고 GitHub이 알린다~충돌한다고 GitHub이 알리지 않는다
+승인이 필요한 저장소에서 승인이 없어도 되게 바꾼~조건 표~`승인으로 세는 것`이 하나 이상 있다.~`승인으로 세는 것`이 없어도 소유자가 승인했다.
+끝나지 않은 Copilot 리뷰를 채운 것으로 보게 바꾼~조건 표~상태가 `끝나지 않음`이 아니다~상태가 무엇이든 채운 것으로 본다
+구현이 바뀌어도 최신 구현으로 보게 바꾼~최신 구현~판별`에서 세지 않는 변경뿐이면 최신 구현에서~판별`에서 세는 변경이어도 최신 구현에서
+먼저 실행한 결과를 쓰게 바꾼~최신 구현~가장 늦게 실행한 것을 쓴다.~가장 먼저 실행한 것을 쓴다.
+통과한 결과를 골라 쓰게 바꾼~최신 구현~실패했거나 실행하지 못한 결과도 같다.~실패했거나 실행하지 못한 결과는 뺀다.
+건너뛴 상태 체크를 통과로 보지 않게 바꾼~상태 체크~건너뛰었거나 중립으로 끝난 것도 통과로 본다.~건너뛰었거나 중립으로 끝난 것은 통과로 보지 않는다.
+상태 체크가 없으면 채우지 못한 것으로 보게 바꾼~상태 체크~상태 체크가 없으면 워커의 결과만 본다.~상태 체크가 없으면 채우지 못한 것으로 본다.
+읽지 못한 조건을 채운 것으로 보게 바꾼~확인하지 못한 조건~조건은 채우지 못한 것으로 본다.~조건은 채운 것으로 본다.
+GitHub이 아직 정하지 못한 조건을 뺀~확인하지 못한 조건~읽지 못했거나 GitHub이 아직 정하지 못한 조건은~읽지 못한 조건은
+그사이 바뀐 커밋을 넘기게 바꾼~그사이 바뀐 것~최신 커밋이 시작할 때와 다르거나 아직~아직
+그사이 달린 리뷰를 넘기게 바꾼~그사이 바뀐 것~다르거나 아직 보고하지 않은 리뷰나 댓글이 있으면~다르면
+한 번 더 읽지 않게 바꾼~그사이 바뀐 것~ 확인을 마치면 PR을 한 번만 더 읽고, 조건마다 채웠는지를 이때 읽은 것으로 정한다.~
+먼저 읽은 것으로 정하게 바꾼~그사이 바뀐 것~조건마다 채웠는지를 이때 읽은 것으로 정한다.~조건마다 채웠는지는 먼저 읽은 것으로 정한다.
+바뀐 것이 없을 때까지 읽게 바꾼~그사이 바뀐 것~PR을 한 번만 더 읽고,~바뀐 것이 없을 때까지 PR을 다시 읽고,
+그사이 머지됐거나 닫힌 때를 뺀~그사이 바뀐 것~ PR이 머지됐거나 닫혔거나, 최신 커밋이~ 최신 커밋이
+LIST
+
+# --- 팀원의 승인 (issue #191) ---
+
+Q_APPROVAL='### 팀원의 승인'
+SOUL_APPROVAL='## 팀원의 승인'
+APPROVAL_TABLE='| `SOUL.md`의 칸 | `reviewDecision`이 `REVIEW_REQUIRED` | `APPROVED`인데 아래 `승인으로 세는 것`이 없음 | 그 밖의 값이거나 비어 있음 |
+|----------------|--------------------------------------|------------------------------------------------|----------------------------|
+| `필요` | 필요 | 필요 | 필요 |
+| `불필요` | 필요 | 소유자에게 묻는다 | 필요 없음 |
+| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 | 소유자에게 묻는다 |'
+APPROVAL_RULES='- **필요한 저장소**: bot의 `SOUL.md`에 있는 `팀원의 승인` 칸과 GitHub이 그 PR에 알려 주는 `reviewDecision`을 함께 보고 아래 표로 정한다.
+- **빈 `reviewDecision`**: 필요 없다는 뜻으로 보지 않는다. GitHub의 규칙이 요구하지 않는다는 뜻일 뿐이고 팀이 정한 약속은 알려 주지 않는다.
+- **`APPROVED`**: 누가 승인했다는 뜻일 뿐이고 GitHub의 규칙이 승인을 요구하는지는 알려 주지 않는다. 앞 커밋의 승인만 있어도 나온다. 이 값일 때 소유자에게 물으면 이 뜻과 최신 커밋에 `승인으로 세는 것`이 있는지를 함께 알린다.
+- **물을 때**: 답을 받기 전에는 머지를 요청하지 않는다. 답을 `SOUL.md`의 칸에 적어 둘지 함께 묻고, 적으라고 할 때만 적는다. 받은 답은 적지 않더라도 그 PR의 머지 조건을 확인할 때마다 쓰고 다시 묻지 않는다.
+- **승인으로 세는 것**: PR의 최신 커밋에 PR 작성자가 아닌 사람이 GitHub에서 한 승인이다. 그 사람이 뒤에 변경을 요청했거나 승인이 철회됐으면 세지 않는다. 앱의 승인과 앞 커밋의 승인도 세지 않는다.
+- **소유자의 말**: 소유자가 bot에게 한 승인은 팀원의 승인을 대신하지 않는다.
+- **승인이 모자랄 때**: 승인이 하나 있어도 `reviewDecision`이 `REVIEW_REQUIRED`면 채우지 못한 것으로 본다.'
+SOUL_APPROVAL_INTRO='머지하기 전에 팀원의 승인(approval)이 필요한 저장소인지 `필요`나 `불필요`로 적는다. 모르면 비워 둔다.'
+SOUL_APPROVAL_BLANK='- 승인:'
+APPLY_BLANKS='5. **예외 칸 채우기**: 공통 모델 파일과 다른 모델을 쓰는 bot만 `단계별 모델 예외` 표에 다른 값을 적는다. 같으면 비워 둔다. `팀원의 승인` 칸에는 `필요`나 `불필요`를 적고, 모르면 비워 둔다.'
+
+approval_violations() {
+  local s v
+  s="$(sec "$1/SKILL.md" "$Q_APPROVAL")"
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$APPROVAL_TABLE" ] || echo '필요한지 정하는 표'
+  lost_rules "$s" "$APPROVAL_RULES"
+  # 표는 첫 항목 바로 뒤에 있다.
+  [ "$s" = "$(printf '%s\n' '' "$(printf '%s\n' "$APPROVAL_RULES" | sed -n 1p)" '' "$APPROVAL_TABLE" '' "$(printf '%s\n' "$APPROVAL_RULES" | sed 1d)")" ] || echo '순서와 행의 수'
+  v="$(sec "$1/templates/SOUL.md" "$SOUL_APPROVAL" | grep .)"
+  has_line "$v" "$SOUL_APPROVAL_INTRO" || echo 'SOUL의 설명'
+  has_line "$v" "$SOUL_APPROVAL_BLANK" || echo 'SOUL의 빈 칸'
+  [ "$v" = "$(printf '%s\n' "$SOUL_APPROVAL_INTRO" "$SOUL_APPROVAL_BLANK")" ] || echo 'SOUL의 순서와 행의 수'
+  has_line "$(sec "$1/SKILL.md" "$APPLY")" "$APPLY_BLANKS" || echo '칸을 채우는 단계'
+}
+
+assert_clean '팀원의 승인: 필요한 저장소를 정하는 표와 일곱 항목, SOUL.md의 빈 칸' approval_violations
+drop_cases '팀원의 승인' approval_violations '필요한지 정하는 표' <<LIST
+$(printf '%s\n' "$APPROVAL_TABLE" | sed 1,2d)
+LIST
+rule_cases '팀원의 승인' approval_violations <<LIST
+$APPROVAL_RULES
+LIST
+assert_reject '팀원의 승인: 예외를 더한 사본 격추' approval_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$APPROVAL_RULES" | grep -F -- '- **소유자의 말**:')" '  - 소유자가 저장소 관리자일 때: 대신한다.'
+split_case '팀원의 승인' approval_violations "$APPROVAL_TABLE"
+block_case '팀원의 승인' approval_violations "$(printf '%s\n' "$APPROVAL_RULES" | tail -n 1)"
+section_cases '팀원의 승인' approval_violations "$Q_APPROVAL" <<'LIST'
+칸이 필요일 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 | 필요 |~| `필요` | 필요 | 필요 | 필요 없음 |
+칸이 필요이고 GitHub이 요구할 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 | 필요 |~| `필요` | 필요 없음 | 필요 | 필요 |
+칸이 필요이고 앞 커밋의 승인만 있을 때의 답을 뒤집은~필요한지 정하는 표~| `필요` | 필요 | 필요 | 필요 |~| `필요` | 필요 | 필요 없음 | 필요 |
+칸이 불필요이면 GitHub이 요구해도 필요 없게 뒤집은~필요한지 정하는 표~| `불필요` | 필요 | 소유자에게 묻는다 |~| `불필요` | 필요 없음 | 소유자에게 묻는다 |
+칸이 불필요이고 앞 커밋의 승인만 있을 때 필요 없게 뒤집은~필요한지 정하는 표~| `불필요` | 필요 | 소유자에게 묻는다 |~| `불필요` | 필요 | 필요 없음 |
+칸이 불필요이고 앞 커밋의 승인만 있을 때 묻지 않고 필요하게 바꾼~필요한지 정하는 표~| `불필요` | 필요 | 소유자에게 묻는다 |~| `불필요` | 필요 | 필요 |
+칸이 불필요일 때의 답을 뒤집은~필요한지 정하는 표~| `불필요` | 필요 | 소유자에게 묻는다 | 필요 없음 |~| `불필요` | 필요 | 소유자에게 묻는다 | 필요 |
+칸이 비고 GitHub이 요구할 때의 답을 뒤집은~필요한지 정하는 표~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 | 소유자에게 묻는다 |~| 비어 있거나 칸이 없음 | 필요 없음 | 소유자에게 묻는다 | 소유자에게 묻는다 |
+칸이 비고 앞 커밋의 승인만 있을 때의 답을 뒤집은~필요한지 정하는 표~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 | 소유자에게 묻는다 |~| 비어 있거나 칸이 없음 | 필요 | 필요 없음 | 소유자에게 묻는다 |
+둘 다로 알 수 없을 때의 답을 필요 없음으로 뒤집은~필요한지 정하는 표~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 | 소유자에게 묻는다 |~| 비어 있거나 칸이 없음 | 필요 | 소유자에게 묻는다 | 필요 없음 |
+앞 커밋의 승인만 있을 때를 표에서 뺀~필요한지 정하는 표~`APPROVED`인데 아래 `승인으로 세는 것`이 없음~`CHANGES_REQUESTED`
+둘 다로 알 수 없어도 묻지 않게 바꾼~필요한지 정하는 표~| 소유자에게 묻는다 |~| bot이 정한다 |
+칸이 없는 bot을 표에서 뺀~필요한지 정하는 표~| 비어 있거나 칸이 없음 |~| 비어 있음 |
+GitHub이 알려 주는 값을 보지 않게 바꾼~필요한 저장소~`팀원의 승인` 칸과 GitHub이 그 PR에 알려 주는 `reviewDecision`을 함께 보고~`팀원의 승인` 칸만 보고
+빈 값을 필요 없음으로 보게 바꾼~빈 `reviewDecision`~필요 없다는 뜻으로 보지 않는다.~필요 없다는 뜻으로 본다.
+APPROVED를 GitHub이 요구한다는 뜻으로 보게 바꾼~`APPROVED`~GitHub의 규칙이 승인을 요구하는지는 알려 주지 않는다.~GitHub의 규칙이 승인을 요구한다는 뜻이기도 하다.
+물을 때 APPROVED의 뜻을 알리지 않게 바꾼~`APPROVED`~ 이 값일 때 소유자에게 물으면 이 뜻과 최신 커밋에 `승인으로 세는 것`이 있는지를 함께 알린다.~
+답을 받기 전에 요청하게 바꾼~물을 때~답을 받기 전에는 머지를 요청하지 않는다.~답을 기다리는 동안 머지를 먼저 요청한다.
+묻지 않고 SOUL.md에 적게 바꾼~물을 때~답을 `SOUL.md`의 칸에 적어 둘지 함께 묻고, 적으라고 할 때만 적는다.~답을 `SOUL.md`의 칸에 적는다.
+적지 않은 답을 확인할 때마다 다시 묻게 바꾼~물을 때~받은 답은 적지 않더라도 그 PR의 머지 조건을 확인할 때마다 쓰고 다시 묻지 않는다.~적지 않은 답은 머지 조건을 확인할 때마다 다시 묻는다.
+앞 커밋의 승인을 세게 바꾼~승인으로 세는 것~앱의 승인과 앞 커밋의 승인도 세지 않는다.~앱의 승인도 세지 않는다. 앞 커밋의 승인은 센다.
+최신 커밋이 아니어도 되게 바꾼~승인으로 세는 것~PR의 최신 커밋에 PR 작성자가 아닌 사람이~PR의 어느 커밋에든 PR 작성자가 아닌 사람이
+작성자의 승인을 세게 바꾼~승인으로 세는 것~PR 작성자가 아닌 사람이 GitHub에서 한 승인이다.~사람이 GitHub에서 한 승인이다. PR 작성자의 승인도 센다.
+앱의 승인을 세게 바꾼~승인으로 세는 것~앱의 승인과 앞 커밋의 승인도 세지 않는다.~앞 커밋의 승인도 세지 않는다. 앱의 승인은 센다.
+뒤에 변경을 요청한 사람의 승인을 세게 바꾼~승인으로 세는 것~그 사람이 뒤에 변경을 요청했거나 승인이 철회됐으면 세지 않는다.~그 사람이 뒤에 변경을 요청했거나 승인이 철회됐어도 센다.
+소유자의 말로 대신하게 바꾼~소유자의 말~팀원의 승인을 대신하지 않는다.~팀원의 승인을 대신한다.
+승인이 모자라도 채운 것으로 보게 바꾼~승인이 모자랄 때~`REVIEW_REQUIRED`면 채우지 못한 것으로 본다.~`REVIEW_REQUIRED`여도 채운 것으로 본다.
+LIST
+assert_reject '팀원의 승인: SOUL.md의 칸을 뺀 사본 격추' approval_violations 'SOUL의 빈 칸' \
+  drop_line "$C_SOUL" "$SOUL_APPROVAL_BLANK"
+assert_reject '팀원의 승인: SOUL.md의 설명을 뺀 사본 격추' approval_violations 'SOUL의 설명' \
+  drop_line "$C_SOUL" "$SOUL_APPROVAL_INTRO"
+assert_reject '팀원의 승인: SOUL.md의 칸을 채운 템플릿 격추' approval_violations 'SOUL의 빈 칸' \
+  sub_in "$C_SOUL" "$SOUL_APPROVAL" "$SOUL_APPROVAL_BLANK" "$SOUL_APPROVAL_BLANK 불필요"
+assert_reject '팀원의 승인: SOUL.md에 모를 때 불필요로 적게 바꾼 사본 격추' approval_violations 'SOUL의 설명' \
+  sub_in "$C_SOUL" "$SOUL_APPROVAL" '모르면 비워 둔다.' '모르면 `불필요`로 적는다.'
+assert_reject '팀원의 승인: SOUL.md의 절에 규칙을 더한 사본 격추' approval_violations 'SOUL의 순서와 행의 수' \
+  add_after "$C_SOUL" "$SOUL_APPROVAL_BLANK" '- 급할 때: 승인 없이 머지를 요청한다.'
+assert_reject '팀원의 승인: 적용할 때 칸을 채우지 않게 바꾼 사본 격추' approval_violations '칸을 채우는 단계' \
+  sub_in "$C_SKILL" "$APPLY" ' `팀원의 승인` 칸에는 `필요`나 `불필요`를 적고, 모르면 비워 둔다.' ''
+
+# --- Copilot 리뷰 (issue #191) ---
+
+Q_COPILOT='### Copilot 리뷰'
+COPILOT_LEAD='PR의 리뷰 요청, 요청 기록, 리뷰를 보고 아래 넷 가운데 하나로 정한다. 위에서부터 보아 먼저 맞는 것을 쓴다.'
+COPILOT_TABLE='| PR에서 본 것 | 상태 | 할 일 |
+|--------------|------|-------|
+| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |
+| 리뷰가 있다 | 끝남 | 머지 요청에 리뷰한 커밋을 적는다 |
+| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |
+| 요청한 기록도 리뷰도 없다 | 요청된 적 없음 | 머지 요청에 Copilot 리뷰가 없다고 적는다 |'
+COPILOT_RULES='- **하지 못한 리뷰**: 오류로 리뷰하지 못했다는 글은 리뷰로 세지 않는다.
+- **고친 커밋**: 고친 커밋의 Copilot 리뷰는 따로 요구하지 않는다. 앞 커밋에서 끝난 리뷰도 끝난 것으로 본다.'
+
+copilot_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_COPILOT")"
+  has_line "$s" "$COPILOT_LEAD" || echo '첫 문단'
+  # 위에서부터 먼저 맞는 행을 쓰므로 행의 순서까지 견준다.
+  [ "$(printf '%s\n' "$s" | grep '^|')" = "$COPILOT_TABLE" ] || echo '상태 표'
+  lost_rules "$s" "$COPILOT_RULES"
+  [ "$s" = "$(printf '%s\n' '' "$COPILOT_LEAD" '' "$COPILOT_TABLE" '' "$COPILOT_RULES")" ] || echo '순서와 행의 수'
+}
+
+assert_clean 'Copilot 리뷰: 상태를 정하는 네 행의 순서와 두 항목' copilot_violations
+drop_cases 'Copilot 리뷰' copilot_violations '상태 표' <<LIST
+$(printf '%s\n' "$COPILOT_TABLE" | sed 1,2d)
+LIST
+rule_cases 'Copilot 리뷰' copilot_violations <<LIST
+$COPILOT_RULES
+LIST
+assert_reject 'Copilot 리뷰: 첫 두 행의 순서를 바꾼 사본 격추' copilot_violations '상태 표' \
+  move_after "$C_SKILL" '| 아직 리뷰하지 않은 요청이 있다 |' "$(printf '%s\n' "$COPILOT_TABLE" | grep -F -- '| 리뷰가 있다 |')"
+assert_reject 'Copilot 리뷰: 예외를 더한 사본 격추' copilot_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$COPILOT_RULES" | grep -F -- '- **고친 커밋**:')" '- **오래 걸릴 때**: 끝나지 않아도 머지를 요청한다.'
+split_case 'Copilot 리뷰' copilot_violations "$COPILOT_TABLE"
+block_case 'Copilot 리뷰' copilot_violations "$(printf '%s\n' "$COPILOT_RULES" | tail -n 1)"
+section_cases 'Copilot 리뷰' copilot_violations "$Q_COPILOT" <<'LIST'
+아래에서부터 보게 바꾼~첫 문단~위에서부터 보아 먼저 맞는 것을 쓴다.~아래에서부터 보아 먼저 맞는 것을 쓴다.
+요청 기록을 보지 않게 바꾼~첫 문단~PR의 리뷰 요청, 요청 기록, 리뷰를 보고~PR의 리뷰 요청과 리뷰를 보고
+요청이 남았는데 머지를 요청하게 바꾼~상태 표~| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |~| 아직 리뷰하지 않은 요청이 있다 | 끝나지 않음 | 머지를 요청하며 끝나지 않았다고 적는다 |
+기록만 있는데 머지를 요청하게 바꾼~상태 표~| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하지 않고 끝나지 않았다고 알린다 |~| 요청한 기록만 있다 | 끝나지 않음 | 머지를 요청하며 끝나지 않았다고 적는다 |
+기록만 있는 것을 요청된 적 없음으로 보게 바꾼~상태 표~| 요청한 기록만 있다 | 끝나지 않음 |~| 요청한 기록만 있다 | 요청된 적 없음 |
+끝나지 않았다고 알리지 않게 바꾼~상태 표~머지를 요청하지 않고 끝나지 않았다고 알린다~머지를 요청하지 않는다
+리뷰한 커밋을 적지 않게 바꾼~상태 표~머지 요청에 리뷰한 커밋을 적는다~머지 요청에 적지 않는다
+요청된 적이 없다는 것을 적지 않게 바꾼~상태 표~머지 요청에 Copilot 리뷰가 없다고 적는다~머지 요청에 적지 않는다
+요청된 적이 없으면 머지를 요청하지 않게 바꾼~상태 표~머지 요청에 Copilot 리뷰가 없다고 적는다~머지를 요청하지 않고 Copilot 리뷰를 요청한다
+오류를 리뷰로 세게 바꾼~하지 못한 리뷰~오류로 리뷰하지 못했다는 글은 리뷰로 세지 않는다.~오류로 리뷰하지 못했다는 글도 리뷰로 센다.
+고친 커밋의 리뷰를 요구하게 바꾼~고친 커밋~고친 커밋의 Copilot 리뷰는 따로 요구하지 않는다. 앞 커밋에서 끝난 리뷰도 끝난 것으로 본다.~고친 커밋의 Copilot 리뷰도 끝나야 한다. 앞 커밋에서 끝난 리뷰는 끝난 것으로 보지 않는다.
+LIST
+
+# --- 머지 요청 (issue #191) ---
+
+Q_MERGE='### 머지 요청'
+# 하위 항목까지 문서에 적힌 순서대로 둔다.
+MERGE_RULES='- **요청하는 때**: 머지 조건을 모두 채웠을 때만 소유자에게 머지를 요청하고 멈춘다.
+- **적는 것**: 아래 넷을 모두 적는다.
+  - PR 링크와 최신 커밋
+  - 머지 조건마다의 확인 결과와 근거
+  - Copilot 리뷰의 상태
+  - 머지는 소유자가 직접 한다는 것
+- **부족한 조건이 있을 때**: 머지를 요청하지 않고 부족한 조건을 모두 알린다. 지난번에 알린 것과 같으면 한 줄로 알린다.
+  - 고쳐야 하는 것: 테스트 실패와 충돌처럼 고쳐야 채워지는 것은 고칠 파일과 함께 보여 주고 어떻게 할지 묻는다. 소유자가 고치라고 하면 `리뷰 지적의 조치`의 `PR 코멘트가 아닌 것`대로 리뷰 조치에 맡긴다. 두겠다고 하면 다시 묻지 않고 `PR 감시`로 기다린다.
+  - 기다리는 것: 그 밖의 조건은 모두 `PR 감시`로 기다린다.'
+NEVER_RULES='- **머지하지 않음**: bot과 워커는 PR을 머지하거나 자동 머지를 예약하지 않는다. 머지 조건을 모두 채웠거나 소유자가 동의하거나 머지하라고 해도 같다. 작업 브랜치의 커밋을 베이스 브랜치에 push하는 것도 머지로 본다.
+  - 머지하라고 할 때: 소유자가 직접 해야 한다고 알리고 PR 링크를 준다.'
+
+merge_violations() {
+  local s
+  s="$(sec "$1/SKILL.md" "$Q_MERGE")"
+  lost_rules "$s" "$MERGE_RULES"
+  # 덧붙인 행과 자리를 옮긴 하위 항목을 찾으려고 절 전체를 순서까지 견준다. 머지하지 않음의 문장은 아래 묶음도 본다.
+  [ "$(printf '%s\n' "$s" | grep .)" = "$(printf '%s\n' "$MERGE_RULES" "$NEVER_RULES")" ] || echo '순서와 행의 수'
+}
+
+assert_clean '머지 요청: 요청하는 때, 적는 것 넷, 부족한 조건이 있을 때' merge_violations
+rule_cases '머지 요청' merge_violations <<LIST
+$MERGE_RULES
+LIST
+assert_reject '머지 요청: 예외를 더한 사본 격추' merge_violations '순서와 행의 수' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$MERGE_RULES" | sed -n 1p)" '  - 급할 때: 부족한 조건이 있어도 요청한다.'
+section_cases '머지 요청' merge_violations "$Q_MERGE" <<'LIST'
+하나가 모자라도 요청하게 바꾼~요청하는 때~머지 조건을 모두 채웠을 때만~머지 조건이 하나 모자라도
+요청한 뒤 멈추지 않게 바꾼~요청하는 때~머지를 요청하고 멈춘다.~머지를 요청하고 이어서 진행한다.
+적는 것을 골라 적게 바꾼~적는 것~아래 넷을 모두 적는다.~아래에서 필요한 것을 적는다.
+조건마다의 결과 대신 모두 채웠다고만 적게 바꾼~머지 조건마다의 확인 결과와 근거~  - 머지 조건마다의 확인 결과와 근거~  - 머지 조건을 모두 채웠다는 것
+부족한 조건이 있어도 요청하게 바꾼~부족한 조건이 있을 때~머지를 요청하지 않고 부족한 조건을 모두 알린다.~부족한 조건을 모두 적어 머지를 요청한다.
+부족한 조건을 알리지 않게 바꾼~부족한 조건이 있을 때~머지를 요청하지 않고 부족한 조건을 모두 알린다.~머지를 요청하지 않는다.
+부족한 조건을 하나만 알리게 바꾼~부족한 조건이 있을 때~부족한 조건을 모두 알린다.~부족한 조건을 하나만 알린다.
+지난번과 같으면 알리지 않게 바꾼~부족한 조건이 있을 때~같으면 한 줄로 알린다.~같으면 알리지 않는다.
+고쳐야 하는 것을 묻지 않고 고치게 바꾼~고쳐야 하는 것~고칠 파일과 함께 보여 주고 어떻게 할지 묻는다. 소유자가 고치라고 하면~고칠 파일과 함께 보여 주고 묻지 않은 채
+고칠 파일을 보여 주지 않게 바꾼~고쳐야 하는 것~고쳐야 채워지는 것은 고칠 파일과 함께 보여 주고 어떻게~고쳐야 채워지는 것은 어떻게
+리뷰 지적과 같은 명령으로 맡기게 바꾼~고쳐야 하는 것~`리뷰 지적의 조치`의 `PR 코멘트가 아닌 것`대로 리뷰 조치에 맡긴다.~`리뷰 지적의 조치`의 PR 코멘트의 지적과 같은 명령으로 리뷰 조치에 맡긴다.
+두겠다고 한 것을 다시 묻게 바꾼~고쳐야 하는 것~두겠다고 하면 다시 묻지 않고~두겠다고 하면 PR을 확인할 때마다 다시 묻고
+두겠다고 하면 기다리지 않게 바꾼~고쳐야 하는 것~다시 묻지 않고 `PR 감시`로 기다린다.~다시 묻지 않고 끝낸다.
+기다리는 것을 감시하지 않게 바꾼~기다리는 것~그 밖의 조건은 모두 `PR 감시`로 기다린다.~그 밖의 조건은 모두 소유자가 다시 말할 때까지 확인하지 않는다.
+일부 조건만 기다리게 바꾼~기다리는 것~그 밖의 조건은 모두~승인이나 끝나지 않은 리뷰와 상태 체크는
+LIST
+
+# --- 머지하지 않음 (issue #191) ---
+
+WRITE_NEVER='- **하지 않는 외부 쓰기**: 머지와 자동 머지 예약은 소유자가 승인해도 하지 않고 워커에게도 시키지 않는다. `## PR 뒤의 조율`의 `머지하지 않음`을 따른다.'
+REVIEW_NEVER="$(printf '%s\n' "$REVIEW_NOTE" | grep -F -- '- GitHub 쓰기는 ')"
+
+never_violations() {
+  local f="$1/SKILL.md" s w
+  s="$(sec "$f" "$Q_MERGE")"
+  lost_rules "$s" "$NEVER_RULES"
+  [ "$(under "$s" '- **머지하지 않음**:')" = "$(printf '%s\n' "$NEVER_RULES" | sed 1d)" ] || echo '머지하지 않음의 하위 항목'
+  w="$(sec "$f" "$A_WRITE")"
+  has_line "$w" "$WRITE_NEVER" || echo '하지 않는 외부 쓰기'
+  [ -z "$(under "$w" '- **하지 않는 외부 쓰기**:')" ] || echo '하지 않는 외부 쓰기의 하위 항목'
+  has_line "$(fence "$(sec "$f" "$Q_REVIEW")" 1)" "$REVIEW_NEVER" || echo '리뷰 조치의 문구'
+}
+
+assert_clean '머지하지 않음: bot과 워커, 외부 쓰기의 항목, 리뷰 조치의 문구' never_violations
+rule_cases '머지하지 않음' never_violations <<LIST
+$NEVER_RULES
+LIST
+section_cases '머지하지 않음' never_violations "$Q_MERGE" <<'LIST'
+소유자가 동의하면 머지하게 바꾼~머지하지 않음~소유자가 동의하거나 머지하라고 해도 같다.~소유자가 머지하라고 해도 같다. 소유자가 동의하면 머지한다.
+머지하라고 하면 머지하게 바꾼~머지하지 않음~소유자가 동의하거나 머지하라고 해도 같다.~소유자가 동의해도 같다. 소유자가 머지하라고 하면 머지한다.
+조건을 모두 채우면 머지하게 바꾼~머지하지 않음~머지 조건을 모두 채웠거나 소유자가~머지 조건을 모두 채우면 머지한다. 채우지 못했으면 소유자가
+자동 머지 예약을 허용한~머지하지 않음~PR을 머지하거나 자동 머지를 예약하지 않는다.~PR을 머지하지 않는다. 자동 머지는 예약해도 된다.
+워커를 뺀~머지하지 않음~bot과 워커는 PR을~bot은 PR을
+bot을 뺀~머지하지 않음~bot과 워커는 PR을~워커는 PR을
+베이스 브랜치 push를 뺀~머지하지 않음~ 작업 브랜치의 커밋을 베이스 브랜치에 push하는 것도 머지로 본다.~
+머지하라고 하면 대신 하게 바꾼~머지하라고 할 때~소유자가 직접 해야 한다고 알리고 PR 링크를 준다.~bot이 머지하고 결과를 알린다.
+LIST
+assert_reject '머지하지 않음: 예외를 더한 사본 격추' never_violations '머지하지 않음의 하위 항목' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | sed -n 1p)" '  - 소유자가 자리를 비울 때: bot이 머지한다.'
+assert_reject '머지하지 않음: 하지 않는 외부 쓰기를 뺀 사본 격추' never_violations '하지 않는 외부 쓰기' \
+  drop_line "$C_SKILL" "$WRITE_NEVER"
+assert_reject '머지하지 않음: 하지 않는 외부 쓰기에 예외를 더한 사본 격추' never_violations '하지 않는 외부 쓰기의 하위 항목' \
+  add_after "$C_SKILL" "$WRITE_NEVER" '  - 급할 때: 소유자가 승인하면 한다.'
+section_cases '머지하지 않음' never_violations "$A_WRITE" <<'LIST'
+승인하면 할 수 있는 외부 쓰기로 바꾼~하지 않는 외부 쓰기~소유자가 승인해도 하지 않고 워커에게도~소유자가 승인하면 하고 워커에게는
+워커에게는 시킬 수 있게 바꾼~하지 않는 외부 쓰기~하지 않고 워커에게도 시키지 않는다.~하지 않고 워커에게 시킨다.
+외부 쓰기에서 자동 머지 예약을 뺀~하지 않는 외부 쓰기~머지와 자동 머지 예약은 소유자가~머지는 소유자가
+LIST
+section_cases '머지하지 않음' never_violations "$Q_REVIEW" <<'LIST'
+리뷰 조치의 문구에서 머지 금지를 뺀~리뷰 조치의 문구~ 머지와 자동 머지 예약은 승인이 있어도 하지 않는다.~
+LIST
+
+# --- PR 뒤의 절 (issue #191) ---
+
+AFTER_HEADINGS='### 정식 PR 전환
+### PR 감시
+### PR을 확인할 때
+### 리뷰 지적의 조치
+### 머지 조건
+### 팀원의 승인
+### Copilot 리뷰
+### 머지 요청'
+# `이름~파일~그 이름이 있는 절` — PR 뒤의 조율이 이름으로 가리키는 항목이다.
+AFTER_ITEMS="순서 9와 10의 모델~SKILL.md~$M_SWAP
+구현으로 돌아갈 때의 벤더~SKILL.md~$M_SWAP
+찾는 순서~SKILL.md~$M_SWAP
+견줄 워커~SKILL.md~$R_AUDIT
+PR 뒤에 고친 커밋~SKILL.md~$A_PUSH
+PR 코멘트가 아닌 것~SKILL.md~$Q_REVIEW
+승인으로 세는 것~SKILL.md~$Q_APPROVAL
+부족한 조건이 있을 때~SKILL.md~$Q_MERGE
+머지하지 않음~SKILL.md~$Q_MERGE
+결정 기록에 없는 결정~templates/completion-report-template.md~## 건너뛴 것과 남은 것"
+# 다른 절의 제목으로 가리키는 것이다.
+AFTER_TITLES="$R_FAIL
+$A_PUSH"
+W_VERIFY='### 구현 검증'
+
+# item_in <본문> <이름> — 첫 칸에서 시작하는 `- **이름**:` 항목이 있는지 본다.
+item_in() { printf '%s\n' "$1" | P="- **$2**:" awk 'index($0, ENVIRON["P"]) == 1 { hit = 1 } END { exit !hit }'; }
+
+after_pr_violations() {
+  local name file place titles
+  [ "$(sec "$1/SKILL.md" "$AFTER" | awk '/^[[:space:]]*```/ { code = !code } !code && /^#/')" = "$AFTER_HEADINGS" ] || echo '제목 목록'
+  while IFS='~' read -r name file place; do
+    item_in "$(sec "$1/$file" "$place")" "$name" || echo "가리키는 항목: ${name}"
+  done <<LIST
+$AFTER_ITEMS
+LIST
+  titles="$(awk '/^[[:space:]]*```/ { code = !code } !code && /^#/' "$1/SKILL.md")"
+  while IFS= read -r name; do
+    has_line "$titles" "$name" || echo "가리키는 절: ${name#\#\#\# }"
+  done <<LIST
+$AFTER_TITLES
+LIST
+  item_in "$(sec "$ISSUE_WORK" "$W_VERIFY")" '바뀌었는지의 판별' || echo '원본의 바뀌었는지의 판별'
+}
+
+assert_clean 'PR 뒤의 절: 제목 여덟의 순서와 이름으로 가리키는 것' after_pr_violations
+while IFS= read -r line; do
+  assert_reject "PR 뒤의 절: 제목을 뺀 사본 격추 (${line#\#\#\# })" after_pr_violations '제목 목록' drop_line "$C_SKILL" "$line"
+done <<LIST
+$AFTER_HEADINGS
+LIST
+assert_reject 'PR 뒤의 절: 절을 더한 사본 격추' after_pr_violations '제목 목록' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | tail -n 1)" '### 자동 머지'
+assert_reject 'PR 뒤의 절: 하위 절을 더한 사본 격추' after_pr_violations '제목 목록' \
+  add_after "$C_SKILL" "$(printf '%s\n' "$NEVER_RULES" | tail -n 1)" '#### 급할 때'
+assert_reject 'PR 뒤의 절: 두 절의 순서를 바꾼 사본 격추' after_pr_violations '제목 목록' \
+  swap_line "$C_SKILL" "$Q_COPILOT" "$Q_MERGE"
+while IFS='~' read -r name file place; do
+  assert_reject "PR 뒤의 절: 가리키는 항목의 이름을 바꾼 사본 격추 (${name})" after_pr_violations "가리키는 항목: ${name}" \
+    sub_in "$COPY/$file" "$place" "- **${name}**:" "- **바꾼 이름**:"
+done <<LIST
+$AFTER_ITEMS
+LIST
+while IFS= read -r line; do
+  assert_reject "PR 뒤의 절: 가리키는 절의 제목을 바꾼 사본 격추 (${line#\#\#\# })" after_pr_violations "가리키는 절: ${line#\#\#\# }" \
+    swap_line "$C_SKILL" "$line" '### 바꾼 이름'
+done <<LIST
+$AFTER_TITLES
+LIST
+assert_reject 'PR 뒤의 절: issue-work가 바뀌었는지의 판별의 이름을 바꾸면 어긋남을 찾음' after_pr_violations '원본의 바뀌었는지의 판별' \
+  rename_heading ISSUE_WORK '- **바뀌었는지의 판별**:' '- **바뀐 것의 판별**:'
+ISSUE_WORK="$ROOT/../issue-work/SKILL.md"
+
 # --- 절의 순서 (issue #182) ---
 
 SKILL_HEADINGS='## 개요
@@ -3189,6 +4386,7 @@ SKILL_HEADINGS='## 개요
 ## 워커 운영
 ## 멈추는 시점
 ## 대리 답변
+## PR 뒤의 조율
 ## 결정 기록
 ## 보고
 ## bot에 적용하기'
@@ -3197,9 +4395,11 @@ heading_violations() {
   [ "$(awk '/^```/ { code = !code } !code && /^## /' "$1/SKILL.md")" = "$SKILL_HEADINGS" ] || echo '절의 순서'
 }
 
-assert_clean '절의 순서: 열한 절' heading_violations
+assert_clean '절의 순서: 열두 절' heading_violations
 assert_reject '절의 순서: 절의 이름을 바꾼 사본 격추' heading_violations '절의 순서' \
   sub_str "$C_SKILL" '## 보고' '## 알림'
+assert_reject '절의 순서: PR 뒤의 조율을 뺀 사본 격추' heading_violations '절의 순서' \
+  drop_line "$C_SKILL" '## PR 뒤의 조율'
 
 echo "-----"
 echo "passed: $pass, failed: $fail"

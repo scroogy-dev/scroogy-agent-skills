@@ -1,7 +1,7 @@
 ---
 source: github_issue
 source_url: https://github.com/scroogy-dev/scroogy-agent-skills/issues/182
-last_harvested: 2026-12-28
+last_harvested: 2026-12-31
 ---
 
 # 이슈 작업 조율(issue-orchestrate) 요건
@@ -9,7 +9,7 @@ last_harvested: 2026-12-28
 ## 요건
 
 - 쓰는 쪽: repo마다 만든 Orca bot이 이슈 작업을 워커에게 맡겨 조율할 때만 따른다. 워커는 bot의 지시문과 issue-work를 따른다.
-- 필수 의존: issue-work, issue-audit, git-pr과 Orca의 `orchestration` 스킬이 있어야 한다.
+- 필수 의존: issue-work, issue-audit, git-pr, git-pr-feedback과 Orca의 `orchestration` 스킬이 있어야 한다. PR 감시에는 Orca의 `orca-cli` 스킬을 쓰며, 없으면 감시를 걸 수 없는 것으로 본다.
 - 진행 순서: 열한 순서로 나누어 새 워커를 하나씩 띄우고 순서마다 끝났다고 보는 기준을 확인한다. 이슈 하나의 모든 워커는 같은 worktree에서 띄운다.
   - 생략: 계획 감사를 생략하면 순서 3·4를, 구현 감사를 생략하면 순서 7을 건너뛴다.
   - 즉시 수행(L0): 순서표를 쓰지 않는다. 새 Orca 작업공간에서 워커 하나로 진행하고 채팅에 보고하며 소유자가 요청할 때만 커밋한다.
@@ -30,9 +30,9 @@ last_harvested: 2026-12-28
   - 고정 멈춤: 이슈 시작, 요구사항 승인, 계획 확정 셋이다. 모델의 재확인도 여기에 합친다.
   - 반복 멈춤: 2회차부터 회차를 시작하기 전마다, 계획 감사는 2차부터 다시 받기 전마다 멈춘다. 보고 항목은 다섯, 선택지는 `계속`, `원장으로 넘기고 마무리`, `중단` 셋이다.
   - 그 밖의 멈춤: issue-work 위임 경로의 중단 조건 넷, 변경 통제의 확장과 완화, 계획에서 승인받지 않은 되돌리기 어려운 변경, 같은 Task를 세 번째 워커도 끝내지 못한 때, 시작하지 못했거나 완료 보고 없이 끝난 워커의 모델을 쓸 수 없는 때다.
-- 대리 답변: 질의마다 답하는 쪽을 40행 표로 정하고 표에 없는 질의는 소유자에게 올린다. 소유자에게 묻는 동안 워커에게 기다리라고 알리고, 워커는 답이 없는 것을 승인으로 보지 않는다.
-- 외부 쓰기: 소유자 승인 없이 하는 것은 커밋, 작업 브랜치 push, 드래프트 PR 제출 셋이다([승인 게이트 정책](../policies/local/external-action-approval-gate.md)). push하기 전에 커밋마다 바뀐 파일을 허용하는 다섯과 견준다.
-  - 제출 대상: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 소유자가 직접 바꾸면 된다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출의 승인으로 본다.
+- 대리 답변: 질의마다 답하는 쪽을 46행 표로 정하고 표에 없는 질의는 소유자에게 올린다. 소유자에게 묻는 동안 워커에게 기다리라고 알리고, 워커는 답이 없는 것을 승인으로 보지 않는다.
+- 외부 쓰기: 소유자 승인 없이 하는 것은 커밋, 작업 브랜치 push, 드래프트 PR 제출 셋이다([승인 게이트 정책](../policies/local/external-action-approval-gate.md)). push하기 전에 커밋마다 바뀐 파일을 허용하는 다섯과 견준다. PR 뒤에 고친 커밋에는 소유자가 그 조치에 정한 `고칠 파일`과 그 조치가 고친 원장 파일 둘만 허용한다. 머지와 자동 머지 예약은 소유자가 승인해도 하지 않는다.
+  - 제출 대상: 드래프트로만 제출한다. 소유자가 정식으로 내라고 하면 드래프트로 낸 뒤 완료 보고와 함께 정식 PR로 바꿀지 묻는다고 알린다. 제출 승인을 물었을 때의 답이면 드래프트 제출의 승인으로 본다.
   - 베이스 브랜치: 소유자가 정했거나 이미 승인한 값이 있으면 지시문에 적는다. 워커가 다른 값을 제시하면 승인하지 않고 고치게 한다.
 - 끝내지 못한 워커: 같은 모델의 새 워커로 다시 띄우고 세 번째에도 끝내지 못하면 모델을 올릴지 묻는다. 다시 띄울 때의 명령은 이슈 디렉토리가 어디에 있는지로 정한다.
   - 모델 확인: 시작하지 못했거나 완료 보고 없이 끝났으면 그 모델부터 확인한다. 쓸 수 없으면 끝내지 못한 워커로 세지 않고, 같은 모델로 다시 띄우지 않고 멈춰 다른 모델을 추천하고 묻는다.
@@ -43,7 +43,17 @@ last_harvested: 2026-12-28
     - 승인한 값을 알 수 없을 때: 드래프트를 승인한 유형으로 삼겠다고 알리고, 베이스 브랜치를 모르면 묻는다. 답을 받은 뒤 다시 견준다.
   - 순서 11: 시작하는 명령 없이 처음과 같은 diff 범위와 읽기 전용 지시를 준다.
 - 결정 기록: 이슈 디렉토리의 `issue-<번호>-decisions.md`에 bot이 한 행씩 적는다. 주체는 `소유자`와 `AI` 둘이며 `AI`인 행은 모델, effort, 근거(스킬 조항이나 `재량`)를 적는다. PR을 제출하기 전에 마지막으로 커밋한다.
-- 보고: Task 완료와 회차 전환은 한 줄로 알린다. 드래프트 PR 뒤에 `.ai/99_workspace/issue-<번호>-completion-report.md`를 쓰고 결론과 소유자가 정할 것을 채팅에 올린다. 이 파일은 커밋하지 않는다.
+- 보고: Task 완료와 회차 전환은 한 줄로 알린다. 드래프트 PR 뒤에 `.ai/99_workspace/issue-<번호>-completion-report.md`를 쓰고 결론과 소유자가 정할 것을 채팅에 올린다. 이 파일은 커밋하지 않는다. 완료 보고 뒤에 정한 것은 이 파일에 이어 적는다.
+- PR 뒤의 조율: 완료 보고 뒤부터 소유자가 머지할 때까지 한다. 다른 스킬의 절차와 이 규칙이 다르면 이 규칙을 따르고, 여기에 적지 않은 것은 그 스킬의 규칙을 그대로 따른다.
+  - 정식 PR 전환: 완료 보고와 함께 묻고 소유자가 그 건을 승인했을 때만 bot이 바꾼다. 바꾸기 직전에 PR을 다시 읽어, 읽지 못했거나 최신 커밋이 알린 것과 다르면 바꾸지 않고 다시 묻는다.
+  - PR 감시: 전환의 답을 받은 뒤 처음 걸고, 실행 중인 워커 없이 기다릴 때마다 기한과 함께 다시 건다. 스킬이 정한 지시문만 넣고, 이미 끝난 상태 체크와 이미 있는 충돌, 읽지 못했거나 아직 정해지지 않은 것의 신호는 뺀다. 걸 수 없으면 이유를 알리고 소유자가 알려 줄 때 PR을 확인한다.
+  - PR을 확인하는 순서: 머지됐거나 닫혔는지, 보고하지 않은 리뷰나 댓글이 있는지, 받지 못한 답이나 맡기지 않은 일이 있는지, 머지 조건의 순서로 본다. 워커가 실행 중이거나 받지 못한 답이나 맡기지 않은 일이 있으면 머지 조건을 확인하지 않는다.
+  - 리뷰 확인과 조치: 의견만 내는 워커와 고치는 워커를 나눈다. 지적마다 의견과 고칠 파일을 보고하고, 소유자가 정하기 전에는 고치거나 게시하지 않는다. 다시 받은 감사의 발견, 충돌, 테스트 실패, 소유자가 직접 말한 것도 같은 규칙으로 고친다.
+  - 고친 뒤의 테스트: 고친 커밋에서 전체 테스트를 다시 실행한 결과를 받은 뒤에만 머지 조건을 확인한다. push하지 못하고 끝나면 고친 것을 로컬 브랜치에 남기고, 다 풀지 못한 병합은 취소하고 푼 방법을 보고한다. 테스트가 실패했거나 push하지 못했으면 더 고칠지 묻는다.
+  - 소유자가 닫거나 멈추게 한 워커: 실패로 세거나 다시 띄우지 않고 다시 띄울지 묻는다. 띄우지 않겠다고 한 리뷰 조치에 맡긴 것은 모두 그만 고치라고 한 것으로 본다.
+  - 다시 받는 구현 감사: 구현을 고쳐 push했으면 받을지 소유자가 정한다. 마지막 답과 다시 받은 감사가 본 커밋 가운데 늦은 쪽 뒤로 더 고친 것이 없으면 다시 묻지 않는다. 감사를 띄우기 바로 앞에 작업 브랜치를 PR의 최신 커밋에 fast-forward로만 맞춘다. 맞출 수 없으면 로컬의 것을 그대로 둔 채 띄우지 않고 묻는다.
+  - 머지 조건: 정식 PR, 테스트, 리뷰 스레드, 변경 요청, 충돌, 팀원의 승인, Copilot 리뷰 일곱이 전부다. PR의 최신 커밋을 기준으로 새로 읽고 확인하지 못한 조건은 채우지 못한 것으로 본다. 팀원의 승인이 필요한지는 `SOUL.md`의 칸과 GitHub의 `reviewDecision`을 함께 보고 정한다.
+  - 머지 요청: 모두 채웠을 때만 PR 링크, 조건마다의 결과, Copilot 리뷰의 상태를 붙여 요청하고 멈춘다. 채우지 못했으면 부족한 조건을 모두 알린다. 머지는 소유자가 직접 한다.
 - bot에 적용하기: `SOUL.md`를 백업한 뒤 템플릿으로 바꾸고 자리표시자 둘과 예외 칸을 채운다. `MEMORY.md`에서 조율 규칙과 단계별 모델을 적은 줄을 지운다.
 
 ## 알려진 한계
@@ -54,11 +64,12 @@ last_harvested: 2026-12-28
 - 순서 3에서 계획 감사를 포기하면 계획 확정 때 이슈 본문 갱신 여부와 초안이 없다 ([K-0116](../../70_ledger/active/K-0116-orchestrate-late-plan-audit-skip-leaves-no-body-draft.md)).
 - 제출을 승인하기 전에 순서 10의 워커가 끝나면 이어받을 PR의 head와 견줄 승인 SHA가 없다 ([K-0123](../../70_ledger/active/K-0123-orchestrate-order10-no-approved-sha-after-early-exit.md)).
 - 대리 답변 표의 한 행이 단계를 `구현`으로만 적는다 ([K-0110](../../70_ledger/active/K-0110-delegate-answer-table-stage-label-narrow.md)).
+- PR을 내기 전의 순서에서 소유자가 닫은 워커를 bot이 묻지 않고 다시 띄울 수 있다 ([K-0130](../../70_ledger/active/K-0130-orchestrate-owner-closed-worker-restarted-before-pr.md)).
 
 ## 관련 결정
 
-- [ADR 0040](../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md), [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md), [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md), [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md)
-- 워커가 실행하는 절차: [이슈 단위 작업 워크플로우 요건](./issue-workflow.md), [이슈 감사 요건](./issue-audit.md), [PR 제출 요건](./git-pr-submission.md)
+- [ADR 0040](../../50_adr/active/0040-issue-orchestrate-bot-coordination-skill.md), [ADR 0004](../../50_adr/active/0004-cross-model-audit-and-response-gate.md), [ADR 0011](../../50_adr/active/0011-git-pr-submission-and-approval-gate.md), [ADR 0012](../../50_adr/active/0012-git-pr-feedback-separate-skill.md), [ADR 0037](../../50_adr/active/0037-issue-work-delegation-path-and-draft-pr.md), [ADR 0038](../../50_adr/active/0038-issue-work-start-choice-and-self-verification.md)
+- 워커가 실행하는 절차: [이슈 단위 작업 워크플로우 요건](./issue-workflow.md), [이슈 감사 요건](./issue-audit.md), [PR 제출 요건](./git-pr-submission.md), [PR 리뷰 코멘트 대응 요건](./git-pr-feedback.md)
 - 절차 상세는 `issue-orchestrate/SKILL.md`가 SSoT다.
 
 ## 원본 출처
@@ -69,5 +80,6 @@ last_harvested: 2026-12-28
 - [Issue #182](https://github.com/scroogy-dev/scroogy-agent-skills/issues/182)
 - [Issue #187](https://github.com/scroogy-dev/scroogy-agent-skills/issues/187)
 - [Issue #190](https://github.com/scroogy-dev/scroogy-agent-skills/issues/190)
+- [Issue #191](https://github.com/scroogy-dev/scroogy-agent-skills/issues/191)
 
 </details>

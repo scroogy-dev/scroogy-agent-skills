@@ -147,6 +147,7 @@ AI는 작업 시 이 파일을 먼저 읽고, 관련된 항목만 선택적으�
 | [K-0127](active/K-0127-sync-owned-overwrites-concurrent-edit-and-duplicates-section.md) | `sync-owned.sh`의 기존 모드가 처리 중에 저장한 편집을 덮어쓰고, 제목 검색이 실패하면 표준 섹션을 한 번 더 붙인다 | known issue | 중간(MEDIUM) | 수용 | `ai-workspace/scripts/sync-owned.sh`의 쓰기(`write_file`)나 구간 조립(`sync_sections`, `run_profile`)을 고칠 때, 또는 update 뒤에 편집을 잃거나 표준 섹션이 두 번 들어간 사례가 나올 때 |
 | [K-0128](active/K-0128-retired-rule-runner-requires-skipped-denial-as-root.md) | ai-workspace 러너가 관리자 계정에서 삭제 거부 검사를 건너뛰고도 그 결과를 요구해 실패한다 | known issue | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `ret_rm_fail`이나 `ret_update1`을 고칠 때, 관리자 계정으로 실행하는 컨테이너나 CI에서 러너를 부르게 될 때, 또는 이 검사가 관리자 계정에서 실패했다는 보고가 나올 때 |
 | [K-0129](active/K-0129-retired-rule-runner-misses-changed-expected-files.md) | ai-workspace 러너가 폐기한 규칙 정리 예시의 기대 파일이 잘못 바뀌어도 통과한다 | 기술부채 | 낮음(LOW) | 수용 | `ai-workspace/tests/run-tests.sh`의 `ret_lines`나 `ai-workspace/tests/fixtures/update4-retired-rule/`의 파일을 고칠 때, 또는 잘못된 기대 파일이 검사를 통과해 머지된 사례가 나올 때 |
+| [K-0130](active/K-0130-orchestrate-owner-closed-worker-restarted-before-pr.md) | PR을 내기 전의 순서에서 소유자가 직접 닫은 워커를 bot이 다시 띄울 수 있다 | known issue | 중간(MEDIUM) | 수용 | `issue-orchestrate/SKILL.md` `끝내지 못한 워커`의 `세는 워커`, `세지 않는 것`, `다시 띄우기`를 고칠 때, Orca `orchestration` 스킬에서 사용자가 닫은 워커(`closedBy: user`)의 규칙이 바뀔 때, 또는 PR을 내기 전에 소유자가 닫은 워커를 bot이 묻지 않고 다시 띄운 사례가 나올 때 |
 
 ## 수명 주기
 
