@@ -152,3 +152,9 @@
 | 148 | 2026-12-31 4회차 계획 | 로컬의 것을 둔 채 감사한 뒤 다시 받을지 한 번 더 물을 수 있는 경우는 고치지 않고 남는 한계로만 적는다 | 소유자 | - | - | - | - |
 | 149 | 2026-12-31 순서 8(4차) | 구현 감사 4차의 F-22(정보)를 보류한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-work `--response`의 `등급별 기본 제시값` | - |
 | 150 | 2026-12-31 순서 8(4차) | 완료 확인의 권장 기준 넷을 모두 채워 `마무리`로 정한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `답하는 방법`의 `마무리` 결정 | - |
+| 151 | 2026-12-31 순서 9 | 이슈 댓글을 등록하지 않고 초안을 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 152 | 2026-12-31 순서 9 | 작업공간 임시 파일은 지우지 않고 이 이슈 번호가 든 파일만 archive로 옮긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 153 | 2026-12-31 순서 9 | 임시 초안 폴더 `issue-0191-plan3-draft`는 커밋에서 빼고 작업공간에만 남긴다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | 재량 | - |
+| 154 | 2026-12-31 순서 10 | PR 유형은 드래프트, 베이스 브랜치는 main으로 한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `질의마다 답하는 쪽` | - |
+| 155 | 2026-12-31 순서 10 | 모든 AC가 충족이면 파일 목록을 확인한 뒤 push와 드래프트 PR 제출을 승인한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `승인 없이 하는 외부 쓰기` | - |
+| 156 | 2026-12-31 순서 10 | git-pr의 문서 동기화 권고는 반영하지 않고 완료 보고서에 올리며, 임시 파일은 보존한다 | AI | Anthropic, Claude Opus 5.6 (claude-opus-5-6) | high | issue-orchestrate `질의마다 답하는 쪽` | - |
